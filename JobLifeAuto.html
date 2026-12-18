@@ -10932,7 +10932,7 @@ function rmCompare(D) { const m2 = RM.t2 != null && RM.models.find(q => q.D.id =
   return `<div style="margin:6px 0;border:1px solid #2c3a48;border-radius:8px;padding:4px 6px"><div style="display:flex;justify-content:space-between;color:#e8b830"><span>Compare</span><span>${D.name} · ${m2.D.name} (turntable 2)</span></div>${rows.map(([n, a, b, sg, f]) => `<div style="display:flex;justify-content:space-between"><span style="color:#9aa8b8">${n}</span><span><b style="color:${c(a, b, sg)}">${f(a)}</b> · <span style="color:${c(b, a, sg)}">${f(b)}</span></span></div>`).join('')}</div>`; }
 
 /* ── GPS navigation: pick a place, she works out the way over every road — the streets, the county roads, the highways' lanes and their ramps — shows it on the map with the turns on a banner, and the autopilot drives it to the door ── */
-const gpsDests = () => { const D = [['🏠 Your house', HOMEP.x, HOMEP.y], ['🤖 Glide HQ · Main St', 870, -75], ['🏭 RMW Car Lab · Hill St', 2900, 724], ['🏛️ RMW Collection (every design you made)', 2852, 1000], ['🏙️ RMW Downtown · 2nd St', 450, -684], ...RMDEALERS.map(L => [`${L.ic} RMW ${L.n} · ${L.street}`, ...L.L(4, -L.road)]), ['🏥 Riverton General Hospital', ...HOSP.P], ['🚒 Fire Station 1', ...FST.P], ['🚓 Police station', ...PSTN.P], ['📮 Post Office', ...PO.P], ['🚌 Bus depot', ...DEPOTP.P], ['🚋 Transit garage', ...TGAR.P], ['🚛 Tow yard', TYARD.x, TYARD.y], ['🚧 Public Works yard', WYARD.x, WYARD.y], ['♻️ Sanitation yard', ...GYARD.P], ['✈️ Airport terminal', 925, -763]];
+const gpsDests = () => { const D = [...(window.estGps ? window.estGps() : []), ['🏠 Your house', HOMEP.x, HOMEP.y], ['🤖 Glide HQ · Main St', 870, -75], ['🏭 RMW Car Lab · Hill St', 2900, 724], ['🏛️ RMW Collection (every design you made)', 2852, 1000], ['🏙️ RMW Downtown · 2nd St', 450, -684], ...RMDEALERS.map(L => [`${L.ic} RMW ${L.n} · ${L.street}`, ...L.L(4, -L.road)]), ['🏥 Riverton General Hospital', ...HOSP.P], ['🚒 Fire Station 1', ...FST.P], ['🚓 Police station', ...PSTN.P], ['📮 Post Office', ...PO.P], ['🚌 Bus depot', ...DEPOTP.P], ['🚋 Transit garage', ...TGAR.P], ['🚛 Tow yard', TYARD.x, TYARD.y], ['🚧 Public Works yard', WYARD.x, WYARD.y], ['♻️ Sanitation yard', ...GYARD.P], ['✈️ Airport terminal', 925, -763]];
   SCHOOLS.forEach(s => D.push(['🏫 ' + s.name, ...s.P])); CSTORE.forEach(S => D.push(['👕 ' + S.n + ' (clothing)', ...S.door])); SKYT.forEach(T => D.push(['🏙️ ' + T.n + ' (your penthouse)', ...T.door])); WEST.towns.forEach(T => D.push(['🌾 ' + T.n + ' (Westland County)', T.x + 20, T.y + 20])); FUELS.forEach(f => { if (f.n) D.push([f.n, ...f.gps]); }); BLUE.S.forEach(S => D.push(['🔵 Blue Line · ' + S.n + ' station', ...S.door])); D.push(['🌆 Uptown Square', 740, 850], ['🌆 Riverton South End · 5th St', 270, -1040], ['🌳 Downtown Maple Valley · Main St', 400, -75], ['🌳 Maple Valley Square', 580, -50]); ROUTE.forEach(r => D.push(['🚸 Route 42 stop ' + r.id + ' · ' + r.name, ...r.P])); CSTN.forEach(s => D.push(['🚍 Coach stop · ' + s.name, ...s.P])); CSTDESTS.forEach(q => D.push(q)); MTNDESTS.forEach(q => D.push(q)); return D; };
 let GPSN = null;
 /* the roads as a graph: each road's centre line cut into points ≤ 10 m apart, joined along it (both ways on a two-way road, one way on a highway lane or a ramp); streets join where they cross; a highway only by its ramps' ends */
@@ -15442,7 +15442,10 @@ function phMaps() { const q = (PHONE.v.q || '').toLowerCase(), N = DRV.nav; let 
 function phWx() { const T = WXK[WX.k], temp = Math.round(64 + (WX.k === 'clear' ? 8 : WX.k === 'rain' ? -7 : WX.k === 'fog' ? -4 : 0) + 6 * Math.sin((gameDate().getHours() - 9) / 24 * 6.283));
   return `<div style="border-radius:16px;background:linear-gradient(${WX.k === 'rain' ? '#5c6b7a,#34495e' : WX.k === 'fog' ? '#9aa5b1,#6c7a89' : '#4fc3f7,#1e88e5'});color:#fff;padding:16px;text-align:center"><div style="font-size:13px">Your road</div><div style="font-size:54px;font-weight:200">${temp}°</div><div>${T.ic} ${T.n}</div></div>` + [['Cloud cover', Math.round(WX.cloud * 100) + '%'], ['Rain', Math.round(WX.rain * 100) + '%'], ['Fog', Math.round(WX.fog * 100) + '%'], ['Roads', WX.wet > .5 ? 'Wet — take it easy' : WX.wet > .1 ? 'Damp' : 'Dry']].map(([a, b]) => `<div class="mprow"><div class="grow">${a}</div><div class="r">${b}</div></div>`).join(''); }
 const phJobRows = () => [['🚌 School bus, Route 42', 'school depot, Maple Valley', '$15 a stop · $60 a run to school'], ['🚍 City bus, Route 5', 'transit garage', '$1.75 a rider'], ['🚌 Airport coach', 'transit garage', '$6 a passenger'], ['🗑 Garbage truck', 'sanitation yard', '$5 a cart'], ['✉ Mail van', 'post office, Riverside Dr', '$8 a parcel · $1 a letter'], ['🛻 Tow truck', 'tow yard by Route 40', 'the tow fee'], ['🚔 Police', 'police station', '$25 a ticket · $150 an arrest'], ['🚒 Fire engine', 'fire station', '$250 a fire'], ['🚑 Ambulance', 'Riverton General', '$200 a patient'], ['🎉 Party bus', 'Riverton Nights', 'the tips'], ['📱 MetroRide (any car)', '💼 Gigs, then go online', '$2 + $1.55/mi + tips · surge ×1.5'], ['🚕 City Taxi', 'take the taxi (Bus section)', '$3.50 + $2.90/mi · hails + tips'], ['🚓 State Trooper', 'State Trooper SUV · Route 33, Route 1, I-95', '$90 debris · $120 stranded · $260 crash'], ['📦 Maple Movers', 'van or heavy truck · city to city', '$110+ a move · $45+ a delivery']].map(([a, b, c]) => `<div class="mprow"><div class="grow"><div><b>${a}</b></div><div class="sub">${b}</div></div><div class="r" style="font-size:11px;color:#1a7f37;white-space:normal;max-width:45%">${c}</div></div>`).join('') + '<div class="mpph">' + rmwJobHtml() + nwJobsHtml() + '</div>';
-function phHomeRows() { const a = phAt(); return HOMES4S.filter(H => !H.ok || H.ok() || LIFE.homes.includes(H.id)).map(H => { const o = homeOwner(H), d = Math.hypot(H.sign[0] - a[0], H.sign[1] - a[1]); return `<div class="mprow"><div style="width:46px;height:36px;border-radius:8px;background:linear-gradient(135deg,#9bd,#68a);flex:none"></div><div class="grow"><div><b>${esc(H.addr)}</b></div><div class="sub">${o === 'you' ? 'YOURS' : o === 'friend' ? 'sold to a friend' : money(H.price)} · ${phMi(d)} away</div></div><span class="pill" data-a="routexy:${Math.round(H.sign[0])}:${Math.round(H.sign[1])}:${esc(H.addr)}" style="background:#e0f2f1;color:#00695c;cursor:pointer">🧭</span></div>`; }).join('') + '<div style="color:#888;font-size:12px;padding:8px 0">Walk up to the FOR SALE sign or the porch and press E to buy.</div>'; }
+function phHomeRows() { const a = phAt(), pid = window.estPrimaryId ? estPrimaryId() : null, I = window.estRowInfo;
+  const st = !LIFE.guest ? `<div class="mprow"><div style="width:46px;height:36px;border-radius:8px;background:linear-gradient(135deg,#bda,#8a6);flex:none"></div><div class="grow"><div><b>Your house</b></div><div class="sub">${pid == null ? 'PRIMARY RESIDENCE' : 'where you started'}</div></div>${pid != null ? '<span class="pill" data-a="estback" style="background:#fff3cd;color:#8a6d00;cursor:pointer">🏡 Move back</span>' : ''}</div>` : '';
+  return st + HOMES4S.filter(H => !H.ok || H.ok() || LIFE.homes.includes(H.id)).map(H => { const o = homeOwner(H), d = Math.hypot(H.sign[0] - a[0], H.sign[1] - a[1]), r = o === 'you' && I ? I(H, pid) : null;
+    return `<div class="mprow"><div style="width:46px;height:36px;border-radius:8px;background:linear-gradient(135deg,#9bd,#68a);flex:none"></div><div class="grow"><div><b>${esc(H.addr)}</b></div><div class="sub">${o === 'you' ? (r && r.tag || 'YOURS') : o === 'friend' ? 'sold to a friend' : money(H.price)} · ${phMi(d)} away</div>${r && r.l2 ? `<div class="sub">${r.l2}</div>` : ''}${r && r.l3 ? `<div class="sub">${r.l3}</div>` : ''}</div>${r && r.move ? `<span class="pill" data-a="estmove:${H.id}" style="background:#fff3cd;color:#8a6d00;cursor:pointer;margin-right:4px">🏡 Move in</span>` : ''}<span class="pill" data-a="routexy:${Math.round(H.sign[0])}:${Math.round(H.sign[1])}:${esc(H.addr)}" style="background:#e0f2f1;color:#00695c;cursor:pointer">🧭</span></div>`; }).join('') + '<div style="color:#888;font-size:12px;padding:8px 0">Walk up to the FOR SALE sign or the porch and press E to buy. Once a home is yours, press E at its door (or tap Move in) to make it your primary residence. Mansions cost money to run: their bills arrive in Pay.</div>'; }
 function phPosts() { const names = phPeople().map(([, r]) => r.n).concat(['Dee from Maple Valley', 'Tony (bus fan)', 'Riverton Daily', 'Marcus K.']), L = ['traffic is wild today', 'the viaduct at sunset hits different', 'who else is working late 🙃', 'love this town', 'saw a school bus doing 45 on the Battery Viaduct??', 'best coffee on Main St, fight me', 'Central Park is packed today', 'new brownstone just went up for sale 👀', 'rain again. bus lanes empty.'];
   if (!PHONE.posts.length) for (let i = 0; i < 6; i++) PHONE.posts.push({ who: names[i % names.length], text: L[(i * 3) % L.length], t: Date.now() - i * 840000, likes: 3 + i * 7 % 40, rt: i % 3 });
   return PHONE.posts; }
@@ -15552,8 +15555,8 @@ function relText(k) { const r = LIFE.rel[k]; if (!r) return; if (DRV.tSim - r.tx
 function socialE() { if (!WALK.on || WALK.inBus) return false; if (glideE() || garageE()) return true; if (LIFE.talk) { talkClose(); return true; }
   if (nwShopE() || wflShopE() || miaRentE()) return true;
   for (const H of HOMES4S) { if (H.ok && !H.ok()) continue; const b = H.b; if (Math.hypot(WALK.x - H.sign[0], WALK.y - H.sign[1]) > 2.6 && Math.hypot(WALK.x - b.porch[0], WALK.y - b.porch[1]) > 2.2) continue; const o = homeOwner(H);
-    if (o === 'you') { say(`🏠 ${H.addr} — home.` + (LIFE.fam.partner ? ` ${LIFE.fam.partner.n} is home.` : '')); return true; } if (o === 'friend') { say(`🏠 ${H.addr} belongs to one of your friends.`); return true; }
-    if (LIFE.buy === H && DRV.tSim - LIFE.buyT < 8) { LIFE.buy = null; if (!spend(H.price, 'bought ' + H.addr)) return true; LIFE.homes.push(H.id); say(`🔑 ${H.addr} is yours! The SOLD sign goes up. Welcome home.`); return true; }
+    if (o === 'you') { if (window.estOwnedE) return estOwnedE(H); say(`🏠 ${H.addr} — home.` + (LIFE.fam.partner ? ` ${LIFE.fam.partner.n} is home.` : '')); return true; } if (o === 'friend') { say(`🏠 ${H.addr} belongs to one of your friends.`); return true; }
+    if (LIFE.buy === H && DRV.tSim - LIFE.buyT < 8) { LIFE.buy = null; if (!spend(H.price, 'bought ' + H.addr)) return true; LIFE.homes.push(H.id); say(`🔑 ${H.addr} is yours! The SOLD sign goes up. Welcome home.` + (window.estBoughtNote ? estBoughtNote(H) : '')); return true; }
     LIFE.buy = H; LIFE.buyT = DRV.tSim; say(`🏠 ${H.addr} — for sale, ${money(H.price)}. You have ${money(LIFE.cash)}. Press E again to buy it.`); return true; }
   let best = null, bd = 1.9; for (const p of PPL.peds) { if (p.mode === 'gone' || p.bus || p.cab || p.mover || p.test) continue; const d = Math.hypot(p.x + (p.ox || 0) - WALK.x, p.y + (p.oy || 0) - WALK.y); if (d < bd) { bd = d; best = p; } }
   if (best) { talkOpen(best); return true; } return false; }
@@ -21024,13 +21027,13 @@ const WFCAT = [
   { id: 'jetski', n: 'Jet Ski', ic: '🏄', p: 4500, sub: '3.3 m · at the marina pier', post: [-914, 9] },
   { id: 'speedboat', n: 'Speedboat', ic: '🚤', p: 28000, sub: '10.5 m · at the marina pier', post: [-907, 9] },
   { id: 'limo', n: 'Stretch Limousine', ic: '🚘', p: 65000, sub: '9 m · Harbor Motors', post: [-620, 9] },
-  { id: 'mansion', n: 'Brooklyn Mansion', ic: '🏛', p: 450000, sub: 'Fulton St, Brooklyn · 10-car garage', post: [2025, -2355] },
+  { id: 'mansion', n: 'Brooklyn Mansion', ic: '🏛', p: 450000, sub: 'Fulton St, Brooklyn · 10-car garage · a home: it costs money to run', post: [2025, -2355] },
   { id: 'yacht', n: 'Motor Yacht Sea Falcon', ic: '🛥', p: 1800000, sub: '46 m · at the marina pier', post: [-893, 9] },
   { id: 'jet', n: 'Private Jet', ic: '✈️', p: 5500000, sub: '19 m · the Jet Pad', post: [-410, 17] },
   { id: 'ship', n: 'Ocean Colossus', ic: '🚢', p: 42000000, sub: 'mega cruise ship · 365 m · 5,600 guests', post: [-1536.5, 9] }
 ];
 const WFL = { own: {}, acc: 0, built: false, near: null, last: 0 }, WFL_PAYBACK = 90;   /* minutes for a purchase to pay for itself */
-const wflInc = I => I.p / WFL_PAYBACK, wflIncome = () => WFCAT.reduce((a, I) => a + (WFL.own[I.id] ? wflInc(I) : 0), 0), wflW = (x, y) => mW(x, 4480 - y);
+const wflInc = I => I.id === 'mansion' ? 0 : I.p / WFL_PAYBACK, wflIncome = () => WFCAT.reduce((a, I) => a + (WFL.own[I.id] ? wflInc(I) : 0), 0), wflW = (x, y) => mW(x, 4480 - y);
 const WFM = (() => {
 const CR = { hull: '#1d2b45', hullD: '#16223a', white: '#f2f2ee', whiteD: '#dcdcd6', glass: '#3a5a78', glassL: '#5f86a8', teak: '#c9a77a', deck: '#d8d6cf', boat: '#f07a1a', blue: '#2a6fb0', gold: '#d6a73c', rail: '#e8e8e4', red: '#c8322a', green: '#4f9a52', court: '#3f7fb8', carpet: '#5a6a8a' };
 /* a guest or crew member: legs, a shirt in their colour, a head */
@@ -21245,7 +21248,7 @@ function wflPlace(key, ax, ay, r, fn) { const O = new Obj(); fn(O); O.B = []; co
 /* the sign post: the name, the price (or YOURS), what to press — readable from both sides */
 function wflPostFill(O, I) { const own = !!WFL.own[I.id], c = own ? '#6cff9a' : '#f2d24a', nm = I.n.toUpperCase();
   O.box(-.15, .15, -.15, .15, 0, 2.6, '#3a3e44'); O.box(-2.1, 2.1, -.1, .1, 1.45, 3.7, '#1d2b45', { top: '#2a3a5a' }); O.box(-2.2, 2.2, -.12, .12, 3.7, 3.82, '#e8b830');
-  [1, -1].forEach(s => { const y = s * .13; O.text(0, y, 3.2, nm, { size: nm.length > 16 ? .3 : .4, col: '#ffffff', face: 'y', n: [0, s] }); O.text(0, y, 2.55, own ? 'YOURS' : money(I.p), { size: .55, col: c, face: 'y', n: [0, s] }); O.text(0, y, 1.9, own ? money(wflInc(I)) + ' A MINUTE' : 'PRESS E TO BUY', { size: .26, col: '#c8d4de', face: 'y', n: [0, s] }); });
+  [1, -1].forEach(s => { const y = s * .13; O.text(0, y, 3.2, nm, { size: nm.length > 16 ? .3 : .4, col: '#ffffff', face: 'y', n: [0, s] }); O.text(0, y, 2.55, own ? 'YOURS' : money(I.p), { size: .55, col: c, face: 'y', n: [0, s] }); O.text(0, y, 1.9, own ? (I.id === 'mansion' ? 'YOUR HOME · THE BILLS ARE YOURS' : money(wflInc(I)) + ' A MINUTE') : 'PRESS E TO BUY', { size: .26, col: '#c8d4de', face: 'y', n: [0, s] }); });
   O.glowDot(0, 0, 3.95, .2, c); return O; }
 const wflRefresh = I => wflPlace('WFpost_' + I.id, I.post[0], I.post[1], 6, O => wflPostFill(O, I));
 function wflBuild() { if (WFL.built) return; WFL.built = true;
@@ -21273,8 +21276,8 @@ function wflBuild() { if (WFL.built) return; WFL.built = true;
 const wflNear = r => { if (!WFL.built || !WALK.on || WALK.inBus) return null; let best = null, bd = r; WFCAT.forEach(I => { const d = Math.hypot(WALK.x - I.w[0], WALK.y - I.w[1]); if (d < bd) { bd = d; best = I; } }); return best; };
 /* E at a sign post: the price and what you have; E again within eight seconds buys it */
 function wflShopE() { const I = wflNear(5.5); if (!I) return false;
-  if (WFL.own[I.id]) { say(`${I.ic} ${I.n} — yours. She earns ${money(wflInc(I))} a minute in charter and rental income: collect it on 📱 Fleet.`); return true; }
-  if (LIFE.buy === 'wf' + I.id && DRV.tSim - LIFE.buyT < 8) { LIFE.buy = null; if (!spend(I.p, 'bought ' + I.n)) return true; WFL.own[I.id] = 1; wflRefresh(I); say(`${I.ic} ${I.n} is yours! ${money(wflInc(I))} a minute in charter and rental income from now on — collect it on 📱 Fleet.`); return true; }
+  if (WFL.own[I.id]) { if (I.id === 'mansion' && window.estOwnedE) return estOwnedE(BKH); say(`${I.ic} ${I.n} — yours. She earns ${money(wflInc(I))} a minute in charter and rental income: collect it on 📱 Fleet.`); return true; }
+  if (LIFE.buy === 'wf' + I.id && DRV.tSim - LIFE.buyT < 8) { LIFE.buy = null; if (!spend(I.p, 'bought ' + I.n)) return true; WFL.own[I.id] = 1; wflRefresh(I); if (I.id === 'mansion') { try { if (!LIFE.homes.includes(BKH.id)) LIFE.homes.push(BKH.id); } catch (e) { } say(`${I.ic} ${I.n} is yours — a home, not an earner.` + (window.estBoughtNote ? estBoughtNote(BKH) : '')); return true; } say(`${I.ic} ${I.n} is yours! ${money(wflInc(I))} a minute in charter and rental income from now on — collect it on 📱 Fleet.`); return true; }
   LIFE.buy = 'wf' + I.id; LIFE.buyT = DRV.tSim; say(`${I.ic} ${I.n} — ${I.sub}. ${money(I.p)}; you have ${money(LIFE.cash)}. Press E again to buy.`); return true; }
 function wflStep() { if (!WFL.built && MT.on && MT.ph >= 4) { try { wflBuild(); } catch (e) { console.error('harbor fleet', e); } }
   const now = performance.now(), sec = WFL.last ? Math.min(5, (now - WFL.last) / 1000) : 0; WFL.last = now; const inc = wflIncome(); if (inc > 0) WFL.acc = Math.min(inc * 60, WFL.acc + inc * sec / 60);   /* (up to an hour's worth waits) */
@@ -21284,9 +21287,9 @@ const wflSnap = () => ({ own: WFL.own, acc: Math.round(WFL.acc * 100) / 100, at:
 function wflLoad(S) { if (!S || typeof S.own !== 'object' || S.own === null) throw new Error('harbor fleet: not a save'); WFL.own = {}; WFCAT.forEach(I => { if (S.own[I.id]) WFL.own[I.id] = 1; }); const away = Math.max(0, Math.min(3600, (Date.now() - (S.at || Date.now())) / 1000)); WFL.acc = Math.max(0, +S.acc || 0) + wflIncome() * away / 60; WFL.acc = Math.min(WFL.acc, wflIncome() * 60); if (WFL.built) WFCAT.forEach(wflRefresh); }
 /* 📱 Fleet: what you own and what it earns, what is for sale and how far away, and the collect button */
 function wflPhoneHtml() { const at = WALK.on && !WALK.inBus ? [WALK.x, WALK.y] : [DRV.x, DRV.y], inc = wflIncome(), n = WFCAT.filter(I => WFL.own[I.id]).length;
-  let h = `<div style="font-size:30px;font-weight:800;color:#0d47a1">${money(WFL.acc)}</div><div class="sub" style="margin-bottom:6px">${n ? `waiting: charter and rental income from your ${n} ${n === 1 ? 'purchase' : 'purchases'}, ${money(inc)} a minute while you play (up to an hour's worth waits).` : 'Nothing yet. Everything below is for sale on New Willow\'s harbor front, and each one pays charter or rental income once it is yours.'}</div>`;
+  let h = `<div style="font-size:30px;font-weight:800;color:#0d47a1">${money(WFL.acc)}</div><div class="sub" style="margin-bottom:6px">${n ? `waiting: charter and rental income from your ${n} ${n === 1 ? 'purchase' : 'purchases'}, ${money(inc)} a minute while you play (up to an hour's worth waits).` : 'Nothing yet. Everything below is for sale on New Willow\'s harbor front, and each one pays charter or rental income once it is yours (the Brooklyn Mansion is a home instead: it costs money to run).'}</div>`;
   if (WFL.acc >= 1) h += `<div style="margin:6px 0"><button data-a="wfl:collect" style="padding:8px 14px;border:0;border-radius:10px;background:#0d47a1;color:#fff;font-weight:700">💵 Collect ${money(WFL.acc)}</button></div>`;
-  h += WFCAT.map(I => { const d = WFL.built ? Math.round(Math.hypot(at[0] - I.w[0], at[1] - I.w[1])) : null; return `<div class="mprow"><div class="grow"><b>${I.ic} ${esc(I.n)}</b><div class="sub">${esc(I.sub)}${d == null ? '' : ' · ' + (d > 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m') + ' away'}</div></div><div class="r">${WFL.own[I.id] ? 'YOURS<br><small>' + money(wflInc(I)) + '/min</small>' : money(I.p)}</div></div>`; }).join('');
+  h += WFCAT.map(I => { const d = WFL.built ? Math.round(Math.hypot(at[0] - I.w[0], at[1] - I.w[1])) : null; return `<div class="mprow"><div class="grow"><b>${I.ic} ${esc(I.n)}</b><div class="sub">${esc(I.sub)}${d == null ? '' : ' · ' + (d > 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m') + ' away'}</div></div><div class="r">${WFL.own[I.id] ? 'YOURS<br><small>' + (I.id === 'mansion' ? 'a home · see Homes' : money(wflInc(I)) + '/min') + '</small>' : money(I.p)}</div></div>`; }).join('');
   return phApp('Fleet', '#0d47a1', h + `<div class="sub" style="margin-top:8px">${WFL.built ? 'Walk up to a sign on the harbor front (the Marina pier, the Cruise Terminal, Harbor Motors, the Jet Pad, Harbor Point — all on the GPS) and press E twice to buy.' : 'New Willow\'s harbor district is not open yet. When the builders reach the water, the Marina, the Cruise Terminal and the rest open on the Battery.'}</div>`); }
 function wflPhone(a) { if (a === 'collect') { const n = Math.floor(WFL.acc * 100) / 100; if (n >= 1) { WFL.acc -= n; earn(n, 'charter and rental income'); } } }
 /* ════════ GREATER RIVERTON — the federation: Riverton, Maple Valley and West End under one metro government, each keeping its own name, council, schools and school buses ════════
@@ -21480,11 +21483,18 @@ function buyLotCar(p) { if (!p) return; const { TD, pr } = gcPrice(p), m = p.m;
   const i = RMPARKED.indexOf(p); if (i >= 0) RMPARKED.splice(i, 1);
   m.sold++; RM.sold++; RM.revenue += pr; m.rev = (m.rev || 0) + pr; if (TD !== m.D) rmType(TD);   // a sale like any other: the lot restocks
   const type = 'RM' + TD.id, T = gcTower(p.x, p.y); GAR.reg[type] = [RM.models.indexOf(m), p.trim || ''];
-  const sp = T ? (pgSlot(T, type) || gcSpot(T, type)) : { x: p.x, y: p.y + 8, h: p.h }; RMPARKED.push({ x: sp.x, y: sp.y, h: sp.h, type });
+  const sp = (window.estCarSlot && window.estCarSlot(type)) || (T ? (pgSlot(T, type) || gcSpot(T, type)) : { x: p.x, y: p.y + 8, h: p.h }); RMPARKED.push({ x: sp.x, y: sp.y, h: sp.h, type });
   if (RM.panel) rmPanel(); if (typeof saveDirty !== 'undefined') saveDirty = true;
-  say(`🔑 Yours: the RMW ${TD.name}, $${pr.toLocaleString()}. She has been put in ${sp.garage ? 'your basement garage under ' : 'at the kerb outside '}${T ? T.n : 'your place'} — walk ${sp.garage ? 'in' : 'up'}, press E and drive. Wherever you leave her, she stays.`); }
+  say(`🔑 Yours: the RMW ${TD.name}, $${pr.toLocaleString()}. She has been put in ${sp.est ? 'bay ' + sp.bay + ' at ' + sp.est : (sp.garage ? 'your basement garage under ' : 'at the kerb outside ') + (T ? T.n : 'your place')} — walk ${sp.garage ? 'in' : 'up'}, press E and drive. Wherever you leave her, she stays.`); }
 function gcSnap() { return { v: 1, cars: RMPARKED.filter(p => !p.lot && !p.m && p.rent == null && p.bay == null && GAR.reg[p.type]).map(p => [GAR.reg[p.type][0], GAR.reg[p.type][1], Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100, Math.round(p.h * 1000) / 1000]) }; }
 function gcLoad(S) { if (!S || S.v !== 1 || !Array.isArray(S.cars)) return; S.cars.forEach(([mi, tr, x, y, h]) => { const m = RM.models[mi]; if (!m) return; if (!TYPES['RM' + m.D.id]) rmType(m.D); const TD = tr && rmTrimOk(m.D, tr) ? rmTrimD(m.D, tr) : m.D; if (TD !== m.D) rmType(TD); const type = 'RM' + TD.id; GAR.reg[type] = [mi, TD !== m.D ? tr : '']; RMPARKED.push({ x, y, h, type }); }); }
+/* ════════ THE BROOKLYN MANSION, AS A HOME YOU CAN LIVE IN ════════
+   The Brooklyn Mansion (bought at its sign post on the harbor front, see WFCAT) joins the book of homes as number 600, so it can be your primary residence, your family can live in it,
+   and it shows in 📱 → 🏠 Homes. It is yours exactly when the Fleet says it is (WFL.own.mansion). Its numbered bays (one to ten) are in the ESTATES section at the end of the file.
+   BKH.L(lx, ly) turns a spot in the house's own measure (x along the garage, y from the front wall) into the world. It is registered here, before the save is read, so a saved primary residence survives. */
+const BKH = (() => { const u0 = NYBR.u + 115, v0 = 6860, L = (lx, ly) => mW(u0 - lx, v0 + ly), a = MTF.a, door = L(-3, -9), walk = L(-3, -25), addr = 'Brooklyn Mansion, Fulton St, Brooklyn';
+  const H = { id: 600, b: { num: 1, street: 'Fulton St', addr, walk, porch: door, h: Math.atan2(a[0], -a[1]), x: door[0], y: door[1] }, addr, price: 450000, sign: walk, ok: () => !!WFL.own.mansion && LIFE.homes.includes(600), bkm: true, L };
+  HOMES4S.push(H); return H; })();
 /* ════════ Your save: the Car Lab and Heron Shores, kept automatically in this browser — written a few seconds after anything changes, and as
    you close the page; read back when the game opens. Nothing to sign in to. (It lives in this browser on this computer: another browser starts fresh.) ════════ */
 const SAVE = { ready: false, last: {}, state: 'off', parts: { carlab: [rmSnap, S => { rmLoad(S); rmRiptide(); }], shores: [hsSnap, hsLoad], sky: [skySnap, skyLoad], mh: [mhSnap, mhLoad], where: [whereSnap, whereLoad], life: [lifeSnap, lifeLoad], fleet: [wflSnap, wflLoad], fed: [fedSnap, fedLoad], grow: [growSnap, growLoad], miagrow: [mxSnap, mxLoad], trailer: [trlSnap, trlLoad], deck: [vdSnap, vdLoad], metro: [mtSnap, mtLoad], mansions: [mdSnap, mdLoad] }, key: k => 'riverton.save.' + k };
@@ -23029,7 +23039,7 @@ function mpyText(k, m, extra) { if (!FAM.th[k]) return; FAM.th[k].push(Object.as
 function mpyNote(ic, title, text) { say(`${ic} ${text}`); const P = document.getElementById('phone'); if (P && !P.hidden) phBan('pay', title, text); else if (P) mpyMoved(); }
 
 /* ── bills ── */
-function mpyNewBill() { const K = mpyKin(), open = mpyOpen(); if (open.length >= 6) return; const have = new Set(open.map(b => b.n)), L = MPY_BILLS.filter(x => !have.has(x[1]) && (!x[4] || K.includes(x[4]))); if (!L.length) return;
+function mpyNewBill() { const K = mpyKin(), open = mpyOpen(); if (open.length >= 6) return; const have = new Set(open.map(b => b.n)), L = MPY_BILLS.filter(x => !have.has(x[1]) && (!x[4] || K.includes(x[4])) && !(window.estSkipBill && window.estSkipBill(x[1]))); if (!L.length) return;
   const x = pick(L), amt = Math.round(x[2] * (1 + .2 * K.length)), b = { id: MPY.id++, ic: x[0], n: x[1], from: x[3], amt, due: MPY.clock + 420, paid: false, late: false };
   MPY.bills.push(b); mpyNote('🧾', 'New bill · ' + b.n, `${b.n} ${money(amt)} from ${b.from}, due in 7 minutes. Open Pay.`); }
 function mpyPayBill(id, auto) { const b = MPY.bills.find(x => x.id === id && !x.paid); if (!b) return false;
@@ -23667,7 +23677,7 @@ window.jlaPause=pause;window.jlaResume=resume;
     const popn = () => Math.max(9000, Math.round(C.pop0 + Object.values(C.cell).reduce((a, c) => a + c.s * 8, 0)));
     function paint() { if (!C.open) return; const p = pos(), k = key(p[0], p[1]), c = get(k), t = tierOf(c.s), L = Object.entries(C.cell).filter(([, v]) => Math.abs(v.s) >= 1).sort((a, b) => b[1].s - a[1].s);
       const row = ([kk, v]) => `<div class="r"><span>${nameAt(kk)}</span><span style="color:${tierOf(v.s)[2]}">${v.s > 0 ? '+' : ''}${Math.round(v.s)} · ×${vmult(v.s).toFixed(2)}</span></div>`;
-      let rent = 0; try { LIFE.homes.forEach(i => { const H = HOMES4S.find(x => x.id === i); if (H) rent += Math.round(H.price * .012); }); } catch (e) { }
+      let rent = 0; try { LIFE.homes.forEach(i => { const H = HOMES4S.find(x => x.id === i); if (H && !(window.estNoRent && window.estNoRent(H))) rent += Math.round(H.price * .012); }); } catch (e) { }
       pan.innerHTML = `<b>🏙 City ledger</b><div class="r"><span>${nameAt(k)}</span><span style="color:${t[2]}">${t[1]}</span></div><small>Standing ${Math.round(c.s)} · land value ×${vmult(c.s).toFixed(2)}</small><hr style="border:0;border-top:1px solid #26313a">` +
         `<div class="r"><span>Population</span><b style="margin:0">${popn().toLocaleString()}</b></div><div class="r"><span>Rent from your homes</span><span>${money(rent)} / 5 min</span></div><hr style="border:0;border-top:1px solid #26313a"><small>BEST</small>${L.slice(0, 3).map(row).join('') || '<small>Nothing yet — go to work.</small>'}<small>WORST</small>${L.slice(-3).reverse().filter(x => x[1].s < 0).map(row).join('') || '<small>None below zero.</small>'}`; }
     addEventListener('keydown', e => { if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) { C.open = !C.open; pan.style.display = C.open ? 'block' : 'none'; paint(); } });
@@ -23681,7 +23691,7 @@ window.jlaPause=pause;window.jlaResume=resume;
       Object.values(C.cell).forEach(c => { if (t - c.t > 120) c.s -= Math.sign(c.s) * Math.min(Math.abs(c.s), dt * .004); });   /* neglect: it fades back towards zero */
       const k = key(p[0], p[1]), tn = tierOf(get(k).s)[1]; if (C.nu !== k) { C.nu = k; C.tier = tn; } else if (tn !== C.tier) { tell(`🏙 ${nameAt(k)} is now ${tn.toLowerCase()}. Land value ×${vmult(get(k).s).toFixed(2)}.`); C.tier = tn; }
       try { HOMES4S.forEach(H => { if (H.base == null) H.base = H.price; const w = H.b && H.b.walk; if (w) H.price = Math.max(500, Math.round(H.base * vmult(get(key(w[0], w[1])).s) / 50) * 50); }); } catch (e) { }
-      if ((C.rentT += dt) > 300) { C.rentT = 0; let r = 0; try { LIFE.homes.forEach(i => { const H = HOMES4S.find(x => x.id === i); if (H) r += Math.round(H.price * .012); }); } catch (e) { } if (r > 0) earn(r, 'rent from your homes'); }
+      if ((C.rentT += dt) > 300) { C.rentT = 0; let r = 0; try { LIFE.homes.forEach(i => { const H = HOMES4S.find(x => x.id === i); if (H && !(window.estNoRent && window.estNoRent(H))) r += Math.round(H.price * .012); }); } catch (e) { } if (r > 0) earn(r, 'rent from your homes'); }
       paint();
     }
     try { if (typeof SAVE !== 'undefined') { const snap = () => ({ v: 1, c: Object.fromEntries(Object.entries(C.cell).filter(([, c]) => Math.abs(c.s) >= .5).map(([k, c]) => [k, Math.round(c.s * 10) / 10])), r: Math.round(C.rentT) }), load = D => { if (!D || D.v !== 1) return; Object.entries(D.c || {}).forEach(([k, s]) => { if (isFinite(s)) C.cell[k] = { s: cl(+s, -100, 100), t: 0 }; }); C.rentT = +D.r || 0; }; SAVE.parts.city = [snap, load]; const raw = localStorage.getItem(SAVE.key('city')); if (raw) load(JSON.parse(raw)); } } catch (e) { console.warn('city: not loaded', e); }
@@ -24551,9 +24561,9 @@ window.jlaPause=pause;window.jlaResume=resume;
       RMPARKED.splice(RMPARKED.indexOf(pe), 1); pe.m.sold++; RM.sold++; try { rmSpawn(pe.m, 1, null, pe.trim ? TD : null, pe.trim); } catch (e) { }
       pay(pr0, `sold an RMW ${TD.name} to ${nm(p)}`); ack(p, n, 1); OL.lsNow = true; }
     function finish(P) { const D0 = P.D0, id = RM.nextId = Math.max(RM.nextId || 0, ...RM.models.map(q => +q.D.id || 0)) + 1, D = Object.assign({}, D0, { id }), m = { D, st: 'design', res: null, done: {}, cert: false, lot: 0, sold: 0, donated: 0, proto: null, bought: 1 };
-      RM.models.push(m); rmType(D); const type = 'RM' + id; GAR.reg[type] = [RM.models.indexOf(m), '']; const T = gcTower(P.x, P.y), sp = T ? (pgSlot(T, type) || gcSpot(T, type)) : { x: P.x, y: P.y + 8, h: P.h };
+      RM.models.push(m); rmType(D); const type = 'RM' + id; GAR.reg[type] = [RM.models.indexOf(m), '']; const T = gcTower(P.x, P.y), sp = (window.estCarSlot && window.estCarSlot(type)) || (T ? (pgSlot(T, type) || gcSpot(T, type)) : { x: P.x, y: P.y + 8, h: P.h });
       RMPARKED.push({ x: sp.x, y: sp.y, h: sp.h, type }); if (typeof saveDirty !== 'undefined') saveDirty = true;
-      tell(`🔑 Yours: ${P.owner}'s RMW ${P.name}, $${P.pr.toLocaleString()}. She has been put in ${sp.garage ? 'your basement garage under ' : 'at the kerb outside '}${T ? T.n : 'your place'} — walk ${sp.garage ? 'in' : 'up'}, press E and drive. Its design is now in your Car Lab too.`); }
+      tell(`🔑 Yours: ${P.owner}'s RMW ${P.name}, $${P.pr.toLocaleString()}. She has been put in ${sp.est ? 'bay ' + sp.bay + ' at ' + sp.est : (sp.garage ? 'your basement garage under ' : 'at the kerb outside ') + (T ? T.n : 'your place')} — walk ${sp.garage ? 'in' : 'up'}, press E and drive. Its design is now in your Car Lab too.`); }
     function handleAck(p, a) { const [to, n, ok, why] = a; if (to !== meId()) return; const P = OL.pend[n]; if (!P) return; delete OL.pend[n]; OL.busy = 0; const i = REQ.findIndex(r => r.n === n); if (i >= 0) REQ.splice(i, 1);
       if (ok) { try { finish(P); } catch (e) { console.error('online+ purchase', e); pay(P.pr, `refund: ${P.owner}'s ${P.name}`); tell('🤝 Something went wrong getting the car — you have your money back.'); } }
       else { pay(P.pr, `refund: ${P.owner}'s ${P.name}`); tell(why === 'price' ? `🤝 ${P.owner} changed the price — you have your money back.` : `🤝 ${P.owner}'s ${P.name} has just been sold — you have your money back.`); } }
@@ -24571,5 +24581,94 @@ window.jlaPause=pause;window.jlaResume=resume;
     window.JLA_PLUS.status = () => ({ peers: peers().length, host: NET.host, listings: Object.fromEntries(Object.entries(OL.listings).map(([k, v]) => [k, v.cars.length])), guestCars: RMPARKED.filter(e => e.gst).length, taken: OL.taken.size, pending: Object.keys(OL.pend).length });
   } catch (e) { console.warn('Online+ failed to start; the game is unaffected', e); }
 })();
+
+/* ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   ESTATES — the mansions cost money to live in, you can move into them, and your cars have a place to be kept
+   ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   The five mansions: Hillcrest Manor, Summit Ridge Estate, Laurel Court and Eagle's Nest Lodge on Summit Hill, and the Brooklyn Mansion.
+   · They no longer earn: no rent, no charter income. They cost. Every "month" (six minutes of play) each estate you own sends bills to 📱 Pay: electric, water and sewer, grounds
+     and upkeep, and — every third month — the property tax for the quarter. All of them follow the home's value (so a neighbourhood on the rise costs more to hold).
+     The home you live in pays full utilities and gets a homestead discount on its tax; a mansion you only own gets minimum service on the lights and water, and pays the full tax.
+     Late bills grow a late fee and the family notices — the usual MetroPay rules. (The "Household bills" switch in Pay turns them off with the rest.)
+   · Moving in: press E at the front door of any home that is yours (or tap Move in in 📱 → 🏠 Homes). It becomes your primary residence: Jasmine and Jayden live there, the GPS has
+     "Primary residence", and the household's own rent, electric and water bills stop (the estate's own bills replace them). "Move back" returns you to your first house.
+   · Cars: every car you buy from RMW (or a friend) goes to your primary residence's garage first, then to any other estate you own, and only then to the kerb or the tower basement as before.
+     Brooklyn Mansion: its ten numbered bays under the roof. Summit Hill: a covered car court of up to eight bays, either side of the drive just outside the gate. Walk up, press E, drive. ════════ */
+(() => { try {
+  const nwo = () => LIFE.nw || (LIFE.nw = {}), est = () => { const n = nwo(); return n.est || (n.est = { prim: null, tm: {}, cy: {}, mv: {}, nt: {} }); };
+  const list = []; MANSH.forEach(H => list.push({ id: H.id, H, name: H.mans.name, m: H.mans, bays: [] })); list.push({ id: BKH.id, H: BKH, name: 'Brooklyn Mansion', bays: [] });
+  const byId = id => list.find(E => E.id === id) || null, ofH = H => H ? byId(H.id) : null, owns = E => LIFE.homes.includes(E.id);
+  const primId = () => { const s = est(); if (s.prim != null && LIFE.homes.includes(s.prim)) return s.prim; if (LIFE.guest) { const h = myHome(); return h ? h.id : null; } return null; };
+  window.estPrimaryId = primId;
+
+  /* ── what they cost ── */
+  const CYC = 360;   // seconds of play in one "month"
+  const costs = E => { const p = Math.max(1000, E.H.price || 1000), prim = primId() === E.id, u = prim ? 1 : .35;
+    return { elec: Math.round(p * .0012 * u), water: Math.round(p * .0006 * u), upk: Math.round(p * .0015), tax: Math.round(p * .004 * (prim ? .8 : 1)) }; };
+  const monthly = E => { const c = costs(E); return c.elec + c.water + c.upk + c.tax; };
+  function bill(E, cyc) {
+    const c = costs(E), L = [['elec', '⚡', 'Estate electric', 'Maple Valley Power', c.elec], ['water', '💧', 'Estate water and sewer', 'Riverton Water', c.water], ['upk', '🌿', 'Grounds and upkeep', 'Summit Grounds Co.', c.upk]];
+    if (cyc % 3 === 0) L.push(['tax', '🏛', 'Property tax (quarter)', 'County Tax Office', c.tax * 3]);
+    let n = 0, tot = 0;
+    L.forEach(([k, ic, nm, from, amt]) => { if (MPY.bills.some(b => !b.paid && b.est === E.id && b.ek === k)) return; amt = Math.max(1, amt);
+      MPY.bills.push({ id: MPY.id++, ic, n: nm, from: from + ' · ' + E.name, amt, due: MPY.clock + 420, paid: false, late: false, est: E.id, ek: k }); n++; tot += amt; });
+    if (n) mpyNote('🧾', 'Estate bills · ' + E.name, `${n} new bill${n > 1 ? 's' : ''} for ${E.name} — ${money(tot)} in all, due in 7 minutes. Open Pay.`); }
+  function tick(dt) { if (window.jlaPaused || MPY.off || !(driving || WALK.on || PILOT.on)) return; const s = est();
+    list.forEach(E => { if (!owns(E)) { delete s.tm[E.id]; return; } s.tm[E.id] = (s.tm[E.id] || 0) + dt; if (s.tm[E.id] < CYC) return; s.tm[E.id] = 0; s.cy[E.id] = (s.cy[E.id] || 0) + 1; bill(E, s.cy[E.id]); }); }
+  { const base = charStep; charStep = function (dt) { base(dt); try { tick(dt); } catch (e) { console.error('estates', e); } }; }
+  window.estSkipBill = n => !!byId(primId()) && (n === 'Rent' || n === 'Electric' || n === 'Water and sewer');   // the estate's own bills replace the household's
+  window.estNoRent = H => !!ofH(H) || primId() === H.id;                                                          // a home you live in, and a mansion, pay no rent
+
+  /* ── where the cars go ── */
+  const mid = q => { const T = TYPES[q.type]; if (!T || !T.PIV) return [q.x, q.y]; const L = T.L || 4.6, cx = ((T.X0 || 0) + (T.XF || L)) / 2 - T.PIV.x, cy = (T.W || 1.9) / 2 - T.PIV.y, c = Math.cos(q.h), s = Math.sin(q.h); return [q.x + cx * c - cy * s, q.y + cx * s + cy * c]; };
+  const bayFree = b => !RMPARKED.concat(MYPARKED, PARKED).some(q => q && !q.lot && q.x != null && q.h != null && Math.hypot(...mid(q).map((v, i) => v - b.mid[i])) < 1.8) && !CARS.some(c => Math.hypot(c.x - b.mid[0], c.y - b.mid[1]) < 2.5) && Math.hypot(DRV.x - b.mid[0], DRV.y - b.mid[1]) > 2.5;
+  window.estCarSlot = type => { const Tp = TYPES[type]; if (!Tp || !Tp.PIV) return null; const L = Tp.L || 4.6, cxo = ((Tp.X0 || 0) + (Tp.XF || L)) / 2 - Tp.PIV.x, cyo = (Tp.W || 1.9) / 2 - Tp.PIV.y, pid = primId();
+    for (const E of list.filter(owns).sort((a, b) => (b.id === pid) - (a.id === pid))) for (const b of E.bays) { if (!bayFree(b)) continue; const h = b.h;
+      return { x: b.mid[0] - (cxo * Math.cos(h) - cyo * Math.sin(h)), y: b.mid[1] - (cxo * Math.sin(h) + cyo * Math.cos(h)), h, garage: true, est: E.name, bay: b.n }; } return null; };
+  /* the Brooklyn Mansion's ten bays are the numbered ones painted on its garage floor: 1-5 along the wall, 6-10 across the aisle */
+  { const E = byId(BKH.id); for (let i = 0; i < 5; i++) { const ly = -8.5 + i * 3.4 + 1.7; E.bays.push({ n: i + 1, mid: BKH.L(17.5, ly), h: MTF.th + Math.PI }); E.bays.push({ n: i + 6, mid: BKH.L(30.7, ly), h: MTF.th }); } E.bays.sort((a, b) => a.n - b.n); }
+  /* each Summit Hill mansion: a covered car court just outside the gate, in two blocks either side of the drive (nose to the gate wall), on ground that follows the hill */
+  list.forEach(E => { if (!E.m) return; try {
+    const m = E.m, T = MANSTY[m.k], a = m.P, e = m.E, L = Math.hypot(e[0] - a[0], e[1] - a[1]), ux = (e[0] - a[0]) / L, uy = (e[1] - a[1]) / L, nx = -uy, ny = ux;
+    const W = (x, y) => [e[0] + ux * x + nx * y, e[1] + uy * x + ny * y], g = (x, y) => { const p = W(x, y); return mtnGround(p[0], p[1]); };
+    const DEP = 5.4, W0 = 3.9, BW = 3.0, XB = -1.9, XA = XB - DEP, cells = [];
+    for (let k = 0; k < 4; k++) for (const s of [1, -1]) { const ya = s > 0 ? W0 + BW * k : -(W0 + BW * (k + 1)), yb = ya + BW;
+      if ([[XA, ya], [XB, ya], [XA, yb], [XB, yb], [(XA + XB) / 2, (ya + yb) / 2]].some(([x, y]) => { const p = W(x, y), n = mtnNear(p[0], p[1]); return n && n.d < (n.hw || 8) + 3; })) continue;
+      cells.push({ k, s, ya, yb }); }
+    const z0 = g(0, 0), O = new Obj(), gz = (x, y) => g(x, y) - z0;
+    const q = (x0, x1, y0, y1, col, dz) => O.face([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [x, y, gz(x, y) + dz]), col, { bias: .3 });
+    cells.forEach(c => { q(XA, XB, c.ya, c.yb, '#4a4650', .1); q(XA, XB, c.ya - .05, c.ya + .05, '#f2f2ee', .13); q(XA, XB, c.yb - .05, c.yb + .05, '#f2f2ee', .13); q(XA, XA + .1, c.ya, c.yb, '#f2f2ee', .13); });
+    [1, -1].forEach(s => { const C = cells.filter(c => c.s === s); if (!C.length) return; const ya = Math.min(...C.map(c => c.ya)), yb = Math.max(...C.map(c => c.yb));
+      let zr = -1e9; [[XA, ya], [XB, ya], [XA, yb], [XB, yb]].forEach(([x, y]) => { zr = Math.max(zr, gz(x, y)); }); zr += 2.7;
+      O.box(XA - .15, XB + .15, ya - .15, yb + .15, zr, zr + .25, T.roof, { top: T.trim });
+      C.forEach(c => { [c.ya, c.yb].forEach(y => { if (c.k > 0 || y === c.yb) O.box(XA - .1, XA + .1, y - .1, y + .1, gz(XA, y) - .3, zr, T.stone); }); O.glowDot((XA + XB) / 2, (c.ya + c.yb) / 2, zr - .15, .22, '#ffe9a8'); });
+      if (s > 0) O.text(XA - .2, (ya + yb) / 2, zr + .12, 'RESIDENT PARKING', { size: .2, col: '#ffffff', face: 'x', n: [-1, 0] }); });
+    if (cells.length) PLACES.push({ O: sbPlaceRot(new Obj(), O, Math.atan2(uy, ux), 0, 0), x: e[0], y: e[1], z: z0, r: 45 });
+    cells.sort((p, r) => p.k - r.k || r.s - p.s).forEach((c, i) => { const p = W((XA + XB) / 2, (c.ya + c.yb) / 2); E.bays.push({ n: i + 1, mid: p, h: Math.atan2(uy, ux) }); });
+  } catch (err) { console.warn('estates: car court for ' + E.name, err); } });
+
+  /* ── moving in ── */
+  function applyHome() { if (LIFE.guest) return; const id = primId(), H = id != null ? HOMES4S.find(q => q.id === id) : null;
+    if (H) { if (!CHAR.home || CHAR.home.porch !== H.b.porch) CHAR.home = { porch: H.b.porch, walk: H.b.walk, h: H.b.h }; } else if (CHAR.home && est().hadHome) CHAR.home = null; if (H) est().hadHome = 1; }
+  window.estSetPrimary = H => { if (!H || !LIFE.homes.includes(H.id)) return false; const s = est(), E = ofH(H); s.prim = H.id; LIFE.homes = [H.id].concat(LIFE.homes.filter(i => i !== H.id));
+    try { famApply(); } catch (e) { } applyHome();
+    if (!s.mv[H.id]) { s.mv[H.id] = 1; try { mpyKin().forEach(k => MPY.mood[k] = mpyClamp(mpyMood(k) + 10, 0, 100)); } catch (e) { } }
+    say(`🏡 You have moved into ${H.addr}. It is your primary residence now${LIFE.fam.partner || !LIFE.guest ? ' — your family lives here' : ''}.` + (E ? ` Its bills come to 📱 Pay (about ${money(monthly(E))} a month), and your cars park in its ${E.bays.length} bays.` : ''));
+    if (typeof saveDirty !== 'undefined') saveDirty = true; try { mpyMoved(); } catch (e) { } return true; };
+  window.estMoveBack = () => { if (LIFE.guest) return; est().prim = null; CHAR.home = null; say('🏡 You have moved back to your first house — it is your primary residence again.'); if (typeof saveDirty !== 'undefined') saveDirty = true; };
+  window.estOwnedE = H => { const E = ofH(H), pid = primId(), fam = LIFE.fam.partner ? ` ${LIFE.fam.partner.n} is home.` : '';
+    if (pid === H.id) { const due = E ? MPY.bills.filter(b => !b.paid && b.est === E.id).length : 0, used = E ? E.bays.filter(b => !bayFree(b)).length : 0;
+      say(`🏠 ${H.addr} — your primary residence.${fam}` + (E ? ` 🚗 ${used} of ${E.bays.length} bays in use.` : '') + (due ? ` 🧾 ${due} bill${due > 1 ? 's' : ''} to pay.` : '')); return true; }
+    if (LIFE.mv === H && DRV.tSim - LIFE.mvT < 8) { LIFE.mv = null; window.estSetPrimary(H); return true; }
+    LIFE.mv = H; LIFE.mvT = DRV.tSim; say(`🏠 ${H.addr} — yours. Press E again to move in and make it your primary residence.` + (E ? ` It costs about ${money(monthly(E))} a month to run.` : '')); return true; };
+  window.estBoughtNote = H => { const E = ofH(H); return E ? ` 🧾 It costs money to run: about ${money(monthly(E))} a month in electric, water, upkeep and property tax (bills arrive in 📱 Pay). 🚗 ${E.bays.length} parking bays for your cars. Press E at the door to move in.` : ''; };
+  window.estGps = () => { const id = primId(), H = id != null ? HOMES4S.find(q => q.id === id) : null; return H ? [['🏡 Primary residence · ' + H.addr, H.b.walk[0], H.b.walk[1]]] : []; };
+  window.estRowInfo = (H, pid) => { const E = ofH(H), isP = pid === H.id, r = { tag: isP ? 'PRIMARY RESIDENCE' : 'YOURS', move: !isP };
+    if (E) { const used = E.bays.filter(b => !bayFree(b)).length, due = MPY.bills.filter(b => !b.paid && b.est === E.id).length; r.l2 = `🧾 about ${money(monthly(E))} a month to run${due ? ' · ' + due + ' due' : ''}`; r.l3 = `🚗 ${used} of ${E.bays.length} bays used`; } return r; };
+  { const b = phAct; phAct = function (a, r) { r = r || []; if (a === 'estmove') { const H = HOMES4S.find(q => q.id === +r[0]); if (H) window.estSetPrimary(H); phoneRender(); return; } if (a === 'estback') { window.estMoveBack(); phoneRender(); return; } return b(a, r); }; }
+  /* the Brooklyn Mansion is a home as soon as it is yours; the family follows the primary residence */
+  setInterval(() => { try { if (WFL.own.mansion && !LIFE.homes.includes(BKH.id)) { LIFE.homes.push(BKH.id); const s = est(); if (!s.nt[BKH.id]) { s.nt[BKH.id] = 1; say('🏛 The Brooklyn Mansion is one of your homes now.' + window.estBoughtNote(BKH)); } } applyHome(); } catch (e) { } }, 1000);
+  window.estDebug = { list, costs, monthly, bayFree, mid, primId };
+} catch (e) { console.error('ESTATES failed to start; the rest of the game is unaffected', e); } })();
 </script>
 </body></html>
