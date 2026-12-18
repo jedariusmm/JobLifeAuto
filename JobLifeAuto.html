@@ -6736,7 +6736,7 @@ function drawFPV(tt, cam) { let _pm = performance.now(); const _m = n => { const
   const typeTo = (S, T) => { const ca = Math.cos(S.h), sa = Math.sin(S.h), up = liftUp(vehLift(S.x, S.y, S.h, T.AXF - T.PIV.x, T.AXR - T.PIV.x, T.W / 2 - T.PIV.y, T.W / 2 - .3)); return q => { const x = q[0] - T.PIV.x, y = q[1] - T.PIV.y, X = S.x + x * ca - y * sa, Y = S.y + x * sa + y * ca; return [X, Y, q[2] + up(X, Y)]; }; };   /* a bus's own metres out to the world, by its own type */
   [CREW.dz, CREW.pv].forEach(c => { if (seen(c.x, c.y, 9)) fpvAdd(L, busModelOf({ type: c.type, arm: c.tool, driver: 1 }, c), typeTo(c, TYPES[c.type]), c.h, E, B); }); JAM.V.concat(RSA.V ? [RSA.V] : []).forEach(c => { if (seen(c.x, c.y, 9)) fpvAdd(L, busModelOf({ type: c.type, driver: 1 }, c), typeTo(c, TYPES[c.type]), c.h, E, B); });   // the police and the tow at a gridlock; the roadside assistance truck   // the AI road crew
   _m('crew_jam');
-  parkedNow().forEach(p => { if (seen(p.x, p.y, p.type === 'AB' ? 15 : 9)) { const M = parkedModel(p); fpvAdd(L, M, parkedTo(p, typeTo), p.h, E, B, { car: 1, hk: p.dk || NOHK });   /* (a parked car's doors its own: shut unless someone is getting in) */ if (p.type === 'GT') fpvAdd(L, gtArm(p), armTo(p, p.h), p.h, E, B); } });
+  parkedNow().forEach(p => { if (p._bad) return; if (seen(p.x, p.y, p.type === 'AB' ? 15 : 9)) { try { const M = parkedModel(p); fpvAdd(L, M, parkedTo(p, typeTo), p.h, E, B, { car: 1, hk: p.dk || NOHK }); } catch (e) { p._bad = 1; console.warn('a parked car could not be drawn and is skipped:', p.type, e); return; }   /* (a parked car's doors its own: shut unless someone is getting in) */ if (p.type === 'GT') fpvAdd(L, gtArm(p), armTo(p, p.h), p.h, E, B); } });
   _m('parked');
   MBOX.forEach(b => { if (Math.abs(b.x - E.x) < 110 && Math.abs(b.y - E.y) < 110 && seen(b.x, b.y, 1)) { const ca = Math.cos(b.h), sa = Math.sin(b.h); fpvAdd(L, mailboxObj(b.door, b.flag, 0), q => [b.x + q[0] * ca - q[1] * sa, b.y + q[0] * sa + q[1] * ca, q[2]], b.h, E, B); } });   /* a mailbox past 110 m is a dot: left out */
   PARCELS.forEach(p => { if (seen(p.x, p.y, 1)) fpvAdd(L, PARCELO, q => [p.x + q[0], p.y + q[1], q[2]], 0, E, B); });
@@ -24035,9 +24035,12 @@ window.jlaPause=pause;window.jlaResume=resume;
 
     /* ── car lots: a friend's cars in your free bays ── */
     const lotIds = () => { const L = [1, 2]; try { for (const k in RMDEALER) { const n = +k; if (n > 2 && RMDEALER[k] && RMDEALER[k].bays) L.push(n); } } catch (e) { } return L; };
-    function guestType(peer, car) { const key = peer + '|' + car.k; let c = OL.gm[key]; const sig = JSON.stringify(car.D) + '|' + car.pr; if (c && c.sig === sig) return c;
+    function guestType(peer, car) { const key = peer + '|' + car.k; let c = OL.gm[key]; const sig = JSON.stringify(car.D) + '|' + car.pr; if (c && c.sig === sig) return c.bad ? null : c;
       const D0 = JSON.parse(JSON.stringify(car.D)), n = (c ? c.n : 0) + 1, D2 = Object.assign({}, D0, { id: String(D0.id) + '~L' + peer + 'v' + n });
-      try { const base = rmStats(D2).price; if (base > 0 && Math.round(base * (D2.priceMul || 1) / 100) * 100 !== car.pr) D2.priceMul = car.pr / base; rmType(D2); if (typeof VEH !== 'undefined' && typeof rmVeh === 'function') VEH['rm' + D2.id] = () => rmVeh(D2); } catch (e) { return null; }
+      try { const base = rmStats(D2).price; if (base > 0 && Math.round(base * (D2.priceMul || 1) / 100) * 100 !== car.pr) D2.priceMul = car.pr / base; rmType(D2); if (typeof VEH !== 'undefined' && typeof rmVeh === 'function') VEH['rm' + D2.id] = () => rmVeh(D2);
+        /* a friend's design is untrusted: rmType only reads its numbers, the body is built when it is first DRAWN, in drawFPV, where a throw takes the whole frame down. Build it here and turn a bad one away. */
+        const O = busModelOf({ type: 'RM' + D2.id }); if (!O || !O.F.length || O.F.some(f => !Array.isArray(f.P) || f.P.length < 3 || f.P.some(q => !Array.isArray(q) || q.length < 3 || !q.every(Number.isFinite)))) throw new Error('guest car cannot be drawn');
+      } catch (e) { OL.gm[key] = { sig, n, bad: 1 }; console.warn('online+: skipped a friend\u2019s car with a bad design', e && e.message); return null; }
       c = OL.gm[key] = { sig, n, type: 'RM' + D2.id, m: { D: D2, D0, st: 'released', res: null, done: {}, cert: true, lot: 0, sold: 0, donated: 0, proto: null, gst: 1 } }; return c; }
     function reconcile(P) { const want = new Map(), here = (typeof WALK !== 'undefined' && WALK.on && !WALK.inBus) ? [WALK.x, WALK.y] : [DRV.x, DRV.y], alive = new Set(P.map(p => p.peer));
       for (const k of Object.keys(OL.listings)) if (!alive.has(k)) delete OL.listings[k];
