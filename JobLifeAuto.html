@@ -13792,6 +13792,43 @@ const BAR2 = (() => {
 const bar2L = (x, y) => [BAR2.x + x * Math.cos(BAR2.a) - y * Math.sin(BAR2.a), BAR2.y + x * Math.sin(BAR2.a) + y * Math.cos(BAR2.a)];
 BAR2.E = bar2L(19, -36);
 const bar2Clear = (x, y) => { if (Math.hypot(x - BAR2.x, y - BAR2.y) < 62) return true; const a = BAR2.P, b = BAR2.E, dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t) < 12; };
+/* ── SUMMIT HILL ESTATES (added): four mansions in the hills beside Summit Highway, each on its own levelled terrace behind a gated drive ── */
+const MANSTY = [
+  { name: 'Hillcrest Manor', kind: 'villa', wall: '#efe3c8', roof: '#b5532f', trim: '#fffaf0', acc: '#5a3a2a', stone: '#b9a88a', shut: 1 },
+  { name: 'Summit Ridge Estate', kind: 'modern', wall: '#a4a7aa', roof: '#3c4048', trim: '#d8dadc', acc: '#202428', stone: '#6e7174' },
+  { name: 'Laurel Court', kind: 'manor', wall: '#f4f1ea', roof: '#2f3238', trim: '#ffffff', acc: '#1f3a2a', stone: '#cfc8b8', shut: 1 },
+  { name: "Eagle's Nest Lodge", kind: 'lodge', wall: '#8a6040', roof: '#3d5a40', trim: '#c9a878', acc: '#2c1e14', stone: '#8a8274' }];
+const mansL = (m, u, v) => [m.x + u * Math.cos(m.a) - v * Math.sin(m.a), m.y + u * Math.sin(m.a) + v * Math.cos(m.a)];
+const MANS = (() => {
+  const A = MTNA, cand = [], out = [], MB = .5;
+  for (let i = 12; i < A.length - 30; i += 5) {
+    const p = A[i], q = A[i + 1], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, tx = (q[0] - p[0]) / L, ty = (q[1] - p[1]) / L;
+    for (const side of [1, -1]) for (const d of [62, 78, 94]) {
+      const x = p[0] - ty * side * d, y = p[1] + tx * side * d;
+      if (x < MTNBOX.x0 + 80 || x > MTNBOX.x1 - 80 || y < MTNBOX.y0 + 80 || y > MTNBOX.y1 - 80) continue;
+      if (Math.hypot(x - BARBIE_SITE.x, y - BARBIE_SITE.y) < 120 || Math.hypot(x - BAR2.x, y - BAR2.y) < 120 || Math.hypot(x - MTNPAD.x, y - MTNPAD.y) < 100 || Math.hypot(x - SUMPAD.x, y - SUMPAD.y) < 90) continue;
+      let P = A[0], e = 1e9; A.forEach(pp => { const h = Math.hypot(pp[0] - x, pp[1] - y); if (h < e) { e = h; P = pp; } });
+      const a = Math.atan2(P[0] - x, y - P[1]), ca = Math.cos(a), sa = Math.sin(a); let lo = 1e9, hi = -1e9, ok = true;
+      for (let u = -30; u <= 30 && ok; u += 6) for (let v = -28; v <= 32 && ok; v += 6) { const px = x + u * ca - v * sa, py = y + u * sa + v * ca, g = mtnGround(px, py), n = mtnNear(px, py); if (n && n.d < 16) ok = false; lo = Math.min(lo, g); hi = Math.max(hi, g); }
+      if (!ok || lo < 8 || hi - lo > 36) continue;
+      const ex = x + (-34) * -sa, ey = y + (-34) * ca;   // roughly the gate: no other road may lie along the drive
+      for (let t = .1; t <= 1 && ok; t += .1) { const n = mtnNear(P[0] + (ex - P[0]) * t, P[1] + (ey - P[1]) * t); if (n && n.ri !== 0 && n.d < 10) ok = false; }
+      if (!ok) continue;
+      cand.push({ x, y, a, P, sc: hi - lo + e * .04 });
+    }
+  }
+  cand.sort((p, q) => p.sc - q.sc);
+  for (const c of cand) { if (out.length >= MANSTY.length) break; if (out.every(o => Math.hypot(o.x - c.x, o.y - c.y) > 130)) out.push(c); }
+  out.sort((p, q) => p.y - q.y);   // the first is the lowest on the mountain
+  out.forEach((m, k) => {
+    const T = MANSTY[k], ca = Math.cos(m.a), sa = Math.sin(m.a); let hi = -1e9; m.name = T.name; m.k = k;
+    for (let u = -30; u <= 30; u += 3) for (let v = -28; v <= 32; v += 3) hi = Math.max(hi, mtnGround(m.x + u * ca - v * sa, m.y + u * sa + v * ca));
+    m.z = hi + .3;   // the terrace: its floor clears the highest rock on it, and stone footings carry it down to the rest
+    const g0 = mtnGround(...mansL(m, 0, -34)) - m.z, rise = Math.max(0, MB - g0); m.N = Math.ceil(rise / .35); m.run = Math.max(6, m.N * .8); m.E = mansL(m, 0, -28 - m.run - 2);
+  });
+  return out;
+})();
+const mansClear = (x, y) => MANS.some(m => { if (Math.hypot(x - m.x, y - m.y) < 52) return true; const a = m.P, b = m.E, dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t) < 12; });
 /* ── built once: the land, the roads, the rail, the trees, the signs, the overlook ── */
 { const { x0, y0, c } = MTNBOX, { H, nx, ny } = MTNG, land = (P, col, lz) => { FLAT.push({ P, col, land: 1, lz }); };
   // the land, coloured by its height and how steep it is: meadow low down, forest green up the slopes, rock and scrub at the top
@@ -13819,7 +13856,7 @@ const bar2Clear = (x, y) => { if (Math.hypot(x - BAR2.x, y - BAR2.y) < 62) retur
   sign(Bd, 4, ['RIDGE ROAD', 'LAKEPORT  4']); sign(Bd, Bd.P.length - 10, ['SUMMIT HWY · OVERLOOK  4', '8% GRADES · LOW GEAR'], '#1e6a3a', true);
   for (let i = 20; i < A.P.length - 20; i += 4) { const h0 = Math.atan2(A.P[i][1] - A.P[i - 4][1], A.P[i][0] - A.P[i - 4][0]), h1 = Math.atan2(A.P[i + 16][1] - A.P[i + 12][1], A.P[i + 16][0] - A.P[i + 12][0]); if (Math.abs(Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0))) > 1.6) { sign(A, i, ['↰ HAIRPIN', '15 MPH'], '#f2c230'); i += 30; } }   // a warning before each hairpin
   // the trees: pines thick on the slopes, thinning to the top, none on the roads or the car park
-  { let sd = 31; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 1400; k++) { const x = MTNBOX.x0 + 60 + rnd() * (MTNBOX.x1 - MTNBOX.x0 - 120), y = 1300 + rnd() * 2100, z = mtnZ(x, y), r = mtnNear(x, y); if (z < 12 || z > 315 || (r && r.d < 22) || rnd() > .9 - z / 600) continue; const v = Math.floor(rnd() * 4); if (Math.hypot(x - BARBIE_SITE.x, y - BARBIE_SITE.y) < 60 || barbieRoadClear(x, y) || bar2Clear(x, y)) continue; PLACES.push({ O: cstO('pine' + v, () => cstPine(9 + v * 3)), x, y, r: 4, z: z - .2 }); } }
+  { let sd = 31; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 1400; k++) { const x = MTNBOX.x0 + 60 + rnd() * (MTNBOX.x1 - MTNBOX.x0 - 120), y = 1300 + rnd() * 2100, z = mtnZ(x, y), r = mtnNear(x, y); if (z < 12 || z > 315 || (r && r.d < 22) || rnd() > .9 - z / 600) continue; const v = Math.floor(rnd() * 4); if (Math.hypot(x - BARBIE_SITE.x, y - BARBIE_SITE.y) < 60 || barbieRoadClear(x, y) || bar2Clear(x, y) || mansClear(x, y)) continue; PLACES.push({ O: cstO('pine' + v, () => cstPine(9 + v * 3)), x, y, r: 4, z: z - .2 }); } }
   // the overlook: the stone wall round the city side of the car park, the binoculars, the benches and picnic tables, the lamps, the sign
   { const O = new Obj(), P = MTNPAD, z = MTNTZ, ft = Math.round((z + 210) * 3.281 / 10) * 10; for (let k = 0; k < 24; k++) { const a = -Math.PI * (.08 + k * .035), b = -Math.PI * (.08 + (k + 1) * .035), R = P.r + 1; const p = t => [Math.cos(t) * R, Math.sin(t) * R]; const [ax, ay] = p(a), [bx, by] = p(b); O.face([[ax, ay, z], [bx, by, z], [bx, by, z + .9], [ax, ay, z + .9]], '#a89a86', {}); O.face([[ax * 1.03, ay * 1.03, z + .9], [bx * 1.03, by * 1.03, z + .9], [bx * .97, by * .97, z + .9], [ax * .97, ay * .97, z + .9]], '#b8ab96', {}); O.face([[bx * 1.03, by * 1.03, z - 1.5], [ax * 1.03, ay * 1.03, z - 1.5], [ax * 1.03, ay * 1.03, z + .9], [bx * 1.03, by * 1.03, z + .9]], '#9a8c78', {}); }   // the wall, its coping, its face down the slope
     [-.35, .35].forEach(t => { const ang = -Math.PI / 2 + t, x = Math.cos(ang) * (P.r - 1.5), y = Math.sin(ang) * (P.r - 1.5); O.cyl(x, y, .06, z, z + 1.1, '#3a5a3a', { n: 6 }); O.box(x - .18, x + .18, y - .12, y + .12, z + 1.1, z + 1.35, '#2a4a2a', { top: '#3a5a3a' }); O.cyl(x - .08, y - .14, .05, z + 1.2, z + 1.3, '#1a1a1a', { n: 6 }); O.cyl(x + .08, y - .14, .05, z + 1.2, z + 1.3, '#1a1a1a', { n: 6 }); });   // the coin binoculars, looking out over the city
@@ -13865,7 +13902,7 @@ const mtnOn = (x, y) => { if (x <= MTNBOX.x0 || x >= MTNBOX.x1 || y <= MTNBOX.y0
 const mtnTight = r => { if (r.pad || r.ri < 0) return true; const P = MTNROADS[r.ri].P, i = r.i, a = P[Math.max(0, i - 4)], b = P[i], c = P[Math.min(P.length - 1, i + 4)], h0 = Math.atan2(b[1] - a[1], b[0] - a[0]), h1 = Math.atan2(c[1] - b[1], c[0] - b[0]); return Math.abs(Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0))) > .45; };
 { const lim0 = limitAt; limitAt = (x, y, h) => { const r = mtnOn(x, y); return r ? (mtnTight(r) ? 15 : 35) : lim0(x, y, h); }; }
 const MTNDESTS = [['⛰ Riverton Overlook (Summit Hwy)', MTNPAD.x, MTNPAD.y], ['🗼 Skyline Summit (Summit Hwy)', SUMPAD.x, SUMPAD.y], ['🌲 Ridge Road', MTNB[Math.floor(MTNB.length / 2)][0], MTNB[Math.floor(MTNB.length / 2)][1]], ['💗 Barbie Dreamhouse · Summit Hwy', BARBIE_SITE.x, BARBIE_SITE.y]];
-function mtnName(x, y) { if (Math.hypot(x - BAR2.x, y - BAR2.y) < 52) return "Claude's Barbie Dreamhouse"; if (Math.hypot(x - BARBIE_SITE.x, y - BARBIE_SITE.y) < 52) return 'Barbie Dreamhouse'; if (Math.hypot(x - MTNPAD.x, y - MTNPAD.y) < MTNPAD.r + 4) return 'Riverton Overlook'; if (Math.hypot(x - SUMPAD.x, y - SUMPAD.y) < SUMPAD.r + 4) return 'Skyline Summit'; const r = mtnOn(x, y); return r ? (r.pad ? (Math.hypot(x - SUMPAD.x, y - SUMPAD.y) < SUMPAD.r + 30 ? 'Skyline Summit' : 'Riverton Overlook') : MTNROADS[r.ri].n) : null; }
+function mtnName(x, y) { for (const m of MANS) if (Math.hypot(x - m.x, y - m.y) < 52) return m.name; if (Math.hypot(x - BAR2.x, y - BAR2.y) < 52) return "Claude's Barbie Dreamhouse"; if (Math.hypot(x - BARBIE_SITE.x, y - BARBIE_SITE.y) < 52) return 'Barbie Dreamhouse'; if (Math.hypot(x - MTNPAD.x, y - MTNPAD.y) < MTNPAD.r + 4) return 'Riverton Overlook'; if (Math.hypot(x - SUMPAD.x, y - SUMPAD.y) < SUMPAD.r + 4) return 'Skyline Summit'; const r = mtnOn(x, y); return r ? (r.pad ? (Math.hypot(x - SUMPAD.x, y - SUMPAD.y) < SUMPAD.r + 30 ? 'Skyline Summit' : 'Riverton Overlook') : MTNROADS[r.ri].n) : null; }
 /* on the little map: the two roads and the overlook */
 function mtnMap(line) { MTNROADS.forEach(R => line(R.P.filter((_, i) => i % 4 === 0).concat([R.P[R.P.length - 1]]), '#8a8a90', 2)); }
 function barbieDreamhouseDesign() {
@@ -14167,6 +14204,80 @@ function bar2Design() {
     PLACES.push({ O: D, x: mx, y: my, z: mz, r: 8 }); }
   MTNDESTS.push(["💗 Claude's Barbie Dreamhouse · Summit Hwy", BAR2.E[0], BAR2.E[1]]);
 }
+/* ── SUMMIT HILL ESTATES: the houses ── */
+function mansionDesign(m) {
+  const T = MANSTY[m.k], O = new Obj(), B = .5, S1 = 3.75, H2 = B + 2 * S1, K = T.kind, glass = '#8fb8d0', lawn = '#5f9a45', gravel = '#cbbd9e';
+  const gz = (u, v) => mtnGround(...mansL(m, u, v)) - m.z;
+  const W = (u0, u1, v0, v1, z0, z1, c, o) => O.box(u0, u1, v0, v1, z0, z1, c, o);
+  const fr = (u0, u1, z0, z1, col, v, o) => O.face([[u0, v, z0], [u1, v, z0], [u1, v, z1], [u0, v, z1]], col, Object.assign({ n: [0, -1], bias: .2 }, o));
+  const fl = (u0, u1, v0, v1, z, col, o) => O.face([[u0, v0, z], [u1, v0, z], [u1, v1, z], [u0, v1, z]], col, Object.assign({ bias: .15 }, o));
+  // a gable roof, its ridge running along the house: two slopes and the two wall-coloured ends
+  const gable = (u0, u1, v0, v1, z0, rise, col, wcol) => { const vm = (v0 + v1) / 2;
+    O.face([[u0, v0, z0], [u1, v0, z0], [u1, vm, z0 + rise], [u0, vm, z0 + rise]], col); O.face([[u0, v1, z0], [u1, v1, z0], [u1, vm, z0 + rise], [u0, vm, z0 + rise]], col, { bias: .05 });
+    O.face([[u0, v0, z0], [u0, v1, z0], [u0, vm, z0 + rise]], wcol, { n: [-1, 0] }); O.face([[u1, v0, z0], [u1, v1, z0], [u1, vm, z0 + rise]], wcol, { n: [1, 0] }); };
+  const win = (u, k, v, w) => { const z0 = B + k * S1 + .9;
+    fr(u - w / 2 - .12, u + w / 2 + .12, z0 - .12, z0 + 2.08, T.trim, v - .03); fr(u - w / 2, u + w / 2, z0, z0 + 1.96, glass, v - .06, { glow: '#ffe9a8', bias: .4 }); fr(u - .04, u + .04, z0, z0 + 1.96, T.trim, v - .08, { bias: .5 });
+    if (T.shut) { fr(u - w / 2 - .95, u - w / 2 - .15, z0, z0 + 1.96, T.acc, v - .05, { bias: .3 }); fr(u + w / 2 + .15, u + w / 2 + .95, z0, z0 + 1.96, T.acc, v - .05, { bias: .3 }); } };
+  // the terrace: stone footings under it, carried down to the rock, a green lawn on top
+  for (let u = -30; u < 30; u += 6) for (let v = -28; v < 32; v += 6) { const lo = Math.min(gz(u, v), gz(u + 6, v), gz(u, v + 6), gz(u + 6, v + 6), gz(u + 3, v + 3)); if (lo < B - .05) O.box(u, u + 6, v, v + 6, lo - .8, B, T.stone, { top: lawn }); }
+  // the house: a main block of two floors and a wing each side
+  W(-14.2, 14.2, -.2, 15.2, B, B + .7, T.stone); W(-14, 14, 0, 15, B + .7, H2, T.wall); W(-14.1, 14.1, -.1, 15.1, B + S1 - .12, B + S1 + .12, K === 'lodge' ? T.acc : T.trim);
+  W(-27, -14, 2, 13, B, B + 4.4, T.wall); W(14, 27, 2, 13, B, B + 4.4, T.wall); W(-27.1, -14, 1.9, 13.1, B, B + .6, T.stone); W(14, 27.1, 1.9, 13.1, B, B + .6, T.stone);
+  if (K === 'modern') {
+    W(-15.5, 15.5, -1.6, 16.5, H2, H2 + .5, T.acc); W(-28, -13, .6, 14.4, B + 4.4, B + 4.9, T.acc); W(13, 28, .6, 14.4, B + 4.4, B + 4.9, T.acc);
+    for (let k = 0; k < 2; k++) [-13.2, 2.2].forEach(u0 => { const z0 = B + k * S1 + .6; fr(u0, u0 + 11, z0, z0 + 2.7, glass, -.06, { glow: '#ffe9a8', bias: .4 }); for (let x = u0 + 2.75; x < u0 + 11; x += 2.75) fr(x - .05, x + .05, z0, z0 + 2.7, T.acc, -.09, { bias: .5 }); });
+    [-24, -20, -16.5].forEach(u => win(u, 0, 2, 2)); fr(15.5, 25.5, B + .6, B + 3.4, glass, 1.94, { glow: '#ffe9a8', bias: .4 });
+    W(-6, 6, -6, 0, B + 3.7, B + 4, T.acc); [-5.6, 5.6].forEach(u => W(u - .12, u + .12, -5.7, -5.5, B, B + 3.7, T.acc));
+    W(-14, 0, -3, 0, B + S1, B + S1 + .25, T.trim); W(-14, 0, -3.05, -2.95, B + S1 + .25, B + S1 + 1.25, glass, { noTop: 1 });
+  } else {
+    gable(-15, 15, -1.2, 16.2, H2, K === 'lodge' ? 6 : 4.2, T.roof, T.wall); gable(-27.8, -13.2, 1.2, 13.8, B + 4.4, 2.6, T.roof, T.wall); gable(13.2, 27.8, 1.2, 13.8, B + 4.4, 2.6, T.roof, T.wall);
+    [-11, 11].forEach(u => { W(u - .9, u + .9, 6.4, 8.2, H2, H2 + 5.4, T.stone); W(u - 1.1, u + 1.1, 6.2, 8.4, H2 + 5.4, H2 + 5.7, T.trim); });
+    [-11.5, -8, -4.5, 4.5, 8, 11.5].forEach(u => { win(u, 0, 0, 1.5); win(u, 1, 0, 1.5); }); win(0, 1, 0, 1.5);
+    [-24, -20, -16.5].forEach(u => win(u, 0, 2, 1.6));
+    if (K === 'lodge') { [25.5, 20.5].forEach(u => { fr(u - 2.2, u + 2.2, B, B + 2.9, '#4a3422', 1.94); for (let z = B + .7; z < B + 2.9; z += .7) fr(u - 2.2, u + 2.2, z, z + .05, '#2c1e14', 1.9, { bias: .4 }); }); }
+    else [25, 20.5, 16.5].forEach(u => win(u, 0, 2, 1.6));
+    for (let z = B + .7; z < H2 && K === 'lodge'; z += .5) { fr(-14, 14, z, z + .07, '#4e321e', -.03, { bias: .15 }); if (z < B + 4.3) { fr(-27, -14, z, z + .07, '#4e321e', 1.97, { bias: .15 }); fr(14, 27, z, z + .07, '#4e321e', 1.97, { bias: .15 }); } }
+    // the portico: columns to the roof, a pediment over the door; the villa gets a loggia roof, the lodge log posts
+    const post = K === 'lodge' ? T.acc : T.trim; W(-4.8, 4.8, -5.6, 0, B, B + .3, T.stone, { top: '#d8d0c0' });
+    [-3.6, -1.2, 1.2, 3.6].forEach(u => O.cyl(u, -4.8, K === 'lodge' ? .3 : .38, B + .3, B + 7.2, post, { n: 8 }));
+    W(-5, 5, -5.9, .2, B + 7.2, B + 7.6, K === 'lodge' ? T.acc : T.trim);
+    if (K === 'villa') { gable(-5.4, 5.4, -6.2, .4, B + 7.6, 1.6, T.roof, T.wall); }
+    else { O.sideX([[-5, B + 7.6], [5, B + 7.6], [0, B + 9.6]], -5.9, .2, K === 'lodge' ? T.roof : T.trim); O.face([[-5, -5.9, B + 7.6], [5, -5.9, B + 7.6], [0, -5.9, B + 9.6]], K === 'lodge' ? T.wall : T.trim, { n: [0, -1] }); }
+    W(-1.1, 1.1, -.14, .02, B + .7, B + 3.6, T.acc); fr(-1.1, 1.1, B + 3.6, B + 4.1, glass, -.16, { glow: '#ffe9a8' }); O.glowDot(0, -.3, B + 2, .18, '#ffe9a8'); [-2.2, 2.2].forEach(u => O.glowDot(u, -.3, B + 2.6, .22, '#ffe9a8'));
+    W(-1.1, 1.1, -.2, 0, B, B + .7, T.stone);
+    if (K === 'villa') { const tu = -14.2, tv = 1.8; O.cyl(tu, tv, 3.4, B, H2 + 3, T.wall, { n: 14 }); [[3.9, 0], [3.2, .9], [2.4, 1.8], [1.5, 2.7], [.7, 3.6]].forEach(([r, dz]) => O.cyl(tu, tv, r, H2 + 3 + dz, H2 + 3.95 + dz, T.roof, { n: 14 }));
+      [0, 1, 2].forEach(k => { const z0 = B + k * 3 + .9; fr(tu - .6, tu + .6, z0, z0 + 1.6, glass, tv - 3.45, { glow: '#ffe9a8', bias: .6 }); }); }
+    if (K === 'manor') { W(-4.5, 4.5, -2.3, 0, B + S1, B + S1 + .2, T.trim); W(-4.5, 4.5, -2.35, -2.2, B + S1 + .2, B + S1 + 1.1, T.trim, { noTop: 1 }); }
+    if (K === 'lodge') { W(-30, -26, 4.5, 9.5, B, H2 + 6.8, T.stone); W(-30.3, -25.7, 4.2, 9.8, H2 + 6.8, H2 + 7.2, T.trim); }
+  }
+  // the back of the house: windows over the terrace behind it
+  [-10, -5, 5, 10].forEach(u => [0, 1].forEach(k => { const z0 = B + k * S1 + .9; O.face([[u - .75, 15.06, z0], [u + .75, 15.06, z0], [u + .75, 15.06, z0 + 1.96], [u - .75, 15.06, z0 + 1.96]], glass, { n: [0, 1], glow: '#ffe9a8', bias: .4 }); }));
+  // the forecourt: a gravel ring with a fountain in it, hedges along the front, ball trees, lamps
+  O.cyl(0, -15, 10, B, B + .05, gravel, { n: 22 }); fl(-3, 3, -28, -22, B + .06, gravel); fl(-3, 3, -9, -5.6, B + .06, gravel);
+  O.cyl(0, -15, 3, B + .05, B + .65, T.stone, { n: 14 }); O.cyl(0, -15, 2.5, B + .65, B + .68, '#5aa8c8', { n: 14, glow: '#98efff' }); O.cyl(0, -15, .45, B + .65, B + 2.3, T.stone, { n: 8 }); O.glowDot(0, -15, B + 2.4, .3, '#bff1ff');
+  [[-27, -9], [9, 27]].forEach(([a, b]) => W(a, b, -4.4, -3, B, B + 1.2, '#3b6a35', { top: '#4a8a42' }));
+  [[-13, -10], [13, -10], [-24, -14], [24, -14]].forEach(([u, v]) => { O.cyl(u, v, .3, B, B + 2.2, '#6a4a2a', { n: 5 }); O.ball(u, v, B + 3.6, 2, '#3f8a3e', { n: 8 }); });
+  [[-8, -25], [8, -25], [-8, -6], [8, -6]].forEach(([u, v]) => { O.cyl(u, v, .1, B, B + 3.2, '#222', { n: 6 }); O.glowDot(u, v, B + 3.35, .3, '#ffe9a8'); });
+  // behind: a pool and loungers — the lodge has a deck, a fire pit and a hot tub instead
+  if (K === 'lodge') { W(-14, 14, 15.2, 24, B, B + .3, '#8a6a46', { top: '#a07c52' }); for (let u = -14; u <= 14; u += 4) W(u - .1, u + .1, 23.8, 24, B + .3, B + 1.2, T.acc); W(-14, 14, 23.8, 24, B + 1.1, B + 1.25, T.acc);
+    O.cyl(-6, 28, 1.6, B, B + .35, T.stone, { n: 10 }); O.cyl(-6, 28, 1.1, B + .35, B + .4, '#3a2a20', { n: 10, glow: '#ff8a3a' }); O.glowDot(-6, 28, B + .7, .5, '#ff9a4a'); O.cyl(8, 19, 1.7, B + .3, B + 1, T.acc, { n: 10 }); O.cyl(8, 19, 1.4, B + 1, B + 1.04, '#6ac8d8', { n: 10, glow: '#98efff' }); }
+  else { W(-11, 11, 18.5, 29.5, B, B + .35, T.stone, { top: '#e8e2d4' }); fl(-10.2, 10.2, 19.3, 28.7, B + .32, '#2a8aa0', { glow: '#58c8d8' }); [[-16, 20], [-16, 24], [16, 20], [16, 24]].forEach(([u, v]) => { W(u - .8, u + .8, v - 1.2, v + 1.2, B, B + .35, '#f0f0ea'); W(u - .8, u + .8, v - 1.2, v - .8, B + .35, B + .9, '#f0f0ea'); }); }
+  // the way in: steps from the end of the drive up to the forecourt, then the gate across the drive with the name on its wall
+  { const v0 = -28 - m.run, gE = gz(0, v0); for (let k = 0; k < m.N; k++) { const a = v0 + m.run * k / m.N, b = v0 + m.run * (k + 1) / m.N, top = gE + (B - gE) * (k + 1) / m.N; W(-3.6, 3.6, a, b, Math.min(gz(0, a) - .8, top - .5), top, T.stone, { top: k % 2 ? '#d8d0c0' : '#c8c0b0' }); } }
+  { const gv = -28 - m.run - 2; [-4.6, 4.6].forEach(u => { const g = gz(u, gv); W(u - .55, u + .55, gv - .55, gv + .55, g - .8, g + 2.7, T.stone, { top: T.trim }); O.glowDot(u, gv, g + 3, .3, '#ffe9a8'); });
+    [[-11, -5.15], [5.15, 11]].forEach(([a, b]) => { const g = Math.max(gz(a, gv), gz(b, gv)); W(a, b, gv - .3, gv + .3, Math.min(gz(a, gv), gz(b, gv)) - .8, g + 1.1, T.stone, { top: T.trim }); });
+    O.text(-8.07, gv - .34, Math.max(gz(-11, gv), gz(-5.15, gv)) + .55, T.name.toUpperCase(), { size: .26, col: '#f2e8d0', face: 'y', n: [0, -1] }); }
+  return O;
+}
+MANS.forEach(m => {
+  const T = MANSTY[m.k], O = sbPlaceRot(new Obj(), mansionDesign(m), m.a, 0, 0); PLACES.push({ O, x: m.x, y: m.y, z: m.z, r: 80 });
+  // the drive off Summit Highway: asphalt with stone kerbs, following the ground up to the gate
+  const a = m.P, b = m.E, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, nx = -uy, ny = ux, SEG = 5;
+  for (let s = 5; s < L; s += SEG) { const e = Math.min(L, s + SEG), g = t => mtnGround(a[0] + ux * t, a[1] + uy * t), mx = a[0] + ux * (s + e) / 2, my = a[1] + uy * (s + e) / 2, mz = g((s + e) / 2), D = new Obj();
+    [[-3.2, 3.2, '#4a4650', .1], [-3.6, -3.2, T.stone, .14], [3.2, 3.6, T.stone, .14]].forEach(([w0, w1, c, dz]) => { const P = (t, w) => [ux * (t - (s + e) / 2) + nx * w, uy * (t - (s + e) / 2) + ny * w, g(t) - mz + dz]; D.face([P(s, w0), P(e, w0), P(e, w1), P(s, w1)], c, { bias: .3 }); });
+    PLACES.push({ O: D, x: mx, y: my, z: mz, r: 8 }); }
+  MTNDESTS.push(['🏛 ' + m.name + ' · Summit Hill Estates', m.E[0], m.E[1]]);
+});
 /* ════════ WILLOW CREEK — the new town at Exit 20 on Route 33 · the land for sale · the new hotels on the sand at Sandpiper Bay ════════
    Twenty miles south of Lakeport (under twenty minutes at the limit), on the southbound side, the city has laid out a new town. The road crew
    builds it (bus_worksrun): first the ramps off and on the highway and the crossover through the median for the trip home, then Main St, then
@@ -20428,6 +20539,18 @@ const NWH = [];
     NWH.push(H); HOMES4S.push(H);
     [false, true].forEach(sold => { const vf = () => H.ok() && !!homeOwner(H) === sold; PLACES.push({ O: pplRot(homeSign(H, sold), h), x: H.sign[0], y: H.sign[1], r: 2, view: vf, fview: vf }); });
   }
+})();
+/* ── SUMMIT HILL ESTATES, FOR SALE: the four mansions go into the book of homes (HOMES4S) — a FOR SALE sign by each gate with the price on it; walk up and press E twice to buy;
+   they show in 📱 → 🏠 Homes, turn SOLD for everyone once bought, and pay rent like any other home you own ── */
+const MANSH = [];
+(() => {
+  const PR = [60000, 95000, 140000, 180000];
+  MANS.forEach((m, k) => {
+    const gv = -28 - m.run - 2, hd = Math.atan2(-Math.cos(m.a), Math.sin(m.a)), walk = mansL(m, 0, gv - 2.2), porch = mansL(m, 0, -7), sp = mansL(m, 13.2, gv - 1.4), addr = m.name + ', Summit Hill Estates';
+    const H = { id: 500 + k, b: { num: 1, street: 'Summit Hill Estates', addr, walk, porch, h: hd, x: porch[0], y: porch[1] }, addr, price: PR[k] || 100000, sign: sp, mans: m };
+    MANSH.push(H); HOMES4S.push(H);
+    [false, true].forEach(sold => { const vf = () => !!homeOwner(H) === sold; PLACES.push({ O: pplRot(homeSign(H, sold), hd), x: sp[0], y: sp[1], z: mtnGround(sp[0], sp[1]), r: 2, view: vf, fview: vf }); });
+  });
 })();
 function nwhStep(dt) { NWH.t = (NWH.t || 0) + dt; if (NWH.t < 3) return; NWH.t = 0;   // as each block is built its homes go in the GPS
   NWH.forEach(H => { if (!H.gps && H.ok()) { H.gps = 1; CSTDESTS.push(['🏡 New Willow · ' + H.addr + ' (' + H.kind + ')', ...H.b.walk]); } }); }
