@@ -20604,6 +20604,7 @@ const MDI = {
   pool: { n: 'Pool table', ic: '🎱', w: 2.6, d: 1.4, solid: 1, f: (O, z, c) => { O.box(-1.3, 1.3, -.7, .7, z + .72, z + .85, '#5a3a22'); O.box(-1.15, 1.15, -.55, .55, z + .85, z + .87, '#1f6f4a'); [[-1.2, -.6], [1.2, -.6], [-1.2, .6], [1.2, .6]].forEach(([x, y]) => O.box(x - .07, x + .07, y - .07, y + .07, z, z + .72, '#3a2616')); [[-.3, 0, '#e8e8e8'], [.4, .1, '#c43a3a'], [.55, -.12, '#e0b030']].forEach(([x, y, col]) => O.ball(x, y, z + .91, .05, col, { n: 6 })); } },
   tank: { n: 'Aquarium', ic: '🐠', w: 1.2, d: .4, solid: 1, f: (O, z, c) => { O.box(-.6, .6, -.2, .2, z, z + .6, c); O.box(-.58, .58, -.18, .18, z + .6, z + 1.2, '#6ac8d8', { top: '#9fe4f0' }); O.face([[-.56, -.182, z + .64], [.56, -.182, z + .64], [.56, -.182, z + 1.16], [-.56, -.182, z + 1.16]], '#2a8aa0', { n: [0, -1], glow: '#58c8d8', a: .85, bias: .3 }); O.ball(-.2, 0, z + .9, .08, '#f08a30', { n: 6 }); O.ball(.25, 0, z + .8, .07, '#f0d040', { n: 6 }); } },
   painting: { n: 'Painting (hangs on a wall)', ic: '🖼', w: 1.1, d: .1, solid: 0, f: (O, z, c) => { O.box(-.55, .55, -.05, .05, z + .4, z + 1.15, '#6a4a2a'); O.face([[-.48, -.052, z + .47], [.48, -.052, z + .47], [.48, -.052, z + 1.08], [-.48, -.052, z + 1.08]], c, { n: [0, -1], bias: .4 }); O.face([[-.3, -.054, z + .6], [.3, -.054, z + .6], [.2, -.054, z + .95], [-.2, -.054, z + .95]], mdSh(c, 1.4), { n: [0, -1], bias: .5 }); } },
+  door: { n: 'Door (set in a wall)', ic: '🚪', w: 1, d: .3, solid: 0, f: (O, z, c) => { const fr = mdSh(c, .7); O.box(-.5, -.42, -.15, .15, z, z + 2.1, fr); O.box(.42, .5, -.15, .15, z, z + 2.1, fr); O.box(-.5, .5, -.15, .15, z + 2, z + 2.1, fr); O.box(-.42, -.38, -.99, -.15, z, z + 2, c); O.box(-.38, -.35, -.95, -.88, z + .95, z + 1.05, '#d8c070'); } },
   statue: { n: 'Statue', ic: '🗿', w: .6, d: .6, solid: 1, f: (O, z, c) => { O.box(-.25, .25, -.25, .25, z, z + .7, '#d8d2c4'); O.cyl(0, 0, .16, z + .7, z + 1.5, c, { n: 8 }); O.ball(0, 0, z + 1.7, .2, c, { n: 8 }); } },
   loveseat: { n: 'Loveseat', ic: '🛋', w: 1.5, d: .9, solid: 1, f: (O, z, c) => { O.box(-.75, .75, -.42, .45, z + .08, z + .4, c); O.box(-.75, .75, .18, .45, z + .4, z + .92, mdSh(c, .9)); [-.75, .55].forEach(x => O.box(x, x + .2, -.42, .45, z + .4, z + .65, mdSh(c, .85))); O.box(-.55, .55, -.4, .18, z + .4, z + .52, mdSh(c, 1.12)); } },
   corner: { n: 'Corner sofa', ic: '🛋', w: 2.8, d: 2.8, solid: 1, f: (O, z, c) => { O.box(-1.4, 1.4, -1.4, -.4, z + .08, z + .42, c); O.box(.4, 1.4, -1.4, 1.4, z + .08, z + .42, c); O.box(-1.4, 1.4, .4, 1.4, z + .42, z + .95, mdSh(c, .9)); O.box(-1.4, -.4, -1.4, 1.4, z + .42, z + .95, mdSh(c, .9)); O.box(-.4, 1.4, -1.35, -.45, z + .42, z + .55, mdSh(c, 1.12)); } },
@@ -20648,6 +20649,11 @@ const MDI = {
   tree: { n: 'Christmas tree', ic: '🎄', w: 1.6, d: 1.6, solid: 1, f: (O, z, c) => { O.cyl(0, 0, .12, z, z + .4, '#5a3e26', { n: 6 }); [[.8, .3, 1.0], [.6, .9, 1.6], [.38, 1.5, 2.1]].forEach(([r, a, b]) => O.cyl(0, 0, r, z + a, z + b, '#2f7a3a', { n: 10 })); [[.5, .1, .6, '#ff4a4a'], [-.4, .4, 1.0, '#ffd24a'], [.1, -.5, 1.3, '#5ab0ff'], [-.2, .3, 1.7, '#ff4a4a'], [.3, .15, 2.0, '#ffd24a']].forEach(([x, y, h, col]) => O.glowDot(x, y, z + h, .22, col)); O.glowDot(0, 0, z + 2.3, .35, '#fff0a0'); } }
 };
 const MDK = Object.keys(MDI);
+const mdHung = t => t === 'painting' || t === 'door';   // pieces that go on a wall rather than stand on the floor
+const mdDoorR = o => { const r = mdRect(o); return o.r % 2 === 0 ? [r[0], r[1], o.v - .5, o.v + .5] : [o.u - .5, o.u + .5, r[2], r[3]]; };   // the way through a door, wall thickness and a bit either side
+const mdDoorClr = o => o.r % 2 === 0 ? [o.u - .5, o.u + .5, o.v - .9, o.v + .9] : [o.u - .9, o.u + .9, o.v - .5, o.v + .5];   // the space the open door swings into: keep furniture out of it
+function mdDoorWall(m, lv, it) { const hz = it.r % 2 === 0; return mdOf(m).L[lv].find(o => o.t === 'wall' && (hz ? o.v0 === o.v1 && Math.abs(it.v - o.v0) < .3 && it.u - .5 > Math.min(o.u0, o.u1) - 1e-6 && it.u + .5 < Math.max(o.u0, o.u1) + 1e-6 : o.u0 === o.u1 && Math.abs(it.u - o.u0) < .3 && it.v - .5 > Math.min(o.v0, o.v1) - 1e-6 && it.v + .5 < Math.max(o.v0, o.v1) + 1e-6)); }   // the wall you drew that a door is set in
+function mdDoorAt(m, lv, u, v) { return mdOf(m).L[lv].some(o => { if (o.t !== 'door') return false; const r = mdDoorR(o); return o.r % 2 === 0 ? u > r[0] + .1 && u < r[1] - .1 && v > r[2] && v < r[3] : v > r[2] + .1 && v < r[3] - .1 && u > r[0] && u < r[1]; }); }
 const mdI = (t, u, v, r, c, g) => ({ t, u, v, r: r || 0, c: c || 0, g: g || 0 }), mdWl = (u0, v0, u1, v1) => ({ t: 'wall', u0, v0, u1, v1 });
 function mdStarter(k) {   // a furnished start: a living room, a dining table and kitchen, and the two wings below; the bedroom and bath above
   const g = [mdI('rug', -8, 5.2, 0, 2), mdI('tv', -8, .7, 2, 5), mdI('sofa', -8, 8.6, 0, 1), mdI('coffee', -8, 5.4, 0, 7), mdI('armchair', -12.2, 5.4, 1, 1), mdI('lamp', -5.4, 8.6),
@@ -20664,7 +20670,7 @@ const mdSnap = () => ({ v: 1, d: MDES });
 function mdNorm(D) {   // a design from a save (or an undo), checked piece by piece
   if (!D || !Array.isArray(D.L) || D.L.length !== 2) return null;
   const ok = it => it && (it.t === 'wall' ? [it.u0, it.v0, it.u1, it.v1].every(Number.isFinite) : MDI[it.t] && Number.isFinite(it.u) && Number.isFinite(it.v));
-  return { fl: Math.max(0, Math.min(MD_FL.length - 1, D.fl | 0)), wl: Math.max(0, Math.min(MD_WL.length - 1, D.wl | 0)), L: [0, 1].map(l => (Array.isArray(D.L[l]) ? D.L[l] : []).filter(ok).slice(0, 400).map(it => it.t === 'wall' ? mdWl(it.u0, it.v0, it.u1, it.v1) : mdI(it.t, it.u, it.v, it.r & 3, ((it.c | 0) % 8 + 8) % 8, it.t === 'painting' ? 0 : Math.round(((it.g | 0) % 90 + 90) % 90 / 15) * 15 % 90))) };
+  return { fl: Math.max(0, Math.min(MD_FL.length - 1, D.fl | 0)), wl: Math.max(0, Math.min(MD_WL.length - 1, D.wl | 0)), L: [0, 1].map(l => (Array.isArray(D.L[l]) ? D.L[l] : []).filter(ok).slice(0, 400).map(it => it.t === 'wall' ? mdWl(it.u0, it.v0, it.u1, it.v1) : mdI(it.t, it.u, it.v, it.r & 3, ((it.c | 0) % 8 + 8) % 8, mdHung(it.t) ? 0 : Math.round(((it.g | 0) % 90 + 90) % 90 / 15) * 15 % 90))) };
 }
 function mdLoad(S) { if (!S || S.v !== 1 || !S.d || typeof S.d !== 'object') return; Object.keys(S.d).forEach(k => { if (!MANS[+k]) return; const D = mdNorm(S.d[k]); if (D) MDES[k] = D; }); MANS.forEach(m => { try { mdRebuild(m); } catch (e) { } }); }
 const mdAng = it => ((it.r & 3) * 90 + (it.g || 0)) * Math.PI / 180, mdRotBy = (r, g, d) => { const t = ((r & 3) * 90 + (g || 0) + d + 720) % 360; return [Math.floor(t / 90), t % 90]; };
@@ -20688,7 +20694,12 @@ function mdBuild(m, lv, o) {
   if (lv === 0) tile(-1.1, 1.1, -.2, 0);   // the doorstep
   const wall = (a, b, c, d, col) => O.box(Math.min(a, c) - .15, Math.max(a, c) + .15, Math.min(b, d) - .15, Math.max(b, d) + .15, z, z + H, col, { top: mdSh(col, 1.1) });
   MD_SHELL[lv].forEach(s => wall(...s, WC));
-  D.L[lv].forEach(it => { if (it.t === 'wall') wall(it.u0, it.v0, it.u1, it.v1, mdSh(WC, .93)); });
+  D.L[lv].forEach(it => { if (it.t !== 'wall') return;   // walls you drew: with a doorway (and a lintel over it) wherever a door is set in them
+    const col = mdSh(WC, .93), hz = it.v0 === it.v1, a = hz ? Math.min(it.u0, it.u1) : Math.min(it.v0, it.v1), b = hz ? Math.max(it.u0, it.u1) : Math.max(it.v0, it.v1), k = hz ? it.v0 : it.u0;
+    const gp = D.L[lv].filter(o => o.t === 'door' && (hz ? o.r % 2 === 0 && Math.abs(o.v - k) < .3 && o.u - .5 > a - 1e-6 && o.u + .5 < b + 1e-6 : o.r % 2 === 1 && Math.abs(o.u - k) < .3 && o.v - .5 > a - 1e-6 && o.v + .5 < b + 1e-6)).map(o => hz ? o.u : o.v).sort((p, q) => p - q);
+    const seg = (p, q) => { if (q - p > .01) { if (hz) wall(p, k, q, k, col); else wall(k, p, k, q, col); } };
+    let s0 = a; gp.forEach(g => { seg(s0, g - .65); s0 = g + .65; if (z + 2.1 < zc - .01) { if (hz) O.box(g - .5, g + .5, k - .15, k + .15, z + 2.1, zc, col, { top: mdSh(col, 1.1) }); else O.box(k - .15, k + .15, g - .5, g + .5, z + 2.1, zc, col, { top: mdSh(col, 1.1) }); } });
+    seg(s0, b); });
   if (lv === 0) { O.box(-1.1, -.95, -.15, .15, z, z + 2.4, '#6a4a2a'); O.box(.95, 1.1, -.15, .15, z, z + 2.4, '#6a4a2a'); O.box(-1.1, 1.1, -.15, .15, z + 2.3, z + 2.45, '#6a4a2a'); if (full) O.box(-1.1, 1.1, -.15, .15, z + 2.45, zc, WC); }   // the front door's frame, and the wall above it
   const r = MD_Z[1] - MD_Z[0];
   for (let k = 0; k < 12; k++) O.box(MD_STAIR[0], 13.9, 3 + .75 * k, 3 + .75 * (k + 1), MD_B, MD_Z[0] + r * (k + 1) / 12, '#b99b78', { top: k % 2 ? '#d4b998' : '#c8aa86' });
@@ -20721,13 +20732,14 @@ MANS.forEach(m => { m.IN = []; m.INc = []; mdRebuild(m); m.TVP = { O: new Obj(),
 const MD_SPAD = [10.45, 14.1, 2.95, 12.05];   // the staircase and a little round it
 function mdItemOk(m, lv, it, ign) {   // null if the piece may stand there, otherwise why not
   const d = MDI[it.t]; if (!d) return 'Unknown piece.'; const R = mdRect(it), L = mdOf(m).L[lv];
-  if (it.t === 'painting') { for (const o of L) if (o !== ign && o !== it && o.t !== 'wall' && (o.t === 'painting' || MDI[o.t].solid) && mdOv(R, mdRect(o))) return 'Something is already on that bit of wall.'; return null; }
+  if (it.t === 'painting') { for (const o of L) if (o !== ign && o !== it && o.t !== 'wall' && (mdHung(o.t) || MDI[o.t].solid) && mdOv(R, mdRect(o))) return 'Something is already on that bit of wall.'; return null; }
+  if (it.t === 'door') { if (!mdDoorWall(m, lv, it)) return 'A door has to be set in a wall you have drawn — and it needs a metre of wall.'; for (const o of L) { if (o === ign || o === it || o.t === 'wall') continue; if (o.t === 'door' || o.t === 'painting' ? mdOv(R, mdRect(o)) : MDI[o.t].solid && mdOv(mdDoorClr(it), mdRect(o))) return o.t === 'door' ? 'There is already a door there.' : 'Something is in the way of the door.'; } return null; }
   const pts = [[R[0], R[2]], [R[1], R[2]], [R[0], R[3]], [R[1], R[3]], [(R[0] + R[1]) / 2, R[2]], [(R[0] + R[1]) / 2, R[3]], [R[0], (R[2] + R[3]) / 2], [R[1], (R[2] + R[3]) / 2], [it.u, it.v]];
   if (!pts.every(([x, y]) => mdIn(MD_OK[lv], x, y))) return 'It has to stand inside the rooms.';
   if (mdOv(R, MD_SPAD)) return 'That is where the staircase is.';
   if (d.solid) {
     if (MD_RES[lv].some(r => mdOv(R, r))) return 'Keep the front door and the ends of the stairs clear.';
-    for (const o of L) { if (o === ign || o === it) continue; if (o.t === 'wall') { if (mdOv(R, mdWRect(o))) return 'A wall is in the way.'; } else if (MDI[o.t].solid && mdOv(R, mdRect(o))) return 'Something is already there.'; }
+    for (const o of L) { if (o === ign || o === it) continue; if (o.t === 'wall') { if (mdOv(R, mdWRect(o))) return 'A wall is in the way.'; } else if (o.t === 'door') { if (mdOv(R, mdDoorClr(o))) return 'Keep the doorway clear.'; } else if (MDI[o.t].solid && mdOv(R, mdRect(o))) return 'Something is already there.'; }
   }
   return null;
 }
@@ -20735,10 +20747,19 @@ function mdWallOk(m, lv, w, ign) {
   const len = Math.hypot(w.u1 - w.u0, w.v1 - w.v0); if (!(w.u0 === w.u1 || w.v0 === w.v1)) return 'Walls run straight along or across the house.'; if (len < .5) return 'That wall is too short.'; if (len > 30) return 'That wall is too long.';
   const n = Math.ceil(len / .25); for (let i = 0; i <= n; i++) { const x = w.u0 + (w.u1 - w.u0) * i / n, y = w.v0 + (w.v1 - w.v0) * i / n; if (!mdIn(MD_DES[lv], x, y)) return 'Walls have to stay inside the house.'; }
   const R = mdWRect(w); if (mdOv(R, MD_SPAD)) return 'That is where the staircase is.'; if (MD_RES[lv].some(r => mdOv(R, r))) return 'Keep the front door and the ends of the stairs clear.';
-  for (const o of mdOf(m).L[lv]) if (o !== ign && o.t !== 'wall' && MDI[o.t].solid && mdOv(R, mdRect(o))) return 'A piece of furniture is in the way.';
+  for (const o of mdOf(m).L[lv]) if (o !== ign && o.t !== 'wall' && o.t !== 'door' && MDI[o.t].solid && mdOv(R, mdRect(o))) return 'A piece of furniture is in the way.';
+  const hzw = w.v0 === w.v1; for (const o of mdOf(m).L[lv]) if (o.t === 'door' && o !== ign) { const on = hzw ? o.r % 2 === 0 && Math.abs(o.v - w.v0) < .3 && o.u - .5 > Math.min(w.u0, w.u1) - 1e-6 && o.u + .5 < Math.max(w.u0, w.u1) + 1e-6 : o.r % 2 === 1 && Math.abs(o.u - w.u0) < .3 && o.v - .5 > Math.min(w.v0, w.v1) - 1e-6 && o.v + .5 < Math.max(w.v0, w.v1) + 1e-6; if (!on && mdOv(R, mdDoorClr(o))) return 'A doorway is in the way.'; }
   return null;
 }
 function mdWallsOf(m, lv) { return MD_SHELL[lv].map(s => ({ u0: s[0], v0: s[1], u1: s[2], v1: s[3] })).concat(mdOf(m).L[lv].filter(o => o.t === 'wall')); }
+function mdSnapHung(m, lv, u, v, t) {   // a door sets itself into the nearest wall you drew, centred on it; a painting hangs on any wall
+  if (t !== 'door') return mdSnapPaint(m, lv, u, v);
+  let best = null, bd = 1.2;
+  mdOf(m).L[lv].forEach(w => { if (w.t !== 'wall') return; const a = Math.min(w.u0, w.u1), b = Math.max(w.u0, w.u1), c = Math.min(w.v0, w.v1), d = Math.max(w.v0, w.v1);
+    if (w.v0 === w.v1) { if (b - a < 1) return; const dd = Math.abs(v - c); if (dd < bd && u > a - .3 && u < b + .3) { bd = dd; best = { u: Math.max(a + .5, Math.min(b - .5, Math.round(u * 4) / 4)), v: c, r: 0 }; } }
+    else { if (d - c < 1) return; const dd = Math.abs(u - a); if (dd < bd && v > c - .3 && v < d + .3) { bd = dd; best = { u: a, v: Math.max(c + .5, Math.min(d - .5, Math.round(v * 4) / 4)), r: 1 }; } } });
+  return best;
+}
 function mdSnapPaint(m, lv, u, v, ign) {   // a painting hangs on the nearest wall: where, and which way it faces
   let best = null, bd = 1.3; const hw = .55;
   mdWallsOf(m, lv).forEach(w => { const a = Math.min(w.u0, w.u1), b = Math.max(w.u0, w.u1), c = Math.min(w.v0, w.v1), d = Math.max(w.v0, w.v1);
@@ -20750,7 +20771,7 @@ function mdSnapPaint(m, lv, u, v, ign) {   // a painting hangs on the nearest wa
 /* ── walking: the doorway, the two levels and the stairs between them ── */
 const mdStair = v => { const t = Math.max(0, Math.min(12, (v - 3) / .75)), k = Math.floor(t), r = (MD_Z[1] - MD_Z[0]) / 12; return MD_Z[0] + r * (k + (k < 12 ? Math.min(1, (t - k) / .3) : 0)); };   // your height on the stairs: tread by tread
 const mdZIn = (lv, st, v) => st ? mdStair(v) : MD_Z[lv];
-const mdBlk = (m, lv, u, v) => mdOf(m).L[lv].some(it => { if (it.t === 'wall') { const r = mdWRect(it); return u > r[0] - .12 && u < r[1] + .12 && v > r[2] - .12 && v < r[3] + .12; } const d = MDI[it.t]; if (!d || !d.solid) return false; const r = mdRect(it); return u > r[0] - .08 && u < r[1] + .08 && v > r[2] - .08 && v < r[3] + .08; });
+const mdBlk = (m, lv, u, v) => mdOf(m).L[lv].some(it => { if (it.t === 'wall') { const r = mdWRect(it); return u > r[0] - .12 && u < r[1] + .12 && v > r[2] - .12 && v < r[3] + .12 && !mdDoorAt(m, lv, u, v); } const d = MDI[it.t]; if (!d || !d.solid) return false; const r = mdRect(it); return u > r[0] - .08 && u < r[1] + .08 && v > r[2] - .08 && v < r[3] + .08; });
 function mdStand(m, lv, u, v) {
   if (!mdIn(MD_WALK[lv], u, v)) return false;
   if (u > MD_STAIR[0] - .2 && u < 14 && v > (lv ? 2.85 : 3) && v < (lv ? 12 : 12.15)) return false;   // the stairs (and the hole they pass through upstairs)
@@ -20863,7 +20884,7 @@ function mdEdMake() {
   cv.addEventListener('pointerdown', e => { const E1 = E(); if (!E1) return; if (e.button === 2) { mdEdCancel(); return; } cv.setPointerCapture(e.pointerId); mdEdDown(...mdEdPt(e), e); });
   cv.addEventListener('pointermove', e => { if (E()) mdEdMove(...mdEdPt(e), e); });
   cv.addEventListener('pointerup', e => { if (E()) mdEdUp(...mdEdPt(e), e); });
-  cv.addEventListener('wheel', e => { const E1 = E(); if (!E1) return; const s = E1.sel, d = e.deltaY < 0 ? 15 : -15; if (s && s.t !== 'wall' && s.t !== 'painting') { e.preventDefault(); mdEdAct(d > 0 ? 'rotf' : 'rotb'); } else if (E1.tool === 'item') { e.preventDefault(); [E1.rot, E1.g] = mdRotBy(E1.rot, E1.g, d); mdEdGh(); } }, { passive: false });
+  cv.addEventListener('wheel', e => { const E1 = E(); if (!E1) return; const s = E1.sel, d = e.deltaY < 0 ? 15 : -15; if (s && s.t !== 'wall' && !mdHung(s.t)) { e.preventDefault(); mdEdAct(d > 0 ? 'rotf' : 'rotb'); } else if (E1.tool === 'item') { e.preventDefault(); [E1.rot, E1.g] = mdRotBy(E1.rot, E1.g, d); mdEdGh(); } }, { passive: false });
   cv.addEventListener('pointerleave', () => { const E1 = E(); if (E1 && E1.ghost && !E1.drag) { E1.ghost = null; mdEdDraw(); } });
   window.addEventListener('resize', () => { if (MDS.ed) mdEdDraw(); });
   window.addEventListener('keydown', mdEdKey, true);
@@ -20884,15 +20905,15 @@ function mdEdChanged(quiet, noPush) { const E1 = MDS.ed; if (!E1) return; mdRb3(
 function mdEdCancel() { const E1 = MDS.ed; if (!E1) return; E1.tool = 'select'; E1.arm = null; E1.ghost = null; E1.wa = E1.wb = null; mdEdPanel(); mdEdDraw(); }
 function mdEdAct(a) {
   const E1 = MDS.ed, L = mdOf(E1.m).L[E1.lv], s = E1.sel; if (!s) return;
-  if (a === 'del') { mdEdPush(); L.splice(L.indexOf(s), 1); E1.sel = null; mdEdChanged(); }
-  else if (/^rot[lbf]?$/.test(a) && s.t !== 'wall' && s.t !== 'painting') { const o = [s.r, s.g || 0]; [s.r, s.g] = mdRotBy(o[0], o[1], { rot: 90, rotl: -90, rotf: 15, rotb: -15 }[a]); const n = [s.r, s.g], why = mdItemOk(E1.m, E1.lv, s, s); [s.r, s.g] = o; if (why) { mdEdMsg(why, 1); return; } mdEdPush(); [s.r, s.g] = n; mdEdChanged(); }
-  else if (a === 'dup' && s.t !== 'wall') { if (L.length >= 120) { mdEdMsg('That floor is full.', 1); return; } let c = null; for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1.5, 0], [0, 1.5], [-1.5, 0], [0, -1.5], [2.5, 0], [0, 2.5]]) { const n = mdI(s.t, s.u + du * (MDI[s.t].w * .5 + .6), s.v + dv * (MDI[s.t].d * .5 + .6), s.r, s.c, s.g); if (s.t === 'painting') { const sn = mdSnapPaint(E1.m, E1.lv, n.u + du * 1.3, n.v + dv * 1.3); if (!sn) continue; Object.assign(n, sn); } if (!mdItemOk(E1.m, E1.lv, n, null)) { c = n; break; } } if (!c) { mdEdMsg('No room beside it for another one.', 1); return; } mdEdPush(); L.push(c); E1.sel = c; mdEdChanged(); }
+  if (a === 'del') { mdEdPush(); L.splice(L.indexOf(s), 1); if (s.t === 'wall') for (let i = L.length - 1; i >= 0; i--) if (L[i].t === 'door' && !mdDoorWall(E1.m, E1.lv, L[i])) L.splice(i, 1); E1.sel = null; mdEdChanged(); }
+  else if (/^rot[lbf]?$/.test(a) && s.t !== 'wall' && !mdHung(s.t)) { const o = [s.r, s.g || 0]; [s.r, s.g] = mdRotBy(o[0], o[1], { rot: 90, rotl: -90, rotf: 15, rotb: -15 }[a]); const n = [s.r, s.g], why = mdItemOk(E1.m, E1.lv, s, s); [s.r, s.g] = o; if (why) { mdEdMsg(why, 1); return; } mdEdPush(); [s.r, s.g] = n; mdEdChanged(); }
+  else if (a === 'dup' && s.t !== 'wall') { if (L.length >= 120) { mdEdMsg('That floor is full.', 1); return; } let c = null; for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1.5, 0], [0, 1.5], [-1.5, 0], [0, -1.5], [2.5, 0], [0, 2.5]]) { const n = mdI(s.t, s.u + du * (MDI[s.t].w * .5 + .6), s.v + dv * (MDI[s.t].d * .5 + .6), s.r, s.c, s.g); if (mdHung(s.t)) { const sn = mdSnapHung(E1.m, E1.lv, n.u + du * 1.3, n.v + dv * 1.3, s.t); if (!sn) continue; Object.assign(n, sn); } if (!mdItemOk(E1.m, E1.lv, n, null)) { c = n; break; } } if (!c) { mdEdMsg('No room beside it for another one.', 1); return; } mdEdPush(); L.push(c); E1.sel = c; mdEdChanged(); }
 }
 function mdEdPanel() {
   const E1 = MDS.ed; if (!E1) return; const el = MDE.el, s = E1.sel;
   el.querySelectorAll('[data-lv]').forEach(b => b.classList.toggle('on', +b.dataset.lv === E1.lv)); el.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === E1.tab));
   const cur = s && s.t !== 'wall' ? s.c : E1.col, sw = `<div class="sw">${MD_COL.map((c, i) => `<i data-c="${i}" title="${MD_COLN[i]}" class="${i === cur ? 'on' : ''}" style="background:${c}"></i>`).join('')}</div>`;
-  el.querySelector('#mdsel').innerHTML = s ? `<div class="card"><b>${s.t === 'wall' ? '▭ Wall' : MDI[s.t].ic + ' ' + MDI[s.t].n}</b>${s.t === 'wall' ? '' : '<small>Colour</small>' + sw}<div class="row">${s.t === 'wall' ? '' : (s.t === 'painting' ? '' : '<button data-act="rotl">⟲ 90°</button><button data-act="rot">⟳ 90° (R)</button><button data-act="rotb">⟲ 15°</button><button data-act="rotf">⟳ 15°</button>') + '<button data-act="dup">⧉ Copy (D)</button>'}<button data-act="del">🗑 Remove (Del)</button></div></div>` : `<div class="card"><small>Colour for the next piece you put down</small>${sw}</div>`;
+  el.querySelector('#mdsel').innerHTML = s ? `<div class="card"><b>${s.t === 'wall' ? '▭ Wall' : MDI[s.t].ic + ' ' + MDI[s.t].n}</b>${s.t === 'wall' ? '' : '<small>Colour</small>' + sw}<div class="row">${s.t === 'wall' ? '' : (mdHung(s.t) ? '' : '<button data-act="rotl">⟲ 90°</button><button data-act="rot">⟳ 90° (R)</button><button data-act="rotb">⟲ 15°</button><button data-act="rotf">⟳ 15°</button>') + '<button data-act="dup">⧉ Copy (D)</button>'}<button data-act="del">🗑 Remove (Del)</button></div></div>` : `<div class="card"><small>Colour for the next piece you put down</small>${sw}</div>`;
   const T = el.querySelector('#mdtab'), D = mdOf(E1.m);
   if (E1.tab === 'furn') T.innerHTML = `<div class="mdg">${MDK.map(k => `<button data-t="${k}" class="${E1.tool === 'item' && E1.arm === k ? 'on' : ''}"><span>${MDI[k].ic}</span>${MDI[k].n}</button>`).join('')}</div>`;
   else if (E1.tab === 'wall') T.innerHTML = `<div class="card"><button data-tool="wall" class="${E1.tool === 'wall' ? 'on' : ''}">✏ Draw a wall</button><small>Drag across the plan: a wall runs straight along or across the house and snaps to half a metre, so you can cut a room in two, or build a corridor. Leave a gap where you want a doorway. To take a wall away, click it and press Remove.</small><small>The front door and the ends of the stairs (shaded red on the plan) stay clear.</small></div>`;
@@ -20905,14 +20926,14 @@ const mdX = u => MDE.ox + u * MDE.sc, mdY = v => MDE.oy - v * MDE.sc;
 function mdEdPt(e) { const r = MDE.cv.getBoundingClientRect(); return [(e.clientX - r.left - MDE.ox) / MDE.sc, (MDE.oy - (e.clientY - r.top)) / MDE.sc]; }
 function mdHit(E1, u, v) {
   const L = mdOf(E1.m).L[E1.lv]; let rug = null;
-  for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; if (o.t === 'wall') continue; const r = mdRect(o), pad = o.t === 'painting' ? .25 : .06; if (u > r[0] - pad && u < r[1] + pad && v > r[2] - pad && v < r[3] + pad) { if (o.t === 'rug') rug = rug || o; else return o; } }
+  for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; if (o.t === 'wall') continue; const r = mdRect(o), pad = mdHung(o.t) ? .25 : .06; if (u > r[0] - pad && u < r[1] + pad && v > r[2] - pad && v < r[3] + pad) { if (o.t === 'rug') rug = rug || o; else return o; } }
   if (rug) return rug;
   for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; if (o.t !== 'wall') continue; const r = mdWRect(o); if (u > r[0] - .1 && u < r[1] + .1 && v > r[2] - .1 && v < r[3] + .1) return o; }
   return null;
 }
 function mdGhost(E1, u, v) {
-  const t = E1.arm, it = mdI(t, mdSn(u, .25), mdSn(v, .25), E1.rot, E1.col, t === 'painting' ? 0 : E1.g);
-  if (t === 'painting') { const sn = mdSnapPaint(E1.m, E1.lv, u, v); if (!sn) { it.why = 'A painting hangs on a wall — bring it close to one.'; return it; } Object.assign(it, sn); }
+  const t = E1.arm, it = mdI(t, mdSn(u, .25), mdSn(v, .25), E1.rot, E1.col, mdHung(t) ? 0 : E1.g);
+  if (mdHung(t)) { const sn = mdSnapHung(E1.m, E1.lv, u, v, t); if (!sn) { it.why = t === 'door' ? 'A door is set in a wall you have drawn — draw a wall first, then bring the door close to it.' : 'A painting hangs on a wall — bring it close to one.'; return it; } Object.assign(it, sn); }
   it.why = mdItemOk(E1.m, E1.lv, it, null); return it;
 }
 function mdEdDown(u, v, e) {
@@ -20925,7 +20946,7 @@ function mdEdMove(u, v, e) {
   const E1 = MDS.ed, d = E1.drag;
   if (E1.tool === 'item') { E1.ghost = mdGhost(E1, u, v); mdEdMsg(E1.ghost.why || (MDI[E1.arm].n + ' — click to put it down.'), !!E1.ghost.why); mdEdDraw(); return; }
   if (E1.tool === 'wall') { if (E1.wa) { const x = mdSn(u, .5), y = mdSn(v, .5); E1.wb = Math.abs(x - E1.wa[0]) >= Math.abs(y - E1.wa[1]) ? [x, E1.wa[1]] : [E1.wa[0], y]; const w = mdWl(E1.wa[0], E1.wa[1], E1.wb[0], E1.wb[1]); E1.wwhy = mdWallOk(E1.m, E1.lv, w, null); mdEdMsg(E1.wwhy || 'Let go to build the wall.', !!E1.wwhy); mdEdDraw(); } return; }
-  if (d) { const it = d.it; if (it.t === 'painting') { const sn = mdSnapPaint(E1.m, E1.lv, u, v); if (sn) Object.assign(it, sn); d.why = sn ? mdItemOk(E1.m, E1.lv, it, it) : 'Paintings hang on walls.'; } else { it.u = mdSn(u - d.du, e.altKey ? .02 : .25); it.v = mdSn(v - d.dv, e.altKey ? .02 : .25); d.why = mdItemOk(E1.m, E1.lv, it, it); } d.moved = true; mdEdMsg(d.why || 'Let go to put it here.', !!d.why); mdEdDraw(); }
+  if (d) { const it = d.it; if (mdHung(it.t)) { const sn = mdSnapHung(E1.m, E1.lv, u, v, it.t); if (sn) Object.assign(it, sn); d.why = sn ? mdItemOk(E1.m, E1.lv, it, it) : (it.t === 'door' ? 'Doors are set in the walls you have drawn.' : 'Paintings hang on walls.'); } else { it.u = mdSn(u - d.du, e.altKey ? .02 : .25); it.v = mdSn(v - d.dv, e.altKey ? .02 : .25); d.why = mdItemOk(E1.m, E1.lv, it, it); } d.moved = true; mdEdMsg(d.why || 'Let go to put it here.', !!d.why); mdEdDraw(); }
 }
 function mdEdUp(u, v, e) {
   const E1 = MDS.ed, d = E1.drag;
@@ -20941,7 +20962,7 @@ function mdEdKey(e) {
   else if (k === 'd') { if (s) mdEdAct('dup'); }
   else if (k === 'delete' || k === 'backspace') { if (s) mdEdAct('del'); }
   else if (k === 'z') mdEdUndo();
-  else if (s && s.t !== 'wall' && s.t !== 'painting' && k.startsWith('arrow')) { const du = { arrowleft: -.25, arrowright: .25 }[k] || 0, dv = { arrowup: .25, arrowdown: -.25 }[k] || 0, o = { u: s.u, v: s.v }; s.u += du; s.v += dv; const why = mdItemOk(E1.m, E1.lv, s, s); if (why) { Object.assign(s, o); mdEdMsg(why, 1); } else { mdEdPush2(o); mdEdChanged(); } }
+  else if (s && s.t !== 'wall' && !mdHung(s.t) && k.startsWith('arrow')) { const du = { arrowleft: -.25, arrowright: .25 }[k] || 0, dv = { arrowup: .25, arrowdown: -.25 }[k] || 0, o = { u: s.u, v: s.v }; s.u += du; s.v += dv; const why = mdItemOk(E1.m, E1.lv, s, s); if (why) { Object.assign(s, o); mdEdMsg(why, 1); } else { mdEdPush2(o); mdEdChanged(); } }
 }
 function mdEdGh() { const E1 = MDS.ed; if (E1.ghost) E1.ghost = mdGhost(E1, E1.ghost.u, E1.ghost.v); mdEdDraw(); }
 function mdEdPush2(o) { const E1 = MDS.ed, s = E1.sel, n = { u: s.u, v: s.v }; Object.assign(s, o); mdEdPush(); Object.assign(s, n); }
