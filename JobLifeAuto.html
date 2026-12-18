@@ -14206,7 +14206,8 @@ function bar2Design() {
 }
 /* ── SUMMIT HILL ESTATES: the houses ── */
 function mansionDesign(m) {
-  const T = MANSTY[m.k], O = new Obj(), B = .5, S1 = 3.75, H2 = B + 2 * S1, K = T.kind, glass = '#8fb8d0', lawn = '#5f9a45', gravel = '#cbbd9e';
+  const T = MANSTY[m.k], GO = new Obj(), HO = new Obj(), B = .5, S1 = 3.75, H2 = B + 2 * S1, K = T.kind, glass = '#8fb8d0', lawn = '#5f9a45', gravel = '#cbbd9e';
+  let O = GO;   // the grounds; the house itself goes in HO (it is hidden when you are inside, and the inside is drawn in its place)
   const gz = (u, v) => mtnGround(...mansL(m, u, v)) - m.z;
   const W = (u0, u1, v0, v1, z0, z1, c, o) => O.box(u0, u1, v0, v1, z0, z1, c, o);
   const fr = (u0, u1, z0, z1, col, v, o) => O.face([[u0, v, z0], [u1, v, z0], [u1, v, z1], [u0, v, z1]], col, Object.assign({ n: [0, -1], bias: .2 }, o));
@@ -14220,6 +14221,7 @@ function mansionDesign(m) {
     if (T.shut) { fr(u - w / 2 - .95, u - w / 2 - .15, z0, z0 + 1.96, T.acc, v - .05, { bias: .3 }); fr(u + w / 2 + .15, u + w / 2 + .95, z0, z0 + 1.96, T.acc, v - .05, { bias: .3 }); } };
   // the terrace: stone footings under it, carried down to the rock, a green lawn on top
   for (let u = -30; u < 30; u += 6) for (let v = -28; v < 32; v += 6) { const lo = Math.min(gz(u, v), gz(u + 6, v), gz(u, v + 6), gz(u + 6, v + 6), gz(u + 3, v + 3)); if (lo < B - .05) O.box(u, u + 6, v, v + 6, lo - .8, B, T.stone, { top: lawn }); }
+  O = HO;
   // the house: a main block of two floors and a wing each side
   W(-14.2, 14.2, -.2, 15.2, B, B + .7, T.stone); W(-14, 14, 0, 15, B + .7, H2, T.wall); W(-14.1, 14.1, -.1, 15.1, B + S1 - .12, B + S1 + .12, K === 'lodge' ? T.acc : T.trim);
   W(-27, -14, 2, 13, B, B + 4.4, T.wall); W(14, 27, 2, 13, B, B + 4.4, T.wall); W(-27.1, -14, 1.9, 13.1, B, B + .6, T.stone); W(14, 27.1, 1.9, 13.1, B, B + .6, T.stone);
@@ -14252,6 +14254,7 @@ function mansionDesign(m) {
   }
   // the back of the house: windows over the terrace behind it
   [-10, -5, 5, 10].forEach(u => [0, 1].forEach(k => { const z0 = B + k * S1 + .9; O.face([[u - .75, 15.06, z0], [u + .75, 15.06, z0], [u + .75, 15.06, z0 + 1.96], [u - .75, 15.06, z0 + 1.96]], glass, { n: [0, 1], glow: '#ffe9a8', bias: .4 }); }));
+  O = GO;
   // the forecourt: a gravel ring with a fountain in it, hedges along the front, ball trees, lamps
   O.cyl(0, -15, 10, B, B + .05, gravel, { n: 22 }); fl(-3, 3, -28, -22, B + .06, gravel); fl(-3, 3, -9, -5.6, B + .06, gravel);
   O.cyl(0, -15, 3, B + .05, B + .65, T.stone, { n: 14 }); O.cyl(0, -15, 2.5, B + .65, B + .68, '#5aa8c8', { n: 14, glow: '#98efff' }); O.cyl(0, -15, .45, B + .65, B + 2.3, T.stone, { n: 8 }); O.glowDot(0, -15, B + 2.4, .3, '#bff1ff');
@@ -14267,10 +14270,11 @@ function mansionDesign(m) {
   { const gv = -28 - m.run - 2; [-4.6, 4.6].forEach(u => { const g = gz(u, gv); W(u - .55, u + .55, gv - .55, gv + .55, g - .8, g + 2.7, T.stone, { top: T.trim }); O.glowDot(u, gv, g + 3, .3, '#ffe9a8'); });
     [[-11, -5.15], [5.15, 11]].forEach(([a, b]) => { const g = Math.max(gz(a, gv), gz(b, gv)); W(a, b, gv - .3, gv + .3, Math.min(gz(a, gv), gz(b, gv)) - .8, g + 1.1, T.stone, { top: T.trim }); });
     O.text(-8.07, gv - .34, Math.max(gz(-11, gv), gz(-5.15, gv)) + .55, T.name.toUpperCase(), { size: .26, col: '#f2e8d0', face: 'y', n: [0, -1] }); }
-  return O;
+  GO.HO = HO; return GO;
 }
 MANS.forEach(m => {
-  const T = MANSTY[m.k], O = sbPlaceRot(new Obj(), mansionDesign(m), m.a, 0, 0); PLACES.push({ O, x: m.x, y: m.y, z: m.z, r: 80 });
+  const T = MANSTY[m.k], MD0 = mansionDesign(m), O = sbPlaceRot(new Obj(), MD0, m.a, 0, 0); PLACES.push({ O, x: m.x, y: m.y, z: m.z, r: 80 });
+  m.HOUSE = { O: sbPlaceRot(new Obj(), MD0.HO, m.a, 0, 0), x: m.x, y: m.y, z: m.z, r: 80, view: () => { try { return !mdInside(m); } catch (e) { return true; } }, fview: () => { try { return !mdInside(m); } catch (e) { return true; } } }; PLACES.push(m.HOUSE);   // the house: gone while you are inside it (see THE INSIDE)
   // the drive off Summit Highway: asphalt with stone kerbs, following the ground up to the gate
   const a = m.P, b = m.E, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, nx = -uy, ny = ux, SEG = 5;
   for (let s = 5; s < L; s += SEG) { const e = Math.min(L, s + SEG), g = t => mtnGround(a[0] + ux * t, a[1] + uy * t), mx = a[0] + ux * (s + e) / 2, my = a[1] + uy * (s + e) / 2, mz = g((s + e) / 2), D = new Obj();
@@ -20552,6 +20556,360 @@ const MANSH = [];
     [false, true].forEach(sold => { const vf = () => !!homeOwner(H) === sold; PLACES.push({ O: pplRot(homeSign(H, sold), hd), x: sp[0], y: sp[1], z: mtnGround(sp[0], sp[1]), r: 2, view: vf, fview: vf }); });
   });
 })();
+/* ════════ SUMMIT HILL ESTATES — THE INSIDE ════════
+   Buy a mansion and its front door opens to you: walk in off the porch (or press E at the door). Inside, the house is cut away to waist height so you can see the whole
+   floor — the ground floor with both wings, and the upper floor up the staircase. Press E anywhere inside to open the interior designer: a plan of the floor, a catalogue
+   of furniture to place, move, turn and recolour, walls to draw (so you can make your own rooms), and the floor and wall finishes. It is kept in your save. */
+const MDS = { cur: null, lv: -1, st: false, ed: null };   // the mansion you are inside (or null), the level you are on (-1 = outside), whether you are on the staircase, the designer when it is open
+const MD_B = .5, MD_S1 = 3.75, MD_H = 1.25, MD_STAIR = [10.5, 14, 3, 12], MD_Z = [MD_B + .7, MD_B + MD_S1];   // terrace height, storey height, the cut-away walls, the staircase (u0, u1, v0, v1) climbing in +v, the two floors
+const MD_DES = [[[-14, 14, 0, 15], [-27, -14, 2, 13], [14, 27, 2, 13]], [[-14, 14, 0, 15]]];   // the footprint of each level (walls run along its edge)
+const MD_OK = [[[-13.85, 13.85, .15, 14.85], [-26.85, -13.5, 2.15, 12.85], [13.5, 26.85, 2.15, 12.85]], [[-13.85, 13.85, .15, 14.85]]];   // where a piece of furniture may stand
+const MD_WALK = [[[-13.7, 13.7, .3, 14.7], [-26.7, -13.5, 2.3, 12.7], [13.5, 26.7, 2.3, 12.7], [-.8, .8, -.5, .4]], [[-13.7, 13.7, .3, 14.7]]];   // where a person can stand (the last is the doorway)
+const MD_RES = [[[-1.6, 1.6, .15, 2.4], [9.9, 13.85, .8, 3.05]], [[9.9, 13.85, 11.9, 14]]];   // kept clear on each level: the way in, and each end of the stairs
+const MD_SHELL = [[[-14, 0, -1.1, 0], [1.1, 0, 14, 0], [-14, 0, -14, 2], [14, 0, 14, 2], [-27, 2, -14, 2], [14, 2, 27, 2], [-27, 2, -27, 13], [27, 2, 27, 13], [-27, 13, -14, 13], [14, 13, 27, 13], [-14, 13, -14, 15], [14, 13, 14, 15], [-14, 15, 14, 15]],
+  [[-14, 0, 14, 0], [-14, 0, -14, 15], [14, 0, 14, 15], [-14, 15, 14, 15]]];   // the outside walls of each level, as (u0, v0, u1, v1)
+const MD_OUT = [[-14.3, 14.3, -.3, 15.3], [-27.3, -13.7, 1.7, 13.3], [13.7, 27.3, 1.7, 13.3]];   // the house, from outside
+const MD_COL = ['#c9a27a', '#7f93ab', '#a04c4c', '#547f5f', '#ebe5d8', '#3d4048', '#d9a441', '#8a5a3c'];
+const MD_COLN = ['Sand', 'Slate blue', 'Burgundy', 'Forest', 'Cream', 'Charcoal', 'Mustard', 'Walnut'];
+const MD_FL = [{ n: 'Oak boards', a: '#b88a55', b: '#a97c49' }, { n: 'White marble', a: '#e9e6df', b: '#d6d2c8' }, { n: 'Dark walnut', a: '#5b3d28', b: '#4d3322' }, { n: 'Grey stone', a: '#8c9096', b: '#7c8086' }, { n: 'Pale carpet', a: '#d9d2c4', b: '#cfc8ba' }, { n: 'Terracotta tile', a: '#b8693f', b: '#a85d36' }];
+const MD_WL = [{ n: 'Cream', c: '#efe6d3' }, { n: 'White', c: '#f6f6f2' }, { n: 'Sage', c: '#a9bfa0' }, { n: 'Sky blue', c: '#a8c4dc' }, { n: 'Blush', c: '#e6bfb8' }, { n: 'Charcoal', c: '#4a4d54' }, { n: 'Navy', c: '#2f4468' }, { n: 'Brick', c: '#a0553f' }];
+const mdSh = (h, f) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(h.substr(i, 2), 16) * f))).toString(16).padStart(2, '0')).join('');
+/* the catalogue: each piece is drawn about its own centre, front towards -v, standing on z; c is the colour you chose for it */
+const MDI = {
+  sofa: { n: 'Sofa', ic: '🛋', w: 2.2, d: .95, solid: 1, f: (O, z, c) => { O.box(-1.1, 1.1, -.45, .48, z + .08, z + .42, c); O.box(-1.1, 1.1, .2, .48, z + .42, z + .98, mdSh(c, .9)); [-1.1, .88].forEach(x => O.box(x, x + .22, -.45, .48, z + .42, z + .68, mdSh(c, .85))); O.box(-.86, 0, -.42, .2, z + .42, z + .56, mdSh(c, 1.12)); O.box(0, .86, -.42, .2, z + .42, z + .56, mdSh(c, 1.12)); [-.95, .95].forEach(x => O.box(x - .05, x + .05, -.4, -.3, z, z + .08, '#2a2a2a')); } },
+  armchair: { n: 'Armchair', ic: '💺', w: 1, d: 1, solid: 1, f: (O, z, c) => { O.box(-.5, .5, -.5, .5, z + .08, z + .4, c); O.box(-.5, .5, .2, .5, z + .4, z + .95, mdSh(c, .9)); [-.5, .32].forEach(x => O.box(x, x + .18, -.5, .5, z + .4, z + .62, mdSh(c, .85))); O.box(-.32, .32, -.45, .2, z + .4, z + .52, mdSh(c, 1.12)); } },
+  chair: { n: 'Dining chair', ic: '🪑', w: .5, d: .5, solid: 1, f: (O, z, c) => { O.box(-.22, .22, -.22, .22, z + .42, z + .48, c); O.box(-.22, .22, .18, .22, z + .48, z + .95, c); [[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2]].forEach(([x, y]) => O.box(x - .025, x + .025, y - .025, y + .025, z, z + .42, mdSh(c, .6))); } },
+  bed: { n: 'Double bed', ic: '🛏', w: 1.7, d: 2.1, solid: 1, f: (O, z, c) => { O.box(-.85, .85, -1.05, 1.05, z + .05, z + .32, '#6a4a32'); O.box(-.8, .8, -1.0, .98, z + .32, z + .56, '#f3efe6'); O.box(-.82, .82, -1.02, .25, z + .56, z + .64, c); O.box(-.85, .85, .98, 1.05, z + .05, z + 1.15, '#6a4a32'); O.box(-.7, -.05, .55, .92, z + .56, z + .72, '#ffffff'); O.box(.05, .7, .55, .92, z + .56, z + .72, '#ffffff'); } },
+  nightstand: { n: 'Nightstand', ic: '🗄', w: .5, d: .45, solid: 1, f: (O, z, c) => { O.box(-.25, .25, -.22, .22, z, z + .55, c); O.box(-.22, .22, -.225, -.215, z + .3, z + .32, mdSh(c, .6)); O.box(-.04, .04, -.235, -.22, z + .4, z + .43, '#d8c070'); O.cyl(0, 0, .1, z + .55, z + .6, '#e8e0d0', { n: 8 }); O.cyl(0, 0, .13, z + .6, z + .8, '#fff3d0', { n: 8, glow: '#ffe9a8' }); } },
+  table: { n: 'Dining table', ic: '🍽', w: 1.8, d: .9, solid: 1, f: (O, z, c) => { O.box(-.9, .9, -.45, .45, z + .72, z + .78, c); [[-.82, -.37], [.82, -.37], [-.82, .37], [.82, .37]].forEach(([x, y]) => O.box(x - .04, x + .04, y - .04, y + .04, z, z + .72, mdSh(c, .7))); } },
+  coffee: { n: 'Coffee table', ic: '☕', w: 1.1, d: .6, solid: 1, f: (O, z, c) => { O.box(-.55, .55, -.3, .3, z + .36, z + .42, c); [[-.5, -.25], [.5, -.25], [-.5, .25], [.5, .25]].forEach(([x, y]) => O.box(x - .03, x + .03, y - .03, y + .03, z, z + .36, mdSh(c, .7))); } },
+  tv: { n: 'TV and stand', ic: '📺', w: 1.6, d: .45, solid: 1, f: (O, z, c) => { O.box(-.8, .8, -.22, .22, z, z + .5, c); O.box(-.64, .64, -.04, .06, z + .55, z + 1.2, '#111'); O.face([[-.6, -.062, z + .59], [.6, -.062, z + .59], [.6, -.062, z + 1.16], [-.6, -.062, z + 1.16]], '#16222e', { n: [0, -1], glow: '#7ab6ff', bias: .3 }); } },
+  bookshelf: { n: 'Bookshelf', ic: '📚', w: 1.2, d: .35, solid: 1, f: (O, z, c) => { O.box(-.6, .6, -.17, .17, z, z + 2, '#7a5434'); O.face([[-.56, -.176, z + .05], [.56, -.176, z + .05], [.56, -.176, z + 1.96], [-.56, -.176, z + 1.96]], '#3b2a1a', { n: [0, -1], bias: .2 }); const cs = ['#a04c4c', '#4f6f9a', '#d9a441', '#547f5f', '#8a5a3c', '#e8e2d4', '#6a4a8a']; for (let r = 0; r < 4; r++) { const zb = z + .1 + r * .48; O.box(-.58, .58, -.18, -.1, zb - .04, zb, '#7a5434'); for (let i = 0; i < 9; i++) { const x = -.52 + i * .115, h = .26 + ((i * 7 + r * 3) % 4) * .04; O.face([[x, -.184, zb], [x + .1, -.184, zb], [x + .1, -.184, zb + h], [x, -.184, zb + h]], cs[(i * 3 + r * 5) % cs.length], { n: [0, -1], bias: .4 }); } } } },
+  wardrobe: { n: 'Wardrobe', ic: '🚪', w: 1.2, d: .6, solid: 1, f: (O, z, c) => { O.box(-.6, .6, -.3, .3, z, z + 2, c); O.face([[0, -.302, z + .1], [.01, -.302, z + .1], [.01, -.302, z + 1.9], [0, -.302, z + 1.9]], mdSh(c, .5), { n: [0, -1], bias: .3 }); [-.08, .08].forEach(x => O.box(x - .015, x + .015, -.33, -.3, z + .9, z + 1.2, '#d8c070')); } },
+  desk: { n: 'Desk and laptop', ic: '💻', w: 1.4, d: .7, solid: 1, f: (O, z, c) => { O.box(-.7, .7, -.35, .35, z + .72, z + .77, c); O.box(.35, .68, -.33, .33, z, z + .72, mdSh(c, .85)); O.box(-.68, -.62, -.33, .33, z, z + .72, mdSh(c, .85)); O.box(-.22, .2, -.12, .2, z + .77, z + .79, '#222'); O.box(-.22, .2, .18, .2, z + .79, z + 1.02, '#222'); O.face([[-.2, .178, z + .8], [.18, .178, z + .8], [.18, .178, z + 1.0], [-.2, .178, z + 1.0]], '#9ec8ff', { n: [0, -1], glow: '#bfe0ff', bias: .4 }); } },
+  island: { n: 'Kitchen island', ic: '🍳', w: 2.4, d: 1, solid: 1, f: (O, z, c) => { O.box(-1.1, 1.1, -.45, .45, z, z + .88, c); O.box(-1.25, 1.25, -.5, .5, z + .88, z + .94, '#ebe5d8'); [-.6, 0, .6].forEach(x => O.box(x - .2, x + .2, -.455, -.45, z + .5, z + .8, mdSh(c, .7))); } },
+  counter: { n: 'Kitchen counter', ic: '🍴', w: 2.4, d: .65, solid: 1, f: (O, z, c) => { O.box(-1.2, 1.2, -.3, .32, z, z + .88, c); O.box(-1.2, 1.2, -.32, .32, z + .88, z + .94, '#d8d4cc'); O.box(-.9, -.3, -.2, .2, z + .94, z + .96, '#9aa0a6'); [.4, .8].forEach(x => O.cyl(x, 0, .12, z + .94, z + .96, '#222', { n: 8 })); O.box(-.9, .9, .3, .32, z + .94, z + 1.5, mdSh(c, .9)); } },
+  fridge: { n: 'Fridge', ic: '🧊', w: .8, d: .75, solid: 1, f: (O, z, c) => { O.box(-.4, .4, -.37, .37, z, z + 1.85, '#d8dadc'); O.box(-.4, .4, -.372, -.37, z + 1.0, z + 1.02, '#9aa0a6'); [1.2, .35].forEach(h => O.box(.28, .33, -.4, -.37, z + h, z + h + .5, '#9aa0a6')); } },
+  lamp: { n: 'Floor lamp', ic: '💡', w: .5, d: .5, solid: 1, f: (O, z, c) => { O.cyl(0, 0, .2, z, z + .05, '#2a2a2a', { n: 8 }); O.cyl(0, 0, .025, z + .05, z + 1.4, '#2a2a2a', { n: 6 }); O.cyl(0, 0, .22, z + 1.4, z + 1.75, '#fff3d0', { n: 10, glow: '#ffe9a8' }); O.glowDot(0, 0, z + 1.6, .5, '#ffe9a8'); } },
+  rug: { n: 'Rug', ic: '🟫', w: 3, d: 2, solid: 0, f: (O, z, c) => { O.box(-1.5, 1.5, -1, 1, z + .02, z + .05, c); O.box(-1.3, 1.3, -.8, .8, z + .05, z + .07, mdSh(c, 1.25)); O.box(-.9, .9, -.4, .4, z + .07, z + .09, mdSh(c, .8)); } },
+  plant: { n: 'Plant', ic: '🪴', w: .8, d: .8, solid: 1, f: (O, z, c) => { O.cyl(0, 0, .28, z, z + .5, c, { n: 8 }); O.cyl(0, 0, .05, z + .5, z + 1.0, '#5a3e26', { n: 5 }); O.ball(0, 0, z + 1.3, .6, '#3f8a3e', { n: 8 }); O.ball(.2, .1, z + 1.7, .35, '#4f9a4a', { n: 8 }); } },
+  piano: { n: 'Grand piano', ic: '🎹', w: 1.5, d: 1.7, solid: 1, f: (O, z, c) => { O.box(-.75, .75, -.2, .85, z + .62, z + .9, '#16161a'); O.box(-.7, .7, -.85, -.2, z + .62, z + .74, '#16161a'); O.box(-.65, .65, -.84, -.25, z + .74, z + .78, '#f4f0e6'); [[-.65, -.8], [.65, -.8], [0, .75]].forEach(([x, y]) => O.box(x - .04, x + .04, y - .04, y + .04, z, z + .62, '#16161a')); O.box(-.4, .4, -.18, -.1, z + .9, z + 1.2, '#16161a'); } },
+  fireplace: { n: 'Fireplace', ic: '🔥', w: 2, d: .6, solid: 1, f: (O, z, c) => { O.box(-1, 1, -.3, .3, z, z + 1.4, '#8a8274'); O.box(-1.1, 1.1, -.33, .3, z + 1.4, z + 1.5, '#5a3a22'); O.face([[-.4, -.302, z + .1], [.4, -.302, z + .1], [.4, -.302, z + .8], [-.4, -.302, z + .8]], '#2a1408', { n: [0, -1], glow: '#ff9a3a', bias: .3 }); O.glowDot(0, -.2, z + .35, .6, '#ff9a4a'); } },
+  tub: { n: 'Bathtub', ic: '🛁', w: 1.7, d: .8, solid: 1, f: (O, z, c) => { O.box(-.85, .85, -.4, .4, z, z + .55, '#f2f2ee'); O.box(-.75, .75, -.3, .3, z + .5, z + .56, '#9fd8ef', { top: '#9fd8ef' }); O.box(.6, .68, -.04, .04, z + .55, z + .8, '#9aa0a6'); } },
+  toilet: { n: 'Toilet', ic: '🚽', w: .45, d: .7, solid: 1, f: (O, z, c) => { O.box(-.2, .2, .15, .35, z + .35, z + .85, '#f2f2ee'); O.box(-.18, .18, -.3, .18, z, z + .4, '#f2f2ee'); O.box(-.19, .19, -.3, .18, z + .4, z + .44, '#d8dadc'); } },
+  vanity: { n: 'Vanity and mirror', ic: '🪞', w: 1.2, d: .55, solid: 1, f: (O, z, c) => { O.box(-.6, .6, -.27, .27, z, z + .85, c); O.box(-.62, .62, -.29, .29, z + .85, z + .9, '#ebe5d8'); O.cyl(0, 0, .2, z + .9, z + .93, '#f2f2ee', { n: 10 }); O.box(-.4, .4, .24, .27, z + 1.1, z + 1.9, '#6a4a32'); O.face([[-.36, .236, z + 1.14], [.36, .236, z + 1.14], [.36, .236, z + 1.86], [-.36, .236, z + 1.86]], '#bcd8e6', { n: [0, -1], bias: .4 }); } },
+  pool: { n: 'Pool table', ic: '🎱', w: 2.6, d: 1.4, solid: 1, f: (O, z, c) => { O.box(-1.3, 1.3, -.7, .7, z + .72, z + .85, '#5a3a22'); O.box(-1.15, 1.15, -.55, .55, z + .85, z + .87, '#1f6f4a'); [[-1.2, -.6], [1.2, -.6], [-1.2, .6], [1.2, .6]].forEach(([x, y]) => O.box(x - .07, x + .07, y - .07, y + .07, z, z + .72, '#3a2616')); [[-.3, 0, '#e8e8e8'], [.4, .1, '#c43a3a'], [.55, -.12, '#e0b030']].forEach(([x, y, col]) => O.ball(x, y, z + .91, .05, col, { n: 6 })); } },
+  tank: { n: 'Aquarium', ic: '🐠', w: 1.2, d: .4, solid: 1, f: (O, z, c) => { O.box(-.6, .6, -.2, .2, z, z + .6, c); O.box(-.58, .58, -.18, .18, z + .6, z + 1.2, '#6ac8d8', { top: '#9fe4f0' }); O.face([[-.56, -.182, z + .64], [.56, -.182, z + .64], [.56, -.182, z + 1.16], [-.56, -.182, z + 1.16]], '#2a8aa0', { n: [0, -1], glow: '#58c8d8', a: .85, bias: .3 }); O.ball(-.2, 0, z + .9, .08, '#f08a30', { n: 6 }); O.ball(.25, 0, z + .8, .07, '#f0d040', { n: 6 }); } },
+  painting: { n: 'Painting (hangs on a wall)', ic: '🖼', w: 1.1, d: .1, solid: 0, f: (O, z, c) => { O.box(-.55, .55, -.05, .05, z + .4, z + 1.15, '#6a4a2a'); O.face([[-.48, -.052, z + .47], [.48, -.052, z + .47], [.48, -.052, z + 1.08], [-.48, -.052, z + 1.08]], c, { n: [0, -1], bias: .4 }); O.face([[-.3, -.054, z + .6], [.3, -.054, z + .6], [.2, -.054, z + .95], [-.2, -.054, z + .95]], mdSh(c, 1.4), { n: [0, -1], bias: .5 }); } },
+  statue: { n: 'Statue', ic: '🗿', w: .6, d: .6, solid: 1, f: (O, z, c) => { O.box(-.25, .25, -.25, .25, z, z + .7, '#d8d2c4'); O.cyl(0, 0, .16, z + .7, z + 1.5, c, { n: 8 }); O.ball(0, 0, z + 1.7, .2, c, { n: 8 }); } },
+  tree: { n: 'Christmas tree', ic: '🎄', w: 1.6, d: 1.6, solid: 1, f: (O, z, c) => { O.cyl(0, 0, .12, z, z + .4, '#5a3e26', { n: 6 }); [[.8, .3, 1.0], [.6, .9, 1.6], [.38, 1.5, 2.1]].forEach(([r, a, b]) => O.cyl(0, 0, r, z + a, z + b, '#2f7a3a', { n: 10 })); [[.5, .1, .6, '#ff4a4a'], [-.4, .4, 1.0, '#ffd24a'], [.1, -.5, 1.3, '#5ab0ff'], [-.2, .3, 1.7, '#ff4a4a'], [.3, .15, 2.0, '#ffd24a']].forEach(([x, y, h, col]) => O.glowDot(x, y, z + h, .22, col)); O.glowDot(0, 0, z + 2.3, .35, '#fff0a0'); } }
+};
+const MDK = Object.keys(MDI);
+const mdI = (t, u, v, r, c) => ({ t, u, v, r: r || 0, c: c || 0 }), mdWl = (u0, v0, u1, v1) => ({ t: 'wall', u0, v0, u1, v1 });
+function mdStarter(k) {   // a furnished start: a living room, a dining table and kitchen, and the two wings below; the bedroom and bath above
+  const g = [mdI('rug', -8, 5.2, 0, 2), mdI('tv', -8, .7, 2, 5), mdI('sofa', -8, 8.6, 0, 1), mdI('coffee', -8, 5.4, 0, 7), mdI('armchair', -12.2, 5.4, 1, 1), mdI('lamp', -5.4, 8.6),
+    mdI('table', 7, 5.2, 0, 7), mdI('chair', 6.1, 4.2, 2, 7), mdI('chair', 7.9, 4.2, 2, 7), mdI('chair', 6.1, 6.2, 0, 7), mdI('chair', 7.9, 6.2, 0, 7),
+    mdI('island', 5.5, 11.2, 0, 5), mdI('counter', 5.5, 14.5, 0, 4), mdI('fridge', 9.4, 14.45, 0, 4), mdI('plant', -13, 14, 0, 3), mdI('plant', 13, 14, 0, 3), mdI('painting', -8, 14.88, 0, 2), mdI('tree', -11.8, 12.6),
+    mdI('pool', -20.5, 7.5), mdI('bookshelf', -26.6, 7.5, 1), mdI('piano', 20.5, 7.5, 0, 5), mdI('bookshelf', 26.6, 7.5, 3), mdI('tank', 23, 12.6, 0, 5)];
+  const u = [mdI('rug', -8, 8, 0, 4), mdI('bed', -8, 13.7, 0, 1), mdI('nightstand', -10.2, 14.5, 0, 7), mdI('nightstand', -5.8, 14.5, 0, 7), mdI('wardrobe', -13.5, 7, 1, 7), mdI('desk', 4, 14.4, 0, 7), mdI('chair', 4, 13.1, 2, 5),
+    mdI('plant', -13, 2, 0, 3), mdI('painting', -8, 14.88, 0, 6), mdI('tub', -11.5, 1, 0), mdI('vanity', -8.6, .6, 2, 4), mdI('lamp', -4.6, 13.8)];
+  return { fl: k % MD_FL.length, wl: (k + 1) % MD_WL.length, L: [g, u] };
+}
+const MDES = {};   // each mansion's design, by its number
+const mdOf = m => MDES[m.k] || (MDES[m.k] = mdStarter(m.k));
+const mdSnap = () => ({ v: 1, d: MDES });
+function mdNorm(D) {   // a design from a save (or an undo), checked piece by piece
+  if (!D || !Array.isArray(D.L) || D.L.length !== 2) return null;
+  const ok = it => it && (it.t === 'wall' ? [it.u0, it.v0, it.u1, it.v1].every(Number.isFinite) : MDI[it.t] && Number.isFinite(it.u) && Number.isFinite(it.v));
+  return { fl: Math.max(0, Math.min(MD_FL.length - 1, D.fl | 0)), wl: Math.max(0, Math.min(MD_WL.length - 1, D.wl | 0)), L: [0, 1].map(l => (Array.isArray(D.L[l]) ? D.L[l] : []).filter(ok).slice(0, 400).map(it => it.t === 'wall' ? mdWl(it.u0, it.v0, it.u1, it.v1) : mdI(it.t, it.u, it.v, it.r & 3, ((it.c | 0) % 8 + 8) % 8))) };
+}
+function mdLoad(S) { if (!S || S.v !== 1 || !S.d || typeof S.d !== 'object') return; Object.keys(S.d).forEach(k => { if (!MANS[+k]) return; const D = mdNorm(S.d[k]); if (D) MDES[k] = D; }); MANS.forEach(m => { try { mdRebuild(m); } catch (e) { } }); }
+const mdDims = it => { const d = MDI[it.t]; return it.r & 1 ? [d.d, d.w] : [d.w, d.d]; };
+const mdRect = it => { const [w, d] = mdDims(it); return [it.u - w / 2, it.u + w / 2, it.v - d / 2, it.v + d / 2]; };
+const mdWRect = it => [Math.min(it.u0, it.u1) - .15, Math.max(it.u0, it.u1) + .15, Math.min(it.v0, it.v1) - .15, Math.max(it.v0, it.v1) + .15];
+const mdIn = (R, u, v) => R.some(r => u >= r[0] - 1e-6 && u <= r[1] + 1e-6 && v >= r[2] - 1e-6 && v <= r[3] + 1e-6);
+const mdOv = (a, b) => a[0] < b[1] - .02 && a[1] > b[0] + .02 && a[2] < b[3] - .02 && a[3] > b[2] + .02;
+const mdLoc = (m, x, y) => { const dx = x - m.x, dy = y - m.y, c = Math.cos(m.a), s = Math.sin(m.a); return [dx * c + dy * s, -dx * s + dy * c]; };
+const mdOwn = m => { try { const H = MANSH[m.k]; return !!H && homeOwner(H) === 'you'; } catch (e) { return false; } };
+const mdInside = m => MDS.cur === m && MDS.lv >= 0 && WALK.on && !WALK.inBus && Math.hypot(WALK.x - m.x, WALK.y - m.y) < 45;
+const mdLvOn = (m, lv) => mdInside(m) && MDS.lv === lv;
+/* the inside of one level, built from the design: floor, cut-away walls, the staircase, and every piece of furniture */
+function mdBuild(m, lv) {
+  const D = mdOf(m), O = new Obj(), z = MD_Z[lv], F = MD_FL[D.fl] || MD_FL[0], WC = (MD_WL[D.wl] || MD_WL[0]).c, hole = lv === 1 ? MD_STAIR : null;
+  const tile = (u0, u1, v0, v1) => { const nu = Math.max(1, Math.round((u1 - u0) / 3.3)), nv = Math.max(1, Math.round((v1 - v0) / 3));
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = u0 + (u1 - u0) * i / nu, b = u0 + (u1 - u0) * (i + 1) / nu, c = v0 + (v1 - v0) * j / nv, d = v0 + (v1 - v0) * (j + 1) / nv; if (hole && (a + b) / 2 > hole[0] && (a + b) / 2 < hole[1] && (c + d) / 2 > hole[2] && (c + d) / 2 < hole[3]) continue; O.box(a, b, c, d, z - .3, z, F.a, { top: (i + j) % 2 ? F.b : F.a }); } };
+  MD_DES[lv].forEach(r => tile(...r));
+  if (lv === 0) tile(-1.1, 1.1, -.2, 0);   // the doorstep
+  const wall = (a, b, c, d, col) => O.box(Math.min(a, c) - .15, Math.max(a, c) + .15, Math.min(b, d) - .15, Math.max(b, d) + .15, z, z + MD_H, col, { top: mdSh(col, 1.1) });
+  MD_SHELL[lv].forEach(s => wall(...s, WC));
+  D.L[lv].forEach(it => { if (it.t === 'wall') wall(it.u0, it.v0, it.u1, it.v1, mdSh(WC, .93)); });
+  if (lv === 0) { O.box(-1.1, -.95, -.15, .15, z, z + 2.4, '#6a4a2a'); O.box(.95, 1.1, -.15, .15, z, z + 2.4, '#6a4a2a'); O.box(-1.1, 1.1, -.15, .15, z + 2.3, z + 2.45, '#6a4a2a'); }   // the front door's frame
+  const r = MD_Z[1] - MD_Z[0];
+  for (let k = 0; k < 12; k++) O.box(MD_STAIR[0], 13.9, 3 + .75 * k, 3 + .75 * (k + 1), MD_B, MD_Z[0] + r * (k + 1) / 12, '#b99b78', { top: k % 2 ? '#d4b998' : '#c8aa86' });
+  if (lv === 1) { O.box(MD_STAIR[0] - .1, MD_STAIR[0] + .05, 3, 12, z, z + .95, '#8a6a46'); O.box(MD_STAIR[0], 13.9, 2.9, 3.05, z, z + .95, '#8a6a46'); }
+  D.L[lv].forEach(it => { if (it.t === 'wall') return; const d = MDI[it.t]; if (!d) return; const S = new Obj(); d.f(S, z, MD_COL[it.c % MD_COL.length]); sbPlaceRot(O, S, it.r * Math.PI / 2, it.u, it.v); });
+  return O;
+}
+function mdRebuild(m, lv) { [0, 1].forEach(l => { if (lv != null && l !== lv) return; const O = sbPlaceRot(new Obj(), mdBuild(m, l), m.a, 0, 0); if (m.IN[l]) m.IN[l].O = O; else { m.IN[l] = { O, x: m.x, y: m.y, z: m.z, r: 80, view: () => mdLvOn(m, l), fview: () => mdLvOn(m, l) }; PLACES.push(m.IN[l]); } }); }
+MANS.forEach(m => { m.IN = []; mdRebuild(m); });
+
+/* ── what may go where ── */
+const MD_SPAD = [10.45, 14.1, 2.95, 12.05];   // the staircase and a little round it
+function mdItemOk(m, lv, it, ign) {   // null if the piece may stand there, otherwise why not
+  const d = MDI[it.t]; if (!d) return 'Unknown piece.'; const R = mdRect(it), L = mdOf(m).L[lv];
+  if (it.t === 'painting') { for (const o of L) if (o !== ign && o !== it && o.t !== 'wall' && (o.t === 'painting' || MDI[o.t].solid) && mdOv(R, mdRect(o))) return 'Something is already on that bit of wall.'; return null; }
+  const pts = [[R[0], R[2]], [R[1], R[2]], [R[0], R[3]], [R[1], R[3]], [(R[0] + R[1]) / 2, R[2]], [(R[0] + R[1]) / 2, R[3]], [R[0], (R[2] + R[3]) / 2], [R[1], (R[2] + R[3]) / 2], [it.u, it.v]];
+  if (!pts.every(([x, y]) => mdIn(MD_OK[lv], x, y))) return 'It has to stand inside the rooms.';
+  if (mdOv(R, MD_SPAD)) return 'That is where the staircase is.';
+  if (d.solid) {
+    if (MD_RES[lv].some(r => mdOv(R, r))) return 'Keep the front door and the ends of the stairs clear.';
+    for (const o of L) { if (o === ign || o === it) continue; if (o.t === 'wall') { if (mdOv(R, mdWRect(o))) return 'A wall is in the way.'; } else if (MDI[o.t].solid && mdOv(R, mdRect(o))) return 'Something is already there.'; }
+  }
+  return null;
+}
+function mdWallOk(m, lv, w, ign) {
+  const len = Math.hypot(w.u1 - w.u0, w.v1 - w.v0); if (!(w.u0 === w.u1 || w.v0 === w.v1)) return 'Walls run straight along or across the house.'; if (len < .5) return 'That wall is too short.'; if (len > 30) return 'That wall is too long.';
+  const n = Math.ceil(len / .25); for (let i = 0; i <= n; i++) { const x = w.u0 + (w.u1 - w.u0) * i / n, y = w.v0 + (w.v1 - w.v0) * i / n; if (!mdIn(MD_DES[lv], x, y)) return 'Walls have to stay inside the house.'; }
+  const R = mdWRect(w); if (mdOv(R, MD_SPAD)) return 'That is where the staircase is.'; if (MD_RES[lv].some(r => mdOv(R, r))) return 'Keep the front door and the ends of the stairs clear.';
+  for (const o of mdOf(m).L[lv]) if (o !== ign && o.t !== 'wall' && MDI[o.t].solid && mdOv(R, mdRect(o))) return 'A piece of furniture is in the way.';
+  return null;
+}
+function mdWallsOf(m, lv) { return MD_SHELL[lv].map(s => ({ u0: s[0], v0: s[1], u1: s[2], v1: s[3] })).concat(mdOf(m).L[lv].filter(o => o.t === 'wall')); }
+function mdSnapPaint(m, lv, u, v, ign) {   // a painting hangs on the nearest wall: where, and which way it faces
+  let best = null, bd = 1.3; const hw = .55;
+  mdWallsOf(m, lv).forEach(w => { const a = Math.min(w.u0, w.u1), b = Math.max(w.u0, w.u1), c = Math.min(w.v0, w.v1), d = Math.max(w.v0, w.v1);
+    if (w.v0 === w.v1) { if (b - a < 1.3) return; const dd = Math.abs(v - c); if (dd < bd && u > a - .3 && u < b + .3) { bd = dd; const uu = Math.max(a + hw + .05, Math.min(b - hw - .05, Math.round(u * 4) / 4)); best = v < c ? { u: uu, v: c - .12, r: 0 } : { u: uu, v: c + .12, r: 2 }; } }
+    else { if (d - c < 1.3) return; const dd = Math.abs(u - a); if (dd < bd && v > c - .3 && v < d + .3) { bd = dd; const vv = Math.max(c + hw + .05, Math.min(d - hw - .05, Math.round(v * 4) / 4)); best = u < a ? { u: a - .12, v: vv, r: 3 } : { u: a + .12, v: vv, r: 1 }; } } });
+  return best;
+}
+
+/* ── walking: the doorway, the two levels and the stairs between them ── */
+const mdStair = v => { const t = Math.max(0, Math.min(12, (v - 3) / .75)), k = Math.floor(t), r = (MD_Z[1] - MD_Z[0]) / 12; return MD_Z[0] + r * (k + (k < 12 ? Math.min(1, (t - k) / .3) : 0)); };   // your height on the stairs: tread by tread
+const mdZIn = (lv, st, v) => st ? mdStair(v) : MD_Z[lv];
+const mdBlk = (m, lv, u, v) => mdOf(m).L[lv].some(it => { if (it.t === 'wall') { const r = mdWRect(it); return u > r[0] - .12 && u < r[1] + .12 && v > r[2] - .12 && v < r[3] + .12; } const d = MDI[it.t]; if (!d || !d.solid) return false; const r = mdRect(it); return u > r[0] - .08 && u < r[1] + .08 && v > r[2] - .08 && v < r[3] + .08; });
+function mdStand(m, lv, u, v) {
+  if (!mdIn(MD_WALK[lv], u, v)) return false;
+  if (u > MD_STAIR[0] - .2 && u < 14 && v > (lv ? 2.85 : 3) && v < (lv ? 12 : 12.15)) return false;   // the stairs (and the hole they pass through upstairs)
+  return !mdBlk(m, lv, u, v);
+}
+function mdInTry(m, lv, st, u, v, pu, pv) {   // a step inside: the level and stair state you end up in, or null if something is in the way
+  const lo = MD_STAIR[0] + .12, hi = 13.62;
+  if (st) { if (u < lo || u > hi) return null; if (v <= 3) return mdStand(m, 0, u, v) ? [0, false] : null; if (v >= 12) return mdStand(m, 1, u, v) ? [1, false] : null; return [lv, true]; }
+  if (lv === 0 && u > lo - .02 && u < hi && pv <= 3 && v > 3) return [0, true];
+  if (lv === 1 && u > lo - .02 && u < hi && pv >= 12 && v < 12) return [1, true];
+  return mdStand(m, lv, u, v) ? [lv, false] : null;
+}
+/* outside: the house, the porch, the terrace and the way up to it */
+function mdTerr(m) { if (m.gE == null) m.gE = mtnGround(...mansL(m, 0, -28 - m.run)) - m.z; return m; }
+const mdZone = (m, u, v) => u >= -30 && u <= 30 && v >= -28 && v <= 32 ? 'T' : (Math.abs(u) <= 3.6 && v >= -28 - m.run && v < -28 ? 'R' : 'O');
+function mdOutBlocked(m, u, v, owner) {
+  const K = MANSTY[m.k].kind, pr = .15, gv = -28 - m.run - 2;
+  for (let i = 0; i < 3; i++) { const r = MD_OUT[i]; if (u > r[0] - pr && u < r[1] + pr && v > r[2] - pr && v < r[3] + pr && !(i === 0 && owner && Math.abs(u) < .75 && v > -.55 && v < .5)) return true; }
+  if ([[-3.6, -4.8], [-1.2, -4.8], [1.2, -4.8], [3.6, -4.8], [0, -15, 3.0], [-4.6, gv, .55], [4.6, gv, .55]].concat(K === 'villa' ? [[-14.2, 1.8, 3.4]] : []).some(([x, y, r]) => Math.hypot(u - x, v - y) < (r || (K === 'lodge' ? .3 : .38)) + pr)) return true;
+  if (K === 'lodge' && u > -30.15 && u < -25.85 && v > 4.35 && v < 9.65) return true;
+  if ([[-27, -9], [9, 27]].some(([a, b]) => u > a - pr && u < b + pr && v > -4.55 && v < -2.85)) return true;   // the hedges
+  if ([[-11, -4.05], [4.05, 11]].some(([a, b]) => u > a && u < b && v > gv - .45 && v < gv + .45)) return true;   // the gate walls
+  return false;
+}
+function mdOutZ(m, u, v) {   // your height outside, where the house's own steps and terrace change it; null = leave it to the mountain
+  const z = mdZone(m, u, v); mdTerr(m);
+  if (z === 'R') return m.z + m.gE + (MD_B - m.gE) * Math.max(0, Math.min(1, (v + 28 + m.run) / m.run));
+  if (z !== 'T') return null;
+  const K = MANSTY[m.k].kind; let h = MD_B;
+  if (Math.abs(u) < 1.1 && v > -.2 && v < .55) h = MD_Z[0]; else if (Math.abs(u) < 4.8 && v > -5.6 && v < 0) h = MD_B + .3;
+  else if (K === 'lodge' ? (Math.abs(u) < 14 && v > 15.2 && v < 24) : (Math.abs(u) < 11 && v > 18.5 && v < 29.5)) h = MD_B + (K === 'lodge' ? .3 : .35);
+  return m.z + h;
+}
+function mdEnter(m, u, v) { MDS.cur = m; MDS.lv = 0; MDS.st = false; const [x, y] = mansL(m, u, v); WALK.x = x; WALK.y = y; WALK.z = m.z + MD_Z[0]; }
+function mdLeave(m, u, v) { MDS.cur = null; MDS.lv = -1; MDS.st = false; const [x, y] = mansL(m, u, v); WALK.x = x; WALK.y = y; WALK.z = mdOutZ(m, u, v) ?? WALK.z; }
+function mdFixPlayer(m) { if (!mdInside(m)) return; const [u, v] = mdLoc(m, WALK.x, WALK.y); if (MDS.st || mdStand(m, MDS.lv, u, v)) return; MDS.lv = 0; MDS.st = false; const [x, y] = mansL(m, 0, 1.2); WALK.x = x; WALK.y = y; WALK.z = m.z + MD_Z[0]; }   // after a redesign: never left inside a wall
+function mdStep(px, py, pz) {   // runs after every step the walker takes
+  if (MDS.cur && !mdInside(MDS.cur) && MDS.lv >= 0) { MDS.cur = null; MDS.lv = -1; MDS.st = false; }
+  if (!WALK.on || WALK.inBus) return;
+  if (MDS.ed) { WALK.x = px; WALK.y = py; WALK.z = pz; return; }
+  const m = MDS.cur || MANS.find(q => Math.hypot(WALK.x - q.x, WALK.y - q.y) < 56); if (!m) return;
+  const [pu, pv] = mdLoc(m, px, py); let [u, v] = mdLoc(m, WALK.x, WALK.y);
+  if (MDS.cur === m && MDS.lv >= 0) {
+    const lv = MDS.lv, st = MDS.st; let r = mdInTry(m, lv, st, u, v, pu, pv);
+    if (!r) { const r1 = mdInTry(m, lv, st, u, pv, pu, pv); if (r1) { v = pv; r = r1; } else { const r2 = mdInTry(m, lv, st, pu, v, pu, pv); if (r2) { u = pu; r = r2; } } }
+    if (!r) { WALK.x = px; WALK.y = py; WALK.z = pz; return; }
+    MDS.lv = r[0]; MDS.st = r[1];
+    if (MDS.lv === 0 && !MDS.st && v < -.2 && Math.abs(u) < .85) { mdLeave(m, u, v); say('🚪 Out on the porch.'); return; }
+    const [x, y] = mansL(m, u, v); WALK.x = x; WALK.y = y; WALK.z = m.z + mdZIn(MDS.lv, MDS.st, v); return;
+  }
+  const own = mdOwn(m);
+  const zoneOk = (a, b, c, d) => { const z1 = mdZone(m, a, b), z0 = mdZone(m, c, d); if (z0 === z1) return true; if ((z0 === 'T' && z1 === 'R') || (z0 === 'R' && z1 === 'T')) return Math.abs(a) < 3.5; if ((z0 === 'O' && z1 === 'R') || (z0 === 'R' && z1 === 'O')) return Math.abs(a) < 3.5 && Math.min(b, d) < -28 - m.run + 1; return false; };   // the terrace is walled: you get on it by the steps from the drive
+  const bad = (a, b, c, d) => !zoneOk(a, b, c, d) || mdOutBlocked(m, a, b, own);
+  if (mdOutBlocked(m, pu, pv, own)) { const [x, y] = mansL(m, 0, -8); WALK.x = x; WALK.y = y; WALK.z = mdOutZ(m, 0, -8) ?? pz; return; }   // somehow inside the walls: back to the forecourt
+  if (bad(u, v, pu, pv)) { if (!bad(u, pv, pu, pv)) v = pv; else if (!bad(pu, v, pu, pv)) u = pu; else { WALK.x = px; WALK.y = py; WALK.z = pz; return; } const [x, y] = mansL(m, u, v); WALK.x = x; WALK.y = y; }
+  if (own && Math.abs(u) < .75 && v > -.05 && v < .6) { mdEnter(m, u, Math.max(v, .1)); say('🏛 You step inside — press E anywhere in the house to redesign it.'); return; }
+  const oz = mdOutZ(m, u, v); if (oz != null) WALK.z = oz;
+}
+function mdRoom(m) { const [u, v] = mdLoc(m, WALK.x, WALK.y); if (MDS.st) return m.name + ' · the staircase'; if (MDS.lv === 1) return m.name + ' · upper floor'; return m.name + (u < -14 ? ' · west wing' : u > 14 ? ' · east wing' : v < 2.2 ? ' · entrance hall' : ' · ground floor'); }
+function mdSpot() {
+  if (!WALK.on || WALK.inBus || MDS.ed) return null;
+  if (MDS.cur && mdInside(MDS.cur)) return { id: 'design', text: 'Press E to redesign this house — move furniture, draw walls, change the floors and walls.', action: '🎨 Design the interior' };
+  const m = MANS.find(q => Math.hypot(WALK.x - q.x, WALK.y - q.y) < 56); if (!m) return null; const [u, v] = mdLoc(m, WALK.x, WALK.y);
+  if (Math.abs(u) < 3 && v > -3.4 && v < .6 && mdZone(m, u, v) === 'T') return mdOwn(m) ? { id: 'enter', text: 'Your front door — walk in, or press E.', action: '🚪 Go inside' } : { id: 'locked', text: m.name + ' — the front door is locked. Buy it at the FOR SALE sign by the gate to go in and decorate.', action: '🔒 Locked' };
+  return null;
+}
+function mdActE(s) { const m = MDS.cur || MANS.find(q => Math.hypot(WALK.x - q.x, WALK.y - q.y) < 56); if (!m) return; if (s.id === 'design') mdEdOpen(m); else if (s.id === 'enter') { mdEnter(m, 0, .9); say('🏛 You step inside — press E anywhere in the house to redesign it.'); } else say('🔒 ' + m.name + ' is not yours. Buy it at the FOR SALE sign by the gate.'); }
+/* ── the interior designer: a plan of the floor, the catalogue, the walls, the finishes ── */
+const MDE = { el: null, cv: null, ctx: null, q: null, W: 0, H: 0, sc: 1, ox: 0, oy: 0 };
+function mdEdCSS() { const s = document.createElement('style'); s.textContent = `
+#mded{position:fixed;inset:0;z-index:99990;background:#10151b;color:#e8eef4;font:14px system-ui,sans-serif;display:none;flex-direction:column;-webkit-user-select:none;user-select:none}
+#mded button{font:inherit;color:#e8eef4;background:#26303b;border:1px solid #3a4756;border-radius:8px;padding:7px 11px;cursor:pointer}
+#mded button:hover{background:#2f3b48}#mded button.on{background:#3b6fb3;border-color:#6aa2e8}#mded button.pri{background:#2f8a4f;border-color:#58c07a}
+#mded .mdh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid #26303b}
+#mded .mdh b{font-size:16px;margin-right:6px}#mded .mdsp{flex:1}
+#mded .mdm{flex:1;display:flex;min-height:0}#mded .mdcw{flex:1;min-width:0;position:relative}
+#mded canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#mded .mdp{width:318px;border-left:1px solid #26303b;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+#mded .mdtabs{display:flex;gap:6px}#mded .mdtabs button{flex:1}
+#mded .mdg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#mded .mdg button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;font-size:12px}#mded .mdg button span{font-size:22px}
+#mded .sw{display:flex;gap:6px;flex-wrap:wrap}#mded .sw i{width:26px;height:26px;border-radius:6px;border:2px solid #3a4756;cursor:pointer;display:inline-block}#mded .sw i.on{border-color:#ffd24a;box-shadow:0 0 0 2px #ffd24a55}
+#mded .sw.fin i{width:auto;height:auto;padding:5px 9px;font-size:12px;color:#222}
+#mded .card{background:#18202a;border:1px solid #2c3846;border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:7px}
+#mded .row{display:flex;gap:6px;flex-wrap:wrap}#mded small{color:#9fb0c0;line-height:1.4}
+#mded .mdf{padding:6px 12px;border-top:1px solid #26303b;min-height:2.4em;color:#c8d4e0}#mded .mdf.bad{color:#ff9a8a}
+@media(max-width:820px){#mded .mdm{flex-direction:column}#mded .mdp{width:auto;border-left:0;border-top:1px solid #26303b;max-height:44%}}`; document.head.appendChild(s); }
+function mdEdMake() {
+  if (MDE.el) return; mdEdCSS(); const el = MDE.el = document.createElement('div'); el.id = 'mded';
+  el.innerHTML = `<div class="mdh"><b id="mdt">Interior designer</b><span><button data-lv="0">Ground floor</button> <button data-lv="1">Upper floor</button></span><span class="mdsp"></span><button id="mdundo">↶ Undo</button><button id="mdclr">Clear this floor</button><button id="mdrst">Start over</button><button id="mddone" class="pri">✔ Done</button></div>
+<div class="mdm"><div class="mdcw"><canvas id="mdcv"></canvas></div><div class="mdp"><div id="mdsel"></div><div class="mdtabs"><button data-tab="furn">Furniture</button><button data-tab="wall">Walls</button><button data-tab="fin">Finishes</button></div><div id="mdtab"></div></div></div><div class="mdf" id="mdmsg"></div>`;
+  document.body.appendChild(el); MDE.cv = el.querySelector('#mdcv'); MDE.ctx = MDE.cv.getContext('2d');
+  const E = () => MDS.ed;
+  el.querySelector('.mdh').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !E()) return;
+    if (b.dataset.lv != null) { E().lv = +b.dataset.lv; E().sel = null; E().ghost = null; mdEdPanel(); mdEdDraw(); }
+    else if (b.id === 'mdundo') mdEdUndo(); else if (b.id === 'mddone') mdEdClose();
+    else if (b.id === 'mdclr') { const e2 = E(); if (!e2.cc) { e2.cc = setTimeout(() => { e2.cc = 0; b.textContent = 'Clear this floor'; }, 3000); b.textContent = 'Sure? Click again'; return; } clearTimeout(e2.cc); e2.cc = 0; b.textContent = 'Clear this floor'; mdEdPush(); mdOf(e2.m).L[e2.lv] = []; e2.sel = null; mdEdChanged(); mdEdMsg('Cleared — an empty floor to start from.'); }
+    else if (b.id === 'mdrst') { const e2 = E(); if (!e2.rc) { e2.rc = setTimeout(() => { e2.rc = 0; b.textContent = 'Start over'; }, 3000); b.textContent = 'Sure? Click again'; return; } clearTimeout(e2.rc); e2.rc = 0; b.textContent = 'Start over'; mdEdPush(); MDES[e2.m.k] = mdStarter(e2.m.k); e2.sel = null; mdEdChanged(); mdEdMsg('Back to the furnished layout the house came with.'); } });
+  el.querySelector('.mdp').addEventListener('click', e => { const E1 = E(); if (!E1) return; const t = e.target.closest('[data-tab],[data-t],[data-c],[data-act],[data-fl],[data-wl],[data-tool]'); if (!t) return; const d = t.dataset;
+    if (d.tab) { E1.tab = d.tab; if (d.tab !== 'furn' && E1.tool === 'item') { E1.tool = 'select'; E1.arm = null; E1.ghost = null; } mdEdPanel(); }
+    else if (d.t) { E1.tool = 'item'; E1.arm = d.t; E1.sel = null; E1.rot = 0; mdEdMsg(MDI[d.t].n + ': click on the plan to put it down (R turns it, Esc stops).'); mdEdPanel(); mdEdDraw(); }
+    else if (d.tool === 'wall') { E1.tool = 'wall'; E1.arm = null; E1.sel = null; mdEdMsg('Drag on the plan to draw a wall. Walls snap to half a metre; leave gaps for doorways.'); mdEdPanel(); }
+    else if (d.c != null) { const c = +d.c; if (E1.sel && E1.sel.t !== 'wall') { mdEdPush(); E1.sel.c = c; mdEdChanged(true); } E1.col = c; mdEdPanel(); mdEdDraw(); }
+    else if (d.act) mdEdAct(d.act);
+    else if (d.fl != null) { mdEdPush(); mdOf(E1.m).fl = +d.fl; mdEdChanged(true); }
+    else if (d.wl != null) { mdEdPush(); mdOf(E1.m).wl = +d.wl; mdEdChanged(true); } });
+  const cv = MDE.cv; cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('pointerdown', e => { const E1 = E(); if (!E1) return; if (e.button === 2) { mdEdCancel(); return; } cv.setPointerCapture(e.pointerId); mdEdDown(...mdEdPt(e), e); });
+  cv.addEventListener('pointermove', e => { if (E()) mdEdMove(...mdEdPt(e), e); });
+  cv.addEventListener('pointerup', e => { if (E()) mdEdUp(...mdEdPt(e), e); });
+  cv.addEventListener('pointerleave', () => { const E1 = E(); if (E1 && E1.ghost && !E1.drag) { E1.ghost = null; mdEdDraw(); } });
+  window.addEventListener('resize', () => { if (MDS.ed) mdEdDraw(); });
+  window.addEventListener('keydown', mdEdKey, true);
+}
+function mdEdOpen(m) {
+  if (MDS.ed) return; mdEdMake(); Object.keys(WALK.keys || {}).forEach(k => { WALK.keys[k] = false; });
+  MDS.ed = { m, lv: MDS.lv >= 0 ? MDS.lv : 0, tool: 'select', arm: null, rot: 0, col: 0, sel: null, drag: null, ghost: null, wa: null, wb: null, hist: [], tab: 'furn', cc: 0, rc: 0 };
+  MDE.el.style.display = 'flex'; MDE.el.querySelector('#mdt').textContent = '🏛 ' + m.name + ' — interior designer'; mdEdPanel(); mdEdMsg('Click a piece to select it, drag to move it · pick something from the catalogue to add it · E or Esc when you are done.'); requestAnimationFrame(mdEdDraw);
+}
+function mdEdClose() {
+  const E1 = MDS.ed; if (!E1) return; MDS.ed = null; if (MDE.el) MDE.el.style.display = 'none'; mdRebuild(E1.m); mdFixPlayer(E1.m);
+  try { if (typeof saveNow === 'function') saveNow(); } catch (e) { } say('🎨 Interior saved with your game.'); if (typeof walkHud === 'function') walkHud();
+}
+function mdEdMsg(t, bad) { const f = MDE.el && MDE.el.querySelector('#mdmsg'); if (f) { f.textContent = t; f.classList.toggle('bad', !!bad); } }
+function mdEdPush() { const E1 = MDS.ed; E1.hist.push(JSON.stringify(mdOf(E1.m))); if (E1.hist.length > 60) E1.hist.shift(); }
+function mdEdUndo() { const E1 = MDS.ed; if (!E1 || !E1.hist.length) { mdEdMsg('Nothing to undo.'); return; } const D = mdNorm(JSON.parse(E1.hist.pop())); if (D) MDES[E1.m.k] = D; E1.sel = null; E1.drag = null; mdEdChanged(false, true); mdEdMsg('Undone.'); }
+function mdEdChanged(quiet, noPush) { const E1 = MDS.ed; if (!E1) return; clearTimeout(E1.rb); E1.rb = setTimeout(() => { try { mdRebuild(E1.m); } catch (e) { } }, 120); mdEdPanel(); mdEdDraw(); }
+function mdEdCancel() { const E1 = MDS.ed; if (!E1) return; E1.tool = 'select'; E1.arm = null; E1.ghost = null; E1.wa = E1.wb = null; mdEdPanel(); mdEdDraw(); }
+function mdEdAct(a) {
+  const E1 = MDS.ed, L = mdOf(E1.m).L[E1.lv], s = E1.sel; if (!s) return;
+  if (a === 'del') { mdEdPush(); L.splice(L.indexOf(s), 1); E1.sel = null; mdEdChanged(); }
+  else if (a === 'rot' && s.t !== 'wall' && s.t !== 'painting') { const o = s.r; s.r = (o + 1) & 3; const why = mdItemOk(E1.m, E1.lv, s, s); if (why) { s.r = o; mdEdMsg(why, 1); return; } s.r = o; mdEdPush(); s.r = (o + 1) & 3; mdEdChanged(); }
+  else if (a === 'dup' && s.t !== 'wall') { if (L.length >= 120) { mdEdMsg('That floor is full.', 1); return; } let c = null; for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1.5, 0], [0, 1.5], [-1.5, 0], [0, -1.5], [2.5, 0], [0, 2.5]]) { const n = mdI(s.t, s.u + du * (MDI[s.t].w * .5 + .6), s.v + dv * (MDI[s.t].d * .5 + .6), s.r, s.c); if (s.t === 'painting') { const sn = mdSnapPaint(E1.m, E1.lv, n.u + du * 1.3, n.v + dv * 1.3); if (!sn) continue; Object.assign(n, sn); } if (!mdItemOk(E1.m, E1.lv, n, null)) { c = n; break; } } if (!c) { mdEdMsg('No room beside it for another one.', 1); return; } mdEdPush(); L.push(c); E1.sel = c; mdEdChanged(); }
+}
+function mdEdPanel() {
+  const E1 = MDS.ed; if (!E1) return; const el = MDE.el, s = E1.sel;
+  el.querySelectorAll('[data-lv]').forEach(b => b.classList.toggle('on', +b.dataset.lv === E1.lv)); el.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === E1.tab));
+  const cur = s && s.t !== 'wall' ? s.c : E1.col, sw = `<div class="sw">${MD_COL.map((c, i) => `<i data-c="${i}" title="${MD_COLN[i]}" class="${i === cur ? 'on' : ''}" style="background:${c}"></i>`).join('')}</div>`;
+  el.querySelector('#mdsel').innerHTML = s ? `<div class="card"><b>${s.t === 'wall' ? '▭ Wall' : MDI[s.t].ic + ' ' + MDI[s.t].n}</b>${s.t === 'wall' ? '' : '<small>Colour</small>' + sw}<div class="row">${s.t === 'wall' ? '' : (s.t === 'painting' ? '' : '<button data-act="rot">⟳ Turn (R)</button>') + '<button data-act="dup">⧉ Copy (D)</button>'}<button data-act="del">🗑 Remove (Del)</button></div></div>` : `<div class="card"><small>Colour for the next piece you put down</small>${sw}</div>`;
+  const T = el.querySelector('#mdtab'), D = mdOf(E1.m);
+  if (E1.tab === 'furn') T.innerHTML = `<div class="mdg">${MDK.map(k => `<button data-t="${k}" class="${E1.tool === 'item' && E1.arm === k ? 'on' : ''}"><span>${MDI[k].ic}</span>${MDI[k].n}</button>`).join('')}</div>`;
+  else if (E1.tab === 'wall') T.innerHTML = `<div class="card"><button data-tool="wall" class="${E1.tool === 'wall' ? 'on' : ''}">✏ Draw a wall</button><small>Drag across the plan: a wall runs straight along or across the house and snaps to half a metre, so you can cut a room in two, or build a corridor. Leave a gap where you want a doorway. To take a wall away, click it and press Remove.</small><small>The front door and the ends of the stairs (shaded red on the plan) stay clear.</small></div>`;
+  else T.innerHTML = `<div class="card"><b>Floors</b><div class="sw fin">${MD_FL.map((f, i) => `<i data-fl="${i}" class="${D.fl === i ? 'on' : ''}" style="background:${f.a}">${f.n}</i>`).join('')}</div></div><div class="card"><b>Walls</b><div class="sw fin">${MD_WL.map((w, i) => `<i data-wl="${i}" class="${D.wl === i ? 'on' : ''}" style="background:${w.c};${i === 5 || i === 6 || i === 7 ? 'color:#fff' : ''}">${w.n}</i>`).join('')}</div><small>Floors and walls change on both levels.</small></div>`;
+}
+/* the plan */
+const mdSn = (x, q) => Math.round(x / q) * q;
+function mdEdLayout() { const cv = MDE.cv, r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); } MDE.W = r.width; MDE.H = r.height; MDE.sc = Math.min(r.width / 57, r.height / 19.5); MDE.ox = r.width / 2; MDE.oy = r.height / 2 + 7 * MDE.sc; MDE.q = dpr; }
+const mdX = u => MDE.ox + u * MDE.sc, mdY = v => MDE.oy - v * MDE.sc;
+function mdEdPt(e) { const r = MDE.cv.getBoundingClientRect(); return [(e.clientX - r.left - MDE.ox) / MDE.sc, (MDE.oy - (e.clientY - r.top)) / MDE.sc]; }
+function mdHit(E1, u, v) {
+  const L = mdOf(E1.m).L[E1.lv]; let rug = null;
+  for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; if (o.t === 'wall') continue; const r = mdRect(o), pad = o.t === 'painting' ? .25 : .06; if (u > r[0] - pad && u < r[1] + pad && v > r[2] - pad && v < r[3] + pad) { if (o.t === 'rug') rug = rug || o; else return o; } }
+  if (rug) return rug;
+  for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; if (o.t !== 'wall') continue; const r = mdWRect(o); if (u > r[0] - .1 && u < r[1] + .1 && v > r[2] - .1 && v < r[3] + .1) return o; }
+  return null;
+}
+function mdGhost(E1, u, v) {
+  const t = E1.arm, it = mdI(t, mdSn(u, .25), mdSn(v, .25), E1.rot, E1.col);
+  if (t === 'painting') { const sn = mdSnapPaint(E1.m, E1.lv, u, v); if (!sn) { it.why = 'A painting hangs on a wall — bring it close to one.'; return it; } Object.assign(it, sn); }
+  it.why = mdItemOk(E1.m, E1.lv, it, null); return it;
+}
+function mdEdDown(u, v, e) {
+  const E1 = MDS.ed, L = mdOf(E1.m).L[E1.lv];
+  if (E1.tool === 'item') { const g = mdGhost(E1, u, v); if (g.why) { mdEdMsg(g.why, 1); return; } if (L.length >= 120) { mdEdMsg('That floor is full.', 1); return; } mdEdPush(); const n = mdI(g.t, g.u, g.v, g.r, g.c); L.push(n); mdEdChanged(); mdEdMsg(MDI[n.t].n + ' placed — click again for another, Esc to stop.'); return; }
+  if (E1.tool === 'wall') { E1.wa = [mdSn(u, .5), mdSn(v, .5)]; E1.wb = E1.wa.slice(); return; }
+  const h = mdHit(E1, u, v); E1.sel = h; if (h && h.t !== 'wall') E1.drag = { it: h, du: u - h.u, dv: v - h.v, o: { u: h.u, v: h.v, r: h.r }, snap: JSON.stringify(mdOf(E1.m)), moved: false, why: null }; mdEdPanel(); mdEdDraw();
+}
+function mdEdMove(u, v, e) {
+  const E1 = MDS.ed, d = E1.drag;
+  if (E1.tool === 'item') { E1.ghost = mdGhost(E1, u, v); mdEdMsg(E1.ghost.why || (MDI[E1.arm].n + ' — click to put it down.'), !!E1.ghost.why); mdEdDraw(); return; }
+  if (E1.tool === 'wall') { if (E1.wa) { const x = mdSn(u, .5), y = mdSn(v, .5); E1.wb = Math.abs(x - E1.wa[0]) >= Math.abs(y - E1.wa[1]) ? [x, E1.wa[1]] : [E1.wa[0], y]; const w = mdWl(E1.wa[0], E1.wa[1], E1.wb[0], E1.wb[1]); E1.wwhy = mdWallOk(E1.m, E1.lv, w, null); mdEdMsg(E1.wwhy || 'Let go to build the wall.', !!E1.wwhy); mdEdDraw(); } return; }
+  if (d) { const it = d.it; if (it.t === 'painting') { const sn = mdSnapPaint(E1.m, E1.lv, u, v); if (sn) Object.assign(it, sn); d.why = sn ? mdItemOk(E1.m, E1.lv, it, it) : 'Paintings hang on walls.'; } else { it.u = mdSn(u - d.du, e.altKey ? .02 : .25); it.v = mdSn(v - d.dv, e.altKey ? .02 : .25); d.why = mdItemOk(E1.m, E1.lv, it, it); } d.moved = true; mdEdMsg(d.why || 'Let go to put it here.', !!d.why); mdEdDraw(); }
+}
+function mdEdUp(u, v, e) {
+  const E1 = MDS.ed, d = E1.drag;
+  if (E1.tool === 'wall' && E1.wa) { const w = mdWl(E1.wa[0], E1.wa[1], E1.wb[0], E1.wb[1]), why = mdWallOk(E1.m, E1.lv, w, null), L = mdOf(E1.m).L[E1.lv]; E1.wa = E1.wb = null; if (!why && L.length < 120) { mdEdPush(); L.push(w); E1.sel = null; mdEdChanged(); mdEdMsg('Wall built.'); } else { mdEdMsg(why || 'That floor is full.', 1); mdEdDraw(); } return; }
+  if (d) { E1.drag = null; if (d.moved) { if (d.why) { Object.assign(d.it, d.o); mdEdMsg(d.why + ' — put it back.', 1); } else { E1.hist.push(d.snap); if (E1.hist.length > 60) E1.hist.shift(); mdEdChanged(); mdEdMsg('Moved.'); return; } } mdEdDraw(); }
+}
+function mdEdKey(e) {
+  const E1 = MDS.ed; if (!E1) return; if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() === 'z') { e.preventDefault(); e.stopImmediatePropagation(); mdEdUndo(); } return; } if (/^F\d+$/.test(e.key)) return;
+  e.stopImmediatePropagation(); e.preventDefault(); if (e.repeat && (e.key === 'e' || e.key === 'E' || e.key === 'Escape')) return; const k = e.key.toLowerCase(), s = E1.sel;
+  if (k === 'escape' || k === 'e') { if (E1.tool !== 'select') mdEdCancel(); else if (s) { E1.sel = null; mdEdPanel(); mdEdDraw(); } else mdEdClose(); }
+  else if (k === 'r') { if (s) mdEdAct('rot'); else if (E1.tool === 'item') { E1.rot = (E1.rot + 1) & 3; mdEdDraw(); } }
+  else if (k === 'd') { if (s) mdEdAct('dup'); }
+  else if (k === 'delete' || k === 'backspace') { if (s) mdEdAct('del'); }
+  else if (k === 'z') mdEdUndo();
+  else if (s && s.t !== 'wall' && s.t !== 'painting' && k.startsWith('arrow')) { const du = { arrowleft: -.25, arrowright: .25 }[k] || 0, dv = { arrowup: .25, arrowdown: -.25 }[k] || 0, o = { u: s.u, v: s.v }; s.u += du; s.v += dv; const why = mdItemOk(E1.m, E1.lv, s, s); if (why) { Object.assign(s, o); mdEdMsg(why, 1); } else { mdEdPush2(o); mdEdChanged(); } }
+}
+function mdEdPush2(o) { const E1 = MDS.ed, s = E1.sel, n = { u: s.u, v: s.v }; Object.assign(s, o); mdEdPush(); Object.assign(s, n); }
+function mdEdDraw() {
+  const E1 = MDS.ed; if (!E1 || !MDE.cv) return; mdEdLayout(); const c = MDE.ctx, D = mdOf(E1.m), lv = E1.lv, F = MD_FL[D.fl] || MD_FL[0], WC = (MD_WL[D.wl] || MD_WL[0]).c, sc = MDE.sc;
+  c.setTransform(MDE.q, 0, 0, MDE.q, 0, 0); c.clearRect(0, 0, MDE.W, MDE.H); c.fillStyle = '#10151b'; c.fillRect(0, 0, MDE.W, MDE.H);
+  const rect = (r, col) => { c.fillStyle = col; c.fillRect(mdX(r[0]), mdY(r[3]), (r[1] - r[0]) * sc, (r[3] - r[2]) * sc); };
+  MD_DES[lv].forEach(r => rect(r, F.a));
+  c.strokeStyle = 'rgba(0,0,0,.10)'; c.lineWidth = 1; c.beginPath(); MD_DES[lv].forEach(r => { for (let x = Math.ceil(r[0]); x <= r[1]; x++) { c.moveTo(mdX(x), mdY(r[2])); c.lineTo(mdX(x), mdY(r[3])); } for (let y = Math.ceil(r[2]); y <= r[3]; y++) { c.moveTo(mdX(r[0]), mdY(y)); c.lineTo(mdX(r[1]), mdY(y)); } }); c.stroke();
+  MD_RES[lv].forEach(r => { rect(r, 'rgba(220,60,60,.22)'); }); c.fillStyle = 'rgba(255,200,190,.8)'; c.font = Math.max(10, sc * .6) + 'px system-ui'; c.textAlign = 'center';
+  if (lv === 0) c.fillText('FRONT DOOR', mdX(0), mdY(-.6)); 
+  rect(MD_STAIR, lv ? '#2a2f36' : '#b99b78'); c.strokeStyle = lv ? '#556' : '#8a6a46'; for (let k = 0; k <= 12; k++) { c.beginPath(); c.moveTo(mdX(MD_STAIR[0]), mdY(3 + .75 * k)); c.lineTo(mdX(MD_STAIR[1]), mdY(3 + .75 * k)); c.stroke(); } c.fillStyle = lv ? '#9aa' : '#5a4630'; c.fillText(lv ? 'STAIRS DOWN ▼' : 'STAIRS UP ▲', mdX(12.25), mdY(7.5));
+  const wall = (w, col, sel) => { const r = mdWRect(w); rect(r, col); if (sel) { c.strokeStyle = '#ffd24a'; c.lineWidth = 2; c.strokeRect(mdX(r[0]), mdY(r[3]), (r[1] - r[0]) * sc, (r[3] - r[2]) * sc); } };
+  mdWallsOf(E1.m, lv).forEach(w => wall(w, w.t ? mdSh(WC, .93) : WC, w === E1.sel)); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1;
+  const item = (it, ghost, why) => { const r = mdRect(it), d = MDI[it.t], x = mdX(r[0]), y = mdY(r[3]), w = (r[1] - r[0]) * sc, h = (r[3] - r[2]) * sc, col = MD_COL[it.c % MD_COL.length];
+    c.globalAlpha = ghost ? .6 : 1; c.fillStyle = why ? '#d04a3a' : it.t === 'rug' ? col : col; if (it.t === 'rug') c.globalAlpha *= .85; c.fillRect(x, y, w, h); c.globalAlpha = ghost ? .8 : 1; c.lineWidth = it.t === 'painting' ? 1 : 1.5; c.strokeStyle = 'rgba(0,0,0,.55)'; c.strokeRect(x, y, w, h);
+    c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2.5; c.beginPath(); const f = [[x, y + h, x + w, y + h], [x + w, y, x + w, y + h], [x, y, x + w, y], [x, y, x, y + h]][it.r & 3]; c.moveTo(f[0], f[1]); c.lineTo(f[2], f[3]); c.stroke();
+    if (Math.min(w, h) > 14 && it.t !== 'painting') { c.font = Math.min(Math.min(w, h) * .62, 26) + 'px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; c.fillText(d.ic, x + w / 2, y + h / 2 + 1); c.textBaseline = 'alphabetic'; }
+    c.globalAlpha = 1; if (it === E1.sel) { c.strokeStyle = '#ffd24a'; c.lineWidth = 2.5; c.strokeRect(x - 2, y - 2, w + 4, h + 4); } };
+  const L = D.L[lv]; L.filter(o => o.t === 'rug').forEach(o => item(o, 0, o === E1.drag?.it && E1.drag.why)); L.filter(o => o.t !== 'rug' && o.t !== 'wall').forEach(o => item(o, 0, o === E1.drag?.it && E1.drag.why));
+  if (E1.ghost && E1.tool === 'item') item(E1.ghost, 1, E1.ghost.why);
+  if (E1.tool === 'wall' && E1.wa) { const w = mdWl(E1.wa[0], E1.wa[1], E1.wb[0], E1.wb[1]), r = mdWRect(w); c.globalAlpha = .7; rect(r, E1.wwhy ? '#d04a3a' : '#7fd08a'); c.globalAlpha = 1; }
+  c.fillStyle = '#7f93a8'; c.font = '12px system-ui'; c.textAlign = 'left'; c.fillText(lv ? 'UPPER FLOOR' : 'GROUND FLOOR', 10, 18); c.fillText('back of the house ↑   ·   front ↓   ·   white edge = the front of a piece', 10, 34);
+}
+{
+  const previousNearWhat = nearWhat, previousWalkAct = walkAct, previousWalkHud = walkHud, previousWalkStep = walkStep;
+  nearWhat = function () { return mdSpot() ? 'mansdes' : previousNearWhat(); };
+  walkAct = function () { const s = mdSpot(); if (s) { mdActE(s); walkHud(); return; } previousWalkAct(); };
+  walkHud = function () {
+    previousWalkHud(); const s = mdSpot(), m = MDS.cur, inside = !!m && mdInside(m), $ = id => document.getElementById(id);
+    if (inside) $('wwhere').textContent = mdRoom(m);
+    if (s) { $('wnear').textContent = s.text; $('wact').disabled = false; $('wact').textContent = '⏎ ' + s.action; }
+    if (inside) $('wbus').textContent = '🏛 ' + mdRoom(m) + ' · the stairs are at the right-hand end · walk out through the front door to leave';
+  };
+  walkStep = function (dt, vr) { const px = WALK.x, py = WALK.y, pz = WALK.z; previousWalkStep(dt, vr); mdStep(px, py, pz); };
+}
+
 function nwhStep(dt) { NWH.t = (NWH.t || 0) + dt; if (NWH.t < 3) return; NWH.t = 0;   // as each block is built its homes go in the GPS
   NWH.forEach(H => { if (!H.gps && H.ok()) { H.gps = 1; CSTDESTS.push(['🏡 New Willow · ' + H.addr + ' (' + H.kind + ')', ...H.b.walk]); } }); }
 SIM.jobs.push('nwhStep');
@@ -21129,7 +21487,7 @@ function gcSnap() { return { v: 1, cars: RMPARKED.filter(p => !p.lot && !p.m && 
 function gcLoad(S) { if (!S || S.v !== 1 || !Array.isArray(S.cars)) return; S.cars.forEach(([mi, tr, x, y, h]) => { const m = RM.models[mi]; if (!m) return; if (!TYPES['RM' + m.D.id]) rmType(m.D); const TD = tr && rmTrimOk(m.D, tr) ? rmTrimD(m.D, tr) : m.D; if (TD !== m.D) rmType(TD); const type = 'RM' + TD.id; GAR.reg[type] = [mi, TD !== m.D ? tr : '']; RMPARKED.push({ x, y, h, type }); }); }
 /* ════════ Your save: the Car Lab and Heron Shores, kept automatically in this browser — written a few seconds after anything changes, and as
    you close the page; read back when the game opens. Nothing to sign in to. (It lives in this browser on this computer: another browser starts fresh.) ════════ */
-const SAVE = { ready: false, last: {}, state: 'off', parts: { carlab: [rmSnap, S => { rmLoad(S); rmRiptide(); }], shores: [hsSnap, hsLoad], sky: [skySnap, skyLoad], mh: [mhSnap, mhLoad], where: [whereSnap, whereLoad], life: [lifeSnap, lifeLoad], fleet: [wflSnap, wflLoad], fed: [fedSnap, fedLoad], grow: [growSnap, growLoad], miagrow: [mxSnap, mxLoad], trailer: [trlSnap, trlLoad], deck: [vdSnap, vdLoad], metro: [mtSnap, mtLoad] }, key: k => 'riverton.save.' + k };
+const SAVE = { ready: false, last: {}, state: 'off', parts: { carlab: [rmSnap, S => { rmLoad(S); rmRiptide(); }], shores: [hsSnap, hsLoad], sky: [skySnap, skyLoad], mh: [mhSnap, mhLoad], where: [whereSnap, whereLoad], life: [lifeSnap, lifeLoad], fleet: [wflSnap, wflLoad], fed: [fedSnap, fedLoad], grow: [growSnap, growLoad], miagrow: [mxSnap, mxLoad], trailer: [trlSnap, trlLoad], deck: [vdSnap, vdLoad], metro: [mtSnap, mtLoad], mansions: [mdSnap, mdLoad] }, key: k => 'riverton.save.' + k };
 /* a save is never written over by a game that could not read it: a part that failed to load is left alone, and the save as it was when the game
    opened is kept as a backup (read back if the main copy is missing or will not load) */
 function saveOne(k) { if (!SAVE.ready || SAVE.bad[k]) return; const t0 = performance.now(), s = JSON.stringify(SAVE.parts[k][0]()), t1 = performance.now(); if (s !== SAVE.last[k]) {
