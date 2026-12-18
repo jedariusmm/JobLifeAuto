@@ -1,8 +1,0 @@
-services:
-  - type: web
-    name: school-bus-lab
-    runtime: node
-    plan: free
-    buildCommand: npm install
-    startCommand: node server.js
-    healthCheckPath: /healthz
