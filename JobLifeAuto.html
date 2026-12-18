@@ -20564,7 +20564,7 @@ const MANSH = [];
    floor — the ground floor with both wings, and the upper floor up the staircase. Press E anywhere inside to open the interior designer: a plan of the floor, a catalogue
    of furniture to place, move, turn and recolour, walls to draw (so you can make your own rooms), and the floor and wall finishes. It is kept in your save. */
 const MDS = { cur: null, lv: -1, st: false, ed: null };   // the mansion you are inside (or null), the level you are on (-1 = outside), whether you are on the staircase, the designer when it is open
-const MD_B = .5, MD_S1 = 3.75, MD_H = 1.25, MD_STAIR = [10.5, 14, 3, 12], MD_Z = [MD_B + .7, MD_B + MD_S1];   // terrace height, storey height, the cut-away walls, the staircase (u0, u1, v0, v1) climbing in +v, the two floors
+const MD_B = .5, MD_S1 = 4.2, MD_H = 1.25, MD_CH = [3.2, 3.6], MD_STAIR = [10.5, 14, 3, 12], MD_Z = [MD_B + .7, MD_B + MD_S1];   // terrace height, storey height, the cut-away walls, the staircase (u0, u1, v0, v1) climbing in +v, the two floors
 const MD_DES = [[[-14, 14, 0, 15], [-27, -14, 2, 13], [14, 27, 2, 13]], [[-14, 14, 0, 15]]];   // the footprint of each level (walls run along its edge)
 const MD_OK = [[[-13.85, 13.85, .15, 14.85], [-26.85, -13.5, 2.15, 12.85], [13.5, 26.85, 2.15, 12.85]], [[-13.85, 13.85, .15, 14.85]]];   // where a piece of furniture may stand
 const MD_WALK = [[[-13.7, 13.7, .3, 14.7], [-26.7, -13.5, 2.3, 12.7], [13.5, 26.7, 2.3, 12.7], [-.8, .8, -.5, .4]], [[-13.7, 13.7, .3, 14.7]]];   // where a person can stand (the last is the doorway)
@@ -20586,7 +20586,7 @@ const MDI = {
   nightstand: { n: 'Nightstand', ic: '🗄', w: .5, d: .45, solid: 1, f: (O, z, c) => { O.box(-.25, .25, -.22, .22, z, z + .55, c); O.box(-.22, .22, -.225, -.215, z + .3, z + .32, mdSh(c, .6)); O.box(-.04, .04, -.235, -.22, z + .4, z + .43, '#d8c070'); O.cyl(0, 0, .1, z + .55, z + .6, '#e8e0d0', { n: 8 }); O.cyl(0, 0, .13, z + .6, z + .8, '#fff3d0', { n: 8, glow: '#ffe9a8' }); } },
   table: { n: 'Dining table', ic: '🍽', w: 1.8, d: .9, solid: 1, f: (O, z, c) => { O.box(-.9, .9, -.45, .45, z + .72, z + .78, c); [[-.82, -.37], [.82, -.37], [-.82, .37], [.82, .37]].forEach(([x, y]) => O.box(x - .04, x + .04, y - .04, y + .04, z, z + .72, mdSh(c, .7))); } },
   coffee: { n: 'Coffee table', ic: '☕', w: 1.1, d: .6, solid: 1, f: (O, z, c) => { O.box(-.55, .55, -.3, .3, z + .36, z + .42, c); [[-.5, -.25], [.5, -.25], [-.5, .25], [.5, .25]].forEach(([x, y]) => O.box(x - .03, x + .03, y - .03, y + .03, z, z + .36, mdSh(c, .7))); } },
-  tv: { n: 'TV and stand', ic: '📺', w: 1.6, d: .45, solid: 1, f: (O, z, c) => { O.box(-.8, .8, -.22, .22, z, z + .5, c); O.box(-.64, .64, -.04, .06, z + .55, z + 1.2, '#111'); O.face([[-.6, -.062, z + .59], [.6, -.062, z + .59], [.6, -.062, z + 1.16], [-.6, -.062, z + 1.16]], '#16222e', { n: [0, -1], glow: '#7ab6ff', bias: .3 }); } },
+  tv: { n: 'TV and stand', ic: '📺', w: 1.6, d: .45, solid: 1, f: (O, z, c) => { O.box(-.8, .8, -.22, .22, z, z + .5, c); O.box(-.64, .64, -.04, .06, z + .55, z + 1.2, '#111'); O.face([[-.6, -.062, z + .59], [.6, -.062, z + .59], [.6, -.062, z + 1.16], [-.6, -.062, z + 1.16]], '#0b1118', { n: [0, -1], bias: .3 }); } },
   bookshelf: { n: 'Bookshelf', ic: '📚', w: 1.2, d: .35, solid: 1, f: (O, z, c) => { O.box(-.6, .6, -.17, .17, z, z + 2, '#7a5434'); O.face([[-.56, -.176, z + .05], [.56, -.176, z + .05], [.56, -.176, z + 1.96], [-.56, -.176, z + 1.96]], '#3b2a1a', { n: [0, -1], bias: .2 }); const cs = ['#a04c4c', '#4f6f9a', '#d9a441', '#547f5f', '#8a5a3c', '#e8e2d4', '#6a4a8a']; for (let r = 0; r < 4; r++) { const zb = z + .1 + r * .48; O.box(-.58, .58, -.18, -.1, zb - .04, zb, '#7a5434'); for (let i = 0; i < 9; i++) { const x = -.52 + i * .115, h = .26 + ((i * 7 + r * 3) % 4) * .04; O.face([[x, -.184, zb], [x + .1, -.184, zb], [x + .1, -.184, zb + h], [x, -.184, zb + h]], cs[(i * 3 + r * 5) % cs.length], { n: [0, -1], bias: .4 }); } } } },
   wardrobe: { n: 'Wardrobe', ic: '🚪', w: 1.2, d: .6, solid: 1, f: (O, z, c) => { O.box(-.6, .6, -.3, .3, z, z + 2, c); O.face([[0, -.302, z + .1], [.01, -.302, z + .1], [.01, -.302, z + 1.9], [0, -.302, z + 1.9]], mdSh(c, .5), { n: [0, -1], bias: .3 }); [-.08, .08].forEach(x => O.box(x - .015, x + .015, -.33, -.3, z + .9, z + 1.2, '#d8c070')); } },
   desk: { n: 'Desk and laptop', ic: '💻', w: 1.4, d: .7, solid: 1, f: (O, z, c) => { O.box(-.7, .7, -.35, .35, z + .72, z + .77, c); O.box(.35, .68, -.33, .33, z, z + .72, mdSh(c, .85)); O.box(-.68, -.62, -.33, .33, z, z + .72, mdSh(c, .85)); O.box(-.22, .2, -.12, .2, z + .77, z + .79, '#222'); O.box(-.22, .2, .18, .2, z + .79, z + 1.02, '#222'); O.face([[-.2, .178, z + .8], [.18, .178, z + .8], [.18, .178, z + 1.0], [-.2, .178, z + 1.0]], '#9ec8ff', { n: [0, -1], glow: '#bfe0ff', bias: .4 }); } },
@@ -20605,10 +20605,50 @@ const MDI = {
   tank: { n: 'Aquarium', ic: '🐠', w: 1.2, d: .4, solid: 1, f: (O, z, c) => { O.box(-.6, .6, -.2, .2, z, z + .6, c); O.box(-.58, .58, -.18, .18, z + .6, z + 1.2, '#6ac8d8', { top: '#9fe4f0' }); O.face([[-.56, -.182, z + .64], [.56, -.182, z + .64], [.56, -.182, z + 1.16], [-.56, -.182, z + 1.16]], '#2a8aa0', { n: [0, -1], glow: '#58c8d8', a: .85, bias: .3 }); O.ball(-.2, 0, z + .9, .08, '#f08a30', { n: 6 }); O.ball(.25, 0, z + .8, .07, '#f0d040', { n: 6 }); } },
   painting: { n: 'Painting (hangs on a wall)', ic: '🖼', w: 1.1, d: .1, solid: 0, f: (O, z, c) => { O.box(-.55, .55, -.05, .05, z + .4, z + 1.15, '#6a4a2a'); O.face([[-.48, -.052, z + .47], [.48, -.052, z + .47], [.48, -.052, z + 1.08], [-.48, -.052, z + 1.08]], c, { n: [0, -1], bias: .4 }); O.face([[-.3, -.054, z + .6], [.3, -.054, z + .6], [.2, -.054, z + .95], [-.2, -.054, z + .95]], mdSh(c, 1.4), { n: [0, -1], bias: .5 }); } },
   statue: { n: 'Statue', ic: '🗿', w: .6, d: .6, solid: 1, f: (O, z, c) => { O.box(-.25, .25, -.25, .25, z, z + .7, '#d8d2c4'); O.cyl(0, 0, .16, z + .7, z + 1.5, c, { n: 8 }); O.ball(0, 0, z + 1.7, .2, c, { n: 8 }); } },
+  loveseat: { n: 'Loveseat', ic: '🛋', w: 1.5, d: .9, solid: 1, f: (O, z, c) => { O.box(-.75, .75, -.42, .45, z + .08, z + .4, c); O.box(-.75, .75, .18, .45, z + .4, z + .92, mdSh(c, .9)); [-.75, .55].forEach(x => O.box(x, x + .2, -.42, .45, z + .4, z + .65, mdSh(c, .85))); O.box(-.55, .55, -.4, .18, z + .4, z + .52, mdSh(c, 1.12)); } },
+  corner: { n: 'Corner sofa', ic: '🛋', w: 2.8, d: 2.8, solid: 1, f: (O, z, c) => { O.box(-1.4, 1.4, -1.4, -.4, z + .08, z + .42, c); O.box(.4, 1.4, -1.4, 1.4, z + .08, z + .42, c); O.box(-1.4, 1.4, .4, 1.4, z + .42, z + .95, mdSh(c, .9)); O.box(-1.4, -.4, -1.4, 1.4, z + .42, z + .95, mdSh(c, .9)); O.box(-.4, 1.4, -1.35, -.45, z + .42, z + .55, mdSh(c, 1.12)); } },
+  ottoman: { n: 'Ottoman', ic: '🟤', w: .7, d: .7, solid: 1, f: (O, z, c) => { O.box(-.35, .35, -.35, .35, z + .05, z + .42, c); O.box(-.3, .3, -.3, .3, z + .42, z + .47, mdSh(c, 1.15)); } },
+  stool: { n: 'Bar stool', ic: '🪑', w: .45, d: .45, solid: 1, f: (O, z, c) => { O.cyl(0, 0, .2, z + .68, z + .76, c, { n: 8 }); O.cyl(0, 0, .03, z + .06, z + .68, '#2a2a2a', { n: 6 }); O.cyl(0, 0, .18, z, z + .06, '#2a2a2a', { n: 8 }); } },
+  bar: { n: 'Home bar', ic: '🍸', w: 2.8, d: .75, solid: 1, f: (O, z, c) => { O.box(-1.3, 1.3, -.3, .35, z, z + 1.1, c); O.box(-1.4, 1.4, -.35, .4, z + 1.1, z + 1.16, '#2a2a2e'); O.box(-1.2, 1.2, .35, .4, z + 1.2, z + 2.0, mdSh(c, .8)); [-.8, -.2, .4, .9].forEach((x, i) => O.box(x - .06, x + .06, .3, .38, z + 1.2, z + 1.55 + (i % 2) * .15, ['#5ab0ff', '#e8c040', '#c43a3a', '#58c070'][i])); } },
+  dresser: { n: 'Dresser', ic: '🗄', w: 1.4, d: .55, solid: 1, f: (O, z, c) => { O.box(-.7, .7, -.27, .27, z, z + .95, c); [.2, .5, .78].forEach(h => { O.box(-.62, .62, -.275, -.27, z + h - .1, z + h + .1, mdSh(c, .75)); O.box(-.06, .06, -.29, -.275, z + h - .02, z + h + .02, '#d8c070'); }); } },
+  sideboard: { n: 'Sideboard', ic: '🗄', w: 2, d: .5, solid: 1, f: (O, z, c) => { O.box(-1, 1, -.25, .25, z + .12, z + .85, c); [-.9, .9].forEach(x => O.box(x - .04, x + .04, -.2, .2, z, z + .12, '#2a2a2a')); [-.5, 0, .5].forEach(x => O.box(x - .02, x + .02, -.255, -.25, z + .2, z + .75, mdSh(c, .7))); O.box(-.9, -.6, -.1, .1, z + .85, z + 1.15, '#d8d2c4'); O.ball(.5, 0, z + 1.05, .16, '#4f8a3e', { n: 6 }); } },
+  clock: { n: 'Grandfather clock', ic: '🕰', w: .6, d: .4, solid: 1, f: (O, z, c) => { O.box(-.3, .3, -.2, .2, z, z + .35, c); O.box(-.2, .2, -.15, .15, z + .35, z + 1.6, mdSh(c, .85)); O.box(-.27, .27, -.2, .2, z + 1.6, z + 2.1, c); O.face([[-.17, -.202, z + 1.68], [.17, -.202, z + 1.68], [.17, -.202, z + 2.02], [-.17, -.202, z + 2.02]], '#f4f0e6', { n: [0, -1], bias: .4 }); O.face([[-.03, -.204, z + 1.7], [.03, -.204, z + 1.7], [.03, -.204, z + 1.86], [-.03, -.204, z + 1.86]], '#222', { n: [0, -1], bias: .5 }); } },
+  globe: { n: 'Globe', ic: '🌍', w: .6, d: .6, solid: 1, f: (O, z, c) => { O.cyl(0, 0, .2, z, z + .05, '#5a3a22', { n: 8 }); O.cyl(0, 0, .03, z + .05, z + .9, '#5a3a22', { n: 6 }); O.ball(0, 0, z + 1.15, .27, '#3a7ab0', { n: 10 }); O.ball(.08, .05, z + 1.18, .22, c, { n: 8 }); } },
+  stove: { n: 'Stove and hood', ic: '🍳', w: .8, d: .7, solid: 1, f: (O, z, c) => { O.box(-.4, .4, -.35, .35, z, z + .9, '#c8cacc'); O.face([[-.3, -.352, z + .15], [.3, -.352, z + .15], [.3, -.352, z + .6], [-.3, -.352, z + .6]], '#1a1c20', { n: [0, -1], bias: .3 }); [[-.15, -.1], [.15, -.1], [-.15, .12], [.15, .12]].forEach(([x, y]) => O.cyl(x, y, .08, z + .9, z + .92, '#222', { n: 8 })); O.box(-.4, .4, .1, .35, z + 1.55, z + 1.7, '#9aa0a6'); O.box(-.12, .12, .2, .35, z + 1.7, z + 2.3, '#9aa0a6'); } },
+  washer: { n: 'Washer', ic: '🧺', w: .7, d: .7, solid: 1, f: (O, z, c) => { O.box(-.35, .35, -.35, .35, z, z + .9, '#e8eaec'); O.face([[-.22, -.352, z + .38], [.22, -.352, z + .38], [.22, -.352, z + .78], [-.22, -.352, z + .78]], '#9ec8e0', { n: [0, -1], bias: .4, a: .9 }); } },
+  hottub: { n: 'Hot tub', ic: '♨️', w: 2, d: 2, solid: 1, f: (O, z, c) => { O.cyl(0, 0, 1, z, z + .75, c, { n: 14 }); O.cyl(0, 0, .85, z + .74, z + .78, '#7fd0e8', { n: 14, top: '#9fe4f0' }); O.cyl(0, 0, .9, z + .75, z + .8, '#e8e2d4', { n: 14, noTop: 1 }); } },
+  arcade: { n: 'Arcade cabinet', ic: '🕹', w: .8, d: .8, solid: 1, f: (O, z, c) => { O.box(-.4, .4, -.4, .4, z, z + .95, c); O.box(-.4, .4, -.1, .4, z + .95, z + 1.9, c); O.box(-.4, .4, -.45, -.1, z + .95, z + 1.05, mdSh(c, .7)); O.face([[-.32, -.102, z + 1.15], [.32, -.102, z + 1.15], [.32, -.102, z + 1.75], [-.32, -.102, z + 1.75]], '#0a0e18', { n: [0, -1], bias: .4 }); O.cyl(-.15, -.28, .03, z + 1.05, z + 1.2, '#222', { n: 5 }); } },
+  treadmill: { n: 'Treadmill', ic: '🏃', w: .9, d: 1.8, solid: 1, f: (O, z, c) => { O.box(-.4, .4, -.85, .85, z + .1, z + .22, '#2a2a2e'); O.box(-.35, .35, -.8, .8, z + .22, z + .25, '#444'); [-.42, .38].forEach(x => O.box(x, x + .04, .55, .6, z + .22, z + 1.3, '#9aa0a6')); O.box(-.42, .42, .5, .66, z + 1.2, z + 1.4, '#222'); O.face([[-.2, .498, z + 1.24], [.2, .498, z + 1.24], [.2, .498, z + 1.36], [-.2, .498, z + 1.36]], '#1a2a3a', { n: [0, -1], glow: '#6ad', bias: .4 }); } },
+  gymbench: { n: 'Weight bench', ic: '🏋', w: 1.7, d: .7, solid: 1, f: (O, z, c) => { O.box(-.5, .6, -.15, .15, z + .38, z + .46, c); O.box(-.6, -.45, -.3, .3, z, z + .4, '#2a2a2e'); O.box(.5, .65, -.3, .3, z, z + .4, '#2a2a2e'); O.box(-.7, -.5, -.3, -.15, z + .4, z + 1.3, '#555'); O.box(.5, .7, -.3, -.15, z + .4, z + 1.3, '#555'); O.box(-.7, .7, -.22, -.18, z + 1.25, z + 1.3, '#aab'); [-.65, .65].forEach(x => O.cyl(x, -.2, .2, z + 1.05, z + 1.1, '#222', { n: 8 })); } },
+  crib: { n: 'Baby crib', ic: '🍼', w: 1.3, d: .7, solid: 1, f: (O, z, c) => { O.box(-.65, .65, -.35, .35, z + .3, z + .38, '#f3efe6'); [-.65, .6].forEach(x => O.box(x, x + .05, -.35, .35, z + .1, z + 1.0, c)); for (let i = 0; i < 9; i++) { const x = -.55 + i * .13; [-.34, .32].forEach(y => O.box(x - .01, x + .01, y, y + .02, z + .38, z + .95, c)); } [[-.6, -.3], [.6, -.3], [-.6, .3], [.6, .3]].forEach(([x, y]) => O.box(x - .03, x + .03, y - .03, y + .03, z, z + .1, mdSh(c, .6))); } },
+  fountain: { n: 'Indoor fountain', ic: '⛲', w: 1.6, d: 1.6, solid: 1, f: (O, z, c) => { O.cyl(0, 0, .8, z, z + .35, '#d8d2c4', { n: 14 }); O.cyl(0, 0, .7, z + .34, z + .38, '#7fd0e8', { n: 14, top: '#9fe4f0' }); O.cyl(0, 0, .08, z + .35, z + 1.1, '#d8d2c4', { n: 6 }); O.cyl(0, 0, .35, z + 1.1, z + 1.18, '#d8d2c4', { n: 10 }); O.cyl(0, 0, .04, z + 1.18, z + 1.5, '#bfe8f4', { n: 5 }); O.glowDot(0, 0, z + 1.4, .4, '#bfe8f4'); } },
+  officechair: { n: 'Office chair', ic: '💺', w: .6, d: .6, solid: 1, f: (O, z, c) => { O.cyl(0, 0, .28, z + .02, z + .08, '#2a2a2e', { n: 6 }); O.cyl(0, 0, .04, z + .08, z + .45, '#9aa0a6', { n: 5 }); O.box(-.25, .25, -.25, .25, z + .45, z + .52, c); O.box(-.25, .25, .2, .27, z + .52, z + 1.1, mdSh(c, .9)); [-.28, .26].forEach(x => O.box(x, x + .02, -.15, .2, z + .52, z + .72, '#2a2a2e')); } },
+  filing: { n: 'Filing cabinet', ic: '🗄', w: .5, d: .6, solid: 1, f: (O, z, c) => { O.box(-.25, .25, -.3, .3, z, z + 1.3, c); [.2, .6, 1.0].forEach(h => { O.box(-.21, .21, -.305, -.3, z + h - .14, z + h + .14, mdSh(c, .7)); O.box(-.06, .06, -.32, -.305, z + h + .02, z + h + .06, '#d8d8dc'); }); } },
+  bed1: { n: 'Single bed', ic: '🛏', w: 1, d: 2, solid: 1, f: (O, z, c) => { O.box(-.5, .5, -1, 1, z + .05, z + .3, '#6a4a32'); O.box(-.46, .46, -.95, .93, z + .3, z + .52, '#f3efe6'); O.box(-.47, .47, -.97, .2, z + .52, z + .58, c); O.box(-.5, .5, .93, 1, z + .05, z + 1.05, '#6a4a32'); O.box(-.38, .38, .55, .88, z + .52, z + .66, '#ffffff'); } },
+  bunk: { n: 'Bunk bed', ic: '🛏', w: 1, d: 2.1, solid: 1, f: (O, z, c) => { [[-.48, -1.03], [.48, -1.03], [-.48, 1.03], [.48, 1.03]].forEach(([x, y]) => O.box(x - .04, x + .04, y - .04, y + .04, z, z + 1.9, '#6a4a32')); [.3, 1.3].forEach(h => { O.box(-.5, .5, -1.05, 1.05, z + h, z + h + .08, '#6a4a32'); O.box(-.45, .45, -1, 1, z + h + .08, z + h + .26, '#f3efe6'); O.box(-.46, .46, -1, .1, z + h + .26, z + h + .3, c); }); O.box(.5, .54, -.4, .4, z + .3, z + 1.9, '#8a6a46'); } },
+  recliner: { n: 'Recliner', ic: '💺', w: .95, d: 1.1, solid: 1, f: (O, z, c) => { O.box(-.47, .47, -.3, .5, z + .08, z + .42, c); O.box(-.47, .47, .25, .52, z + .42, z + 1.05, mdSh(c, .9)); [-.47, .31].forEach(x => O.box(x, x + .16, -.3, .5, z + .42, z + .68, mdSh(c, .85))); O.box(-.4, .4, -.55, -.3, z + .2, z + .38, mdSh(c, 1.1)); O.box(-.32, .32, -.3, .25, z + .42, z + .54, mdSh(c, 1.12)); } },
+  jukebox: { n: 'Jukebox', ic: '🎵', w: .9, d: .6, solid: 1, f: (O, z, c) => { O.box(-.45, .45, -.3, .3, z, z + 1.3, c); O.cyl(0, 0, .3, z + 1.3, z + 1.5, c, { n: 12 }); O.face([[-.3, -.302, z + .5], [.3, -.302, z + .5], [.3, -.302, z + 1.3], [-.3, -.302, z + 1.3]], '#2a1a3a', { n: [0, -1], glow: '#ff6ad0', bias: .3 }); O.glowDot(0, -.2, z + .9, .9, '#ff6ad0'); } },
+  winerack: { n: 'Wine rack', ic: '🍷', w: 1.2, d: .35, solid: 1, f: (O, z, c) => { O.box(-.6, .6, -.17, .17, z, z + 1.6, '#5a3a22'); const cs = ['#3a0a14', '#5a1a24', '#2a3a1a']; for (let r = 0; r < 5; r++) for (let i = 0; i < 6; i++) { const x = -.5 + i * .2, y = z + .1 + r * .3; O.face([[x - .07, -.176, y], [x + .07, -.176, y], [x + .07, -.176, y + .14], [x - .07, -.176, y + .14]], cs[(i + r) % 3], { n: [0, -1], bias: .4 }); } } },
+  sink: { n: 'Kitchen sink', ic: '🚰', w: 1.8, d: .65, solid: 1, f: (O, z, c) => { O.box(-.9, .9, -.3, .32, z, z + .88, c); O.box(-.9, .9, -.32, .32, z + .88, z + .94, '#d8d4cc'); O.box(-.4, .4, -.2, .2, z + .93, z + .95, '#6a7078'); O.box(-.03, .03, .2, .26, z + .94, z + 1.25, '#c8cacc'); O.box(-.03, .03, .08, .26, z + 1.22, z + 1.27, '#c8cacc'); [-.45, .45].forEach(x => O.box(x - .2, x + .2, -.305, -.3, z + .1, z + .8, mdSh(c, .7))); } },
+  shower: { n: 'Shower', ic: '🚿', w: 1, d: 1, solid: 1, f: (O, z, c) => { O.box(-.5, .5, -.5, .5, z, z + .1, '#f2f2ee'); O.box(-.5, .5, -.5, -.46, z + .1, z + 2.1, '#bcd8e6', { a: .4 }); O.box(.46, .5, -.5, .5, z + .1, z + 2.1, '#bcd8e6', { a: .4 }); O.box(-.04, .04, .42, .5, z + .1, z + 2.1, '#9aa0a6'); O.cyl(0, .3, .12, z + 2.05, z + 2.1, '#9aa0a6', { n: 8 }); } },
+  easel: { n: 'Easel', ic: '🎨', w: .8, d: .8, solid: 1, f: (O, z, c) => { [[-.35, -.1], [.35, -.1], [0, .35]].forEach(([x, y]) => O.box(x - .025, x + .025, y - .025, y + .025, z, z + 1.7, '#8a6a46')); O.box(-.3, .3, -.14, -.1, z + .45, z + 1.4, '#f4f0e6'); O.face([[-.26, -.142, z + .5], [.26, -.142, z + .5], [.26, -.142, z + 1.35], [-.26, -.142, z + 1.35]], c, { n: [0, -1], bias: .4 }); O.face([[-.15, -.144, z + .7], [.15, -.144, z + .7], [.05, -.144, z + 1.2], [-.1, -.144, z + 1.1]], mdSh(c, 1.4), { n: [0, -1], bias: .5 }); } },
+  drums: { n: 'Drum kit', ic: '🥁', w: 1.6, d: 1.3, solid: 1, f: (O, z, c) => { O.cyl(0, .1, .35, z + .1, z + .75, c, { n: 12 }); O.cyl(-.5, -.3, .22, z + .5, z + .7, mdSh(c, .8), { n: 10 }); O.cyl(.45, -.25, .22, z + .55, z + .75, mdSh(c, .8), { n: 10 }); O.cyl(.5, .35, .26, z + .4, z + .65, mdSh(c, .7), { n: 10 }); O.cyl(-.55, .45, .4, z + 1.2, z + 1.22, '#d8b84a', { n: 12 }); O.cyl(.6, .5, .35, z + 1.1, z + 1.12, '#d8b84a', { n: 12 }); O.cyl(0, -.5, .2, z + .4, z + .55, '#222', { n: 8 }); [[-.55, .45], [.6, .5]].forEach(([x, y]) => O.cyl(x, y, .015, z, z + 1.2, '#9aa0a6', { n: 4 })); } },
+  telescope: { n: 'Telescope', ic: '🔭', w: .8, d: .8, solid: 1, f: (O, z, c) => { [[-.3, -.3], [.3, -.3], [0, .35]].forEach(([x, y]) => O.box(x - .025, x + .025, y - .025, y + .025, z, z + 1.1, '#5a4630')); O.cyl(0, 0, .08, z + 1.1, z + 1.2, '#2a2a2e', { n: 6 }); O.cyl(0, -.1, .07, z + 1.2, z + 1.55, c, { n: 8 }); O.cyl(0, -.2, .09, z + 1.5, z + 1.7, mdSh(c, .7), { n: 8 }); } },
+  throne: { n: 'Throne', ic: '👑', w: 1, d: .9, solid: 1, f: (O, z, c) => { O.box(-.5, .5, -.4, .4, z + .1, z + .5, '#d9a441'); O.box(-.4, .4, -.35, .35, z + .5, z + .6, c); O.box(-.5, .5, .25, .4, z + .5, z + 1.9, '#d9a441'); O.box(-.38, .38, .22, .25, z + .62, z + 1.7, c); [-.5, .4].forEach(x => O.box(x, x + .1, -.4, .3, z + .5, z + .85, '#d9a441')); O.ball(-.45, .32, z + 1.95, .1, '#c43a3a', { n: 6 }); O.ball(.45, .32, z + 1.95, .1, '#c43a3a', { n: 6 }); } },
+  armor: { n: 'Suit of armour', ic: '🛡', w: .6, d: .6, solid: 1, f: (O, z, c) => { O.box(-.25, .25, -.25, .25, z, z + .1, '#4a4a4e'); O.cyl(-.1, 0, .08, z + .1, z + .85, '#9aa0a8', { n: 6 }); O.cyl(.1, 0, .08, z + .1, z + .85, '#9aa0a8', { n: 6 }); O.cyl(0, 0, .22, z + .85, z + 1.45, '#aab0b8', { n: 8 }); O.ball(0, 0, z + 1.65, .16, '#b8bec6', { n: 8 }); O.box(-.02, .02, -.17, -.12, z + 1.6, z + 1.72, '#222'); O.box(-.02, .02, -.05, .05, z + .2, z + 1.9, c); } },
+  trophy: { n: 'Trophy case', ic: '🏆', w: 1.2, d: .45, solid: 1, f: (O, z, c) => { O.box(-.6, .6, -.22, .22, z, z + 1.9, c); O.face([[-.54, -.222, z + .08], [.54, -.222, z + .08], [.54, -.222, z + 1.82], [-.54, -.222, z + 1.82]], '#bcd8e6', { n: [0, -1], a: .45, bias: .2 }); [.6, 1.2].forEach(h => O.box(-.54, .54, -.2, .2, z + h, z + h + .03, mdSh(c, 1.2))); [-.35, 0, .35].forEach((x, i) => { O.cyl(x, 0, .07, z + .63, z + .75 + i * .05, '#d9a441', { n: 6 }); O.cyl(x, 0, .1, z + 1.23, z + 1.3, '#d9a441', { n: 6 }); }); } },
+  safe: { n: 'Safe', ic: '🔐', w: .6, d: .6, solid: 1, f: (O, z, c) => { O.box(-.3, .3, -.3, .3, z, z + .8, '#3a3d44'); O.box(-.26, .26, -.305, -.3, z + .06, z + .74, '#4a4e56'); O.box(-.07, .07, -.325, -.305, z + .35, z + .49, '#d8c070'); O.box(.15, .2, -.32, -.305, z + .3, z + .5, '#d8d8dc'); } },
+  chess: { n: 'Chess table', ic: '♟', w: .9, d: .9, solid: 1, f: (O, z, c) => { O.cyl(0, 0, .04, z, z + .68, '#3a2616', { n: 6 }); O.cyl(0, 0, .25, z, z + .04, '#3a2616', { n: 8 }); O.box(-.4, .4, -.4, .4, z + .68, z + .74, '#e8e2d4'); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) O.box(-.4 + (i * 2 + j % 2) * .1, -.3 + (i * 2 + j % 2) * .1, -.4 + j * .2, -.2 + j * .2, z + .74, z + .745, c); [[-.25, -.1, '#f4f0e6'], [.1, .1, '#222'], [-.05, .15, '#f4f0e6'], [.2, -.2, '#222']].forEach(([x, y, col]) => O.cyl(x, y, .035, z + .745, z + .85, col, { n: 6 })); } },
+  poker: { n: 'Poker table', ic: '🃏', w: 1.8, d: 1.8, solid: 1, f: (O, z, c) => { O.cyl(0, 0, .15, z, z + .7, '#2a2018', { n: 8 }); O.cyl(0, 0, .45, z, z + .05, '#2a2018', { n: 8 }); O.cyl(0, 0, .9, z + .7, z + .78, '#3a2616', { n: 14 }); O.cyl(0, 0, .78, z + .77, z + .8, c, { n: 14 }); [[-.3, .1, '#c43a3a'], [.2, .25, '#222'], [.1, -.3, '#e8e8e8']].forEach(([x, y, col]) => O.cyl(x, y, .06, z + .8, z + .86, col, { n: 6 })); } },
+  lounger: { n: 'Lounge chair', ic: '🛋', w: .8, d: 2, solid: 1, f: (O, z, c) => { [[-.35, -.9], [.35, -.9], [-.35, .8], [.35, .8]].forEach(([x, y]) => O.box(x - .03, x + .03, y - .03, y + .03, z, z + .3, '#9aa0a6')); O.box(-.4, .4, -1, .2, z + .3, z + .4, c); O.box(-.4, .4, .2, .9, z + .4, z + .5, c); O.box(-.4, .4, .6, .9, z + .5, z + .85, mdSh(c, .9)); O.box(-.4, .4, .75, .95, z + .85, z + .95, mdSh(c, 1.1)); } },
+  bench: { n: 'Entry bench', ic: '🪑', w: 1.4, d: .45, solid: 1, f: (O, z, c) => { O.box(-.7, .7, -.22, .22, z + .42, z + .5, c); [-.62, .62].forEach(x => O.box(x - .04, x + .04, -.2, .2, z, z + .42, mdSh(c, .6))); O.box(-.6, .6, -.04, .04, z + .1, z + .13, mdSh(c, .6)); } },
+  coatrack: { n: 'Coat rack', ic: '🧥', w: .5, d: .5, solid: 1, f: (O, z, c) => { O.cyl(0, 0, .22, z, z + .05, c, { n: 8 }); O.cyl(0, 0, .03, z + .05, z + 1.8, c, { n: 5 }); [0, 1.57, 3.14, 4.71].forEach(a => O.box(Math.cos(a) * .1 - .02, Math.cos(a) * .1 + .02, Math.sin(a) * .1 - .02, Math.sin(a) * .1 + .02, z + 1.6, z + 1.8, c)); O.box(-.08, .08, -.04, .06, z + .9, z + 1.55, '#6a7a8a'); } },
+  candelabra: { n: 'Candelabra', ic: '🕯', w: .4, d: .4, solid: 1, f: (O, z, c) => { O.cyl(0, 0, .15, z, z + .05, '#d9a441', { n: 8 }); O.cyl(0, 0, .025, z + .05, z + 1.2, '#d9a441', { n: 5 }); O.box(-.15, .15, -.015, .015, z + 1.2, z + 1.23, '#d9a441'); [-.15, 0, .15].forEach(x => { O.cyl(x, 0, .025, z + 1.23, z + 1.38, '#f4f0e6', { n: 5 }); O.glowDot(x, 0, z + 1.45, .35, '#ffd890'); }); } },
+  tvwall: { n: 'Wall TV (hangs on a wall)', ic: '📺', w: 1.9, d: .12, solid: 1, f: (O, z, c) => { O.box(-.95, .95, -.06, .06, z + .85, z + 1.95, '#111114'); O.face([[-.9, -.062, z + .9], [.9, -.062, z + .9], [.9, -.062, z + 1.9], [-.9, -.062, z + 1.9]], '#0b1118', { n: [0, -1], bias: .3 }); } },
   tree: { n: 'Christmas tree', ic: '🎄', w: 1.6, d: 1.6, solid: 1, f: (O, z, c) => { O.cyl(0, 0, .12, z, z + .4, '#5a3e26', { n: 6 }); [[.8, .3, 1.0], [.6, .9, 1.6], [.38, 1.5, 2.1]].forEach(([r, a, b]) => O.cyl(0, 0, r, z + a, z + b, '#2f7a3a', { n: 10 })); [[.5, .1, .6, '#ff4a4a'], [-.4, .4, 1.0, '#ffd24a'], [.1, -.5, 1.3, '#5ab0ff'], [-.2, .3, 1.7, '#ff4a4a'], [.3, .15, 2.0, '#ffd24a']].forEach(([x, y, h, col]) => O.glowDot(x, y, z + h, .22, col)); O.glowDot(0, 0, z + 2.3, .35, '#fff0a0'); } }
 };
 const MDK = Object.keys(MDI);
-const mdI = (t, u, v, r, c) => ({ t, u, v, r: r || 0, c: c || 0 }), mdWl = (u0, v0, u1, v1) => ({ t: 'wall', u0, v0, u1, v1 });
+const mdI = (t, u, v, r, c, g) => ({ t, u, v, r: r || 0, c: c || 0, g: g || 0 }), mdWl = (u0, v0, u1, v1) => ({ t: 'wall', u0, v0, u1, v1 });
 function mdStarter(k) {   // a furnished start: a living room, a dining table and kitchen, and the two wings below; the bedroom and bath above
   const g = [mdI('rug', -8, 5.2, 0, 2), mdI('tv', -8, .7, 2, 5), mdI('sofa', -8, 8.6, 0, 1), mdI('coffee', -8, 5.4, 0, 7), mdI('armchair', -12.2, 5.4, 1, 1), mdI('lamp', -5.4, 8.6),
     mdI('table', 7, 5.2, 0, 7), mdI('chair', 6.1, 4.2, 2, 7), mdI('chair', 7.9, 4.2, 2, 7), mdI('chair', 6.1, 6.2, 0, 7), mdI('chair', 7.9, 6.2, 0, 7),
@@ -20624,10 +20664,11 @@ const mdSnap = () => ({ v: 1, d: MDES });
 function mdNorm(D) {   // a design from a save (or an undo), checked piece by piece
   if (!D || !Array.isArray(D.L) || D.L.length !== 2) return null;
   const ok = it => it && (it.t === 'wall' ? [it.u0, it.v0, it.u1, it.v1].every(Number.isFinite) : MDI[it.t] && Number.isFinite(it.u) && Number.isFinite(it.v));
-  return { fl: Math.max(0, Math.min(MD_FL.length - 1, D.fl | 0)), wl: Math.max(0, Math.min(MD_WL.length - 1, D.wl | 0)), L: [0, 1].map(l => (Array.isArray(D.L[l]) ? D.L[l] : []).filter(ok).slice(0, 400).map(it => it.t === 'wall' ? mdWl(it.u0, it.v0, it.u1, it.v1) : mdI(it.t, it.u, it.v, it.r & 3, ((it.c | 0) % 8 + 8) % 8))) };
+  return { fl: Math.max(0, Math.min(MD_FL.length - 1, D.fl | 0)), wl: Math.max(0, Math.min(MD_WL.length - 1, D.wl | 0)), L: [0, 1].map(l => (Array.isArray(D.L[l]) ? D.L[l] : []).filter(ok).slice(0, 400).map(it => it.t === 'wall' ? mdWl(it.u0, it.v0, it.u1, it.v1) : mdI(it.t, it.u, it.v, it.r & 3, ((it.c | 0) % 8 + 8) % 8, it.t === 'painting' ? 0 : Math.round(((it.g | 0) % 90 + 90) % 90 / 15) * 15 % 90))) };
 }
 function mdLoad(S) { if (!S || S.v !== 1 || !S.d || typeof S.d !== 'object') return; Object.keys(S.d).forEach(k => { if (!MANS[+k]) return; const D = mdNorm(S.d[k]); if (D) MDES[k] = D; }); MANS.forEach(m => { try { mdRebuild(m); } catch (e) { } }); }
-const mdDims = it => { const d = MDI[it.t]; return it.r & 1 ? [d.d, d.w] : [d.w, d.d]; };
+const mdAng = it => ((it.r & 3) * 90 + (it.g || 0)) * Math.PI / 180, mdRotBy = (r, g, d) => { const t = ((r & 3) * 90 + (g || 0) + d + 720) % 360; return [Math.floor(t / 90), t % 90]; };
+const mdDims = it => { const d = MDI[it.t], a = mdAng(it), c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)); return [d.w * c + d.d * s, d.w * s + d.d * c]; };   // the box a turned piece takes up
 const mdRect = it => { const [w, d] = mdDims(it); return [it.u - w / 2, it.u + w / 2, it.v - d / 2, it.v + d / 2]; };
 const mdWRect = it => [Math.min(it.u0, it.u1) - .15, Math.max(it.u0, it.u1) + .15, Math.min(it.v0, it.v1) - .15, Math.max(it.v0, it.v1) + .15];
 const mdIn = (R, u, v) => R.some(r => u >= r[0] - 1e-6 && u <= r[1] + 1e-6 && v >= r[2] - 1e-6 && v <= r[3] + 1e-6);
@@ -20636,25 +20677,45 @@ const mdLoc = (m, x, y) => { const dx = x - m.x, dy = y - m.y, c = Math.cos(m.a)
 const mdOwn = m => { try { const H = MANSH[m.k]; return !!H && homeOwner(H) === 'you'; } catch (e) { return false; } };
 const mdInside = m => MDS.cur === m && MDS.lv >= 0 && WALK.on && !WALK.inBus && Math.hypot(WALK.x - m.x, WALK.y - m.y) < 45;
 const mdLvOn = (m, lv) => mdInside(m) && MDS.lv === lv;
-/* the inside of one level, built from the design: floor, cut-away walls, the staircase, and every piece of furniture */
-function mdBuild(m, lv) {
-  const D = mdOf(m), O = new Obj(), z = MD_Z[lv], F = MD_FL[D.fl] || MD_FL[0], WC = (MD_WL[D.wl] || MD_WL[0]).c, hole = lv === 1 ? MD_STAIR : null;
-  const tile = (u0, u1, v0, v1) => { const nu = Math.max(1, Math.round((u1 - u0) / 3.3)), nv = Math.max(1, Math.round((v1 - v0) / 3));
-    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = u0 + (u1 - u0) * i / nu, b = u0 + (u1 - u0) * (i + 1) / nu, c = v0 + (v1 - v0) * j / nv, d = v0 + (v1 - v0) * (j + 1) / nv; if (hole && (a + b) / 2 > hole[0] && (a + b) / 2 < hole[1] && (c + d) / 2 > hole[2] && (c + d) / 2 < hole[3]) continue; O.box(a, b, c, d, z - .3, z, F.a, { top: (i + j) % 2 ? F.b : F.a }); } };
+/* the inside of one level, built from the design. o.H: how high the walls run (MD_H = the old cut-away; a storey's height = full walls); o.ceil: a ceiling; o.fx: windows, ceiling lights, a chandelier; o.items === false: the bare shell */
+const mdItemO = (it, z) => { const S = new Obj(); MDI[it.t].f(S, z, MD_COL[it.c % MD_COL.length]); return sbPlaceRot(new Obj(), S, mdAng(it), it.u, it.v); };
+function mdBuild(m, lv, o) {
+  o = o || {}; const D = mdOf(m), O = new Obj(), z = MD_Z[lv], F = MD_FL[D.fl] || MD_FL[0], WC = (MD_WL[D.wl] || MD_WL[0]).c, hole = lv === 1 ? MD_STAIR : null, H = o.H || MD_H, full = H > MD_H + .01, zc = z + H;
+  const cells = (u0, u1, v0, v1, hl, fn) => { const nu = Math.max(1, Math.round((u1 - u0) / 3.3)), nv = Math.max(1, Math.round((v1 - v0) / 3));
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = u0 + (u1 - u0) * i / nu, b = u0 + (u1 - u0) * (i + 1) / nu, c = v0 + (v1 - v0) * j / nv, d = v0 + (v1 - v0) * (j + 1) / nv; if (hl && (a + b) / 2 > hl[0] && (a + b) / 2 < hl[1] && (c + d) / 2 > hl[2] && (c + d) / 2 < hl[3]) continue; fn(a, b, c, d, i, j); } };
+  const tile = (u0, u1, v0, v1) => cells(u0, u1, v0, v1, hole, (a, b, c, d, i, j) => O.box(a, b, c, d, z - .3, z, F.a, { top: (i + j) % 2 ? F.b : F.a }));
   MD_DES[lv].forEach(r => tile(...r));
   if (lv === 0) tile(-1.1, 1.1, -.2, 0);   // the doorstep
-  const wall = (a, b, c, d, col) => O.box(Math.min(a, c) - .15, Math.max(a, c) + .15, Math.min(b, d) - .15, Math.max(b, d) + .15, z, z + MD_H, col, { top: mdSh(col, 1.1) });
+  const wall = (a, b, c, d, col) => O.box(Math.min(a, c) - .15, Math.max(a, c) + .15, Math.min(b, d) - .15, Math.max(b, d) + .15, z, z + H, col, { top: mdSh(col, 1.1) });
   MD_SHELL[lv].forEach(s => wall(...s, WC));
   D.L[lv].forEach(it => { if (it.t === 'wall') wall(it.u0, it.v0, it.u1, it.v1, mdSh(WC, .93)); });
-  if (lv === 0) { O.box(-1.1, -.95, -.15, .15, z, z + 2.4, '#6a4a2a'); O.box(.95, 1.1, -.15, .15, z, z + 2.4, '#6a4a2a'); O.box(-1.1, 1.1, -.15, .15, z + 2.3, z + 2.45, '#6a4a2a'); }   // the front door's frame
+  if (lv === 0) { O.box(-1.1, -.95, -.15, .15, z, z + 2.4, '#6a4a2a'); O.box(.95, 1.1, -.15, .15, z, z + 2.4, '#6a4a2a'); O.box(-1.1, 1.1, -.15, .15, z + 2.3, z + 2.45, '#6a4a2a'); if (full) O.box(-1.1, 1.1, -.15, .15, z + 2.45, zc, WC); }   // the front door's frame, and the wall above it
   const r = MD_Z[1] - MD_Z[0];
   for (let k = 0; k < 12; k++) O.box(MD_STAIR[0], 13.9, 3 + .75 * k, 3 + .75 * (k + 1), MD_B, MD_Z[0] + r * (k + 1) / 12, '#b99b78', { top: k % 2 ? '#d4b998' : '#c8aa86' });
   if (lv === 1) { O.box(MD_STAIR[0] - .1, MD_STAIR[0] + .05, 3, 12, z, z + .95, '#8a6a46'); O.box(MD_STAIR[0], 13.9, 2.9, 3.05, z, z + .95, '#8a6a46'); }
-  D.L[lv].forEach(it => { if (it.t === 'wall') return; const d = MDI[it.t]; if (!d) return; const S = new Obj(); d.f(S, z, MD_COL[it.c % MD_COL.length]); sbPlaceRot(O, S, it.r * Math.PI / 2, it.u, it.v); });
+  const quad = (P, col, op) => [1, -1].forEach(s => O.face((s > 0 ? P : P.slice().reverse()).map(p => [p[0], p[1], p[2]]), col, op || {}));   // seen from both sides
+  if (o.ceil) {
+    MD_DES[lv].forEach(rc => cells(...rc, lv === 0 ? MD_STAIR : null, (a, b, c, d) => quad([[a, c, zc], [b, c, zc], [b, d, zc], [a, d, zc]], '#f3eee4')));
+    if (lv === 0 && o.fx) { const zr = MD_Z[1] + MD_CH[1], S = MD_STAIR; quad([[S[0], S[2], zr], [S[1], S[2], zr], [S[1], S[3], zr], [S[0], S[3], zr]], '#f3eee4'); }   // looking up the stairwell: the upper ceiling
+  }
+  if (o.fx && o.ceil) {   // recessed ceiling lights, and a chandelier over the hall
+    MD_DES[lv].forEach(([u0, u1, v0, v1]) => { const nu = Math.max(1, Math.round((u1 - u0) / 6)), nv = Math.max(1, Math.round((v1 - v0) / 5)); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const x = u0 + (u1 - u0) * (i + .5) / nu, y = v0 + (v1 - v0) * (j + .5) / nv; if (lv === 0 && x > MD_STAIR[0] - .5 && x < MD_STAIR[1] + .5 && y > MD_STAIR[2] - .5 && y < MD_STAIR[3] + .5) continue; O.face([[x - .35, y - .35, zc - .02], [x + .35, y - .35, zc - .02], [x + .35, y + .35, zc - .02], [x - .35, y + .35, zc - .02]], '#fff6dc', { glow: '#ffe9b0' }); O.glowDot(x, y, zc - .3, .9, '#ffe9a8'); } });
+    if (lv === 0) { O.cyl(0, 7, .04, zc - 1.1, zc, '#c8a850', { n: 6 }); O.cyl(0, 7, .55, zc - 1.35, zc - 1.1, '#d8b860', { n: 12 }); for (let k = 0; k < 6; k++) O.glowDot(Math.cos(k * 1.047) * .55, 7 + Math.sin(k * 1.047) * .55, zc - 1.25, .45, '#ffe0a0'); }
+  }
+  if (o.fx && full) MD_SHELL[lv].forEach(([a, b, c, d]) => {   // windows along the outside walls, on their inside faces
+    const hr = b === d, n = Math.floor((hr ? Math.abs(c - a) : Math.abs(d - b)) / 4.5), z0 = z + .95, z1 = zc - .75;
+    for (let k = 0; k < n; k++) { const t = (k + .5) / n, cu = a + (c - a) * t, cv = b + (d - b) * t; if (lv === 0 && hr && b === 0 && Math.abs(cu) < 2.6) continue;
+      const s = (hr ? mdIn(MD_DES[lv], cu, cv + .4) : mdIn(MD_DES[lv], cu + .4, cv)) ? 1 : -1, P = (q, zz, e) => hr ? [cu + q, cv + s * e, zz] : [cu + s * e, cv + q, zz], nn = hr ? [0, s] : [s, 0], zm = (z0 + z1) / 2;
+      const qd = (w, za, zb, col, e) => O.face([P(-w, za, e), P(w, za, e), P(w, zb, e), P(-w, zb, e)], col, { n: nn, bias: .3 });
+      qd(.9, z0 - .1, z1 + .1, '#6a4a2a', .155); qd(.8, z0, z1, '#bcdcf2', .165); qd(.03, z0, z1, '#6a4a2a', .175); qd(.8, zm - .03, zm + .03, '#6a4a2a', .175); } });
+  if (o.items !== false) D.L[lv].forEach(it => { if (it.t !== 'wall' && MDI[it.t]) sbPlaceRot(O, mdItemO(it, z), 0, 0, 0); });
   return O;
 }
-function mdRebuild(m, lv) { [0, 1].forEach(l => { if (lv != null && l !== lv) return; const O = sbPlaceRot(new Obj(), mdBuild(m, l), m.a, 0, 0); if (m.IN[l]) m.IN[l].O = O; else { m.IN[l] = { O, x: m.x, y: m.y, z: m.z, r: 80, view: () => mdLvOn(m, l), fview: () => mdLvOn(m, l) }; PLACES.push(m.IN[l]); } }); }
-MANS.forEach(m => { m.IN = []; mdRebuild(m); });
+/* each level is in the world twice: the full inside (walls up to the ceiling, ceiling, windows) for the first-person and chase cameras, and the old cut-away for the overhead view, where a full wall would hide you */
+function mdRebuild(m, lv) { [0, 1].forEach(l => { if (lv != null && l !== lv) return; const B = o => sbPlaceRot(new Obj(), mdBuild(m, l, o), m.a, 0, 0), Of = B({ H: MD_CH[l], ceil: 1, fx: 1 }), Oc = B({});
+  if (m.IN[l]) { m.IN[l].O = Of; m.INc[l].O = Oc; } else { const full = () => mdInside(m) && FPV.on, cut = () => mdLvOn(m, l) && !FPV.on;
+    m.IN[l] = { O: Of, x: m.x, y: m.y, z: m.z, r: 80, view: full, fview: full }; m.INc[l] = { O: Oc, x: m.x, y: m.y, z: m.z, r: 80, view: cut, fview: () => false }; PLACES.push(m.IN[l], m.INc[l]); } }); }
+MANS.forEach(m => { m.IN = []; m.INc = []; mdRebuild(m); m.TVP = { O: new Obj(), x: m.x, y: m.y, z: m.z, r: 80, view: () => mdInside(m), fview: () => mdInside(m) && FPV.on }; PLACES.push(m.TVP); });
 
 /* ── what may go where ── */
 const MD_SPAD = [10.45, 14.1, 2.95, 12.05];   // the staircase and a little round it
@@ -20751,7 +20812,7 @@ function mdStep(px, py, pz) {   // runs after every step the walker takes
 function mdRoom(m) { const [u, v] = mdLoc(m, WALK.x, WALK.y); if (MDS.st) return m.name + ' · the staircase'; if (MDS.lv === 1) return m.name + ' · upper floor'; return m.name + (u < -14 ? ' · west wing' : u > 14 ? ' · east wing' : v < 2.2 ? ' · entrance hall' : ' · ground floor'); }
 function mdSpot() {
   if (!WALK.on || WALK.inBus || MDS.ed) return null;
-  if (MDS.cur && mdInside(MDS.cur)) return { id: 'design', text: 'Press E to redesign this house — move furniture, draw walls, change the floors and walls.', action: '🎨 Design the interior' };
+  if (MDS.cur && mdInside(MDS.cur)) { const tv = mdTvNear(MDS.cur), st = tv && mdTvSt(MDS.cur, MDS.lv, tv); return { id: 'design', text: (tv ? '📺 Press T: ' + (tv.t === 'arcade' ? (st.ch ? 'switch the game off' : 'play the arcade game') : st.ch ? 'channel — now ' + MDCH[st.ch - 1] + ' (T changes it)' : 'turn the TV on') + '  ·  E to ' : 'Press E to ') + 'redesign this house — move furniture, draw walls, change the floors and walls.', action: '🎨 Design the interior' }; }
   const m = MANS.find(q => Math.hypot(WALK.x - q.x, WALK.y - q.y) < 56); if (!m) return null; const [u, v] = mdLoc(m, WALK.x, WALK.y);
   if (Math.abs(u) < 3 && v > -3.4 && v < .6 && mdZone(m, u, v) === 'T') return mdOwn(m) ? { id: 'enter', text: 'Your front door — walk in, or press E.', action: '🚪 Go inside' } : { id: 'locked', text: m.name + ' — the front door is locked. Buy it at the FOR SALE sign by the gate to go in and decorate.', action: '🔒 Locked' };
   return null;
@@ -20776,21 +20837,23 @@ function mdEdCSS() { const s = document.createElement('style'); s.textContent = 
 #mded .card{background:#18202a;border:1px solid #2c3846;border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:7px}
 #mded .row{display:flex;gap:6px;flex-wrap:wrap}#mded small{color:#9fb0c0;line-height:1.4}
 #mded .mdf{padding:6px 12px;border-top:1px solid #26303b;min-height:2.4em;color:#c8d4e0}#mded .mdf.bad{color:#ff9a8a}
+#mded #md3{position:absolute;inset:0;display:none}#mded #md3 canvas{cursor:grab}#mded #md3bar{position:absolute;left:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;z-index:2}#mded #md3bar button{background:#26303bcc}
 @media(max-width:820px){#mded .mdm{flex-direction:column}#mded .mdp{width:auto;border-left:0;border-top:1px solid #26303b;max-height:44%}}`; document.head.appendChild(s); }
 function mdEdMake() {
   if (MDE.el) return; mdEdCSS(); const el = MDE.el = document.createElement('div'); el.id = 'mded';
-  el.innerHTML = `<div class="mdh"><b id="mdt">Interior designer</b><span><button data-lv="0">Ground floor</button> <button data-lv="1">Upper floor</button></span><span class="mdsp"></span><button id="mdundo">↶ Undo</button><button id="mdclr">Clear this floor</button><button id="mdrst">Start over</button><button id="mddone" class="pri">✔ Done</button></div>
-<div class="mdm"><div class="mdcw"><canvas id="mdcv"></canvas></div><div class="mdp"><div id="mdsel"></div><div class="mdtabs"><button data-tab="furn">Furniture</button><button data-tab="wall">Walls</button><button data-tab="fin">Finishes</button></div><div id="mdtab"></div></div></div><div class="mdf" id="mdmsg"></div>`;
+  el.innerHTML = `<div class="mdh"><b id="mdt">Interior designer</b><span><button data-lv="0">Ground floor</button> <button data-lv="1">Upper floor</button></span><span><button data-vw="plan" class="on">🗺 Plan</button> <button data-vw="3d">🧊 3D model</button></span><span class="mdsp"></span><button id="mdundo">↶ Undo</button><button id="mdclr">Clear this floor</button><button id="mdrst">Start over</button><button id="mddone" class="pri">✔ Done</button></div>
+<div class="mdm"><div class="mdcw"><canvas id="mdcv"></canvas><div id="md3"><canvas id="md3cv"></canvas><div id="md3bar"></div></div></div><div class="mdp"><div id="mdsel"></div><div class="mdtabs"><button data-tab="furn">Furniture</button><button data-tab="wall">Walls</button><button data-tab="fin">Finishes</button></div><div id="mdtab"></div></div></div><div class="mdf" id="mdmsg"></div>`;
   document.body.appendChild(el); MDE.cv = el.querySelector('#mdcv'); MDE.ctx = MDE.cv.getContext('2d');
   const E = () => MDS.ed;
   el.querySelector('.mdh').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !E()) return;
-    if (b.dataset.lv != null) { E().lv = +b.dataset.lv; E().sel = null; E().ghost = null; mdEdPanel(); mdEdDraw(); }
+    if (b.dataset.vw) { mdE3(b.dataset.vw === '3d'); return; }
+    if (b.dataset.lv != null) { E().lv = +b.dataset.lv; E().sel = null; E().ghost = null; mdEdPanel(); mdEdDraw(); mdRb3(); }
     else if (b.id === 'mdundo') mdEdUndo(); else if (b.id === 'mddone') mdEdClose();
     else if (b.id === 'mdclr') { const e2 = E(); if (!e2.cc) { e2.cc = setTimeout(() => { e2.cc = 0; b.textContent = 'Clear this floor'; }, 3000); b.textContent = 'Sure? Click again'; return; } clearTimeout(e2.cc); e2.cc = 0; b.textContent = 'Clear this floor'; mdEdPush(); mdOf(e2.m).L[e2.lv] = []; e2.sel = null; mdEdChanged(); mdEdMsg('Cleared — an empty floor to start from.'); }
     else if (b.id === 'mdrst') { const e2 = E(); if (!e2.rc) { e2.rc = setTimeout(() => { e2.rc = 0; b.textContent = 'Start over'; }, 3000); b.textContent = 'Sure? Click again'; return; } clearTimeout(e2.rc); e2.rc = 0; b.textContent = 'Start over'; mdEdPush(); MDES[e2.m.k] = mdStarter(e2.m.k); e2.sel = null; mdEdChanged(); mdEdMsg('Back to the furnished layout the house came with.'); } });
   el.querySelector('.mdp').addEventListener('click', e => { const E1 = E(); if (!E1) return; const t = e.target.closest('[data-tab],[data-t],[data-c],[data-act],[data-fl],[data-wl],[data-tool]'); if (!t) return; const d = t.dataset;
     if (d.tab) { E1.tab = d.tab; if (d.tab !== 'furn' && E1.tool === 'item') { E1.tool = 'select'; E1.arm = null; E1.ghost = null; } mdEdPanel(); }
-    else if (d.t) { E1.tool = 'item'; E1.arm = d.t; E1.sel = null; E1.rot = 0; mdEdMsg(MDI[d.t].n + ': click on the plan to put it down (R turns it, Esc stops).'); mdEdPanel(); mdEdDraw(); }
+    else if (d.t) { E1.tool = 'item'; E1.arm = d.t; E1.sel = null; E1.rot = 0; E1.g = 0; mdEdMsg(MDI[d.t].n + ': click on the plan to put it down (R turns it, the wheel turns it a little, Esc stops).'); mdEdPanel(); mdEdDraw(); }
     else if (d.tool === 'wall') { E1.tool = 'wall'; E1.arm = null; E1.sel = null; mdEdMsg('Drag on the plan to draw a wall. Walls snap to half a metre; leave gaps for doorways.'); mdEdPanel(); }
     else if (d.c != null) { const c = +d.c; if (E1.sel && E1.sel.t !== 'wall') { mdEdPush(); E1.sel.c = c; mdEdChanged(true); } E1.col = c; mdEdPanel(); mdEdDraw(); }
     else if (d.act) mdEdAct(d.act);
@@ -20800,14 +20863,15 @@ function mdEdMake() {
   cv.addEventListener('pointerdown', e => { const E1 = E(); if (!E1) return; if (e.button === 2) { mdEdCancel(); return; } cv.setPointerCapture(e.pointerId); mdEdDown(...mdEdPt(e), e); });
   cv.addEventListener('pointermove', e => { if (E()) mdEdMove(...mdEdPt(e), e); });
   cv.addEventListener('pointerup', e => { if (E()) mdEdUp(...mdEdPt(e), e); });
+  cv.addEventListener('wheel', e => { const E1 = E(); if (!E1) return; const s = E1.sel, d = e.deltaY < 0 ? 15 : -15; if (s && s.t !== 'wall' && s.t !== 'painting') { e.preventDefault(); mdEdAct(d > 0 ? 'rotf' : 'rotb'); } else if (E1.tool === 'item') { e.preventDefault(); [E1.rot, E1.g] = mdRotBy(E1.rot, E1.g, d); mdEdGh(); } }, { passive: false });
   cv.addEventListener('pointerleave', () => { const E1 = E(); if (E1 && E1.ghost && !E1.drag) { E1.ghost = null; mdEdDraw(); } });
   window.addEventListener('resize', () => { if (MDS.ed) mdEdDraw(); });
   window.addEventListener('keydown', mdEdKey, true);
 }
 function mdEdOpen(m) {
   if (MDS.ed) return; mdEdMake(); Object.keys(WALK.keys || {}).forEach(k => { WALK.keys[k] = false; });
-  MDS.ed = { m, lv: MDS.lv >= 0 ? MDS.lv : 0, tool: 'select', arm: null, rot: 0, col: 0, sel: null, drag: null, ghost: null, wa: null, wb: null, hist: [], tab: 'furn', cc: 0, rc: 0 };
-  MDE.el.style.display = 'flex'; MDE.el.querySelector('#mdt').textContent = '🏛 ' + m.name + ' — interior designer'; mdEdPanel(); mdEdMsg('Click a piece to select it, drag to move it · pick something from the catalogue to add it · E or Esc when you are done.'); requestAnimationFrame(mdEdDraw);
+  MDS.ed = { m, lv: MDS.lv >= 0 ? MDS.lv : 0, tool: 'select', arm: null, rot: 0, col: 0, sel: null, drag: null, ghost: null, wa: null, wb: null, hist: [], tab: 'furn', cc: 0, rc: 0, g: 0 };
+  MDE.el.style.display = 'flex'; MDE.el.querySelector('#mdt').textContent = '🏛 ' + m.name + ' — interior designer'; mdEdPanel(); mdEdMsg('Click a piece to select it, drag to move it · pick something from the catalogue to add it · E or Esc when you are done.'); mdE3(false); requestAnimationFrame(mdEdDraw);
 }
 function mdEdClose() {
   const E1 = MDS.ed; if (!E1) return; MDS.ed = null; if (MDE.el) MDE.el.style.display = 'none'; mdRebuild(E1.m); mdFixPlayer(E1.m);
@@ -20816,19 +20880,19 @@ function mdEdClose() {
 function mdEdMsg(t, bad) { const f = MDE.el && MDE.el.querySelector('#mdmsg'); if (f) { f.textContent = t; f.classList.toggle('bad', !!bad); } }
 function mdEdPush() { const E1 = MDS.ed; E1.hist.push(JSON.stringify(mdOf(E1.m))); if (E1.hist.length > 60) E1.hist.shift(); }
 function mdEdUndo() { const E1 = MDS.ed; if (!E1 || !E1.hist.length) { mdEdMsg('Nothing to undo.'); return; } const D = mdNorm(JSON.parse(E1.hist.pop())); if (D) MDES[E1.m.k] = D; E1.sel = null; E1.drag = null; mdEdChanged(false, true); mdEdMsg('Undone.'); }
-function mdEdChanged(quiet, noPush) { const E1 = MDS.ed; if (!E1) return; clearTimeout(E1.rb); E1.rb = setTimeout(() => { try { mdRebuild(E1.m); } catch (e) { } }, 120); mdEdPanel(); mdEdDraw(); }
+function mdEdChanged(quiet, noPush) { const E1 = MDS.ed; if (!E1) return; mdRb3(); clearTimeout(E1.rb); E1.rb = setTimeout(() => { try { mdRebuild(E1.m); } catch (e) { } }, 120); mdEdPanel(); mdEdDraw(); }
 function mdEdCancel() { const E1 = MDS.ed; if (!E1) return; E1.tool = 'select'; E1.arm = null; E1.ghost = null; E1.wa = E1.wb = null; mdEdPanel(); mdEdDraw(); }
 function mdEdAct(a) {
   const E1 = MDS.ed, L = mdOf(E1.m).L[E1.lv], s = E1.sel; if (!s) return;
   if (a === 'del') { mdEdPush(); L.splice(L.indexOf(s), 1); E1.sel = null; mdEdChanged(); }
-  else if (a === 'rot' && s.t !== 'wall' && s.t !== 'painting') { const o = s.r; s.r = (o + 1) & 3; const why = mdItemOk(E1.m, E1.lv, s, s); if (why) { s.r = o; mdEdMsg(why, 1); return; } s.r = o; mdEdPush(); s.r = (o + 1) & 3; mdEdChanged(); }
-  else if (a === 'dup' && s.t !== 'wall') { if (L.length >= 120) { mdEdMsg('That floor is full.', 1); return; } let c = null; for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1.5, 0], [0, 1.5], [-1.5, 0], [0, -1.5], [2.5, 0], [0, 2.5]]) { const n = mdI(s.t, s.u + du * (MDI[s.t].w * .5 + .6), s.v + dv * (MDI[s.t].d * .5 + .6), s.r, s.c); if (s.t === 'painting') { const sn = mdSnapPaint(E1.m, E1.lv, n.u + du * 1.3, n.v + dv * 1.3); if (!sn) continue; Object.assign(n, sn); } if (!mdItemOk(E1.m, E1.lv, n, null)) { c = n; break; } } if (!c) { mdEdMsg('No room beside it for another one.', 1); return; } mdEdPush(); L.push(c); E1.sel = c; mdEdChanged(); }
+  else if (/^rot[lbf]?$/.test(a) && s.t !== 'wall' && s.t !== 'painting') { const o = [s.r, s.g || 0]; [s.r, s.g] = mdRotBy(o[0], o[1], { rot: 90, rotl: -90, rotf: 15, rotb: -15 }[a]); const n = [s.r, s.g], why = mdItemOk(E1.m, E1.lv, s, s); [s.r, s.g] = o; if (why) { mdEdMsg(why, 1); return; } mdEdPush(); [s.r, s.g] = n; mdEdChanged(); }
+  else if (a === 'dup' && s.t !== 'wall') { if (L.length >= 120) { mdEdMsg('That floor is full.', 1); return; } let c = null; for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1.5, 0], [0, 1.5], [-1.5, 0], [0, -1.5], [2.5, 0], [0, 2.5]]) { const n = mdI(s.t, s.u + du * (MDI[s.t].w * .5 + .6), s.v + dv * (MDI[s.t].d * .5 + .6), s.r, s.c, s.g); if (s.t === 'painting') { const sn = mdSnapPaint(E1.m, E1.lv, n.u + du * 1.3, n.v + dv * 1.3); if (!sn) continue; Object.assign(n, sn); } if (!mdItemOk(E1.m, E1.lv, n, null)) { c = n; break; } } if (!c) { mdEdMsg('No room beside it for another one.', 1); return; } mdEdPush(); L.push(c); E1.sel = c; mdEdChanged(); }
 }
 function mdEdPanel() {
   const E1 = MDS.ed; if (!E1) return; const el = MDE.el, s = E1.sel;
   el.querySelectorAll('[data-lv]').forEach(b => b.classList.toggle('on', +b.dataset.lv === E1.lv)); el.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === E1.tab));
   const cur = s && s.t !== 'wall' ? s.c : E1.col, sw = `<div class="sw">${MD_COL.map((c, i) => `<i data-c="${i}" title="${MD_COLN[i]}" class="${i === cur ? 'on' : ''}" style="background:${c}"></i>`).join('')}</div>`;
-  el.querySelector('#mdsel').innerHTML = s ? `<div class="card"><b>${s.t === 'wall' ? '▭ Wall' : MDI[s.t].ic + ' ' + MDI[s.t].n}</b>${s.t === 'wall' ? '' : '<small>Colour</small>' + sw}<div class="row">${s.t === 'wall' ? '' : (s.t === 'painting' ? '' : '<button data-act="rot">⟳ Turn (R)</button>') + '<button data-act="dup">⧉ Copy (D)</button>'}<button data-act="del">🗑 Remove (Del)</button></div></div>` : `<div class="card"><small>Colour for the next piece you put down</small>${sw}</div>`;
+  el.querySelector('#mdsel').innerHTML = s ? `<div class="card"><b>${s.t === 'wall' ? '▭ Wall' : MDI[s.t].ic + ' ' + MDI[s.t].n}</b>${s.t === 'wall' ? '' : '<small>Colour</small>' + sw}<div class="row">${s.t === 'wall' ? '' : (s.t === 'painting' ? '' : '<button data-act="rotl">⟲ 90°</button><button data-act="rot">⟳ 90° (R)</button><button data-act="rotb">⟲ 15°</button><button data-act="rotf">⟳ 15°</button>') + '<button data-act="dup">⧉ Copy (D)</button>'}<button data-act="del">🗑 Remove (Del)</button></div></div>` : `<div class="card"><small>Colour for the next piece you put down</small>${sw}</div>`;
   const T = el.querySelector('#mdtab'), D = mdOf(E1.m);
   if (E1.tab === 'furn') T.innerHTML = `<div class="mdg">${MDK.map(k => `<button data-t="${k}" class="${E1.tool === 'item' && E1.arm === k ? 'on' : ''}"><span>${MDI[k].ic}</span>${MDI[k].n}</button>`).join('')}</div>`;
   else if (E1.tab === 'wall') T.innerHTML = `<div class="card"><button data-tool="wall" class="${E1.tool === 'wall' ? 'on' : ''}">✏ Draw a wall</button><small>Drag across the plan: a wall runs straight along or across the house and snaps to half a metre, so you can cut a room in two, or build a corridor. Leave a gap where you want a doorway. To take a wall away, click it and press Remove.</small><small>The front door and the ends of the stairs (shaded red on the plan) stay clear.</small></div>`;
@@ -20847,13 +20911,13 @@ function mdHit(E1, u, v) {
   return null;
 }
 function mdGhost(E1, u, v) {
-  const t = E1.arm, it = mdI(t, mdSn(u, .25), mdSn(v, .25), E1.rot, E1.col);
+  const t = E1.arm, it = mdI(t, mdSn(u, .25), mdSn(v, .25), E1.rot, E1.col, t === 'painting' ? 0 : E1.g);
   if (t === 'painting') { const sn = mdSnapPaint(E1.m, E1.lv, u, v); if (!sn) { it.why = 'A painting hangs on a wall — bring it close to one.'; return it; } Object.assign(it, sn); }
   it.why = mdItemOk(E1.m, E1.lv, it, null); return it;
 }
 function mdEdDown(u, v, e) {
   const E1 = MDS.ed, L = mdOf(E1.m).L[E1.lv];
-  if (E1.tool === 'item') { const g = mdGhost(E1, u, v); if (g.why) { mdEdMsg(g.why, 1); return; } if (L.length >= 120) { mdEdMsg('That floor is full.', 1); return; } mdEdPush(); const n = mdI(g.t, g.u, g.v, g.r, g.c); L.push(n); mdEdChanged(); mdEdMsg(MDI[n.t].n + ' placed — click again for another, Esc to stop.'); return; }
+  if (E1.tool === 'item') { const g = mdGhost(E1, u, v); if (g.why) { mdEdMsg(g.why, 1); return; } if (L.length >= 120) { mdEdMsg('That floor is full.', 1); return; } mdEdPush(); const n = mdI(g.t, g.u, g.v, g.r, g.c, g.g); L.push(n); mdEdChanged(); mdEdMsg(MDI[n.t].n + ' placed — click again for another, Esc to stop.'); return; }
   if (E1.tool === 'wall') { E1.wa = [mdSn(u, .5), mdSn(v, .5)]; E1.wb = E1.wa.slice(); return; }
   const h = mdHit(E1, u, v); E1.sel = h; if (h && h.t !== 'wall') E1.drag = { it: h, du: u - h.u, dv: v - h.v, o: { u: h.u, v: h.v, r: h.r }, snap: JSON.stringify(mdOf(E1.m)), moved: false, why: null }; mdEdPanel(); mdEdDraw();
 }
@@ -20872,12 +20936,14 @@ function mdEdKey(e) {
   const E1 = MDS.ed; if (!E1) return; if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() === 'z') { e.preventDefault(); e.stopImmediatePropagation(); mdEdUndo(); } return; } if (/^F\d+$/.test(e.key)) return;
   e.stopImmediatePropagation(); e.preventDefault(); if (e.repeat && (e.key === 'e' || e.key === 'E' || e.key === 'Escape')) return; const k = e.key.toLowerCase(), s = E1.sel;
   if (k === 'escape' || k === 'e') { if (E1.tool !== 'select') mdEdCancel(); else if (s) { E1.sel = null; mdEdPanel(); mdEdDraw(); } else mdEdClose(); }
-  else if (k === 'r') { if (s) mdEdAct('rot'); else if (E1.tool === 'item') { E1.rot = (E1.rot + 1) & 3; mdEdDraw(); } }
+  else if (k === 'r') { if (s) mdEdAct(e.shiftKey ? 'rotl' : 'rot'); else if (E1.tool === 'item') { [E1.rot, E1.g] = mdRotBy(E1.rot, E1.g, e.shiftKey ? -90 : 90); mdEdGh(); } }
+  else if ((k === '[' || k === ']') && s) mdEdAct(k === ']' ? 'rotf' : 'rotb');
   else if (k === 'd') { if (s) mdEdAct('dup'); }
   else if (k === 'delete' || k === 'backspace') { if (s) mdEdAct('del'); }
   else if (k === 'z') mdEdUndo();
   else if (s && s.t !== 'wall' && s.t !== 'painting' && k.startsWith('arrow')) { const du = { arrowleft: -.25, arrowright: .25 }[k] || 0, dv = { arrowup: .25, arrowdown: -.25 }[k] || 0, o = { u: s.u, v: s.v }; s.u += du; s.v += dv; const why = mdItemOk(E1.m, E1.lv, s, s); if (why) { Object.assign(s, o); mdEdMsg(why, 1); } else { mdEdPush2(o); mdEdChanged(); } }
 }
+function mdEdGh() { const E1 = MDS.ed; if (E1.ghost) E1.ghost = mdGhost(E1, E1.ghost.u, E1.ghost.v); mdEdDraw(); }
 function mdEdPush2(o) { const E1 = MDS.ed, s = E1.sel, n = { u: s.u, v: s.v }; Object.assign(s, o); mdEdPush(); Object.assign(s, n); }
 function mdEdDraw() {
   const E1 = MDS.ed; if (!E1 || !MDE.cv) return; mdEdLayout(); const c = MDE.ctx, D = mdOf(E1.m), lv = E1.lv, F = MD_FL[D.fl] || MD_FL[0], WC = (MD_WL[D.wl] || MD_WL[0]).c, sc = MDE.sc;
@@ -20890,16 +20956,106 @@ function mdEdDraw() {
   rect(MD_STAIR, lv ? '#2a2f36' : '#b99b78'); c.strokeStyle = lv ? '#556' : '#8a6a46'; for (let k = 0; k <= 12; k++) { c.beginPath(); c.moveTo(mdX(MD_STAIR[0]), mdY(3 + .75 * k)); c.lineTo(mdX(MD_STAIR[1]), mdY(3 + .75 * k)); c.stroke(); } c.fillStyle = lv ? '#9aa' : '#5a4630'; c.fillText(lv ? 'STAIRS DOWN ▼' : 'STAIRS UP ▲', mdX(12.25), mdY(7.5));
   const wall = (w, col, sel) => { const r = mdWRect(w); rect(r, col); if (sel) { c.strokeStyle = '#ffd24a'; c.lineWidth = 2; c.strokeRect(mdX(r[0]), mdY(r[3]), (r[1] - r[0]) * sc, (r[3] - r[2]) * sc); } };
   mdWallsOf(E1.m, lv).forEach(w => wall(w, w.t ? mdSh(WC, .93) : WC, w === E1.sel)); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1;
-  const item = (it, ghost, why) => { const r = mdRect(it), d = MDI[it.t], x = mdX(r[0]), y = mdY(r[3]), w = (r[1] - r[0]) * sc, h = (r[3] - r[2]) * sc, col = MD_COL[it.c % MD_COL.length];
-    c.globalAlpha = ghost ? .6 : 1; c.fillStyle = why ? '#d04a3a' : it.t === 'rug' ? col : col; if (it.t === 'rug') c.globalAlpha *= .85; c.fillRect(x, y, w, h); c.globalAlpha = ghost ? .8 : 1; c.lineWidth = it.t === 'painting' ? 1 : 1.5; c.strokeStyle = 'rgba(0,0,0,.55)'; c.strokeRect(x, y, w, h);
-    c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2.5; c.beginPath(); const f = [[x, y + h, x + w, y + h], [x + w, y, x + w, y + h], [x, y, x + w, y], [x, y, x, y + h]][it.r & 3]; c.moveTo(f[0], f[1]); c.lineTo(f[2], f[3]); c.stroke();
-    if (Math.min(w, h) > 14 && it.t !== 'painting') { c.font = Math.min(Math.min(w, h) * .62, 26) + 'px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; c.fillText(d.ic, x + w / 2, y + h / 2 + 1); c.textBaseline = 'alphabetic'; }
-    c.globalAlpha = 1; if (it === E1.sel) { c.strokeStyle = '#ffd24a'; c.lineWidth = 2.5; c.strokeRect(x - 2, y - 2, w + 4, h + 4); } };
+  const item = (it, ghost, why) => { const d = MDI[it.t], x = mdX(it.u), y = mdY(it.v), w = d.w * sc, h = d.d * sc, col = MD_COL[it.c % MD_COL.length];
+    c.save(); c.translate(x, y); c.rotate(-mdAng(it)); c.globalAlpha = ghost ? .6 : 1; c.fillStyle = why ? '#d04a3a' : col; if (it.t === 'rug') c.globalAlpha *= .85; c.fillRect(-w / 2, -h / 2, w, h); c.globalAlpha = ghost ? .8 : 1; c.lineWidth = it.t === 'painting' ? 1 : 1.5; c.strokeStyle = 'rgba(0,0,0,.55)'; c.strokeRect(-w / 2, -h / 2, w, h);
+    c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-w / 2, h / 2); c.lineTo(w / 2, h / 2); c.stroke();   // the white edge is the front
+    if (it === E1.sel) { c.strokeStyle = '#ffd24a'; c.lineWidth = 2.5; c.strokeRect(-w / 2 - 2, -h / 2 - 2, w + 4, h + 4); } c.restore(); c.globalAlpha = 1;
+    if (Math.min(w, h) > 14 && it.t !== 'painting') { c.font = Math.min(Math.min(w, h) * .62, 26) + 'px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; c.fillText(d.ic, x, y + 1); c.textBaseline = 'alphabetic'; } };
   const L = D.L[lv]; L.filter(o => o.t === 'rug').forEach(o => item(o, 0, o === E1.drag?.it && E1.drag.why)); L.filter(o => o.t !== 'rug' && o.t !== 'wall').forEach(o => item(o, 0, o === E1.drag?.it && E1.drag.why));
   if (E1.ghost && E1.tool === 'item') item(E1.ghost, 1, E1.ghost.why);
   if (E1.tool === 'wall' && E1.wa) { const w = mdWl(E1.wa[0], E1.wa[1], E1.wb[0], E1.wb[1]), r = mdWRect(w); c.globalAlpha = .7; rect(r, E1.wwhy ? '#d04a3a' : '#7fd08a'); c.globalAlpha = 1; }
   c.fillStyle = '#7f93a8'; c.font = '12px system-ui'; c.textAlign = 'left'; c.fillText(lv ? 'UPPER FLOOR' : 'GROUND FLOOR', 10, 18); c.fillText('back of the house ↑   ·   front ↓   ·   white edge = the front of a piece', 10, 34);
 }
+/* ── the 3D model: the whole house as a model you can spin, with the same pieces and finishes, built with the game's own three.js ── */
+const M3 = { on: false, R: null, S: null, C: null, G: null, cv: null, yaw: .55, pit: .62, d: 52, t: [0, 3, -7.5], spin: false, both: true, cut: true, roof: false, it: [], hl: null, hg: null, hs: null, gh: null, p: null, raf: 0, w: 0, h: 0, m: null };
+function mdTH(O) {   // a built piece (an Obj) as three.js meshes: x = across, y = up, z = back to front
+  const g = new THREE.Group(), B = { l: [[], []], g: [[], []], a: [[], []] };
+  O.F.forEach(f => { const P = f.P; if (P.length < 3) return; const k = f.a != null && f.a < 1 ? 'a' : f.glow ? 'g' : 'l', c = new THREE.Color(k === 'g' && typeof f.glow === 'string' ? f.glow : f.col);
+    for (let i = 1; i < P.length - 1; i++) [P[0], P[i], P[i + 1]].forEach(p => { B[k][0].push(p[0], p[2], -p[1]); B[k][1].push(c.r, c.g, c.b); }); });
+  ['l', 'g', 'a'].forEach(k => { if (!B[k][0].length) return; const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(B[k][0], 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(B[k][1], 3)); if (k !== 'g') q.computeVertexNormals(); g.add(new THREE.Mesh(q, M3.m[k])); });
+  return g;
+}
+function mdInit3() {
+  if (M3.R) return true; if (typeof THREE === 'undefined') return false;
+  try {
+    const cv = M3.cv = MDE.el.querySelector('#md3cv'), R = M3.R = new THREE.WebGLRenderer({ canvas: cv, antialias: true }), S = M3.S = new THREE.Scene(); R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setClearColor(0x10151b); M3.C = new THREE.PerspectiveCamera(45, 1, .5, 600);
+    S.add(new THREE.HemisphereLight(0xffffff, 0x70727a, .95)); const sun = new THREE.DirectionalLight(0xffffff, .8); sun.position.set(25, 60, 30); S.add(sun);
+    const side = { side: THREE.DoubleSide, vertexColors: true }; M3.m = { l: new THREE.MeshLambertMaterial(side), g: new THREE.MeshBasicMaterial(side), a: new THREE.MeshLambertMaterial(Object.assign({ transparent: true, opacity: .55, depthWrite: false }, side)) };
+    const gr = new THREE.Mesh(new THREE.PlaneGeometry(110, 60), new THREE.MeshBasicMaterial({ color: 0x1a222b })); gr.rotation.x = -Math.PI / 2; gr.position.set(0, .25, -7.5); S.add(gr);
+    M3.gh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x7fd08a, transparent: true, opacity: .5 })); M3.gh.visible = false; S.add(M3.gh);
+    const E = () => MDS.ed, ray = e => { const r = cv.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), M3.C); return rc; };
+    const pt = (e, lv) => { const q = new THREE.Vector3(); return ray(e).ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -MD_Z[lv]), q) ? [q.x, -q.z] : null; };
+    cv.addEventListener('contextmenu', e => e.preventDefault());
+    cv.addEventListener('pointerdown', e => { const E1 = E(); if (!E1) return; cv.setPointerCapture(e.pointerId); const p = M3.p = { lx: e.clientX, ly: e.clientY, mv: 0, b: e.button, sh: e.shiftKey, drag: 0 }; cv.style.cursor = 'grabbing';
+      if (e.button === 0 && !e.shiftKey && E1.tool === 'select') { const h = ray(e).intersectObjects(M3.it, true)[0], u = h && h.object.userData; if (u && u.it) { const q = pt(e, u.lv) || [u.it.u, u.it.v]; E1.sel = u.it; E1.lv = u.lv; E1.drag = { it: u.it, du: q[0] - u.it.u, dv: q[1] - u.it.v, o: { u: u.it.u, v: u.it.v, r: u.it.r }, snap: JSON.stringify(mdOf(E1.m)), moved: false, why: null }; p.drag = 1; mdEdPanel(); } } });
+    cv.addEventListener('pointermove', e => { const E1 = E(), p = M3.p; if (!E1) return;
+      if (!p) { if (E1.tool === 'item') { const q = pt(e, E1.lv); if (q) mdEdMove(q[0], q[1], e); } return; }
+      const dx = e.clientX - p.lx, dy = e.clientY - p.ly; p.lx = e.clientX; p.ly = e.clientY; p.mv += Math.abs(dx) + Math.abs(dy);
+      if (p.drag) { const q = pt(e, E1.lv); if (q) mdEdMove(q[0], q[1], e); }
+      else if (p.b === 2 || p.sh) { const k = M3.d * .0016, s = Math.sin(M3.yaw), c = Math.cos(M3.yaw); M3.t[0] += (-c * dx - s * dy) * k; M3.t[2] += (s * dx - c * dy) * k; }
+      else { M3.yaw -= dx * .008; M3.pit = Math.max(.05, Math.min(1.5, M3.pit + dy * .006)); } });
+    cv.addEventListener('pointerup', e => { const E1 = E(), p = M3.p; M3.p = null; cv.style.cursor = 'grab'; if (!E1 || !p) return;
+      if (p.drag) { mdEdUp(0, 0, e); return; }
+      if (p.mv < 6 && p.b === 0 && !p.sh) { if (E1.tool === 'item') { const q = pt(e, E1.lv); if (q) mdEdDown(q[0], q[1], e); } else if (E1.tool === 'wall') mdEdMsg('Walls are drawn on the Plan view — switch back to it to draw one.', 1); else { E1.sel = null; mdEdPanel(); } } });
+    cv.addEventListener('wheel', e => { e.preventDefault(); M3.d = Math.max(8, Math.min(150, M3.d * (e.deltaY < 0 ? .9 : 1.1))); }, { passive: false });
+    MDE.el.querySelector('#md3bar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.v3;
+      if (k === 'both') M3.both = !M3.both; else if (k === 'cut') M3.cut = !M3.cut; else if (k === 'roof') M3.roof = !M3.roof; else if (k === 'spin') M3.spin = !M3.spin; else { M3.yaw = .55; M3.pit = .62; M3.d = 52; M3.t = [0, 3, -7.5]; M3.spin = false; }
+      mdBar3(); mdRb3(); });
+    return true;
+  } catch (err) { M3.R = null; return false; }
+}
+function mdBar3() { MDE.el.querySelector('#md3bar').innerHTML = `<button data-v3="both">${M3.both ? '🏠 Both floors' : '▭ This floor only'}</button><button data-v3="cut">${M3.cut ? '🧱 Walls: cut-away' : '🧱 Walls: full height'}</button><button data-v3="roof">${M3.roof ? '🏚 Ceiling/roof: on' : '🏚 Ceiling/roof: off'}</button><button data-v3="spin" class="${M3.spin ? 'on' : ''}">🔄 Auto-spin</button><button data-v3="reset">⌖ Reset view</button>`; }
+function mdRb3() {   // the model again, from the design
+  const E1 = MDS.ed; if (!M3.on || !E1 || !M3.S) return; const m = E1.m, D = mdOf(m), lvs = M3.both ? [0, 1] : [E1.lv], top = lvs[lvs.length - 1];
+  if (M3.G) { M3.S.remove(M3.G); M3.G.traverse(o => o.geometry && o.geometry.dispose()); } const G = M3.G = new THREE.Group(); M3.it = []; M3.hs = undefined;
+  lvs.forEach(lv => { G.add(mdTH(mdBuild(m, lv, { H: M3.cut ? MD_H : MD_CH[lv], ceil: M3.roof && lv === top, fx: !M3.cut, items: false })));
+    D.L[lv].forEach(it => { if (it.t === 'wall' || !MDI[it.t]) return; const g = mdTH(mdItemO(it, MD_Z[lv])); g.traverse(o => { o.userData = { it, lv }; }); g.userData = { it, lv, u0: it.u, v0: it.v }; G.add(g); M3.it.push(g); }); });
+  M3.S.add(G);
+}
+function mdLoop3() {
+  const E1 = MDS.ed; if (!M3.on || !E1) { M3.raf = 0; return; } M3.raf = requestAnimationFrame(mdLoop3);
+  const cv = M3.cv, w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; if (w !== M3.w || h !== M3.h) { M3.w = w; M3.h = h; M3.R.setSize(w, h, false); M3.C.aspect = w / h; M3.C.updateProjectionMatrix(); }
+  if (M3.spin && !M3.p) M3.yaw += .004;
+  M3.it.forEach(g => g.position.set(g.userData.it.u - g.userData.u0, 0, -(g.userData.it.v - g.userData.v0)));   // a piece you are dragging follows you
+  if (M3.hs !== E1.sel) { M3.hs = E1.sel; if (M3.hl) { M3.S.remove(M3.hl); M3.hl = null; } M3.hg = E1.sel && E1.sel.t !== 'wall' ? M3.it.find(g => g.userData.it === E1.sel) : null; if (M3.hg) { M3.hl = new THREE.Box3Helper(new THREE.Box3(), 0xffd24a); M3.S.add(M3.hl); } }
+  if (M3.hl && M3.hg) M3.hl.box.setFromObject(M3.hg);
+  const gh = E1.ghost; if (E1.tool === 'item' && gh && MDI[gh.t]) { const [gw, gd] = mdDims(gh), gz = MD_Z[E1.lv]; M3.gh.visible = true; M3.gh.scale.set(gw, .9, gd); M3.gh.position.set(gh.u, gz + .45, -gh.v); M3.gh.material.color.set(gh.why ? 0xd04a3a : 0x7fd08a); } else M3.gh.visible = false;
+  const c = M3.C, cp = Math.cos(M3.pit); c.position.set(M3.t[0] + M3.d * Math.sin(M3.yaw) * cp, M3.t[1] + M3.d * Math.sin(M3.pit), M3.t[2] + M3.d * Math.cos(M3.yaw) * cp); c.lookAt(M3.t[0], M3.t[1], M3.t[2]);
+  M3.R.render(M3.S, c);
+}
+function mdE3(on) {   // the plan, or the 3D model
+  const E1 = MDS.ed; if (!E1 || !MDE.el) return; if (on && !mdInit3()) { mdEdMsg('The 3D model needs WebGL, and this browser is not offering it. The plan still works.', 1); return; }
+  M3.on = on; MDE.el.querySelector('#md3').style.display = on ? 'block' : 'none'; MDE.cv.style.display = on ? 'none' : 'block'; MDE.el.querySelectorAll('[data-vw]').forEach(b => b.classList.toggle('on', (b.dataset.vw === '3d') === on));
+  if (on) { M3.w = 0; mdBar3(); mdRb3(); if (!M3.raf) mdLoop3(); mdEdMsg('Drag to spin the house · right-drag or Shift-drag to pan · wheel to zoom · click a piece, then drag it · R turns it (Shift+R the other way, [ and ] a little).'); } else { mdEdDraw(); }
+}
+{   // the chase camera stays under the ceiling when you are inside a mansion
+  const previousCeil = pgCeil;
+  pgCeil = function (cz) { cz = previousCeil(cz); const m = MDS.cur; if (!m || !mdInside(m)) return cz; const lv = MDS.st ? 1 : MDS.lv; return Math.min(cz, m.z + MD_Z[lv] + MD_CH[lv] - .25); };
+}
+/* ── working TVs: walk up to a TV (or the arcade cabinet) and press T. The TV cycles News, Nature, Sports, Cartoons, Static, then off; its picture moves, and it lights the room. ── */
+const MDTVS = { tv: [-.6, .6, -.066, .59, 1.16], tvwall: [-.9, .9, -.066, .9, 1.9], arcade: [-.32, .32, -.106, 1.15, 1.75] }, MDCH = ['News', 'Nature', 'Sports', 'Cartoons', 'Static'], MDTV = {};
+const mdTvSt = (m, lv, it) => MDTV[m.k + ':' + lv + ':' + it.t + ':' + it.u + ':' + it.v] || (MDTV[m.k + ':' + lv + ':' + it.t + ':' + it.u + ':' + it.v] = { ch: 0 });
+function mdTvNear(m) { if (!mdInside(m) || MDS.st) return null; const [u, v] = mdLoc(m, WALK.x, WALK.y); let best = null, bd = 3.4; mdOf(m).L[MDS.lv].forEach(it => { if (MDTVS[it.t]) { const d = Math.hypot(u - it.u, v - it.v); if (d < bd) { bd = d; best = it; } } }); return best; }
+function mdTvFx(S, sp, zb, ch, arc, t) {   // the picture on one screen, as layers of coloured panes just in front of it (S is in the piece's own frame)
+  const [x0, x1, y, z0, z1] = sp, W = x1 - x0, Hh = z1 - z0; let L = 0, glow = '#7ab6ff';
+  const q = (a, b, c, d, col) => { L++; const yy = y - .0015 * L; S.face([[x0 + W * a, yy, zb + z0 + Hh * c], [x0 + W * b, yy, zb + z0 + Hh * c], [x0 + W * b, yy, zb + z0 + Hh * d], [x0 + W * a, yy, zb + z0 + Hh * d]], col, { n: [0, -1], glow: col, bias: .6 + L * .02 }); };
+  const bx = (cx, cy, w, h, col) => q(Math.max(0, cx - w / 2), Math.min(1, cx + w / 2), Math.max(0, cy - h / 2), Math.min(1, cy + h / 2), col);
+  if (arc) { q(0, 1, 0, 1, '#05051a'); const by = .5 + .38 * Math.sin(t * 1.7); bx(.06, .5 + .3 * Math.sin(t * 1.7 + .6), .04, .22, '#58d0ff'); bx(.94, .5 + .3 * Math.sin(t * 1.5), .04, .22, '#ff6ad0'); bx(.5 + .4 * Math.sin(t * 2.3), by, .06, .06, '#ffffff'); bx(.5, .5, .008, 1, '#2a2a5a'); glow = '#58d0ff'; }
+  else if (ch === 1) { q(0, 1, 0, 1, '#1a3a7a'); bx(.5, .42, .34, .5, '#2a2a3a'); bx(.5, .68, .12, .2, '#e8c8a0'); bx(.5, .77, .13, .05, '#3a2a1a'); bx(.5, .08, 1, .16, '#c01818'); bx((t * .2) % 1, .08, .18, .1, '#f4f0e6'); bx(.1, .9, .14, .1, '#f4c020'); glow = '#7a9aff'; }
+  else if (ch === 2) { q(0, 1, 0, 1, '#7ec8f0'); bx(.85, .8, .1, .15, '#ffe060'); bx(.5, .2, 1, .4, '#3f8a3e'); bx(.25, .28, .5, .3, '#2f6a2e'); bx(.5 + .4 * Math.sin(t * .6), .62 + .05 * Math.sin(t * 4), .06, .03, '#222'); glow = '#9ad8a0'; }
+  else if (ch === 3) { q(0, 1, 0, 1, '#2f8a3a'); bx(.5, .5, .008, 1, '#f4f0e6'); bx(.04, .5, .08, .5, '#f4f0e6'); bx(.96, .5, .08, .5, '#f4f0e6'); [[.3, .4, '#d03030'], [.4, .65, '#d03030'], [.65, .35, '#3050d0'], [.7, .6, '#3050d0']].forEach(([a, b, col], i) => bx(a + .06 * Math.sin(t * 1.1 + i), b + .06 * Math.cos(t * .9 + i), .05, .1, col)); bx(.5 + .4 * Math.sin(t * 1.3), .5 + .35 * Math.sin(t * 1.9), .045, .07, '#ffffff'); glow = '#8ae09a'; }
+  else if (ch === 4) { q(0, 1, 0, 1, '#ffe08a'); bx(.5 + .35 * Math.sin(t * 2), .3 + .3 * Math.abs(Math.sin(t * 3)), .14, .2, '#ff5a8a'); bx(.5 - .3 * Math.sin(t * 1.6), .25 + .3 * Math.abs(Math.sin(t * 2.4)), .12, .16, '#58c070'); bx(.2, .85, .12, .16, '#5ab0ff'); bx(.8, .12, 1, .08, '#c08a4a'); glow = '#ffd890'; }
+  else { for (let i = 0; i < 12; i++) for (let j = 0; j < 6; j++) { const g = 40 + Math.floor(Math.random() * 190); q(i / 12, (i + 1) / 12, j / 6, (j + 1) / 6, '#' + [g, g, g].map(v => v.toString(16).padStart(2, '0')).join('')); } glow = '#cfd8e0'; }
+  S.glowDot((x0 + x1) / 2, y - .3, zb + (z0 + z1) / 2, 1.9, glow);
+}
+function mdTvRefresh(m) {
+  const O = new Obj(), t = performance.now() / 1000; let n = 0;
+  [0, 1].forEach(lv => mdOf(m).L[lv].forEach(it => { const sp = MDTVS[it.t]; if (!sp) return; const st = mdTvSt(m, lv, it); if (!st.ch) return; n++; const S = new Obj(); mdTvFx(S, sp, 0, st.ch, it.t === 'arcade', t); const P = sbPlaceRot(new Obj(), S, mdAng(it), it.u, it.v); P.F.forEach(f => f.P.forEach(p => { p[2] += MD_Z[lv]; })); P.G.forEach(g => { g.z += MD_Z[lv]; }); sbPlaceRot(O, P, 0, 0, 0); }));
+  m.tvN = n; m.TVP.O = sbPlaceRot(new Obj(), O, m.a, 0, 0);
+}
+function mdTvToggle(m, lv, it) { const st = mdTvSt(m, lv, it), n = it.t === 'arcade' ? 1 : MDCH.length; st.ch = (st.ch + 1) % (n + 1); say(st.ch ? (it.t === 'arcade' ? '🕹 The arcade game is on — a never-ending game of pong.' : '📺 Channel ' + st.ch + ' · ' + MDCH[st.ch - 1]) : (it.t === 'arcade' ? '🕹 Arcade off.' : '📺 TV off.')); mdTvRefresh(m); }
+setInterval(() => { MANS.forEach(m => { if (m.tvN && mdInside(m)) mdTvRefresh(m); }); }, 250);
+window.addEventListener('keydown', e => { if (e.key.toLowerCase() !== 't' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || MDS.ed || !MDS.cur || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return; const tv = mdTvNear(MDS.cur); if (!tv) return; e.preventDefault(); e.stopImmediatePropagation(); mdTvToggle(MDS.cur, MDS.lv, tv); }, true);
 {
   const previousNearWhat = nearWhat, previousWalkAct = walkAct, previousWalkHud = walkHud, previousWalkStep = walkStep;
   nearWhat = function () { return mdSpot() ? 'mansdes' : previousNearWhat(); };
