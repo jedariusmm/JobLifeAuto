@@ -379,7 +379,7 @@ body.org-pad #org-pad{display:block}
   window.coverFail = m => { P.textContent = m; };
   /* the game itself runs once the cover is on the screen: its two scripts, one after the other */
   const run = id => { const t = document.getElementById(id), sc = document.createElement('script'); sc.text = t.textContent; t.remove(); document.body.appendChild(sc); };
-  const start = () => setTimeout(() => { run('game-three'); setTimeout(() => { run('game-main'); run('game-org'); run('game-needs'); run('game-util'); run('game-city'); run('game-goals'); run('game-cal'); run('game-parade'); run('game-hood'); run('game-amen'); window.__gameReady = true; window.coverReady(); }, 30); }, 60);
+  const start = () => setTimeout(() => { run('game-three'); setTimeout(() => { run('game-main'); run('game-org'); run('game-needs'); run('game-util'); run('game-city'); run('game-goals'); run('game-cal'); run('game-parade'); run('game-hood'); run('game-amen'); run('game-online'); window.__gameReady = true; window.coverReady(); }, 30); }, 60);
   if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', start); else start(); })();
 </script></div>
 
@@ -10765,7 +10765,7 @@ document.getElementById('jumprm').onclick = () => { if (PILOT.on) return; if (!W
 function rmSnap() { const ix = m => RM.models.indexOf(m);
   return { v: 1, nextId: RM.nextId || 0, cur: RM.cur, sold: RM.sold, revenue: RM.revenue, donated: RM.donated, paid: RM.paid, hired: RM.hired.slice(), hq: RM.hq.slice(), presets: RM.presets, train: RM.train, trainLeft: Object.fromEntries(Object.entries(RM.trainUntil).map(([k, v]) => [k, Math.max(0, v - DRV.tSim)])), t2: RM.t2, t3: RM.t3, t4: RM.t4,
     models: RM.models.map(m => ({ D: m.D, st: m.st === 'building' ? 'design' : m.st, done: m.st === 'building' ? {} : m.done, cert: m.cert, sold: m.sold, donated: m.donated, by: m.by || null, auto: m.auto ? 1 : 0, mine: m.mine ? 1 : 0, roles: m.roles || null, override: m.override || null, proto: m.proto && m.st !== 'building' ? 1 : 0 })),
-    lot: RMPARKED.filter(p => p.lot).map(p => p.lot >= 2 ? [ix(p.m), p.x, p.trim || 0, p.y, p.lot] : p.trim ? [ix(p.m), p.x, p.trim] : [ix(p.m), p.x]), props: RM.props.map(p => ({ g: p.g, D: p.D, pitch: p.pitch })), queue: RM.queue.map(ix).filter(i => i >= 0),
+    lot: RMPARKED.filter(p => p.lot && !p.gst).map(p => p.lot >= 2 ? [ix(p.m), p.x, p.trim || 0, p.y, p.lot] : p.trim ? [ix(p.m), p.x, p.trim] : [ix(p.m), p.x]), props: RM.props.map(p => ({ g: p.g, D: p.D, pitch: p.pitch })), queue: RM.queue.map(ix).filter(i => i >= 0),
     team: RMDESIGNERS.map(g => [g.id, g.ok || 0, g.no_ || 0]),
     road: CARS.filter(c => c.rmw && !c.rmRole && c.rmM && ix(c.rmM) >= 0).map(c => [ix(c.rmM), c.rmT || 0]) }; }
 function rmLoad(S) { if (!S || S.v !== 1 || !Array.isArray(S.models) || !S.models.length) return; RM.tests = {}; RM.lines = [null, null, null, null];
@@ -20978,7 +20978,7 @@ function pgSlot(T, type) { const G = PGS.find(g => g.T === T); if (!G) return nu
 const GAR = { reg: {} };   // type -> [which design, which trim]: how a car you bought is found again when the game is opened
 const gcPrice = p => { const m = p.m, TD = p.trim ? rmTrimD(m.D, p.trim) : m.D; return { TD, pr: Math.round(rmStats(TD).price * (m.D.priceMul || 1) / 100) * 100 }; };
 const lotCarNear = () => { if (WALK.inBus || !WALK.on) return null; return RMPARKED.find(p => { if (!p.lot || !p.m || !TYPES[p.type]) return false; const T = TYPES[p.type], c = Math.cos(p.h), s = Math.sin(p.h), lx = T.SEAT[0] - T.PIV.x, ly = T.W + .6 - T.PIV.y; return Math.hypot(WALK.x - (p.x + lx * c - ly * s), WALK.y - (p.y + lx * s + ly * c)) < 1.9; }) || null; };
-const lotCarText = () => { const p = lotCarNear(); if (!p) return ''; const { TD, pr } = gcPrice(p); return `RMW ${TD.name} — $${pr.toLocaleString()} — press E to buy it${LIFE.cash < pr ? ' (you have $' + Math.round(LIFE.cash).toLocaleString() + ')' : ''}.`; };
+const lotCarText = () => { const p = lotCarNear(); if (!p) return ''; const { TD, pr } = gcPrice(p); return `${p.gown ? p.gown + '’s ' : ''}RMW ${TD.name} — $${pr.toLocaleString()} — press E to buy it${LIFE.cash < pr ? ' (you have $' + Math.round(LIFE.cash).toLocaleString() + ')' : ''}.`; };
 function gcTower(x, y) { const L = SKYT.filter(T => T.door); return L.length ? L.reduce((a, b) => Math.hypot(b.door[0] - x, b.door[1] - y) < Math.hypot(a.door[0] - x, a.door[1] - y) ? b : a) : null; }
 /* a space at the kerb in front of the tower: the nearest lane to its door, the right-hand kerb, along it in the way the traffic goes — the first gap nothing is standing in */
 function gcSpot(T, type) {
@@ -21220,16 +21220,18 @@ try {
   function cities() { const L = [{ n: 'Riverton', x: 270, y: -560 }], f = (n, re) => { try { const q = CSTDESTS.find(d => re.test(d[0])); if (q) L.push({ n, x: q[1], y: q[2] }); } catch (e) { } };
     f('Charlotte', /Downtown Charlotte \(centre\)/); f('Atlanta', /Downtown Atlanta/); f('Washington', /U\.S\. Capitol/); f('Miami', /Miami · Collins/); f('Sandpiper Bay', /Sandpiper Bay · Ocean/); return L; }
   function addrIn(c) { const P = places(c.x, c.y, 0, 2600); return P.length ? rnd(P) : { n: c.n + ' centre', x: c.x, y: c.y }; }
-  function moversMake() { const S = DRV, C = cities(); if (!C.length) { GG.M.rows = []; return; } C.sort((a, b) => dist(a.x, a.y, S.x, S.y) - dist(b.x, b.y, S.x, S.y));
+  function moversMake() { const __o = window.JLA_seedOn ? JLA_seedOn('mv') : null; try { moversMake0(); } finally { if (__o) JLA_seedOff(__o); GG.M.sd = !!__o; GG.M.bk = window.JLA_bucket ? JLA_bucket() : 0; GG.M.rows.forEach((r, i) => { r.id = GG.M.bk + ':' + i + ':' + r.from.n + '>' + r.to.n; }); if (window.JLA_prune) JLA_prune(); } }
+  function moversMake0() { const S = DRV, C = cities(); if (!C.length) { GG.M.rows = []; return; } C.sort((a, b) => dist(a.x, a.y, S.x, S.y) - dist(b.x, b.y, S.x, S.y));
     const here = C[0], rows = [];
-    for (let i = 0; i < 6; i++) { const z = SIZES[(i + Math.floor(S.tSim / 1800)) % SIZES.length], far = C.filter(c => c !== here && dist(c.x, c.y, here.x, here.y) > 4000), deliv = z.kind === 'delivery', to = deliv ? here : (far.length ? rnd(far) : null), fromP = addrIn(here); if (!to) continue;
+    for (let i = 0; i < 6; i++) { const z = SIZES[(i + Math.floor(((window.JLA_bucketT && JLA_bucketT()) || S.tSim) / 1800)) % SIZES.length], far = C.filter(c => c !== here && dist(c.x, c.y, here.x, here.y) > 4000), deliv = z.kind === 'delivery', to = deliv ? here : (far.length ? rnd(far) : null), fromP = addrIn(here); if (!to) continue;
       const toP = deliv ? (() => { const P = places(fromP.x, fromP.y, 1200, 9000); return P.length ? rnd(P) : addrIn(here); })() : addrIn(to), mi = Math.max(1, dist(fromP.x, fromP.y, toP.x, toP.y) * 1.25 / MI), pay = Math.round((deliv ? 45 : 110) + mi * (deliv ? 4.5 : 2.4) * z.mul);
       rows.push({ z, from: fromP, to: toP, fc: here.n, tc: deliv ? here.n : to.n, mi, pay, who: NAMES(), due: 0 }); }
     GG.M.rows = rows; }
   function moversTake(i) { const M = GG.M, r = M.rows[i], S = DRV; if (!r) return; if (M.job) { say('📦 Finish or drop your current job first.'); return; } if (!inDrive() || !moverOK()) { say('📦 Get into a van (Mail van or Corvane XL) or a heavy truck (Tow, Garbage, Semi) from the Bus section first.'); return; }
     if (r.z.heavy && !moverHeavy()) { say(`📦 ${r.z.n} needs a heavy truck — Tow truck, Garbage truck or the Semi.`); return; }
-    M.job = Object.assign({}, r, { st: 'toPickup', prog: 0, dmg: 0, due: S.tSim + r.mi / 45 * 3600 + 1500, viol: S.viol || 0 }); M.rows.splice(i, 1); route(r.from.n, r.from.x, r.from.y);
+    M.job = Object.assign({}, r, { st: 'toPickup', prog: 0, dmg: 0, due: S.tSim + r.mi / 45 * 3600 + 1500, viol: S.viol || 0 }); M.rows.splice(i, 1); if (window.JLA_jobTook) JLA_jobTook(r); route(r.from.n, r.from.x, r.from.y);
     say(`📦 Maple Movers: ${r.who} — ${r.z.n}, ${r.fc}${r.fc !== r.tc ? ' → ' + r.tc : ''}, ${r.mi.toFixed(0)} mi, ${money(r.pay)}. First to ${r.from.n} to load.`); gigPanel(false); }
+  window.JLA_GG = { M: GG.M, get open() { return GG.open; }, drop: () => moversDrop(), make: () => moversMake(), panel: on => gigPanel(on) };
   function moversDrop() { if (!GG.M.job) return; GG.M.job = null; try { gpsEnd(); } catch (e) { } say('📦 Job dropped — dispatch gave it to another crew.'); gigPanel(true); }
   function moversStep(dt) { const M = GG.M, j = M.job, S = DRV; if (!j) return;
     if (!moverOK()) { if (!j.warned) { j.warned = 1; say('📦 You left the truck — get back in it to continue the job.'); } return; } j.warned = 0;
@@ -23956,5 +23958,133 @@ window.jlaPause=pause;window.jlaResume=resume;
   } catch (err) { console.error('minimap+ failed to start; the old minimap still works', err); }
 })();
 
+</script>
+<script type="text/plain" id="game-online">
+/* ════════ ONLINE+ · friends in the same room share one world ════════
+   Rides on the room the game already has (presence only: no server change). Everything here is OFF when you are alone in the room,
+   so the game plays exactly as before solo, and nothing in your save depends on anyone else being online.
+   · CALENDAR  the host's city calendar (CAL.t) and the mayor's result are followed by everyone else: same days, same events.
+   · JOBS      the Maple Movers board is built from a shared seed (same city, same city-day = same jobs). First to take a job gets it;
+               the others see it vanish ("dispatch gave it to another crew").
+   · CAR LOTS  the cars a friend has on their lot appear in free bays on your lots (tagged with their name). Press E to buy: the
+               money is held, the friend's game confirms and pays them, and you get the car (and its design) in your garage.
+               If the friend is not online their cars are not shown, and nothing is lost.
+   Add ?plus=0 to the address to turn all of this off. */
+(function () {
+  try {
+    if (window.JLA_PLUS || /[?&]plus=0\b/.test(location.search)) return;
+    const OL = window.JLA_PLUS = { v: 1, listings: {}, gm: {}, pend: {}, handled: {}, taken: new Map(), busy: 0, lsNow: true };
+    const now = () => Date.now(), DAY = 1800;
+    const tell = m => { try { say(m); } catch (e) { } };
+    const peers = () => { try { return NET && NET.room ? NET.peers.filter(p => !p.sameTab && p.kind === 'viewer') : []; } catch (e) { return []; } };
+    const online = () => peers().length > 0;
+    const nm = p => { try { return String(nmOf(p)).replace(/[<&>]/g, ''); } catch (e) { return 'a friend'; } };
+    const olOf = p => (p && p.presence && p.presence.ol) || null;
+    const meId = () => { try { return NET.me; } catch (e) { return null; } };
+    const pay = (n, why) => { LIFE.cash += n; try { LIFE.log.unshift([why, n]); if (LIFE.log.length > 12) LIFE.log.pop(); } catch (e) { } tell(`💵 ${n >= 0 ? '+' : '−'}$${Math.abs(n).toLocaleString()} — ${why}. Wallet ${typeof money === 'function' ? money(LIFE.cash) : '$' + Math.round(LIFE.cash)}.`); };
+    const priceOf = (m, trim) => { const TD = trim ? rmTrimD(m.D, trim) : m.D; return { TD, pr: Math.round(rmStats(TD).price * (m.D.priceMul || 1) / 100) * 100 }; };
+    const lkey = p => RM.models.indexOf(p.m) + ':' + (p.trim || '');
+
+    /* ── shared seed: the job board is the same for everyone in the same city-day ── */
+    window.JLA_bucketT = () => (online() && window.CAL) ? CAL.t : 0;
+    window.JLA_bucket = () => Math.floor(((online() && window.CAL) ? CAL.t : (typeof DRV !== 'undefined' ? DRV.tSim : 0)) / DAY);
+    window.JLA_seedOn = key => { if (!online()) return null; const orig = Math.random, s = key + ':' + window.JLA_bucket(); let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+      let a = h; Math.random = function () { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; return orig; };
+    window.JLA_seedOff = orig => { Math.random = orig; };
+    window.JLA_prune = () => prune();
+
+    /* ── what we send: one small object riding on the presence the game already sends ── */
+    const JT = [], REQ = [], ACK = []; let tk = 0;
+    window.JLA_jobTook = r => { if (!r || !r.id) return; JT.push({ id: r.id, at: now(), lb: (r.z && r.z.n) || 'a job' }); if (JT.length > 8) JT.shift(); };
+    function myListings() { const out = []; let size = 0; const seen = new Set();
+      if (typeof RM === 'undefined') return out;
+      for (const p of RMPARKED) { if (!p.lot || p.gst || p.cust || !p.m || !p.m.D) continue; const k = lkey(p); if (seen.has(k) || RM.models.indexOf(p.m) < 0) continue;
+        try { const { TD, pr } = priceOf(p.m, p.trim), s = JSON.stringify(TD); if (s.length > 3500 || size + s.length > 7500) continue; size += s.length; seen.add(k); out.push({ k, D: TD, pr }); } catch (e) { }
+        if (out.length >= 3) break; }
+      return out; }
+    const prev = socialPresence;
+    socialPresence = function (pr) { prev.apply(this, arguments);
+      try { if (!online()) return; const o = {}, t = now();
+        if (NET.host && NET.others && window.CAL) o.cal = [Math.round(CAL.t * 10) / 10, CAL.pol | 0];
+        while (JT.length && t - JT[0].at > 1200000) JT.shift(); if (JT.length) o.jt = JT.map(j => [j.id, j.at, j.lb]);
+        for (let i = REQ.length - 1; i >= 0; i--) if (t - REQ[i].at > 25000) REQ.splice(i, 1); if (REQ.length) o.rq = REQ.map(r => [r.to, r.k, r.n, r.pr, r.c ? 1 : 0]);
+        for (let i = ACK.length - 1; i >= 0; i--) if (t - ACK[i].at > 10000) ACK.splice(i, 1); if (ACK.length) o.ak = ACK.map(a => [a.to, a.n, a.ok, a.why || '']);
+        if (tk++ % 30 === 0 || OL.lsNow) { OL.lsNow = false; o.ls = myListings(); }
+        pr.ol = o; } catch (e) { } };
+
+    /* ── calendar: follow the host ── */
+    function syncCal(P) { if (NET.host || !window.CAL) return; let best = null;
+      for (const p of P) { const o = olOf(p); if (o && o.cal && (!best || p.peer < best.p.peer)) best = { p, o }; }
+      if (!best || OL.calSeen === best.o) return; OL.calSeen = best.o; const [t, pol] = best.o.cal;
+      if (Math.abs(CAL.t - t) > 1.5) { CAL.t = t; CAL.lastDay = Math.floor(t / DAY); }
+      if (CAL.pol !== pol) CAL.pol = pol;
+      if (!OL.calSaid) { OL.calSaid = 1; tell(`📅 Your calendar now follows ${nm(best.p)}'s: same days, same events.`); } }
+
+    /* ── jobs: first to take it gets it ── */
+    function scanJobs(P) { const me = meId();
+      for (const p of P) { const o = olOf(p); if (!o || !o.jt) continue;
+        for (const [id, at, lb] of o.jt) { const old = OL.taken.get(id); if (old && (old.at < at || (old.at === at && old.by < p.peer))) continue; OL.taken.set(id, { by: p.peer, at, lb, who: nm(p) }); } }
+      if (OL.taken.size > 60) { const t = now(); for (const [k, v] of OL.taken) if (t - v.at > 1500000) OL.taken.delete(k); }
+      prune(); }
+    function prune() { const G = window.JLA_GG; if (!G || !online()) return; const M = G.M, me = meId(); let ch = false;
+      if (M.rows && M.rows.length) { const keep = M.rows.filter(r => { const t = r.id && OL.taken.get(r.id); if (t && t.by !== me) { tell(`📦 ${t.who} took ${t.lb} — dispatch gave it to them.`); ch = true; return false; } return true; }); if (ch) M.rows = keep; }
+      const j = M.job; if (j && j.id) { const t = OL.taken.get(j.id), mine = JT.find(q => q.id === j.id);
+        if (t && mine && t.by !== me && j.st === 'toPickup' && (t.at < mine.at || (t.at === mine.at && t.by < me))) { JT.splice(JT.indexOf(mine), 1); tell(`📦 ${t.who} got there first.`); G.drop(); return; } }
+      if (ch && G.open) G.panel(true); }
+    function refreshBoard() { const G = window.JLA_GG; if (!G || !online()) return; const M = G.M; if (!M.job && M.rows.length && (!M.sd || M.bk !== window.JLA_bucket())) { G.make(); tell('📦 Maple Movers: a fresh job board is up — the same one your friends see. First to take a job gets it.'); if (G.open) G.panel(true); } }
+
+    /* ── car lots: a friend's cars in your free bays ── */
+    const lotIds = () => { const L = [1, 2]; try { for (const k in RMDEALER) { const n = +k; if (n > 2 && RMDEALER[k] && RMDEALER[k].bays) L.push(n); } } catch (e) { } return L; };
+    function guestType(peer, car) { const key = peer + '|' + car.k; let c = OL.gm[key]; const sig = JSON.stringify(car.D) + '|' + car.pr; if (c && c.sig === sig) return c;
+      const D0 = JSON.parse(JSON.stringify(car.D)), n = (c ? c.n : 0) + 1, D2 = Object.assign({}, D0, { id: String(D0.id) + '~L' + peer + 'v' + n });
+      try { const base = rmStats(D2).price; if (base > 0 && Math.round(base * (D2.priceMul || 1) / 100) * 100 !== car.pr) D2.priceMul = car.pr / base; rmType(D2); if (typeof VEH !== 'undefined' && typeof rmVeh === 'function') VEH['rm' + D2.id] = () => rmVeh(D2); } catch (e) { return null; }
+      c = OL.gm[key] = { sig, n, type: 'RM' + D2.id, m: { D: D2, D0, st: 'released', res: null, done: {}, cert: true, lot: 0, sold: 0, donated: 0, proto: null, gst: 1 } }; return c; }
+    function reconcile(P) { const want = new Map(), here = (typeof WALK !== 'undefined' && WALK.on && !WALK.inBus) ? [WALK.x, WALK.y] : [DRV.x, DRV.y], alive = new Set(P.map(p => p.peer));
+      for (const k of Object.keys(OL.listings)) if (!alive.has(k)) delete OL.listings[k];
+      if (P.length && typeof RMPARKED !== 'undefined' && typeof rmLotFree === 'function') for (const lid of lotIds()) { let bays; try { bays = rmLotBays(lid); } catch (e) { continue; } if (!bays.length) continue;
+        const a = bays[0], b = bays[bays.length - 1]; if (Math.hypot(a[0] - here[0], a[1] - here[1]) > 600 && Math.hypot(b[0] - here[0], b[1] - here[1]) > 600) continue;
+        for (const p of P) { const L = OL.listings[p.peer]; if (L) for (const car of L.cars) want.set(p.peer + '|' + car.k + '|' + lid, { p, car, lid }); } }
+      if (typeof RMPARKED === 'undefined') return;
+      for (let i = RMPARKED.length - 1; i >= 0; i--) { const e = RMPARKED[i]; if (!e.gst) continue; const w = want.get(e.gk), c = w && OL.gm[w.p.peer + '|' + w.car.k]; if (!w || !c || c.sig !== e.sig) RMPARKED.splice(i, 1); else e.gown = nm(w.p); }
+      const have = new Set(RMPARKED.filter(e => e.gst).map(e => e.gk)), free = {};
+      for (const [k, w] of want) { if (have.has(k)) continue; const c = guestType(w.p.peer, w.car); if (!c) continue; const f = free[w.lid] || (free[w.lid] = rmLotFree(w.lid)), bay = f.pop(); if (!bay) continue;
+        RMPARKED.push({ x: bay[0], y: bay[1], h: bay[2], type: c.type, m: c.m, lot: w.lid, cust: 1, gst: w.p.peer, gk: k, gkey: w.car.k, gown: nm(w.p), sig: c.sig }); } }
+    function scanListings(P) { for (const p of P) { const o = olOf(p); if (o && Array.isArray(o.ls)) OL.listings[p.peer] = { cars: o.ls.filter(c => c && c.k && c.D && c.pr > 0), at: now() }; } }
+
+    /* ── buying: hold the money, the friend's game confirms, then the car is yours ── */
+    const bl0 = buyLotCar;
+    buyLotCar = function (p) { if (!p || !p.gst) return bl0.apply(this, arguments);
+      if (OL.busy && now() - OL.busy < 20000) { tell('🤝 Still waiting for an answer on your last offer.'); return; }
+      if (!peers().some(q => q.peer === p.gst)) { tell('🤝 They have just left — that car is no longer for sale.'); return; }
+      const { TD, pr } = gcPrice(p); if (!spend(pr, `${p.gown}'s RMW ${TD.name} (held until they confirm)`)) return;
+      const n = Math.random().toString(36).slice(2, 8); REQ.push({ to: p.gst, k: p.gkey, n, pr, at: now(), c: 0 });
+      OL.pend[n] = { n, pr, at: now(), owner: p.gown, name: TD.name, D0: p.m.D0, x: p.x, y: p.y, h: p.h }; OL.busy = now(); tell(`🤝 Asking ${p.gown} to hand over the keys…`); };
+    function ack(p, n, ok, why) { ACK.push({ to: p.peer, n, ok: ok ? 1 : 0, why, at: now() }); }
+    function handleReq(p, r) { const [to, k, n, pr, c] = r; if (to !== meId()) return; const hk = p.peer + n; if (OL.handled[hk]) return; OL.handled[hk] = now(); if (c) return;
+      const pe = RMPARKED.find(q => q.lot && !q.gst && !q.cust && q.m && lkey(q) === k); if (!pe) return ack(p, n, 0, 'sold');
+      const { TD, pr: pr0 } = priceOf(pe.m, pe.trim); if (pr0 !== pr) return ack(p, n, 0, 'price');
+      RMPARKED.splice(RMPARKED.indexOf(pe), 1); pe.m.sold++; RM.sold++; try { rmSpawn(pe.m, 1, null, pe.trim ? TD : null, pe.trim); } catch (e) { }
+      pay(pr0, `sold an RMW ${TD.name} to ${nm(p)}`); ack(p, n, 1); OL.lsNow = true; }
+    function finish(P) { const D0 = P.D0, id = RM.nextId = Math.max(RM.nextId || 0, ...RM.models.map(q => +q.D.id || 0)) + 1, D = Object.assign({}, D0, { id }), m = { D, st: 'design', res: null, done: {}, cert: false, lot: 0, sold: 0, donated: 0, proto: null, bought: 1 };
+      RM.models.push(m); rmType(D); const type = 'RM' + id; GAR.reg[type] = [RM.models.indexOf(m), '']; const T = gcTower(P.x, P.y), sp = T ? (pgSlot(T, type) || gcSpot(T, type)) : { x: P.x, y: P.y + 8, h: P.h };
+      RMPARKED.push({ x: sp.x, y: sp.y, h: sp.h, type }); if (typeof saveDirty !== 'undefined') saveDirty = true;
+      tell(`🔑 Yours: ${P.owner}'s RMW ${P.name}, $${P.pr.toLocaleString()}. She has been put in ${sp.garage ? 'your basement garage under ' : 'at the kerb outside '}${T ? T.n : 'your place'} — walk ${sp.garage ? 'in' : 'up'}, press E and drive. Its design is now in your Car Lab too.`); }
+    function handleAck(p, a) { const [to, n, ok, why] = a; if (to !== meId()) return; const P = OL.pend[n]; if (!P) return; delete OL.pend[n]; OL.busy = 0; const i = REQ.findIndex(r => r.n === n); if (i >= 0) REQ.splice(i, 1);
+      if (ok) { try { finish(P); } catch (e) { console.error('online+ purchase', e); pay(P.pr, `refund: ${P.owner}'s ${P.name}`); tell('🤝 Something went wrong getting the car — you have your money back.'); } }
+      else { pay(P.pr, `refund: ${P.owner}'s ${P.name}`); tell(why === 'price' ? `🤝 ${P.owner} changed the price — you have your money back.` : `🤝 ${P.owner}'s ${P.name} has just been sold — you have your money back.`); } }
+    function pending() { const t = now(); for (const n of Object.keys(OL.pend)) { const P = OL.pend[n], age = t - P.at;
+        if (age > 10000) { const r = REQ.find(q => q.n === n); if (r) r.c = 1; }
+        if (age > 17000) { delete OL.pend[n]; OL.busy = 0; const i = REQ.findIndex(r => r.n === n); if (i >= 0) REQ.splice(i, 1); pay(P.pr, `refund: ${P.owner}'s ${P.name}`); tell(`🤝 ${P.owner} did not answer — you have your money back.`); } }
+      for (const k of Object.keys(OL.handled)) if (t - OL.handled[k] > 60000) delete OL.handled[k]; }
+    function scanDeals(P) { for (const p of P) { const o = olOf(p); if (!o) continue; if (o.rq) for (const r of o.rq) handleReq(p, r); if (o.ak) for (const a of o.ak) handleAck(p, a); } }
+
+    /* ── the beat ── */
+    let beat = 0;
+    setInterval(() => { try { const P = peers(); beat++;
+        if (!P.length) { if (beat % 4 === 0 && typeof RMPARKED !== 'undefined' && RMPARKED.some(e => e.gst)) reconcile(P); pending(); return; }
+        syncCal(P); scanJobs(P); scanListings(P); scanDeals(P); pending(); if (beat % 2 === 0) { const sg = JSON.stringify(myListings().map(c => [c.k, c.pr])); if (sg !== OL.lsSig) { OL.lsSig = sg; OL.lsNow = true; } reconcile(P); refreshBoard(); } } catch (e) { if (!OL.err) { OL.err = 1; console.warn('online+', e); } } }, 500);
+    window.JLA_PLUS.status = () => ({ peers: peers().length, host: NET.host, listings: Object.fromEntries(Object.entries(OL.listings).map(([k, v]) => [k, v.cars.length])), guestCars: RMPARKED.filter(e => e.gst).length, taken: OL.taken.size, pending: Object.keys(OL.pend).length });
+  } catch (e) { console.warn('Online+ failed to start; the game is unaffected', e); }
+})();
 </script>
 </body></html>
