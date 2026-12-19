@@ -9093,6 +9093,7 @@ placeDesign(exitSignDesign('EXIT 4', 'Rte 40 East · Lakeport', '½ MILE'), 5, 2
    traffic and the Blue Line, the town, the scores. The stations keep playing whether you're listening or not, so tune in and you land
    wherever the song has got to. O steps to the next station and Shift+O turns the radio off. The Radio panel on the right has the presets
    and the volume, and the Regent's touchscreen and an RMW car's dash work the same radio.
+   The radio's songs are public-domain tunes (Beethoven, Pachelbel, Mozart, Grieg, folk songs), played by the game's own synth.
    The clubs have their own music: PULSE plays house, VELVET R&B, AURA trance and ECLIPSE techno, each DJ mixing one track into the next.
    Inside you get it full. Outside you hear the bass thumping through the walls, and the closer you get the louder it is. */
 const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -9116,7 +9117,7 @@ function mHit(A, out, t, kind, v) { v = v == null ? 1 : v;
 /* ── the songs: each from its seed — its key, its chords, a verse tune and a chorus tune — and its sections bar by bar ── */
 const mRng = seed => { let r = (Math.abs(seed) * 2654435761) % 2147483647 || 7; return () => (r = (r * 16807) % 2147483647) / 2147483647; };
 function mSong(S, i) { const r = mRng(S.seed + i * 977 + 13), mot = (d, sh) => Array.from({ length: 16 }, (_, j) => r() < (j % 2 ? d * .55 : d) ? Math.floor(r() * 6) - 1 + sh : null);
-  const A = mot(S.dens, 0), B = mot(Math.min(.95, S.dens + .15), 2); B[0] = B[0] == null ? 2 : B[0]; return { i, key: S.key + [0, 2, -3, 5, -2, 3][i % 6], prog: S.progs[(i + Math.floor(r() * 3)) % S.progs.length], A, B, bars: S.bars || 52 }; }
+  const A = mot(S.dens, 0), B = mot(Math.min(.95, S.dens + .15), 2); B[0] = B[0] == null ? 2 : B[0]; const T = S.songs && S.songs[i] && S.songs[i][2] ? TUNES[S.songs[i][2]] : null; return { i, key: S.key + [0, 2, -3, 5, -2, 3][i % 6], prog: T ? T.prog : S.progs[(i + Math.floor(r() * 3)) % S.progs.length], A, B, bars: S.bars || 52, tune: T }; }
 const mSec = (b, n) => { if (n < 40) return b < 2 ? 'in' : b >= n - 2 ? 'out' : (b >> 3) % 2 ? 'c' : 'v'; return b < 4 ? 'in' : b < 12 ? 'v' : b < 20 ? 'c' : b < 28 ? 'v' : b < 36 ? 'c' : b < 40 ? 'b' : b < n - 4 ? 'c' : 'out'; };
 /* one beat of a song in its style: c.t the time, c.bt the beat's length, c.beat 0–3 in the bar, c.sec the section, c.ch the chord (scale degrees),
    c.n(degree, octave) a degree as a note, c.mel(half) the tune's degree (over the chord's root) at this half-beat, or null */
@@ -9172,22 +9173,44 @@ const MSTY = {
     mHit(A, o, t + bt * .5, 'hat', .9); [.25, .75].forEach(h => mHit(A, o, t + h * bt, 'shaker', .7)); if (sec === 'c' && beat % 2) mHit(A, o, t, 'clap', .6);
     [0, .25, .5, .75].forEach((h, i) => { const v = c.mel(Math.floor(i / 2) * .5); if (v != null && (i + beat) % 3 === 0) mNote(A, o, t + h * bt, c.n(c.ch[0] + (v % 3), 0), bt * .16, 'sawtooth', .03, sec === 'c' ? 1400 : 800, { q: 6, sweep: 1 }); }); },
   news(c) { const { A, o, t, bt, beat } = c; if (beat === 0) c.ch.forEach(d => mNote(A, o, t, c.n(d, 0), bt * 4, 'sine', .012, 0, { sus: 1, at: .6 })); } };
+/* ── public-domain tunes: real melodies (Beethoven, Pachelbel, Mozart, Grieg and folk songs — all long out of copyright), played by the game's own synth.
+   A tune is 8 bars in eighth-notes, "semitones above the tonic : length"; "r" is a rest. Its chords are scale degrees, one per bar. ── */
+function mTune(m, prog, str) { const ev = new Array(64).fill(null); let p = 0; str.split(' ').forEach(tk => { const [n, d] = tk.split(':'), len = +d; if (n !== 'r' && p < 64) ev[p] = [+n, len]; p += len; }); return { m, prog, ev }; }
+const TUNES = {};
+TUNES.ode = mTune('MAJ', [0,4,0,4,0,4,0,0], '4:2 4:2 5:2 7:2 7:2 5:2 4:2 2:2 0:2 0:2 2:2 4:2 4:3 2:1 2:4 4:2 4:2 5:2 7:2 7:2 5:2 4:2 2:2 0:2 0:2 2:2 4:2 2:3 0:1 0:4');
+TUNES.canon = mTune('MAJ', [0,4,5,2,3,0,3,4], '4:4 2:4 0:4 -1:4 -3:4 -5:4 -3:4 -1:4 0:4 -1:4 -3:4 -5:4 -7:4 -8:4 -7:4 -10:4');
+TUNES.twinkle = mTune('MAJ', [0,3,3,0,4,0,4,0], '0:2 0:2 7:2 7:2 9:2 9:2 7:4 5:2 5:2 4:2 4:2 2:2 2:2 0:4 7:2 7:2 5:2 5:2 4:2 4:2 2:4 7:2 7:2 5:2 5:2 4:2 4:2 2:4');
+TUNES.fifth = mTune('MIN', [0,4,5,0,0,4,0,0], '7:1 7:1 7:1 3:5 5:1 5:1 5:1 2:5 8:1 8:1 8:1 5:5 7:1 7:1 7:1 3:5 7:1 7:1 7:1 3:5 5:1 5:1 5:1 2:5 7:1 7:1 7:1 3:5 2:2 0:6');
+TUNES.saints = mTune('MAJ', [0,0,0,4,0,0,0,0], '0:1 4:1 5:1 7:5 0:1 4:1 5:1 7:5 0:1 4:1 5:1 7:1 4:1 0:1 4:1 2:1 4:1 4:1 2:1 0:1 2:4 0:1 4:1 5:1 7:5 0:1 4:1 5:1 7:5 0:1 4:1 5:1 7:1 4:1 0:1 4:1 2:1 0:8');
+TUNES.jingle = mTune('MAJ', [0,0,0,0,3,0,4,4], '4:2 4:2 4:4 4:2 4:2 4:4 4:2 7:2 0:3 2:1 4:8 5:2 5:2 5:2 5:2 5:2 4:2 4:2 4:2 4:2 2:2 2:2 4:2 2:4 7:4');
+TUNES.jacques = mTune('MAJ', [0,0,0,4,0,0,0,0], '0:2 2:2 4:2 0:2 0:2 2:2 4:2 0:2 4:2 5:2 7:4 4:2 5:2 7:4 7:1 9:1 7:1 5:1 4:2 0:2 7:1 9:1 7:1 5:1 4:2 0:2 0:2 -5:2 0:4 0:2 -5:2 0:4');
+TUNES.deck = mTune('MAJ', [0,0,4,0,0,0,4,0], '7:3 5:1 4:2 2:2 0:2 2:2 4:2 0:2 2:1 4:1 5:1 2:1 4:3 2:1 0:2 -1:2 0:4 7:3 5:1 4:2 2:2 0:2 2:2 4:2 0:2 2:1 4:1 5:1 2:1 4:3 2:1 0:2 -1:2 0:4');
+TUNES.macdonald = mTune('MAJ', [0,3,0,0,0,3,0,0], '0:2 0:2 0:2 7:2 9:2 9:2 7:4 4:2 4:2 2:2 2:2 0:8 0:2 0:2 0:2 7:2 9:2 9:2 7:4 4:2 4:2 2:2 2:2 0:8');
+TUNES.yankee = mTune('MAJ', [0,0,0,4,0,3,4,0], '0:2 0:2 2:2 4:2 0:2 4:2 2:2 -5:2 0:2 0:2 2:2 4:2 0:4 -1:4 0:2 0:2 2:2 4:2 5:2 4:2 2:2 0:2 -1:2 -5:2 -3:2 -1:2 0:4 0:4');
+TUNES.mtnking = mTune('MIN', [0,0,0,0,0,0,0,4], '0:1 2:1 3:1 5:1 7:1 3:1 7:2 1:1 3:1 4:1 6:1 8:1 4:1 8:2 0:1 2:1 3:1 5:1 7:1 3:1 7:2 1:1 3:1 4:1 6:1 8:1 4:1 8:2 0:1 2:1 3:1 5:1 7:1 3:1 7:2 1:1 3:1 4:1 6:1 8:1 4:1 8:2 7:1 5:1 3:1 2:1 0:1 2:1 3:1 5:1 0:8');
+/* the lead voice for a station's style: [wave, gain, low-pass, options] */
+const MLEAD = { classical: ['sawtooth', .02, 1700, { at: .08, det: 5 }], jazz: ['triangle', .06, 2200, {}], country: ['square', .04, 1900, { glide: -1 }], pop: ['square', .04, 2400, {}], house: ['square', .035, 3000, {}], synth: ['square', .04, 2600, {}], rock: ['sawtooth', .02, 3200, { drive: 1 }] };
+/* a tune's notes for this beat: it comes in after the 4-bar intro and goes round every 8 bars, the chorus doubled an octave up, jazz swung */
+function mLead(c, song, S) { const T = song.tune, L = MLEAD[S.sty]; if (!T || !L || c.sec === 'in' || c.sec === 'out' || c.bar < 4) return;
+  const base = ((c.bar - 4) % 8) * 8 + c.beat * 2;
+  for (let h = 0; h < 2; h++) { const e = T.ev[base + h]; if (!e) continue; const tt = c.t + (h ? c.bt * (S.sty === 'jazz' ? .66 : .5) : 0), dur = e[1] * c.bt * .5 * .94, m = song.key + 12 + e[0], o = Object.assign({}, L[3], { sus: e[1] >= (S.sty === 'classical' ? 3 : 4) ? 1 : 0 });
+    mNote(c.A, c.o, tt, m, dur, L[0], L[1], L[2], o); if (c.sec === 'c') mNote(c.A, c.o, tt, m + 12, dur, L[0], L[1] * .4, L[2] * .8, o); } }
 /* ── the stations ── */
 const RXST = [
-  { f: 'FM 88.1', n: 'RIVERTON CLASSICAL', s: 'Strings and piano', g: 'Classical', col: '#7a5ab8', sty: 'classical', bpm: 76, key: 62, sc: MSC.MAJ, progs: [[0, 5, 3, 4], [0, 3, 4, 0], [5, 3, 0, 4]], dens: .55, bars: 44, dj: 'Margaret Hale',
-    songs: [['Morning on the Maple River', 'Riverton Chamber Orchestra'], ['Nocturne for Heron Island', 'Elena Marsh'], ['The Lakeport Suite: Harbor', 'Lakeport Symphony'], ['Willow Creek Pastorale', 'The Oak Hills Quartet'], ['Sonata in Autumn Light', 'Thomas Avery'], ['Bridge Avenue Waltz', 'Riverton Chamber Orchestra']] },
-  { f: 'FM 94.7', n: 'BAY JAZZ', s: 'Late-night trio', g: 'Jazz', col: '#2a8a8a', sty: 'jazz', bpm: 104, key: 53, sc: MSC.MAJ, progs: [[1, 4, 0, 5], [0, 5, 1, 4], [2, 5, 1, 4]], dens: .6, dj: 'Leon Price',
-    songs: [['Blue Line After Midnight', 'The Leon Price Trio'], ['Harbor Lights', 'Nina Cole Quartet'], ['Uptown Shuffle', 'Sam Okafor Band'], ['Rain on Riverside Drive', 'The Late Shift'], ['Coffee at the Diner', 'Marcus Lane Trio'], ['Riverton Nights', 'Nina Cole Quartet']] },
-  { f: 'FM 99.5', n: 'COUNTRY ROAD', s: 'Back roads and big skies', g: 'Country', col: '#b8a03a', sty: 'country', bpm: 118, key: 55, sc: MSC.MAJ, progs: [[0, 3, 4, 0], [0, 4, 3, 0], [0, 3, 0, 4]], dens: .55, dj: 'Becky Lynn Rowe',
-    songs: [['Route 33 Home', 'Clay Barrow'], ['Dust on the Westland Road', 'The Prairie Sound'], ['Pickup Truck Summer', 'Jenna Hollis'], ['Ashford County Line', 'Wade & the Hollow'], ['Big Sky over Redstone', 'The Prairie Sound'], ['Mama\'s Porch Light', 'Jenna Hollis']] },
-  { f: 'FM 101.3', n: 'LAKEPORT LIVE · 2016', s: '2016 throwback pop, all day', g: 'Pop', col: '#c8643a', sty: 'pop', bpm: 104, key: 61, sc: MSC.MAJ, progs: [[0, 4, 5, 3], [5, 3, 0, 4], [0, 5, 3, 4]], dens: .6, dj: 'Tasha Reyes',
-    songs: [['Summer \'16', 'Kayla Brooks'], ['Snapchat Love', 'The Maple Line'], ['Pool Party Nights', 'Ari Lane'], ['Hotline Bling Tone', 'Jesse Moon'], ['Road Trip Rewind', 'Ari Lane'], ['Last Dance of June', 'The Maple Line']] },
-  { f: 'FM 103.5', n: 'PULSE FM · 2016', s: '2016 EDM, tropical house and trap', g: 'House', col: '#ff2d95', sty: 'house', bpm: 108, key: 57, sc: MSC.MIN, progs: [[0, 5, 2, 6], [0, 3, 5, 4], [5, 6, 0, 0]], dens: .5, dj: 'DJ Nova',
-    songs: [['Tropical Drop', 'DJ Nova'], ['Velvet Room \'16', 'Satin & Gold'], ['Festival Season', 'Halo'], ['Midnight Drop', 'DJ Nova'], ['Higher Floors', 'Skyline Collective'], ['Move Your Body Right', 'Nova & Kai']] },
-  { f: 'FM 105.9', n: 'NIGHT DRIVE', s: 'Synthwave', g: 'Synthwave', col: '#3a6ad8', sty: 'synth', bpm: 100, key: 57, sc: MSC.MIN, progs: [[0, 5, 2, 6], [0, 6, 5, 4], [5, 3, 0, 6]], dens: .55, dj: 'Ray Knight',
-    songs: [['Beltway Run', 'Max Vega'], ['Chrome Sunset', 'Neon Arcade'], ['Exit 20', 'Max Vega'], ['Lakeport 1986', 'Night Signal'], ['Tunnel Vision', 'Neon Arcade'], ['The Long Way Round', 'Night Signal']] },
-  { f: 'FM 107.7', n: 'ROUTE 33 ROCK', s: 'Loud and proud', g: 'Rock', col: '#c83a2a', sty: 'rock', bpm: 132, key: 52, sc: MSC.MIN, progs: [[0, 5, 6, 4], [0, 3, 6, 5], [0, 6, 5, 6]], dens: .6, dj: 'Dez Carver',
-    songs: [['Rust and Thunder', 'Iron Valley'], ['Highway Fire', 'The Fault Lines'], ['Breakdown on Route 9', 'Jake Malloy Band'], ['Steel Bridge', 'Iron Valley'], ['No Brakes', 'The Fault Lines'], ['Gasoline Heart', 'Redstone Riot']] },
+  { f: 'FM 88.1', n: 'RIVERTON CLASSICAL', s: 'Strings and piano', g: 'Classical', col: '#7a5ab8', sty: 'classical', bpm: 76, key: 62, sc: MSC.MAJ, progs: [[0, 5, 3, 4], [0, 3, 4, 0], [5, 3, 0, 4]], dens: .55, bars: 48, dj: 'Margaret Hale',
+    songs: [['Ode to Joy', 'Ludwig van Beethoven', 'ode'], ['Canon in D', 'Johann Pachelbel', 'canon'], ['Ah! vous dirai-je, Maman', 'W. A. Mozart', 'twinkle'], ['Symphony No. 5: Opening', 'Ludwig van Beethoven', 'fifth']] },
+  { f: 'FM 94.7', n: 'BAY JAZZ', s: 'Late-night trio', g: 'Jazz', col: '#2a8a8a', sty: 'jazz', bpm: 104, key: 53, sc: MSC.MAJ, progs: [[1, 4, 0, 5], [0, 5, 1, 4], [2, 5, 1, 4]], dens: .6, bars: 48, dj: 'Leon Price',
+    songs: [['When the Saints Go Marching In', 'Traditional', 'saints'], ['Deck the Halls', 'Traditional (Welsh)', 'deck'], ['Frère Jacques', 'Traditional (French)', 'jacques'], ['Jingle Bells', 'James Lord Pierpont', 'jingle']] },
+  { f: 'FM 99.5', n: 'COUNTRY ROAD', s: 'Back roads and big skies', g: 'Country', col: '#b8a03a', sty: 'country', bpm: 118, key: 55, sc: MSC.MAJ, progs: [[0, 3, 4, 0], [0, 4, 3, 0], [0, 3, 0, 4]], dens: .55, bars: 48, dj: 'Becky Lynn Rowe',
+    songs: [['Old MacDonald Had a Farm', 'Traditional', 'macdonald'], ['Yankee Doodle', 'Traditional', 'yankee'], ['Twinkle, Twinkle, Little Star', 'Traditional', 'twinkle'], ['When the Saints (Country Road)', 'Traditional', 'saints']] },
+  { f: 'FM 101.3', n: 'LAKEPORT LIVE · 2016', s: '2016-style pop remakes of old favorites', g: 'Pop', col: '#c8643a', sty: 'pop', bpm: 104, key: 61, sc: MSC.MAJ, progs: [[0, 4, 5, 3], [5, 3, 0, 4], [0, 5, 3, 4]], dens: .6, bars: 48, dj: 'Tasha Reyes',
+    songs: [['Ode to Joy (Pop Remake)', 'Beethoven', 'ode'], ['Frère Jacques (Pop Remake)', 'Traditional', 'jacques'], ['Jingle Bells (Pop Remake)', 'J. L. Pierpont', 'jingle'], ['Yankee Doodle (Pop Remake)', 'Traditional', 'yankee']] },
+  { f: 'FM 103.5', n: 'PULSE FM · 2016', s: '2016-style house remixes of the classics', g: 'House', col: '#ff2d95', sty: 'house', bpm: 108, key: 57, sc: MSC.MIN, progs: [[0, 5, 2, 6], [0, 3, 5, 4], [5, 6, 0, 0]], dens: .5, bars: 48, dj: 'DJ Nova',
+    songs: [['Canon in D (House Mix)', 'Pachelbel', 'canon'], ['Hall of the Mountain King (House)', 'Edvard Grieg', 'mtnking'], ['Symphony No. 5 (House Mix)', 'Beethoven', 'fifth'], ['Twinkle, Twinkle (House Mix)', 'Traditional', 'twinkle']] },
+  { f: 'FM 105.9', n: 'NIGHT DRIVE', s: 'Synthwave', g: 'Synthwave', col: '#3a6ad8', sty: 'synth', bpm: 100, key: 57, sc: MSC.MIN, progs: [[0, 5, 2, 6], [0, 6, 5, 4], [5, 3, 0, 6]], dens: .55, bars: 48, dj: 'Ray Knight',
+    songs: [['Canon in D (Synthwave)', 'Pachelbel', 'canon'], ['Ode to Joy (Synthwave)', 'Beethoven', 'ode'], ['Hall of the Mountain King (Synthwave)', 'Edvard Grieg', 'mtnking'], ['When the Saints (Synthwave)', 'Traditional', 'saints']] },
+  { f: 'FM 107.7', n: 'ROUTE 33 ROCK', s: 'Loud and proud', g: 'Rock', col: '#c83a2a', sty: 'rock', bpm: 132, key: 52, sc: MSC.MIN, progs: [[0, 5, 6, 4], [0, 3, 6, 5], [0, 6, 5, 6]], dens: .6, bars: 48, dj: 'Dez Carver',
+    songs: [['Hall of the Mountain King (Rock)', 'Edvard Grieg', 'mtnking'], ['Symphony No. 5 (Rock)', 'Beethoven', 'fifth'], ['Ode to Joy (Power Chords)', 'Beethoven', 'ode'], ['Yankee Doodle (Punk)', 'Traditional', 'yankee']] },
   { f: 'AM 1040', n: 'WMVR NEWS', s: 'News, traffic and weather', g: 'News & talk', col: '#8a9aaa', sty: 'news', bpm: 60, key: 60, sc: MSC.MAJ, progs: [[0, 3, 4, 0]], dens: 0, bars: 6, news: 1, dj: 'Ellen Park',
     songs: ['The news', 'The weather', 'Traffic and transit', 'Around town', 'Business', 'Sports', 'Tonight', 'Around the county'].map(t => [t, 'WMVR News']) }];
 RXST.forEach((S, i) => { S.seed = 101 + i * 7919; S.brk = S.news ? 1.5 : 9; S.off = i * 53; S.items = S.songs.map((q, k) => ({ k, dur: (S.bars || 52) * 4 * 60 / S.bpm })); S.cyc = S.items.reduce((a, q) => a + q.dur + S.brk, 0); });
@@ -9205,9 +9228,9 @@ function mSync(P, A) { const S = P.S, bt = 60 / S.bpm; let pos = ((Date.now() / 
 function mRun(P, A, hooks) { const S = P.S, bt = 60 / S.bpm; let guard = 0;
   while (P.next < A.currentTime + .3 && guard++ < 64) {
     if (P.mode === 'brk') { if (P.brkEnd > A.currentTime + .3) break; P.idx = (P.idx + 1) % S.items.length; P.song = mSong(S, P.idx); P.beat = 0; P.mode = 'song'; P.next = Math.max(P.brkEnd, A.currentTime + .02); P.t0 = P.next; if (hooks && hooks.start) hooks.start(P, P.next); continue; }
-    const song = P.song, bar = Math.floor(P.beat / 4), sec = mSec(bar, song.bars), rd = song.prog[bar % song.prog.length], sc = S.sc;
-    const c = { A, o: P.out, t: P.next, bt, beat: P.beat % 4, bar, sec, ch: S.news ? [rd, rd + 2, rd + 4] : [rd, rd + 2, rd + 4], n: (d, oc) => song.key + sc[((d % 7) + 7) % 7] + 12 * (Math.floor(d / 7) + oc), mel: h => { const m = sec === 'c' ? song.B : song.A; return m[(bar % 2) * 8 + (P.beat % 4) * 2 + (h ? 1 : 0)]; } };
-    if (S.sty === 'jazz') c.ch.push(rd + 6); MSTY[S.sty](c); P.beat++; P.next += bt;
+    const song = P.song, bar = Math.floor(P.beat / 4), sec = mSec(bar, song.bars), rd = song.prog[bar % song.prog.length], sc = song.tune ? MSC[song.tune.m] : S.sc;
+    const c = { A, o: P.out, t: P.next, bt, beat: P.beat % 4, bar, sec, ch: S.news ? [rd, rd + 2, rd + 4] : [rd, rd + 2, rd + 4], n: (d, oc) => song.key + sc[((d % 7) + 7) % 7] + 12 * (Math.floor(d / 7) + oc), mel: h => { if (song.tune) return null; const m = sec === 'c' ? song.B : song.A; return m[(bar % 2) * 8 + (P.beat % 4) * 2 + (h ? 1 : 0)]; } };
+    if (S.sty === 'jazz') c.ch.push(rd + 6); MSTY[S.sty](c); if (song.tune) mLead(c, song, S); P.beat++; P.next += bt;
     if (P.beat >= song.bars * 4) { if (S.brk > 0) { P.mode = 'brk'; P.brkEnd = P.next + S.brk; if (hooks && hooks.brk) hooks.brk(P, P.next); } else { P.idx = (P.idx + 1) % S.items.length; P.song = mSong(S, P.idx); P.beat = 0; P.t0 = P.next; if (hooks && hooks.start) hooks.start(P, P.next); } } } }
 /* ── the voice: the DJs and the newsreader, through the browser's own speech ── */
 const MVOICE = { v: null, t: 0 };
