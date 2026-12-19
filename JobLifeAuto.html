@@ -2519,7 +2519,7 @@ const RMOPT = {
   seatStyle: { comfort: { n: 'Comfort' }, bucket: { n: 'Sport buckets', h: 1, c: -1, cost: 1500 }, lounge: { n: 'Lounge (recliners)', c: 4, kg: 40, cost: 8000 } },
   wheelStyle: { round: { n: 'Round' }, flat: { n: 'Flat-bottom', cost: 300 }, yoke: { n: 'Yoke', cost: 900 } },
   screen: { small: { n: 'Small', cost: -500 }, wide: { n: 'Wide' }, full: { n: 'Full-width', cost: 2400 }, pillar: { n: 'Pillar-to-pillar (the whole dash)', c: 2, cost: 4200 }, mmi: { n: 'Classic console (hard keys & twin rings)', c: 1, cost: 2800 } },
-  cluster: { digital: { n: 'Digital (stock)' }, analog: { n: 'Analog twin dials + driver info display', c: 1, cost: 900 } },
+  cluster: { digital: { n: 'Digital (stock)' }, analog: { n: 'Analog twin dials + driver info display', c: 1, cost: 900 }, pano: { n: 'Panoramic digital (gauge bars, G-force, compass)', c: 1, cost: 2200 }, quad: { n: 'Wide four-dial (tach, oil, volts, speedo)', c: 1, cost: 1800 } },
   sound: { std: { n: 'Standard' }, premium: { n: 'Premium (door speakers)', c: 1, kg: 8, cost: 2200 } },
   dash: { piano: { n: 'Piano black', col: '#0e0e10' }, carbon: { n: 'Carbon fibre', col: '#2e3034', kg: -6, cost: 1500 }, wood: { n: 'Open-pore walnut', col: '#6a3e22', cost: 900 }, alu: { n: 'Brushed aluminium', col: '#a8acb0', cost: 700 } } };
 /* the extras, each on or off: the off-road and work gear, the strut brace, the starlight headliner */
@@ -3029,6 +3029,61 @@ const rmSideGlass = f => { let nx = 0, ny = 0, nz = 0; const P = f.P; for (let i
 function rmWinObj(M, k) { const q = Math.round(k * 16) / 16, C = M._wc || (M._wc = new Map()); if (C.has(q)) return C.get(q); const O = new Obj(), [bz, tz] = M.winZ, d = q * (tz - bz);
   M.win.forEach(f => { const P = f.P.map(p => [p[0], p[1], Math.max(bz, p[2] - d)]); if (Math.max(...P.map(p => p[2])) - bz < .01) return; O.F.push(Object.assign({}, f, { P, H0: f.H0 && f.H0.map(p => [p[0], p[1], Math.max(bz, p[2] - d)]) })); });   /* (wound down in its door, and out with the door when it opens) */ C.set(q, O); return O; }
 /* ── two interiors from real cars: the analog twin-dial cluster with its driver info display, and the classic console (hard keys down both sides, a ring knob each) ── */
+/* the panoramic digital cluster: one wide screen — coolant and oil bars on the left, a G-force disc, the steering angle, your car in a snow scene, a compass, battery and fuel bars on the right, the revs and the speed in the swept corners */
+/* the wide four-dial cluster: a big rev counter and speedometer in chrome rims, a small oil-pressure dial and a volts dial between them, the time on top, the odometer and trip below */
+function rmQuad(g, w, h, S, ev, now, T) {
+  const mph = Math.abs(S.v) * MPH, on = S.eng === 2, rpm = on ? Math.min(10000, S.rpm || 0) : 0, tr = S.trip || { d: 0, t: 0, e: 0 }, lv = Math.max(0, Math.min(1, ev ? (S.soc || 0) / (BUS.PACK || 1) : (S.fuel || 0) / (BUS.TANK || 1))), a0 = Math.PI * .75, sw = Math.PI * 1.5, blink = Math.floor(now / 400) % 2;
+  const t = (s, x, y, sz, col, al, wt) => { g.font = `${wt || 600} ${sz}px system-ui,sans-serif`; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(s, x, y); };
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#2a2420'); bg.addColorStop(.5, '#121316'); bg.addColorStop(1, '#08090b'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  const dial = (cx, cy, R, max, minor, major, lab, val, o) => { o = o || {};
+    const fg = g.createRadialGradient(cx, cy, R * .1, cx, cy, R); fg.addColorStop(0, '#1c2026'); fg.addColorStop(1, '#0a0c10'); g.beginPath(); g.arc(cx, cy, R, 0, 6.2832); g.fillStyle = fg; g.fill();
+    g.lineWidth = 3; g.strokeStyle = '#e8ecf0'; g.stroke(); g.beginPath(); g.arc(cx, cy, R + 2.5, 0, 6.2832); g.lineWidth = 1.5; g.strokeStyle = '#6a7078'; g.stroke();
+    if (o.glow) { g.beginPath(); g.arc(cx, cy, R - 5, a0, a0 + sw * o.glow / max); g.lineWidth = 6; g.strokeStyle = 'rgba(232,40,30,.8)'; g.stroke(); }
+    for (let v = 0; v <= max + 1e-6; v += minor) { const a = a0 + sw * v / max, big = Math.abs(v / major - Math.round(v / major)) < 1e-6, r1 = R - 5, r2 = R - (big ? 12 : 8); g.beginPath(); g.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); g.lineWidth = big ? (R > 50 ? 2.5 : 2) : 1; g.strokeStyle = '#f4f4f0'; g.stroke(); if (big && lab) { const s = lab(v); if (s !== '') t(String(s), cx + Math.cos(a) * (R - 22), cy + Math.sin(a) * (R - 22), R > 50 ? 12 : 8, '#ffffff', 'center', 700); } }
+    if (o.text) t(o.text, cx, cy - R * .3, R > 50 ? 9 : 7, '#e8ecf0', 'center');
+    const a = a0 + sw * Math.max(0, Math.min(1, val / max)); g.lineCap = 'round'; g.beginPath(); g.moveTo(cx - Math.cos(a) * R * .22, cy - Math.sin(a) * R * .22); g.lineTo(cx + Math.cos(a) * (R - 8), cy + Math.sin(a) * (R - 8)); g.lineWidth = R > 50 ? 4 : 3; g.strokeStyle = '#e8ecf0'; g.stroke(); g.beginPath(); g.moveTo(cx - Math.cos(a) * R * .22, cy - Math.sin(a) * R * .22); g.lineTo(cx + Math.cos(a) * R * .35, cy + Math.sin(a) * R * .35); g.lineWidth = R > 50 ? 3 : 2; g.strokeStyle = '#ff3a28'; g.stroke(); g.beginPath(); g.arc(cx, cy, R * .12, 0, 6.2832); g.fillStyle = '#15171b'; g.fill(); };
+  const mini = (cx, cy, r, f, lo, hi) => { g.lineWidth = 3; g.strokeStyle = '#3a3e44'; g.beginPath(); g.arc(cx, cy, r, Math.PI * .3, Math.PI * .7); g.stroke(); g.strokeStyle = '#e8281e'; g.beginPath(); g.arc(cx, cy, r, Math.PI * .3, Math.PI * (.3 + .4 * f)); g.stroke(); t(lo, cx + Math.cos(Math.PI * .3) * r, cy + Math.sin(Math.PI * .3) * r + 7, 6, '#c8ccd2', 'center'); t(hi, cx + Math.cos(Math.PI * .7) * r, cy + Math.sin(Math.PI * .7) * r + 7, 6, '#c8ccd2', 'center'); };
+  // the two small dials first, the big ones overlapping them
+  dial(172, 78, 34, 100, 10, 50, v => v === 0 ? '' : v, on ? Math.min(100, 25 + rpm / 150) : 0, { text: 'PSI' }); dial(248, 78, 34, 8, 1, 4, v => 8 + v, on ? 6 : 4, {});
+  t('OIL', 172, 120, 6, '#c8ccd2', 'center', 700); t('BATT', 248, 120, 6, '#c8ccd2', 'center', 700);
+  dial(88, 82, 70, 10, .5, 1, v => v, rpm / 1000, { text: 'x1000r/min', glow: .8 }); mini(88, 66, 42, on ? .45 : .1, 'C', 'H');
+  dial(332, 82, 70, 160, 10, 20, v => v, mph, { text: 'MPH', glow: 12 }); mini(332, 66, 42, lv, 'E', 'F'); t(ev ? '⚡' : '⛽', 332, 112, 12, '#e8ecf0', 'center');
+  // the time on top, the odometer and trip underneath
+  t('TIME', w / 2, 9, 8, '#ffffff', 'center', 800); t(T.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), w / 2 - 8, 22, 12, '#ffffff', 'center', 700); t(S.gear || 'P', w / 2 + 28, 22, 12, S.gear === 'D' ? '#4af87a' : '#ffffff', 'center', 800); g.fillStyle = '#c8ccd2'; g.fillRect(118, 31, w - 236, 1);
+  t('ODO', 175, 137, 9, '#ffffff', 'center', 800); t(((S.odo || 0) / 1609.34).toFixed(1) + ' mile', 175, 149, 9, '#ffffff', 'center'); t('TRIP A', 248, 137, 9, '#ffffff', 'center', 800); t((tr.d / 1609.34).toFixed(1) + ' mile', 248, 149, 9, '#ffffff', 'center');
+  if ((S.turn > 0 || S.hazard) && blink) t('◀', 150, 14, 14, '#4af87a', 'center'); if ((S.turn < 0 || S.hazard) && blink) t('▶', 270, 14, 14, '#4af87a', 'center');
+  if (S.eng === 1) { g.fillStyle = '#ffb020'; g.fillRect(w / 2 - 6, 40, 12, 8); } if (S.auto || S.acc) { g.strokeStyle = '#2ad85a'; g.lineWidth = 3; [-1, 1].forEach(s => { g.beginPath(); g.moveTo(w / 2 + s * 5, 124); g.lineTo(w / 2 + s * 13, 134); g.stroke(); }); }
+  return g.canvas; }
+function rmPano(g, w, h, S, ev, now) {
+  const mph = Math.round(Math.abs(S.v) * MPH), on = S.eng === 2, rpm = on ? Math.min(8000, S.rpm || 0) : 0, dk = typeof night !== 'undefined' && night;
+  const P = RMDASH.pa || (RMDASH.pa = { v: S.v, h: S.h, t: now, gx: 0, gy: 0 }), dt = (now - P.t) / 1000; if (dt > .05) { const dh = Math.atan2(Math.sin(S.h - P.h), Math.cos(S.h - P.h)); P.gy = Math.max(-1, Math.min(1, (S.v - P.v) / dt / 9.81)); P.gx = Math.max(-1, Math.min(1, -S.v * dh / dt / 9.81)); P.v = S.v; P.h = S.h; P.t = now; }
+  const lv = Math.max(0, Math.min(1, ev ? (S.soc || 0) / (BUS.PACK || 1) : (S.fuel || 0) / (BUS.TANK || 1))), t = (s, x, y, sz, col, al, wt) => { g.font = `${wt || 600} ${sz}px system-ui,sans-serif`; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(s, x, y); };
+  const sk = g.createLinearGradient(0, 0, 0, h * .7); sk.addColorStop(0, '#5a9ad8'); sk.addColorStop(1, '#d8eaf8'); g.fillStyle = sk; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#7a9cc0'; g.beginPath(); g.moveTo(0, h * .66); [[40, .38], [80, .5], [130, .3], [190, .52], [250, .34], [310, .5], [360, .32], [420, .5]].forEach(([x, y]) => g.lineTo(x, h * y + 10)); g.lineTo(w, h * .66); g.fill();
+  g.fillStyle = '#eef5fa'; g.fillRect(0, h * .66, w, h * .34);
+  if (dk) { g.fillStyle = 'rgba(4,8,16,.62)'; g.fillRect(0, 0, w, h); }
+  const ink = dk ? '#e8f0f8' : '#ffffff', tint = 'rgba(8,16,28,.42)';
+  // the car in the middle: a black pickup
+  g.fillStyle = '#101216'; g.fillRect(172, 96, 76, 14); g.fillRect(182, 84, 40, 14); g.fillStyle = '#2a3a4a'; g.fillRect(186, 87, 14, 9); g.fillRect(204, 87, 14, 9); g.fillStyle = '#05060a'; [[184, 111], [236, 111]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 7, 0, 6.2832); g.fill(); }); g.fillStyle = '#ffd24a'; g.fillRect(246, 98, 3, 4);
+  // the G-force disc
+  g.fillStyle = tint; g.beginPath(); g.arc(100, 66, 33, 0, 6.2832); g.fill(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(68, 66); g.lineTo(132, 66); g.moveTo(100, 34); g.lineTo(100, 98); g.stroke(); g.beginPath(); g.arc(100, 66, 17, 0, 6.2832); g.stroke(); t('G-FORCE', 100, 28, 7, ink, 'center'); g.fillStyle = '#ffb820'; g.beginPath(); g.arc(100 + P.gx * 30, 66 - P.gy * 30, 4.5, 0, 6.2832); g.fill();
+  // the steering angle: an arc of ticks and a pointer, the angle beneath it
+  const st = Math.max(-70, Math.min(70, S.steer || 0)); g.strokeStyle = ink; g.lineWidth = 1; for (let a = -60; a <= 60; a += 10) { const r = (a - 90) * Math.PI / 180; g.beginPath(); g.moveTo(210 + Math.cos(r) * 40, 52 + Math.sin(r) * 40); g.lineTo(210 + Math.cos(r) * (a % 30 ? 36 : 34), 52 + Math.sin(r) * (a % 30 ? 36 : 34)); g.stroke(); } { const r = (st * .85 - 90) * Math.PI / 180; g.fillStyle = '#e8281e'; g.beginPath(); g.moveTo(210 + Math.cos(r) * 31, 52 + Math.sin(r) * 31); g.lineTo(210 + Math.cos(r + .09) * 41, 52 + Math.sin(r + .09) * 41); g.lineTo(210 + Math.cos(r - .09) * 41, 52 + Math.sin(r - .09) * 41); g.fill(); } t(Math.round(st) + '°', 210, 62, 11, ink, 'center', 800); t('STEERING ANGLE', 210, 16, 6, ink, 'center');
+  // the compass: the letters turn as you do
+  const hd = ((Math.PI / 2 - S.h) * 180 / Math.PI % 360 + 360) % 360; g.fillStyle = tint; g.beginPath(); g.arc(320, 66, 33, 0, 6.2832); g.fill(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(320, 66, 12, 0, 6.2832); g.stroke(); ['N', 'E', 'S', 'W'].forEach((L, i) => { const r = (i * 90 - hd - 90) * Math.PI / 180; t(L, 320 + Math.cos(r) * 25, 66 + Math.sin(r) * 25, 9, L === 'N' ? '#ff5a4a' : ink, 'center', 800); }); t(Math.round(hd) + '°', 320, 66, 9, ink, 'center', 800); g.fillStyle = '#e8281e'; g.beginPath(); g.moveTo(320, 31); g.lineTo(316, 38); g.lineTo(324, 38); g.fill();
+  // the bars: coolant and oil (left), battery and fuel (right)
+  const bar = (x, bw, f, col, lab, top, mid, bot, left) => { g.fillStyle = 'rgba(8,16,28,.35)'; g.fillRect(x, 36, bw, 78); g.fillStyle = col; g.fillRect(x, 36 + 78 * (1 - f), bw, 78 * f); g.strokeStyle = ink; g.lineWidth = 1; g.strokeRect(x + .5, 36.5, bw - 1, 77); t(lab, x + bw / 2, 28, 8, ink, 'center', 800); [[top, 0], [mid, .5], [bot, 1]].forEach(([s, f2]) => s && t(s, left ? x + bw + 3 : x - 3, 40 + 70 * f2, 7, ink, left ? 'left' : 'right')); };
+  const ct = on ? Math.min(1, .35 + (S.eng === 2 ? Math.min(1, (S.odo || 0) / 3000) * .25 : 0) + rpm / 40000) : .15, op = on ? Math.min(1, .15 + rpm / 7000) : 0;
+  bar(10, 14, ct, '#e8503a', 'TEMP', '230', '210', '160', true); bar(40, 8, op, '#e8503a', 'OIL', '80', '40', '0', true);
+  bar(352, 8, on ? .72 : .5, '#e8503a', 'BATT', '', '14', '9', false); bar(384, 14, lv, lv < .15 ? '#e8281e' : '#4ab8e8', ev ? '⚡' : '⛽', 'F', ev ? '' : '1/2', 'E', false);
+  // the swept corners: revs and speed
+  g.fillStyle = '#05070a'; g.beginPath(); g.moveTo(0, 126); g.lineTo(104, 126); g.quadraticCurveTo(122, 128, 132, 160); g.lineTo(0, 160); g.fill(); g.beginPath(); g.moveTo(w, 126); g.lineTo(w - 94, 126); g.quadraticCurveTo(w - 112, 128, w - 122, 160); g.lineTo(w, 160); g.fill();
+  t('RPM', 12, 140, 8, ink, 'left', 700); t('x1000', 10, 149, 8, ink, 'left'); t((rpm / 1000).toFixed(1), 96, 143, 25, '#ffffff', 'center', 800); t(String(mph), w - 76, 142, 26, '#ffffff', 'center', 800); t('mph', w - 38, 148, 8, ink, 'left');
+  g.fillStyle = 'rgba(8,16,28,.5)'; g.fillRect(138, 132, 144, 24); t('ODO ' + ((S.odo || 0) / 1609.34).toFixed(1) + ' mi', 144, 138, 8, ink, 'left', 700); t('TripA ' + ((S.trip ? S.trip.d : 0) / 1609.34).toFixed(1) + ' mi', 214, 138, 8, ink, 'left', 700); t(String(Math.floor((S.trip ? S.trip.t : 0) / 60)) + ' min', 144, 149, 8, ink, 'left', 700);
+  g.fillStyle = '#d8dce2'; g.fillRect(256, 142, 22, 14); t(S.gear || 'P', 267, 149, 11, '#101216', 'center', 800);
+  const bl = Math.floor(now / 400) % 2; if ((S.turn > 0 || S.hazard) && bl) t('◀', 150, 120, 16, '#4af87a', 'center'); if ((S.turn < 0 || S.hazard) && bl) t('▶', 270, 120, 16, '#4af87a', 'center');
+  if (S.eng === 1) { g.fillStyle = '#ffb020'; g.fillRect(150, 20, 12, 9); } if (S.auto || S.acc) { g.strokeStyle = '#2ad85a'; g.lineWidth = 3; [-1, 1].forEach(s => { g.beginPath(); g.moveTo(w / 2 + s * 5, 108); g.lineTo(w / 2 + s * 13, 122); g.stroke(); }); }
+  return g.canvas; }
 function rmAnalog(g, w, h, S, ev, now, T) {
   const mph = Math.abs(S.v) * MPH, on = S.eng === 2, rpm = on ? Math.min(8000, S.rpm || 0) : 0, blink = Math.floor(now / 400) % 2, tr = S.trip || { d: 0, t: 0, e: 0 }, left = ev ? S.soc : S.fuel, used = Math.max(0, tr.e - left), mi = tr.d / 1609.34, unit = ev ? 'kWh' : 'gal', lv = Math.max(0, Math.min(1, ev ? (S.soc || 0) / (BUS.PACK || 1) : (S.fuel || 0) / (BUS.TANK || 1)));
   const t = (s, x, y, sz, col, al, wt) => { g.font = `${wt || 600} ${sz}px system-ui,sans-serif`; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(s, x, y); };
@@ -3066,6 +3121,8 @@ function rmDash(kind) { const now = performance.now(), D = RMDASH[kind] || (RMDA
   const c = D.c, g = c.getContext('2d'), w = c.width, h = c.height, ev = BUS.fuel === 'electric', T = gameDate(); g.fillStyle = '#05080c'; g.fillRect(0, 0, w, h); g.textBaseline = 'middle';
   const tx = (t, x, y, sz, col, al, wt) => { g.font = `${wt || 600} ${sz}px system-ui,sans-serif`; g.fillStyle = col; g.textAlign = al || 'left'; g.fillText(t, x, y); };
   if (kind === 'cluster' && BUS.rmd && rmSh(BUS.rmd).cluster === 'analog') return rmAnalog(g, w, h, S, ev, now, T);
+  if (kind === 'cluster' && BUS.rmd && rmSh(BUS.rmd).cluster === 'pano') return rmPano(g, w, h, S, ev, now);
+  if (kind === 'cluster' && BUS.rmd && rmSh(BUS.rmd).cluster === 'quad') return rmQuad(g, w, h, S, ev, now, T);
   if (kind === 'cluster') { const mph = Math.round(Math.abs(S.v) * MPH), blink = Math.floor(now / 400) % 2, tr = S.trip || { d: 0, t: 0, e: 0 }, left = ev ? S.soc : S.fuel, used = Math.max(0, tr.e - left), mi = tr.d / 1609.34, unit = ev ? 'kWh' : 'gal';
     if (RMDASH.cl === 0) { tx(String(mph), w / 2, h * .46, 78, '#ffffff', 'center', 700); tx('MPH', w / 2, h * .8, 16, '#7a8aa0', 'center'); }
     else if (RMDASH.cl === 1) { tx('TRIP', w / 2, 20, 12, '#7a8aa0', 'center'); tx(mi.toFixed(1) + ' mi', w / 2, h * .38, 40, '#ffffff', 'center', 700); const hrs = tr.t / 3600;   // since you started her up
