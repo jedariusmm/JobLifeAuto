@@ -10791,7 +10791,7 @@ function rmLabBind(el) {
     if (k) rmFocus(k.dataset.k || k.dataset.sw, sec); else if (t.closest('summary') && sec) rmFocus(null, sec); };
   ['pointerdown', 'focusin', 'input', 'change'].forEach(ev => el.addEventListener(ev, hit, true));
   el.addEventListener('change', e => { const t = e.target; if (t && t.dataset && t.dataset.lab === 'on') { RMF.on = t.checked; RMF.C = null; rmPanel(); } });
-  RMF.fid = 'over'; RMF.C = null; }
+  if (!RMF.fid) RMF.fid = 'over'; }
 function rmLabBuild(c, show) { const key = JSON.stringify(c.D) + (show ? '|open' : ''); let e = RMF.cache.get(key); if (e) return e;
   const V = rmVeh(c.D, show), O = vFull(V.O, 0, 0), vv = V.V, dm = { len: V.len, hx: V.len / 2, W: V.W, top: vv.top, belt: vv.belt, af: V.af, ar: V.ar };
   if (show) { const wf = O.F.filter(f => f.wheel); if (wf.length) { const pts = [].concat(...wf.map(f => f.P)), av = i => pts.reduce((s, p) => s + p[i], 0) / pts.length; dm.lm = { xw: av(0), yw: av(1), zw: av(2) }; } }   // where the steering wheel is: the cabin's landmark
@@ -10802,6 +10802,7 @@ function rmLabObj(c) {
   return e.O; }
 const rmWrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 function rmLabStep(c) {
+  if (RM.camAll) return;   /* the crew's security-camera pass draws the studio too: it must not touch the showroom camera */
   const now = performance.now(); if (c) RMF.c = c; const dt = Math.min(.1, Math.max(0, (now - (RMF.now || now)) / 1000)); if (now === RMF.now) return; RMF.now = now;
   if (RMF.yaw == null) RMF.yaw = -.6 + DRV.tSim * .08;
   const on = rmLabOn(), v = RMF_V[RMF.fid], d = RMF.dm; if (!on || !v || !d) { RMF.yaw += .08 * dt; RMF.C = null; return; }
