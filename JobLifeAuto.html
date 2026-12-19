@@ -21746,7 +21746,7 @@ function mansion(O) { const STONE = '#e8dcc4', ROOF = '#8a5a46', ROOF2 = '#74483
   for (let k = 0; k < 6; k++) [-1, 1].forEach(s => fanPalm(O, s * (13 + k * 3.2), -22 - (k % 2) * 4, 5.5 + (k % 3) * .5)); [-1, 1].forEach(s => [-35, -20].forEach(y => { O.cyl(s * 2.8, y, .08, 0, 1.7, '#3a3a3a', { n: 4 }); O.glowDot(s * 2.8, y, 1.8, .22, '#ffd890'); }));
   O.text(0, -15.8, 6.2, 'HARBOR POINT', { size: .55, col: '#6a5a44', face: 'y', n: [0, -1] }); return O; }
 
-return { ship: () => crShip(new Obj()), CRS, jetski, speedboat, yacht, limo, jet, mansion, tube, hip };
+return { ship: () => crShip(new Obj()), CRS, jetski, speedboat, yacht, limo, jet, mansion, tube };
 })();
 /* a design set down in an object, turned and moved (and lifted by dz) */
 function wflSet(O, src, rot, dx, dy, dz) { const T = sbPlaceRot(new Obj(), src, rot, dx, dy); if (dz) { T.F.forEach(f => { f.P = f.P.map(p => [p[0], p[1], p[2] + dz]); }); T.T.forEach(t => { t.z += dz; }); T.G.forEach(g => { g.z += dz; }); } T.F.forEach(f => O.F.push(f)); T.T.forEach(t => O.T.push(t)); T.G.forEach(g => O.G.push(g)); return O; }
@@ -23465,7 +23465,7 @@ function bkmHouse() { const O = new Obj(), S = '#e8dcc4', flat = (a, b, c, d, z,
   bx(-5, -1, 5.5, 7, .16, 1.2, '#141418');   // the piano
   for (let i = 0; i < 5; i++) { const y = -8.5 + i * 3.4; [[14.6, 20.4], [27.9, 33.5]].forEach(([a, b], s) => { flat(a, b, y, y + .12, .18, '#f2f2ee'); flat(a, b, y + 3.28, y + 3.4, .18, '#f2f2ee'); O.text((a + b) / 2, y + 1.7, .19, String(s * 5 + i + 1), { size: .7, col: '#f2d24a' }); }); }
   return O; }
-function bkmRoof() { const O = new Obj(); WFM.hip(O, -18.8, 14.4, -9.8, 9.8, 7, 9.6, 4, '#8a5a46', '#74483a'); O.box(14.3, 34.4, -9.4, 9.4, 4.5, 4.9, '#d8ccb4', { top: '#74483a' }); return O; }
+function bkmRoof() { const O = new Obj(); hip(O, -18.8, 14.4, -9.8, 9.8, 7, 9.6, 4, '#8a5a46', '#74483a'); O.box(14.3, 34.4, -9.4, 9.4, 4.5, 4.9, '#d8ccb4', { top: '#74483a' }); return O; }
 function bkmPut(key, src) { const [x, y] = mW(BKM.u, BKM.v); mtPut(key, sbPlaceRot(new Obj(), src, Math.PI, 0, 0), x, y, 90); }
 function bkmPump(kind, name, u, col) { const hub = kind === 'hub', O = hub ? voltwayHub(name) : gasStop(name, col), w = hub ? 32 : 34, d = hub ? 28 : 36, P = u.length ? u : mW(u.u, 6780), nr = u.length ? [0, 1] : [-MTF.a[1], MTF.a[0]], pl = placeDesign(O, w, d, P, nr);
   if (hub) O.ports.forEach(([x, y]) => { const q = pl.L(x, y); FUELS.push({ x: q[0], y: q[1], k: 'ev', kw: 350, reach: 6 }); }); else [-6, 0, 6].forEach(px => { const a = pl.L(17 + px, 9), b = pl.L(17 + px, 18); FUELS.push({ x: a[0], y: a[1], k: 'pump' }, { x: b[0], y: b[1], k: 'ev', kw: 150 }); });
