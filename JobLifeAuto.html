@@ -14220,6 +14220,13 @@ function mansionDesign(m) {
   const W = (u0, u1, v0, v1, z0, z1, c, o) => O.box(u0, u1, v0, v1, z0, z1, c, o);
   const fr = (u0, u1, z0, z1, col, v, o) => O.face([[u0, v, z0], [u1, v, z0], [u1, v, z1], [u0, v, z1]], col, Object.assign({ n: [0, -1], bias: .2 }, o));
   const fl = (u0, u1, v0, v1, z, col, o) => O.face([[u0, v0, z], [u1, v0, z], [u1, v1, z], [u0, v1, z]], col, Object.assign({ bias: .15 }, o));
+  // ROOF ACCESS: the east wing's roof is a flat terrace with a parapet, reached by an outside stair up its back wall (walkable in mdRoofZ)
+  const roofDeck = () => { const zt = B + 5, dN = 24, du = .45, u0 = 27.2, rs = (zt - B) / dN;
+    W(13.2, 27.8, 1.2, 13.8, B + 4.4, zt, T.trim, { top: T.stone });
+    W(13.2, 27.8, 1.2, 1.45, zt, zt + 1, T.trim); W(27.55, 27.8, 1.2, 13.8, zt, zt + 1, T.trim); W(16.4, 27.8, 13.55, 13.8, zt, zt + 1, T.trim);
+    for (let k = 0; k < dN; k++) W(u0 - (k + 1) * du, u0 - k * du, 13.8, 15.4, B, B + (k + 1) * rs, T.stone, { top: T.trim });
+    W(14.4, 16.4, 13.8, 15.4, B, zt, T.stone, { top: T.trim }); W(14.4, 16.5, 15.3, 15.45, zt, zt + .95, T.trim);
+    O.face([[u0, 15.375, B], [16.4, 15.375, zt], [16.4, 15.375, zt + .95], [u0, 15.375, B + .95]], T.trim, { bias: .2 }); };
   // a gable roof, its ridge running along the house: two slopes and the two wall-coloured ends
   const gable = (u0, u1, v0, v1, z0, rise, col, wcol) => { const vm = (v0 + v1) / 2;
     O.face([[u0, v0, z0], [u1, v0, z0], [u1, vm, z0 + rise], [u0, vm, z0 + rise]], col); O.face([[u0, v1, z0], [u1, v1, z0], [u1, vm, z0 + rise], [u0, vm, z0 + rise]], col, { bias: .05 });
@@ -14239,7 +14246,7 @@ function mansionDesign(m) {
     for (let k = 0; k < 2; k++) [-13.2, 2.2].forEach(u0 => { const z0 = B + k * S1 + .6; WL.push({ pl: 0, u0, u1: u0 + 11, z0, z1: z0 + 2.7 }); fr(u0, u0 + 11, z0, z0 + 2.7, glass, -.06, { a: .22, bias: .4 }); fr(u0, u0 + 11, z0 - .1, z0, T.acc, -.07, { bias: .5 }); fr(u0, u0 + 11, z0 + 2.7, z0 + 2.8, T.acc, -.07, { bias: .5 }); for (let x = u0 + 2.75; x < u0 + 11; x += 2.75) fr(x - .05, x + .05, z0, z0 + 2.7, T.acc, -.09, { bias: .5 }); });
     [-24, -20, -16.5].forEach(u => win(u, 0, 2, 2)); WL.push({ pl: 2, u0: 15.5, u1: 25.5, z0: B + .6, z1: B + 3.4 }); fr(15.5, 25.5, B + .6, B + 3.4, glass, 1.94, { a: .22, bias: .4 }); [15.5, 25.4].forEach(x => fr(x, x + .1, B + .6, B + 3.4, T.acc, 1.93, { bias: .5 }));
     W(-6, 6, -6, 0, B + 3.7, B + 4, T.acc); [-5.6, 5.6].forEach(u => W(u - .12, u + .12, -5.7, -5.5, B, B + 3.7, T.acc));
-    W(-14, 0, -3, 0, B + S1, B + S1 + .25, T.trim); W(-14, 0, -3.05, -2.95, B + S1 + .25, B + S1 + 1.25, glass, { noTop: 1 });
+    W(-14, 0, -3, 0, B + S1, B + S1 + .25, T.trim); W(-14, 0, -3.05, -2.95, B + S1 + .25, B + S1 + 1.25, glass, { noTop: 1 }); roofDeck();
   } else {
     if (K === 'rotunda') {   // flat roofs with trimmed parapets, a great copper dome on a drum over the middle, a small one on each wing
       const dome = (cu, cv, R, z0, drum) => { O.cyl(cu, cv, R, z0, z0 + drum, T.wall, { n: 30 }); O.cyl(cu, cv, R + .08, z0 + drum - .45, z0 + drum - .1, T.acc, { n: 30 }); O.cyl(cu, cv, R + .4, z0 + drum, z0 + drum + .3, T.trim, { n: 30 });
@@ -14247,8 +14254,8 @@ function mansionDesign(m) {
         O.cyl(cu, cv, R * .16, zt, zt + R * .34, T.trim, { n: 10 }); O.cyl(cu, cv, R * .2, zt + R * .34, zt + R * .4, T.acc, { n: 10 }); O.cyl(cu, cv, R * .03, zt + R * .4, zt + R * .4 + R * .5, T.acc, { n: 5 }); O.glowDot(cu, cv, zt + R * .2, R * .09 + .25, '#ffe9a8'); };
       W(-15.3, 15.3, -1.5, 16.5, H2, H2 + .6, T.trim); W(-15, 15, -1.2, 16.2, H2 + .6, H2 + .75, T.stone); W(-28, -13, .9, 14.1, B + 4.4, B + 4.95, T.trim); W(13, 28, .9, 14.1, B + 4.4, B + 4.95, T.trim);
       for (let u = -14.6; u <= 14.7; u += 2.4) { W(u - .12, u + .12, -1.45, -1.25, H2 + .6, H2 + 1.5, T.trim); W(u - .12, u + .12, 16.25, 16.45, H2 + .6, H2 + 1.5, T.trim); } W(-15.3, 15.3, -1.5, -1.3, H2 + 1.5, H2 + 1.62, T.trim); W(-15.3, 15.3, 16.3, 16.5, H2 + 1.5, H2 + 1.62, T.trim);
-      dome(0, 7.5, 8.2, H2 + .75, 1.3); dome(-20.5, 7.5, 4.6, B + 4.95, .8); dome(20.5, 7.5, 4.6, B + 4.95, .8); }
-    else { gable(-15, 15, -1.2, 16.2, H2, K === 'lodge' ? 6 : 4.2, T.roof, T.wall); gable(-27.8, -13.2, 1.2, 13.8, B + 4.4, 2.6, T.roof, T.wall); gable(13.2, 27.8, 1.2, 13.8, B + 4.4, 2.6, T.roof, T.wall); }
+      dome(0, 7.5, 8.2, H2 + .75, 1.3); dome(-20.5, 7.5, 4.6, B + 4.95, .8); roofDeck(); }
+    else { gable(-15, 15, -1.2, 16.2, H2, K === 'lodge' ? 6 : 4.2, T.roof, T.wall); gable(-27.8, -13.2, 1.2, 13.8, B + 4.4, 2.6, T.roof, T.wall); roofDeck(); }
     if (K !== 'rotunda') [-11, 11].forEach(u => { W(u - .9, u + .9, 6.4, 8.2, H2, H2 + 5.4, T.stone); W(u - 1.1, u + 1.1, 6.2, 8.4, H2 + 5.4, H2 + 5.7, T.trim); });
     [-11.5, -8, -4.5, 4.5, 8, 11.5].forEach(u => { win(u, 0, 0, 1.5); win(u, 1, 0, 1.5); }); win(0, 1, 0, 1.5);
     [-24, -20, -16.5].forEach(u => win(u, 0, 2, 1.6));
@@ -14273,6 +14280,8 @@ function mansionDesign(m) {
   // the back of the house: windows over the terrace behind it
   [-10, -5, 5, 10].forEach(u => [0, 1].forEach(k => { const z0 = B + k * S1 + .9, hh = 1.96, bq = (a, b, za, zb, c, e) => O.face([[a, 15.07, za], [b, 15.07, za], [b, 15.07, zb], [a, 15.07, zb]], c, { n: [0, 1], bias: e || .5 }); WL.push({ pl: 15, u0: u - .75, u1: u + .75, z0, z1: z0 + hh }); O.face([[u - .75, 15.06, z0], [u + .75, 15.06, z0], [u + .75, 15.06, z0 + hh], [u - .75, 15.06, z0 + hh]], glass, { n: [0, 1], a: .22, bias: .4 }); bq(u - .87, u - .75, z0 - .12, z0 + hh + .12, T.trim); bq(u + .75, u + .87, z0 - .12, z0 + hh + .12, T.trim); bq(u - .75, u + .75, z0 - .12, z0, T.trim); bq(u - .75, u + .75, z0 + hh, z0 + hh + .12, T.trim); bq(u - .04, u + .04, z0, z0 + hh, T.trim); }));
   /* the house is hollow: the walls are cut round every window, so the panes are real openings */
+  WL.push({ pl: 15, u0: -3, u1: 3, z0: B + .7, z1: B + 3.4 });   // the patio doors in the back wall (the wall is cut round them)
+  { const dz0 = B + .7, dz1 = B + 3.4, dn = { n: [0, 1] }; fr(-3, 3, dz0, dz1, glass, 15.04, Object.assign({ a: .22, bias: .4 }, dn)); [-3.12, -.04, 1.45 - .04, -1.45 - .04, 2.92].forEach(u => fr(u, u + .12 - (Math.abs(u) < 2 ? .04 : 0), dz0, dz1, T.trim, 15.06, Object.assign({ bias: .5 }, dn))); fr(-3.12, 3.12, dz1, dz1 + .12, T.trim, 15.06, Object.assign({ bias: .5 }, dn)); fr(-3.12, 3.12, dz0 + 1.3, dz0 + 1.36, T.trim, 15.06, Object.assign({ bias: .5 }, dn)); }
   { const wallU = (pl, v0, v1, ua, ub, za, zb) => { const ops = WL.filter(w => w.pl === pl && w.u1 > ua + 1e-6 && w.u0 < ub - 1e-6 && w.z1 > za && w.z0 < zb), keys = [...new Set(ops.map(w => w.u0 + '|' + w.u1))].map(k => k.split('|').map(Number)).sort((p, q) => p[0] - q[0]); let cur = ua;
       keys.forEach(([a, b]) => { if (a > cur + 1e-6) W(cur, a, v0, v1, za, zb, T.wall); let zc = za; ops.filter(w => w.u0 === a && w.u1 === b).sort((p, q) => p.z0 - q.z0).forEach(w => { const lo = Math.max(za, w.z0), hi = Math.min(zb, w.z1); if (lo > zc + 1e-6) W(a, b, v0, v1, zc, lo, T.wall); zc = Math.max(zc, hi); }); if (zb > zc + 1e-6) W(a, b, v0, v1, zc, zb, T.wall); cur = b; });
       if (ub > cur + 1e-6) W(cur, ub, v0, v1, za, zb, T.wall); };
@@ -14291,6 +14300,9 @@ function mansionDesign(m) {
   if (K === 'lodge') { W(-14, 14, 15.2, 24, B, B + .3, '#8a6a46', { top: '#a07c52' }); for (let u = -14; u <= 14; u += 4) W(u - .1, u + .1, 23.8, 24, B + .3, B + 1.2, T.acc); W(-14, 14, 23.8, 24, B + 1.1, B + 1.25, T.acc);
     O.cyl(-6, 28, 1.6, B, B + .35, T.stone, { n: 10 }); O.cyl(-6, 28, 1.1, B + .35, B + .4, '#3a2a20', { n: 10, glow: '#ff8a3a' }); O.glowDot(-6, 28, B + .7, .5, '#ff9a4a'); O.cyl(8, 19, 1.7, B + .3, B + 1, T.acc, { n: 10 }); O.cyl(8, 19, 1.4, B + 1, B + 1.04, '#6ac8d8', { n: 10, glow: '#98efff' }); }
   else { W(-11, 11, 18.5, 29.5, B, B + .35, T.stone, { top: '#e8e2d4' }); fl(-10.2, 10.2, 19.3, 28.7, B + .32, '#2a8aa0', { glow: '#58c8d8' }); [[-16, 20], [-16, 24], [16, 20], [16, 24]].forEach(([u, v]) => { W(u - .8, u + .8, v - 1.2, v + 1.2, B, B + .35, '#f0f0ea'); W(u - .8, u + .8, v - 1.2, v - .8, B + .35, B + .9, '#f0f0ea'); }); }
+  // the back patio: a stone terrace outside the patio doors, level with the floor, with two steps down at each end
+  { const zp = B + .7; W(-5, 5, 15.3, 18.2, B, zp, T.stone, { top: '#e8e2d4' }); [-1, 1].forEach(sg => { const a = sg > 0 ? 5 : -5.5, b = sg > 0 ? 5.5 : -5, c = sg > 0 ? 5.5 : -6, d = sg > 0 ? 6 : -5.5; W(Math.min(a, b), Math.max(a, b), 15.3, 18.2, B, zp - .233, T.stone, { top: '#d8d0c0' }); W(Math.min(c, d), Math.max(c, d), 15.3, 18.2, B, zp - .467, T.stone, { top: '#cfc6b4' }); });
+    [[-4.4, 16.4], [4.4, 16.4]].forEach(([u, v]) => { O.cyl(u, v, .45, zp, zp + .45, T.acc, { n: 8 }); O.cyl(u, v, .6, zp + .45, zp + .5, T.trim, { n: 8 }); }); }
   // the way in: steps from the end of the drive up to the forecourt, then the gate across the drive with the name on its wall
   { const v0 = -28 - m.run, gE = gz(0, v0); for (let k = 0; k < m.N; k++) { const a = v0 + m.run * k / m.N, b = v0 + m.run * (k + 1) / m.N, top = gE + (B - gE) * (k + 1) / m.N; W(-3.6, 3.6, a, b, Math.min(gz(0, a) - .8, top - .5), top, T.stone, { top: k % 2 ? '#d8d0c0' : '#c8c0b0' }); } }
   { const gv = -28 - m.run - 2; [-4.6, 4.6].forEach(u => { const g = gz(u, gv); W(u - .55, u + .55, gv - .55, gv + .55, g - .8, g + 2.7, T.stone, { top: T.trim }); O.glowDot(u, gv, g + 3, .3, '#ffe9a8'); });
@@ -20602,9 +20614,9 @@ const MDS = { cur: null, lv: -1, st: false, ed: null };   // the mansion you are
 const MD_B = .5, MD_S1 = 4.2, MD_H = 1.25, MD_CH = [3.2, 3.6], MD_STAIR = [10.5, 14, 3, 12], MD_Z = [MD_B + .7, MD_B + MD_S1];   // terrace height, storey height, the cut-away walls, the staircase (u0, u1, v0, v1) climbing in +v, the two floors
 const MD_DES = [[[-14, 14, 0, 15], [-27, -14, 2, 13], [14, 27, 2, 13]], [[-14, 14, 0, 15]]];   // the footprint of each level (walls run along its edge)
 const MD_OK = [[[-13.85, 13.85, .15, 14.85], [-26.85, -13.5, 2.15, 12.85], [13.5, 26.85, 2.15, 12.85]], [[-13.85, 13.85, .15, 14.85]]];   // where a piece of furniture may stand
-const MD_WALK = [[[-13.7, 13.7, .3, 14.7], [-26.7, -13.5, 2.3, 12.7], [13.5, 26.7, 2.3, 12.7], [-.8, .8, -.5, .4]], [[-13.7, 13.7, .3, 14.7]]];   // where a person can stand (the last is the doorway)
-const MD_RES = [[[-1.6, 1.6, .15, 2.4], [9.9, 13.85, .8, 3.05]], [[9.9, 13.85, 11.9, 14]]];   // kept clear on each level: the way in, and each end of the stairs
-const MD_SHELL = [[[-14, 0, -1.1, 0], [1.1, 0, 14, 0], [-14, 0, -14, 2], [14, 0, 14, 2], [-27, 2, -14, 2], [14, 2, 27, 2], [-27, 2, -27, 13], [27, 2, 27, 13], [-27, 13, -14, 13], [14, 13, 27, 13], [-14, 13, -14, 15], [14, 13, 14, 15], [-14, 15, 14, 15]],
+const MD_WALK = [[[-13.7, 13.7, .3, 14.7], [-26.7, -13.5, 2.3, 12.7], [13.5, 26.7, 2.3, 12.7], [-.8, .8, -.5, .4], [-2.8, 2.8, 14.6, 15.6]], [[-13.7, 13.7, .3, 14.7]]];   // where a person can stand (the last is the doorway)
+const MD_RES = [[[-1.6, 1.6, .15, 2.4], [9.9, 13.85, .8, 3.05], [-3.2, 3.2, 12.9, 14.85]], [[9.9, 13.85, 11.9, 14]]];   // kept clear on each level: the way in, and each end of the stairs
+const MD_SHELL = [[[-14, 0, -1.1, 0], [1.1, 0, 14, 0], [-14, 0, -14, 2], [14, 0, 14, 2], [-27, 2, -14, 2], [14, 2, 27, 2], [-27, 2, -27, 13], [27, 2, 27, 13], [-27, 13, -14, 13], [14, 13, 27, 13], [-14, 13, -14, 15], [14, 13, 14, 15], [-14, 15, -3, 15], [3, 15, 14, 15]],
   [[-14, 0, 14, 0], [-14, 0, -14, 15], [14, 0, 14, 15], [-14, 15, 14, 15]]];   // the outside walls of each level, as (u0, v0, u1, v1)
 const MD_OUT = [[-14.3, 14.3, -.3, 15.3], [-27.3, -13.7, 1.7, 13.3], [13.7, 27.3, 1.7, 13.3]];   // the house, from outside
 const MD_COL = ['#c9a27a', '#7f93ab', '#a04c4c', '#547f5f', '#ebe5d8', '#3d4048', '#d9a441', '#8a5a3c', '#f3f1ec', '#9fb39a', '#2d3f5e', '#222428', '#d2b48a', '#9aa0a6', '#3f7f86', '#d9a9a0'];
@@ -20964,6 +20976,8 @@ function mdBuild(m, lv, o) {
     let s0 = a; gp.forEach(g => { seg(s0, g - .65); s0 = g + .65; if (z + 2.1 < zc - .01) { if (hz) O.box(g - .5, g + .5, k - .15, k + .15, z + 2.1, zc, col, { top: mdSh(col, 1.1) }); else O.box(k - .15, k + .15, g - .5, g + .5, z + 2.1, zc, col, { top: mdSh(col, 1.1) }); } });
     seg(s0, b); });
   if (lv === 0) { O.box(-1.1, -.95, -.15, .15, z, z + 2.4, '#6a4a2a'); O.box(.95, 1.1, -.15, .15, z, z + 2.4, '#6a4a2a'); O.box(-1.1, 1.1, -.15, .15, z + 2.3, z + 2.45, '#6a4a2a'); if (full) O.box(-1.1, 1.1, -.15, .15, z + 2.45, zc, WC); }   // the front door's frame, and the wall above it
+  if (lv === 0) { const cr = '#6a4a2a'; O.box(-3.1, -2.9, 14.85, 15.15, z, z + 2.7, cr); O.box(2.9, 3.1, 14.85, 15.15, z, z + 2.7, cr); O.box(-3.1, 3.1, 14.85, 15.15, z + 2.6, z + 2.75, cr); if (full) O.box(-3.1, 3.1, 14.85, 15.15, z + 2.75, zc, WC);   // the back patio doors: frames, a lintel, glass
+    [1, -1].forEach(sg => O.face(sg > 0 ? [[-2.9, 15, z], [2.9, 15, z], [2.9, 15, z + 2.6], [-2.9, 15, z + 2.6]] : [[-2.9, 15, z + 2.6], [2.9, 15, z + 2.6], [2.9, 15, z], [-2.9, 15, z]], '#bcdcf2', { a: .2 })); [-1.45, 0, 1.45].forEach(u => O.box(u - .04, u + .04, 14.95, 15.05, z, z + 2.6, cr)); tile(-3, 3, 15.15, 15.5); }
   const r = MD_Z[1] - MD_Z[0];
   for (let k = 0; k < 12; k++) O.box(MD_STAIR[0], 13.9, 3 + .75 * k, 3 + .75 * (k + 1), MD_B, MD_Z[0] + r * (k + 1) / 12, '#b99b78', { top: k % 2 ? '#d4b998' : '#c8aa86' });
   if (lv === 1) { O.box(MD_STAIR[0] - .1, MD_STAIR[0] + .05, 3, 12, z, z + .95, '#8a6a46'); O.box(MD_STAIR[0], 13.9, 2.9, 3.05, z, z + .95, '#8a6a46'); }
@@ -20973,7 +20987,7 @@ function mdBuild(m, lv, o) {
     if (lv === 0 && o.fx) { const zr = MD_Z[1] + MD_CH[1], S = MD_STAIR; quad([[S[0], S[2], zr], [S[1], S[2], zr], [S[1], S[3], zr], [S[0], S[3], zr]], '#f3eee4'); }   // looking up the stairwell: the upper ceiling
   }
   if (o.fx && o.ceil) {   // flush-mount ceiling lights (no chandelier)
-    MD_DES[lv].forEach(([u0, u1, v0, v1]) => { const nu = Math.max(1, Math.round((u1 - u0) / 6)), nv = Math.max(1, Math.round((v1 - v0) / 5)); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const x = u0 + (u1 - u0) * (i + .5) / nu, y = v0 + (v1 - v0) * (j + .5) / nv; if (lv === 0 && x > MD_STAIR[0] - .5 && x < MD_STAIR[1] + .5 && y > MD_STAIR[2] - .5 && y < MD_STAIR[3] + .5) continue; O.box(x - .42, x + .42, y - .42, y + .42, zc - .06, zc, '#e6e0d2'); O.box(x - .36, x + .36, y - .36, y + .36, zc - .16, zc - .06, '#f4efe2'); O.face([[x - .31, y - .31, zc - .165], [x + .31, y - .31, zc - .165], [x + .31, y + .31, zc - .165], [x - .31, y + .31, zc - .165]], '#fff6dc', { glow: '#ffe9b0' }); O.glowDot(x, y, zc - .4, .8, '#ffe9a8'); } });   // flush-mount fixtures: a shallow square canopy tight to the ceiling with a glowing diffuser
+    MD_DES[lv].forEach(([u0, u1, v0, v1]) => { const nu = Math.max(1, Math.round((u1 - u0) / 6)), nv = Math.max(1, Math.round((v1 - v0) / 5)); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const x = u0 + (u1 - u0) * (i + .5) / nu, y = v0 + (v1 - v0) * (j + .5) / nv; if (lv === 0 && x > MD_STAIR[0] - .5 && x < MD_STAIR[1] + .5 && y > MD_STAIR[2] - .5 && y < MD_STAIR[3] + .5) continue; O.box(x - .42, x + .42, y - .42, y + .42, zc - .06, zc, '#e6e0d2'); O.box(x - .36, x + .36, y - .36, y + .36, zc - .16, zc - .06, '#f4efe2'); O.face([[x - .31, y - .31, zc - .165], [x + .31, y - .31, zc - .165], [x + .31, y + .31, zc - .165], [x - .31, y + .31, zc - .165]], '#fff6dc', { glow: '#ffe9b0' }); O.glowDot(x, y, zc - .2, .32, '#ffe9a8'); } });   // flush-mount fixtures: a shallow square canopy tight to the ceiling with a glowing diffuser
   }
   if (o.items !== false) D.L[lv].forEach(it => { if (it.t !== 'wall' && MDI[it.t]) sbPlaceRot(O, mdItemO(it, z), 0, 0, 0); });
   return O;
@@ -21042,12 +21056,18 @@ function mdInTry(m, lv, st, u, v, pu, pv) {   // a step inside: the level and st
   if (lv === 1 && u > lo - .02 && u < hi && pv >= 12 && v < 12) return [1, true];
   return mdStand(m, lv, u, v) ? [lv, false] : null;
 }
+/* the roof stair, landing and deck (east wing): your height there, or null — you only step onto a surface within a step of the height you are at */
+const MD_RZ = MD_B + 5;
+function mdRoofZ(m, u, v, cz) { let z = null;
+  if (u >= 16.4 && u <= 27.5 && v >= 13.9 && v <= 15.3) { const t = Math.max(0, Math.min(24, (27.2 - u) / .45)), k = Math.min(23, Math.floor(t)); z = MD_B + (5 / 24) * (t >= 24 ? 24 : k + Math.min(1, (t - k) / .3)); }
+  else if ((u >= 14.5 && u <= 16.4 && v >= 13 && v <= 15.3) || (u >= 14.45 && u <= 27.4 && v >= 1.7 && v <= 13.4)) { if (v < 13 && MANSTY[m.k].kind === 'rotunda' && Math.hypot(u - 14.2, v - 1.8) < 2.9) return null; z = MD_RZ; }
+  return z == null || Math.abs(z - cz) > .8 ? null : z; }
 /* outside: the house, the porch, the terrace and the way up to it */
 function mdTerr(m) { if (m.gE == null) m.gE = mtnGround(...mansL(m, 0, -28 - m.run)) - m.z; return m; }
 const mdZone = (m, u, v) => u >= -30 && u <= 30 && v >= -28 && v <= 32 ? 'T' : (Math.abs(u) <= 3.6 && v >= -28 - m.run && v < -28 ? 'R' : 'O');
 function mdOutBlocked(m, u, v, owner) {
   const K = MANSTY[m.k].kind, pr = .15, gv = -28 - m.run - 2;
-  for (let i = 0; i < 3; i++) { const r = MD_OUT[i]; if (u > r[0] - pr && u < r[1] + pr && v > r[2] - pr && v < r[3] + pr && !(i === 0 && owner && Math.abs(u) < .75 && v > -.55 && v < .5)) return true; }
+  for (let i = 0; i < 3; i++) { const r = MD_OUT[i]; if (u > r[0] - pr && u < r[1] + pr && v > r[2] - pr && v < r[3] + pr && !(i === 0 && owner && ((Math.abs(u) < .75 && v > -.55 && v < .5) || (Math.abs(u) < 2.8 && v > 14.5 && v < 15.9)))) return true; }
   if ([[-3.6, -4.8], [-1.2, -4.8], [1.2, -4.8], [3.6, -4.8], [0, -15, 3.0], [-4.6, gv, .55], [4.6, gv, .55]].concat(K === 'villa' ? [[-14.2, 1.8, 3.4]] : K === 'rotunda' ? [[14.2, 1.8, 2.6]] : []).some(([x, y, r]) => Math.hypot(u - x, v - y) < (r || (K === 'lodge' ? .3 : .38)) + pr)) return true;
   if (K === 'lodge' && u > -30.15 && u < -25.85 && v > 4.35 && v < 9.65) return true;
   if ([[-27, -9], [9, 27]].some(([a, b]) => u > a - pr && u < b + pr && v > -4.55 && v < -2.85)) return true;   // the hedges
@@ -21061,6 +21081,7 @@ function mdOutZ(m, u, v) {   // your height outside, where the house's own steps
   const K = MANSTY[m.k].kind; let h = MD_B;
   if (Math.abs(u) < 1.1 && v > -.2 && v < .55) h = MD_Z[0]; else if (Math.abs(u) < 4.8 && v > -5.6 && v < 0) h = MD_B + .3;
   else if (K === 'lodge' ? (Math.abs(u) < 14 && v > 15.2 && v < 24) : (Math.abs(u) < 11 && v > 18.5 && v < 29.5)) h = MD_B + (K === 'lodge' ? .3 : .35);
+  if (Math.abs(u) <= 5 && v >= 15.3 && v <= 18.2) h = MD_Z[0]; else if (Math.abs(u) > 5 && Math.abs(u) <= 5.5 && v >= 15.3 && v <= 18.2) h = MD_Z[0] - .233; else if (Math.abs(u) > 5.5 && Math.abs(u) <= 6 && v >= 15.3 && v <= 18.2) h = MD_Z[0] - .467;
   return m.z + h;
 }
 function mdEnter(m, u, v) { MDS.cur = m; MDS.lv = 0; MDS.st = false; const [x, y] = mansL(m, u, v); WALK.x = x; WALK.y = y; WALK.z = m.z + MD_Z[0]; }
@@ -21078,13 +21099,18 @@ function mdStep(px, py, pz) {   // runs after every step the walker takes
     if (!r) { WALK.x = px; WALK.y = py; WALK.z = pz; return; }
     MDS.lv = r[0]; MDS.st = r[1];
     if (MDS.lv === 0 && !MDS.st && v < -.2 && Math.abs(u) < .85) { mdLeave(m, u, v); say('🚪 Out on the porch.'); return; }
+    if (MDS.lv === 0 && !MDS.st && v > 15.2 && Math.abs(u) < 2.8) { mdLeave(m, u, v); say('🚪 Out on the back patio.'); return; }
     const [x, y] = mansL(m, u, v); WALK.x = x; WALK.y = y; WALK.z = m.z + mdZIn(MDS.lv, MDS.st, v); return;
   }
   const own = mdOwn(m);
   const zoneOk = (a, b, c, d) => { const z1 = mdZone(m, a, b), z0 = mdZone(m, c, d); if (z0 === z1) return true; if ((z0 === 'T' && z1 === 'R') || (z0 === 'R' && z1 === 'T')) return Math.abs(a) < 3.5; if ((z0 === 'O' && z1 === 'R') || (z0 === 'R' && z1 === 'O')) return Math.abs(a) < 3.5 && Math.min(b, d) < -28 - m.run + 1; return false; };   // the terrace is walled: you get on it by the steps from the drive
   const bad = (a, b, c, d) => !zoneOk(a, b, c, d) || mdOutBlocked(m, a, b, own);
+  { const cz = pz - m.z, rn = mdRoofZ(m, u, v, cz), rp = mdRoofZ(m, pu, pv, cz);   // the roof stair and deck
+    if (rn != null) { if (rp == null && rn > MD_B + 4) say('🏠 Up on the roof terrace.'); WALK.z = m.z + rn; return; }
+    if (rp != null && rp > MD_B + .4) { let a = pu, b = pv; if (mdRoofZ(m, u, pv, cz) != null) a = u; else if (mdRoofZ(m, pu, v, cz) != null) b = v; const [x, y] = mansL(m, a, b); WALK.x = x; WALK.y = y; WALK.z = m.z + (mdRoofZ(m, a, b, cz) ?? rp); return; } }
   if (mdOutBlocked(m, pu, pv, own)) { const [x, y] = mansL(m, 0, -8); WALK.x = x; WALK.y = y; WALK.z = mdOutZ(m, 0, -8) ?? pz; return; }   // somehow inside the walls: back to the forecourt
   if (bad(u, v, pu, pv)) { if (!bad(u, pv, pu, pv)) v = pv; else if (!bad(pu, v, pu, pv)) u = pu; else { WALK.x = px; WALK.y = py; WALK.z = pz; return; } const [x, y] = mansL(m, u, v); WALK.x = x; WALK.y = y; }
+  if (own && Math.abs(u) < 2.6 && v > 14.4 && v < 15.05 && pv > 15.05) { mdEnter(m, u, 14.5); say('🏛 You step in through the patio doors.'); return; }
   if (own && Math.abs(u) < .75 && v > -.05 && v < .6) { mdEnter(m, u, Math.max(v, .1)); say('🏛 You step inside — press E anywhere in the house to redesign it.'); return; }
   const oz = mdOutZ(m, u, v); if (oz != null) WALK.z = oz;
 }
