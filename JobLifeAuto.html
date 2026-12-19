@@ -7117,7 +7117,7 @@ function g3Ground() { if (G3.nb == null || G3.frame % 10 === 0) { let nb0 = 0, n
     for (const [f, a, b] of m.userData.dyn) { const Q = f.P, tri = []; for (let i = 1; i < Q.length - 1; i++) tri.push(Q[0], Q[i], Q[i + 1]); tri.forEach((p, k) => { P.array[(a + k) * 3] = p[0] - ox; P.array[(a + k) * 3 + 1] = p[1] - oy; P.array[(a + k) * 3 + 2] = p[2]; C.array[(a + k) * 4 + 3] = f.a == null ? 1 : f.a; }); } P.needsUpdate = true; C.needsUpdate = true; }); }
 /* everything that stands still, merged a block at a time: built nearest first as you come within 900 m, let go past 1,250 m */
 const G3CELL = 160, g3Static = p => !p.view && !p.fview && !p.party && !(p.O && p.O.L);
-const g3Far = E => (MTK && MT.on && mtOnLand(E.x, E.y, 0) ? 420 : 550) + Math.max(0, Math.min(140, E.z - 20 - (MT.on && typeof NYVZ !== 'undefined' && NYVZ.pz > 3 ? NYVZ.pz : 0))) * 12;   /* (height above the deck you are on, not above sea level: a bridge or viaduct deck is not a mountain, and the extra 12 m of draw distance per metre was building three times the city around you) */   // how far the buildings are drawn in full (in New Willow nearer: its skyline stands in beyond)
+const g3Far = E => (MTK && MT.on && mtOnLand(E.x, E.y, 0) ? 420 : 550) + Math.min(3250, Math.max(0, Math.min(160, E.z - 20 - (MT.on && typeof NYVZ !== 'undefined' && NYVZ.pz > 3 ? NYVZ.pz : 0))) * 36);   /* (was 12 m per metre up to 140 m, so 2.2 km at the very most: from the mountain estates, 2.3 to 3.5 km from Riverton's downtown, the towers were never streamed at all. Now 36 m per metre, to 3.8 km in all: from Eagle's Nest, or the Overlook, the whole downtown) */   /* (height above the deck you are on, not above sea level: a bridge or viaduct deck is not a mountain, and the extra 12 m of draw distance per metre was building three times the city around you) */   // how far the buildings are drawn in full (in New Willow nearer: its skyline stands in beyond)
 function g3Chunks(E) { if (PLACES.length !== G3.plen || G3.pver !== (G3.pv || 0)) { G3.plen = PLACES.length; G3.pver = G3.pv || 0; const cells = new Map();
     for (const p of PLACES) { if (!g3Static(p)) continue; const k = Math.floor(p.x / G3CELL) + ',' + Math.floor(p.y / G3CELL); let c = cells.get(k); if (!c) cells.set(k, c = []); c.push(p); }
     G3.cells = cells; if (G3.pend) G3.pend.clear(); G3.chunks.forEach((ch, k) => { const now = cells.get(k) || [], same = now.length === ch.ps.length && now.every((p, i) => p === ch.ps[i]); if (!now.length) { G3.S.remove(ch.grp); g3Free(ch.grp); G3.chunks.delete(k); } else if (!same) ch.stale = 1; }); }
@@ -21746,7 +21746,7 @@ function mansion(O) { const STONE = '#e8dcc4', ROOF = '#8a5a46', ROOF2 = '#74483
   for (let k = 0; k < 6; k++) [-1, 1].forEach(s => fanPalm(O, s * (13 + k * 3.2), -22 - (k % 2) * 4, 5.5 + (k % 3) * .5)); [-1, 1].forEach(s => [-35, -20].forEach(y => { O.cyl(s * 2.8, y, .08, 0, 1.7, '#3a3a3a', { n: 4 }); O.glowDot(s * 2.8, y, 1.8, .22, '#ffd890'); }));
   O.text(0, -15.8, 6.2, 'HARBOR POINT', { size: .55, col: '#6a5a44', face: 'y', n: [0, -1] }); return O; }
 
-return { ship: () => crShip(new Obj()), CRS, jetski, speedboat, yacht, limo, jet, mansion, tube };
+return { ship: () => crShip(new Obj()), CRS, jetski, speedboat, yacht, limo, jet, mansion, tube, hip };
 })();
 /* a design set down in an object, turned and moved (and lifted by dz) */
 function wflSet(O, src, rot, dx, dy, dz) { const T = sbPlaceRot(new Obj(), src, rot, dx, dy); if (dz) { T.F.forEach(f => { f.P = f.P.map(p => [p[0], p[1], p[2] + dz]); }); T.T.forEach(t => { t.z += dz; }); T.G.forEach(g => { g.z += dz; }); } T.F.forEach(f => O.F.push(f)); T.T.forEach(t => O.T.push(t)); T.G.forEach(g => O.G.push(g)); return O; }
@@ -23465,7 +23465,7 @@ function bkmHouse() { const O = new Obj(), S = '#e8dcc4', flat = (a, b, c, d, z,
   bx(-5, -1, 5.5, 7, .16, 1.2, '#141418');   // the piano
   for (let i = 0; i < 5; i++) { const y = -8.5 + i * 3.4; [[14.6, 20.4], [27.9, 33.5]].forEach(([a, b], s) => { flat(a, b, y, y + .12, .18, '#f2f2ee'); flat(a, b, y + 3.28, y + 3.4, .18, '#f2f2ee'); O.text((a + b) / 2, y + 1.7, .19, String(s * 5 + i + 1), { size: .7, col: '#f2d24a' }); }); }
   return O; }
-function bkmRoof() { const O = new Obj(); hip(O, -18.8, 14.4, -9.8, 9.8, 7, 9.6, 4, '#8a5a46', '#74483a'); O.box(14.3, 34.4, -9.4, 9.4, 4.5, 4.9, '#d8ccb4', { top: '#74483a' }); return O; }
+function bkmRoof() { const O = new Obj(); WFM.hip(O, -18.8, 14.4, -9.8, 9.8, 7, 9.6, 4, '#8a5a46', '#74483a'); O.box(14.3, 34.4, -9.4, 9.4, 4.5, 4.9, '#d8ccb4', { top: '#74483a' }); return O; }
 function bkmPut(key, src) { const [x, y] = mW(BKM.u, BKM.v); mtPut(key, sbPlaceRot(new Obj(), src, Math.PI, 0, 0), x, y, 90); }
 function bkmPump(kind, name, u, col) { const hub = kind === 'hub', O = hub ? voltwayHub(name) : gasStop(name, col), w = hub ? 32 : 34, d = hub ? 28 : 36, P = u.length ? u : mW(u.u, 6780), nr = u.length ? [0, 1] : [-MTF.a[1], MTF.a[0]], pl = placeDesign(O, w, d, P, nr);
   if (hub) O.ports.forEach(([x, y]) => { const q = pl.L(x, y); FUELS.push({ x: q[0], y: q[1], k: 'ev', kw: 350, reach: 6 }); }); else [-6, 0, 6].forEach(px => { const a = pl.L(17 + px, 9), b = pl.L(17 + px, 18); FUELS.push({ x: a[0], y: a[1], k: 'pump' }, { x: b[0], y: b[1], k: 'ev', kw: 150 }); });
