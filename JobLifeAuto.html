@@ -379,7 +379,7 @@ body.org-pad #org-pad{display:block}
   window.coverFail = m => { P.textContent = m; };
   /* the game itself runs once the cover is on the screen: its two scripts, one after the other */
   const run = id => { const t = document.getElementById(id), sc = document.createElement('script'); sc.text = t.textContent; t.remove(); document.body.appendChild(sc); };
-  const start = () => setTimeout(() => { run('game-three'); setTimeout(() => { run('game-main'); run('game-org'); run('game-needs'); run('game-util'); run('game-city'); run('game-goals'); run('game-cal'); run('game-parade'); run('game-hood'); run('game-amen'); run('game-online'); window.__gameReady = true; window.coverReady(); }, 30); }, 60);
+  const start = () => setTimeout(() => { run('game-three'); setTimeout(() => { run('game-main'); run('game-org'); run('game-needs'); run('game-util'); run('game-city'); run('game-goals'); run('game-cal'); run('game-parade'); run('game-hood'); run('game-amen'); run('game-online'); run('game-ride'); window.__gameReady = true; window.coverReady(); }, 30); }, 60);
   if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', start); else start(); })();
 </script></div>
 
@@ -6751,8 +6751,8 @@ function drawFPV(tt, cam) { let _pm = performance.now(); const _m = n => { const
   CARTS.forEach(ct => { if (!ct.held && Math.abs(ct.x - E.x) < 110 && Math.abs(ct.y - E.y) < 110 && seen(ct.x, ct.y, 1)) {   /* a cart past 110 m is a dot: left out */ const ca = Math.cos(ct.h), sa = Math.sin(ct.h); fpvAdd(L, cartObj(ct.full), q => [ct.x + q[0] * ca - q[1] * sa, ct.y + q[0] * sa + q[1] * ca, q[2]], ct.h, E, B); } });
   if (BUS.garbage && DRV.gt.t < 0) { const n = nearCart(DRV); if (n && n.d < 25) fpvAdd(L, CARTRING, q => [n.ct.x + q[0], n.ct.y + q[1], q[2]], 0, E, B); }
   _m('party_fire_amb_carts');
-  OTHERS.forEach(o => { if (!seen(o.x, o.y, o.type === 'AB' ? 15 : 9)) return; const T = TYPES[o.type], ca = Math.cos(o.h), sa = Math.sin(o.h), M = busModelOf({ type: o.type, door: o.door, arm: o.arm, cross: o.cross, kids: o.aboard, driver: true, rear: o.rear, cot: o.cot || 0, lit: night }, o); sbLights(M, { warn: o.hazard ? 'off' : o.warn, head: o.head || night, brake: o.brk, hazard: o.hazard, turn: o.turn, strobe: night || o.aboard > 0, pol: o.pol, party: o.party }, tt);
-    fpvAdd(L, M, q => { const x = q[0] - T.PIV.x, y = q[1] - T.PIV.y; return [o.x + x * ca - y * sa, o.y + x * sa + y * ca, q[2]]; }, o.h, E, B, { car: 1 }); if (o.type === 'GT') fpvAdd(L, gtArm(o), armTo(o, o.h), o.h, E, B); if (o.type === 'MV' && o.mp) fpvAdd(L, mvHand(o), armTo(o, o.h, 'MV'), o.h, E, B); });
+  OTHERS.forEach(o => { if (!seen(o.x, o.y, o.type === 'AB' ? 15 : 9)) return; const T = TYPES[o.type], ca = Math.cos(o.h), sa = Math.sin(o.h), M = (window.JLA_RIDE_BM || busModelOf)({ type: o.type, door: o.door, arm: o.arm, cross: o.cross, kids: o.aboard, driver: true, rear: o.rear, cot: o.cot || 0, lit: night }, o, E); sbLights(M, { warn: o.hazard ? 'off' : o.warn, head: o.head || night, brake: o.brk, hazard: o.hazard, turn: o.turn, strobe: night || o.aboard > 0, pol: o.pol, party: o.party }, tt);
+    fpvAdd(L, M, q => { const x = q[0] - T.PIV.x, y = q[1] - T.PIV.y; return [o.x + x * ca - y * sa, o.y + x * sa + y * ca, q[2]]; }, o.h, E, B, (window.JLA_RIDE_OPT ? JLA_RIDE_OPT(o, E) : { car: 1 })); if (o.type === 'GT') fpvAdd(L, gtArm(o), armTo(o, o.h), o.h, E, B); if (o.type === 'MV' && o.mp) fpvAdd(L, mvHand(o), armTo(o, o.h, 'MV'), o.h, E, B); });
   _m('others');
   const S = DRV, inside = !cam && (!WALK.on || WALK.inBus) && !TRAIN.player && !E.tp, M = busModelOf({ mh: 1, camp: S.eng !== 2 && Math.abs(S.v) < .3, type: S.type, door: S.door, arm: BUS.works || BUS.tow ? S.tool : S.arm, cross: S.cross, kids: S.aboard, driver: false, rear: BUS.tow ? S.lift : S.rear, cot: BUS.amb || BUS.fire ? S.cot : 0, lit: night, wheels: false, liner: inside, win: BUS.rmw ? 1 : 0, dd: BUS.rmw ? null : S.dd }, DRV);
   sbLights(M, { warn: S.hazard ? 'off' : S.warn, off: S.eng !== 2, head: S.eng === 2 && (S.head || night), brake: S.eng === 2 && (S.brk || S.gear === 'P'), rev: S.eng === 2 && S.gear === 'R', hazard: S.hazard, turn: S.turn, strobe: S.eng === 2 && (night || S.aboard > 0), charging: S.charging, pol: S.siren > 0, party: S.party, aero: S.aeroK, roll: S.bedK, hood: S.hoodK, boot: S.bootK, door: BUS.rmw ? S.door : 0, dd: BUS.rmw ? S.dd : null }, tt); fpvAdd(L, M, busTo(S, M, S.sus), S.h, E, B, { glass: inside, noCull: inside, car: 1 }); if (M.win) fpvAdd(L, rmWinObj(M, S.winK || 0), busTo(S, M, S.sus), S.h, E, B, { glass: inside, noCull: inside, car: 1 });   /* her side windows, as far down as you have wound them */
@@ -25178,5 +25178,207 @@ window.jlaPause=pause;window.jlaResume=resume;
   setInterval(() => { try { if (WFL.own.mansion && !LIFE.homes.includes(BKH.id)) { LIFE.homes.push(BKH.id); const s = est(); if (!s.nt[BKH.id]) { s.nt[BKH.id] = 1; say('🏛 The Brooklyn Mansion is one of your homes now.' + window.estBoughtNote(BKH)); } } applyHome(); } catch (e) { } }, 1000);
   window.estDebug = { list, costs, monthly, bayFree, mid, primId };
 } catch (e) { console.error('ESTATES failed to start; the rest of the game is unaffected', e); } })();
+</script>
+<script type="text/plain" id="game-ride">
+/* ════════ RIDE TOGETHER · get in your friends' cars, and they in yours ════════
+   Rides on the room the game already has (presence only: no server change), exactly as Online+ does.
+   · GET IN    walk up to a car a friend is driving (or has parked out in the world) and press E. You take the nearest free seat:
+               the front passenger's first, then the rear benches (a bus: the bench seats nearest the driver). 3 seats in a car, up to 7 in a van.
+   · RIDE      you sit in her, drawn seated for everyone in the room; you move with her, and your view turns with her.
+               First person looks out of the cabin (her roof is taken off for you, as it is for her driver). V changes the view.
+   · GET OUT   press E. The car has to be slowing down. If the driver gets out and walks away you stay sat in her; if the driver leaves
+               the room, or her car is gone, you are put down beside the road where she was.
+   · DRIVER    you are told when someone gets in or out, and your own car carries them: your Seats are the same ones.
+   What goes out is one small field on the presence you already send: rd = [the driver's room id, your seat number].
+   Add ?ride=0 to the address to turn all of this off. Nothing in a save depends on it. */
+(function () {
+  try {
+    if (window.JLA_RIDE || /[?&]ride=0\b/.test(location.search)) return;
+    const RIDE = window.JLA_RIDE = { v: 1, on: false, to: null, seat: 0, name: '', tok: null, cam: null, h: null, px: 0, py: 0, last: null, lost: 0, cand: null, bad: 0, tt: 0, watch: new Map(), err: 0 };
+    const REACH = 2.1,        // how close to the body of her you must stand to get in, metres
+      BOARD_V = 2.5,          // she must be going slower than this to get in (m/s: about 5.6 mph)
+      EXIT_V = 4,             // and slower than this to get out (about 9 mph)
+      SIT = .12;              // how far a seated person's feet sit below the cabin floor
+    const tell = m => { try { say(m); } catch (e) { } };
+    const clean = s => String(s == null ? 'a friend' : s).replace(/[<>&"'`]/g, '').slice(0, 24) || 'a friend';
+    const warn = (w, e) => { if (RIDE.err++ < 3) console.warn('ride together: ' + w, e); };
+    const mph = v => Math.round(Math.abs(v || 0) * (typeof MPH === 'number' ? MPH : 2.237));
+    const peers = () => { try { return NET && NET.room ? NET.peers : []; } catch (e) { return []; } };
+
+    /* ── the seats of a car: where each one is, in her own metres (x forward from her tail, y across, the driver on the high-y side) ── */
+    const SEATC = new WeakMap();
+    function seatsOf(T) {
+      let S = SEATC.get(T); if (S) return S;
+      const L = T.L || 4.6, W = T.W || 1.9, py = T.PIV ? T.PIV.y : W / 2, x0 = (T.X0 || 0) + .55;
+      const sx = T.SEAT ? T.SEAT[0] : (T.XF || L) - 1.6, sy = T.SEAT ? T.SEAT[1] : W * .68, mir = W - sy;
+      S = [];
+      if (T.ROWS && T.PITCH) {                                   // a bus or a coach: the bench seats, nearest the driver first, either side of the aisle
+        const end = (T.P0 || .5) + T.ROWS * T.PITCH;
+        for (let k = 0; k < 4; k++) { const x = end - (k + .7) * T.PITCH; if (x < x0) break; S.push({ x, y: W * .8 }); S.push({ x, y: W * .2 }); }
+      } else {                                                   // a car: the front passenger's seat, then the benches behind
+        const rows = L < 5.2 ? 2 : L < 6.4 ? 3 : 4;
+        S.push({ x: sx, y: mir });
+        for (let r = 1; r < rows; r++) { const x = sx - .95 * r; if (x < x0) break; S.push({ x, y: sy }); S.push({ x, y: mir }); }
+      }
+      S = S.slice(0, 8).map(q => ({ x: q.x, y: q.y, side: q.y < py ? -1 : 1 }));
+      SEATC.set(T, S); return S;
+    }
+
+    /* ── the car a friend is in: her bus in OTHERS, or your own when it is yours ── */
+    const vehOf = peer => { if (!peer) return null; if (peer === NET.me) return TYPES[DRV.type] ? DRV : null; const o = NET.rem && NET.rem.get(peer); return o && TYPES[o.type] ? o : null; };
+    const liftZ = (v, x, y) => { if (v !== DRV) return 0; try { return liftUp(drvLift(DRV))(x, y) || 0; } catch (e) { return 0; } };   // (your own car on an overpass: the others are drawn at ground level, so they are seated there too)
+    function seatWorld(v, i) {
+      const T = TYPES[v.type]; if (!T) return null; const S = seatsOf(T)[i]; if (!S) return null;
+      const px = T.PIV ? T.PIV.x : (T.L || 4.6) / 2, py = T.PIV ? T.PIV.y : (T.W || 1.9) / 2, dx = S.x - px, dy = S.y - py, c = Math.cos(v.h), s = Math.sin(v.h);
+      const x = v.x + dx * c - dy * s, y = v.y + dx * s + dy * c;
+      return { x, y, z: Math.max(0, (T.FLOOR != null ? T.FLOOR : .3) - SIT) + liftZ(v, x, y), side: S.side, S, T };
+    }
+    function exitSpot(v, i) {                                    // beside the car, on the side of the seat you were in
+      const T = TYPES[v.type], S = T && seatsOf(T)[i]; if (!T) return { x: v.x, y: v.y };
+      const px = T.PIV ? T.PIV.x : (T.L || 4.6) / 2, py = T.PIV ? T.PIV.y : (T.W || 1.9) / 2, ly = !S || S.side < 0 ? -1.05 : (T.W || 1.9) + 1.05, dx = (S ? S.x : px) - px, dy = ly - py, c = Math.cos(v.h), s = Math.sin(v.h);
+      return { x: v.x + dx * c - dy * s, y: v.y + dx * s + dy * c };
+    }
+    const groundZ = (x, y) => { try { const g = typeof pgZ === 'function' ? pgZ(x, y) : null; return g != null ? g : (typeof cstHZ === 'function' ? cstHZ(x, y) : 0) || 0; } catch (e) { return 0; } };
+
+    /* ── who is sitting where: what the others say on their presence ── */
+    const rdOf = p => { const r = p && p.presence && p.presence.rd; return Array.isArray(r) && typeof r[0] === 'string' && Number.isInteger(r[1]) && r[1] >= 0 && r[1] < 16 ? r : null; };
+    function claimsOn(driver) {                                   // everyone else's claim on a car
+      const out = []; for (const p of peers()) { if (p.sameTab || p.kind !== 'viewer') continue; const r = rdOf(p); if (r && r[0] === driver) out.push({ peer: p.peer, seat: r[1], name: clean(nmOf(p)), p }); } return out; }
+
+    /* ── the car in reach ── */
+    function bodyDist(o, T) {
+      const c = Math.cos(o.h), s = Math.sin(o.h), dx = WALK.x - o.x, dy = WALK.y - o.y, px = T.PIV ? T.PIV.x : (T.L || 4.6) / 2, py = T.PIV ? T.PIV.y : (T.W || 1.9) / 2;
+      const lx = px + dx * c + dy * s, ly = py - dx * s + dy * c, ex = Math.max((T.X0 || 0) - lx, 0, lx - (T.XF || T.L || 4.6)), ey = Math.max(-ly, 0, ly - (T.W || 1.9)); return Math.hypot(ex, ey); }
+    const onFoot = () => { try { return WALK.on && !driving && !WALK.inBus && !WALK.ride && !WALK.home && !WALK.stay && !WALK.carry && !PILOT.on && !(typeof TRAIN !== 'undefined' && TRAIN.player) && !(typeof BLUE !== 'undefined' && BLUE.ride) && !(typeof ACT !== 'undefined' && ACT.a); } catch (e) { return false; } };
+    function carNear() {
+      if (!NET.room || !onFoot()) return null; let best = null, bd = 1e9;
+      for (const o of OTHERS) { if (o.kind !== 'peer') continue; const T = TYPES[o.type]; if (!T || Math.abs(o.x - WALK.x) > 40 || Math.abs(o.y - WALK.y) > 40) continue; const d = bodyDist(o, T); if (d < REACH && d < bd) { bd = d; best = o; } }
+      return best; }
+
+    /* ── getting in ── */
+    function board(o) {
+      if (!o || RIDE.on || !onFoot()) return; const T = TYPES[o.type], seats = T ? seatsOf(T) : [], nm = clean(o.name);
+      if (Math.abs(o.v || 0) > BOARD_V) { tell(`🚗 ${nm} is moving — wait for them to stop.`); return; }
+      const taken = new Set(claimsOn(o.peer).map(c => c.seat)); let best = -1, bd = 1e9;
+      seats.forEach((S, i) => { if (taken.has(i)) return; const w = seatWorld(o, i); if (!w) return; const d = Math.hypot(w.x - WALK.x, w.y - WALK.y); if (d < bd) { bd = d; best = i; } });
+      if (best < 0) { tell(`🚗 ${nm}'s car is full — ${seats.length} seat${seats.length === 1 ? '' : 's'} besides the driver's.`); return; }
+      RIDE.on = true; RIDE.to = o.peer; RIDE.seat = best; RIDE.name = nm; RIDE.last = o; RIDE.lost = 0; RIDE.h = o.h; RIDE.watch.clear();
+      RIDE.tok = WALK.ride = { fly: 1, car: 1, to: nm + '\u2019s car' };      // (the rest of the game treats a ridden thing as "not on foot": no shop doors, no building cutaways; its .fly keeps the Airport Express's own step away)
+      RIDE.cam = FPV.on ? FPV.mode : 'over';
+      if (FPV.on) { FPV.mode = 'fp'; setFPV(true); }
+      FPV.look = o.h; FPV.pitch = -.05; ridePin();
+      tell(`🚗 You got in ${nm}'s car — seat ${best + 1} of ${seats.length}. E to get out · V to change the view.`); try { walkHud(); } catch (e) { }
+    }
+
+    /* ── riding: you are where your seat is, and your view turns with the car ── */
+    function ridePin() {
+      if (!RIDE.on) return false; const v = vehOf(RIDE.to); if (!v) return false; const sp = seatWorld(v, RIDE.seat); if (!sp) return false;
+      WALK.x = sp.x; WALK.y = sp.y; WALK.z = sp.z; WALK.face = v.h; RIDE.px = sp.x; RIDE.py = sp.y; RIDE.last = v;
+      if (RIDE.h != null) { const d = Math.atan2(Math.sin(v.h - RIDE.h), Math.cos(v.h - RIDE.h)); if (d) { FPV.look += d; try { if (fdrag) fdrag.l += d; } catch (e) { } } }   // (what you were looking at stays in front of you as she corners)
+      RIDE.h = v.h; return true; }
+
+    /* ── getting out: beside her, on your seat's side ── */
+    function rideEnd(place, why) {
+      if (!RIDE.on) return; const v = vehOf(RIDE.to) || RIDE.last, seat = RIDE.seat, cam = RIDE.cam, tok = RIDE.tok, hd = RIDE.h;
+      RIDE.on = false; RIDE.to = null; RIDE.tok = null; RIDE.last = null; RIDE.h = null; RIDE.watch.clear(); if (WALK.ride === tok) WALK.ride = null;
+      if (place && v) { const p = exitSpot(v, seat); WALK.x = p.x; WALK.y = p.y; WALK.z = groundZ(p.x, p.y); WALK.face = v.h; }
+      if (WALK.on && cam && cam !== 'fp') { try { FPV.mode = cam; setFPV(cam !== 'over'); } catch (e) { } }   // (back to the view you had: the chase camera, the cinematic one, the overhead one)
+      if (WALK.on && place) { FPV.look = hd != null ? hd : FPV.look; FPV.pitch = -.08; }
+      if (why) tell(why); try { if (WALK.on) walkHud(); } catch (e) { } }
+    function rideExit(forced) {
+      if (!RIDE.on) return; const v = vehOf(RIDE.to);
+      if (v && !forced && Math.abs(v.v || 0) > EXIT_V) { tell(`🚗 Hold on — ask ${RIDE.name} to slow down before you get out.`); return; }
+      rideEnd(true, v ? `🚶 You got out of ${RIDE.name}'s car.` : `🚶 ${RIDE.name}'s car is gone — you are standing where it was.`); }
+
+    /* ── once in a while: is the car still there, did someone take my seat, who got in and out of mine ── */
+    function watchAboard() {                                       // told when people get into or out of the car you are driving or riding in
+      const key = RIDE.on ? RIDE.to : (NET.me && (driving || WALK.on) ? NET.me : null), now = new Map();
+      if (key) for (const c of claimsOn(key)) now.set(c.peer, c.name);
+      if (RIDE.watch.key !== key) { RIDE.watch = new Map(now); RIDE.watch.key = key; return; }
+      for (const [k, n] of now) if (!RIDE.watch.has(k)) tell(RIDE.on ? `🚗 ${n} got in.` : `🚗 ${n} got in your car.`);
+      for (const [k, n] of RIDE.watch) if (!now.has(k)) tell(RIDE.on ? `🚶 ${n} got out.` : `🚶 ${n} got out of your car.`);
+      RIDE.watch = new Map(now); RIDE.watch.key = key; }
+    function tick() {
+      if (!RIDE.on) { try { if (NET.room) watchAboard(); } catch (e) { warn('watch', e); } return; }
+      if (!WALK.on || driving || WALK.ride !== RIDE.tok || WALK.inBus || PILOT.on || Math.hypot(WALK.x - RIDE.px, WALK.y - RIDE.py) > 4) { rideEnd(false); return; }   // (anything else that moves you ends the ride where you are)
+      const v = vehOf(RIDE.to), t = performance.now();
+      if (!v) { if (!RIDE.lost) RIDE.lost = t; if (t - RIDE.lost > 2000) rideExit(true); return; } RIDE.lost = 0;
+      const T = TYPES[v.type], n = seatsOf(T).length, cl = claimsOn(RIDE.to), taken = new Set(cl.map(c => c.seat));
+      const clash = RIDE.seat >= n || cl.some(c => c.seat === RIDE.seat && c.peer < NET.me);      // two of you in one seat: the one with the lower id keeps it
+      if (clash) { let f = -1; for (let i = 0; i < n; i++) if (!taken.has(i)) { f = i; break; } if (f < 0) { rideEnd(true, `🚗 No room in ${RIDE.name}'s car — you got out.`); return; } RIDE.seat = f; tell(`🚗 You moved to seat ${f + 1}.`); }
+      try { watchAboard(); } catch (e) { warn('watch', e); } }
+    setInterval(() => { try { tick(); } catch (e) { warn('tick', e); } }, 250);
+
+    /* ── hooked into the game: each of these is the game's own function, still called by name, with a little first ── */
+    const nw0 = nearWhat;
+    nearWhat = function () {
+      if (RIDE.on) return 'ridecar';
+      const n = nw0.apply(this, arguments);
+      if (n === '') { const o = carNear(); if (o) { RIDE.cand = o; return 'peercar'; } }
+      return n; };
+    const wa0 = walkAct;
+    walkAct = function () {
+      if (RIDE.on) { rideExit(false); try { walkHud(); } catch (e) { } return; }
+      if (onFoot() && nearWhat() === 'peercar' && RIDE.cand) { const o = RIDE.cand; RIDE.cand = null; board(o); return; }
+      return wa0.apply(this, arguments); };
+    const wh0 = walkHud;
+    walkHud = function () {
+      wh0.apply(this, arguments);
+      try {
+        const g = id => document.getElementById(id);
+        if (RIDE.on) { const v = vehOf(RIDE.to), n = v ? seatsOf(TYPES[v.type]).length : 0;
+          g('wwhere').textContent = `Riding with ${RIDE.name} · seat ${RIDE.seat + 1} of ${n}`;
+          g('wnear').textContent = 'Sitting back — press E to get out (when the car has slowed down). V changes the view.';
+          g('wact').disabled = false; g('wact').textContent = '\u23CE Get out';
+          g('wbus').textContent = v ? `${mph(v.v)} mph · ${claimsOn(RIDE.to).length + 1} aboard besides the driver` : ''; }
+        else if (RIDE.cand && nearWhat() === 'peercar') { const o = RIDE.cand; g('wnear').textContent = `${clean(o.name)}'s car \u2014 press E to get in and ride along.`; g('wact').disabled = false; g('wact').textContent = `\u23CE Ride with ${clean(o.name)}`; }
+      } catch (e) { warn('hud', e); } };
+    const ws0 = walkStep;
+    walkStep = function () { const r = ws0.apply(this, arguments); if (RIDE.on) { try { ridePin(); const t = performance.now(); if (t - RIDE.tt > 100) { RIDE.tt = t; tick(); } } catch (e) { warn('step', e); } } return r; };
+    const wp0 = walkPose;
+    walkPose = function () { if (RIDE.on) return ['sit', 0, RIDE.h != null ? RIDE.h : WALK.face]; return wp0.apply(this, arguments); };
+    const fe0 = fpvEye;
+    fpvEye = function () { if (RIDE.on) ridePin(); const E = fe0.apply(this, arguments); if (RIDE.on && E && !E.tp && FPV.on && FPV.mode === 'fp') E.z -= .43; return E; };   // (seated: your eyes are below where they are when you stand)
+    const wt0 = walkThing;
+    walkThing = function () {                                       // the overhead view: you, sitting in the seat
+      if (!RIDE.on) return wt0.apply(this, arguments);
+      const r = WALK.ride, s = WALK.seat; WALK.ride = null; WALK.seat = { x: 0, y: 0, eye: .75 };
+      try { return wt0.apply(this, arguments); } finally { WALK.ride = r; WALK.seat = s; } };
+    const sw0 = setWalk, sd0 = setDrive;
+    setWalk = function (on) { if (RIDE.on && !on) rideEnd(false); return sw0.apply(this, arguments); };
+    setDrive = function (on) { if (RIDE.on && on) rideEnd(false); return sd0.apply(this, arguments); };
+
+    /* ── what goes out, and what comes in ── */
+    const sp0 = socialPresence;
+    socialPresence = function (pr) {
+      sp0.apply(this, arguments);
+      try { if (RIDE.on) { pr.w = null; pr.rd = [RIDE.to, RIDE.seat]; } else pr.rd = null; } catch (e) { } };   // (a rider is not walking about: only the seat goes out, and her look stays on the presence)
+    const st0 = socialThings;
+    socialThings = function (out) {
+      st0.apply(this, arguments);
+      try {
+        for (const p of peers()) {
+          if (p.sameTab || p.kind !== 'viewer') continue; const r = rdOf(p); if (!r) continue;
+          const v = vehOf(r[0]); if (!v) continue; const sp = seatWorld(v, r[1]); if (!sp) continue;
+          out.push([netWalkModel(lookSafe(p.presence.lk) || {}, 'sit', 0), sp.x, sp.y, v.h, sp.z]);
+        }
+      } catch (e) { warn('riders', e); } };
+    const nh0 = netHud;
+    netHud = function () {
+      nh0.apply(this, arguments);
+      try { const el = document.getElementById('net'); if (!el || !NET.room) return; const L = [];
+        if (RIDE.on) L.push(`🚗 You are riding with <b>${RIDE.name}</b>`);
+        const mine = claimsOn(NET.me); if (mine.length) L.push(`🚗 In your car: ${mine.map(c => c.name).join(', ')}`);
+        OTHERS.forEach(o => { if (o.kind !== 'peer') return; const c = claimsOn(o.peer); if (c.length) L.push(`🚗 In <b>${clean(o.name)}</b>'s car: ${c.map(q => q.name).join(', ')}`); });
+        if (L.length) el.innerHTML += '<br>' + L.join('<br>'); } catch (e) { warn('net panel', e); } };
+
+    /* ── for the first-person view of the car you ride in: her roof off, as for her driver (called from drawFPV) ── */
+    const inside = (o, E) => RIDE.on && !RIDE.bad && o.peer === RIDE.to && E && !E.tp && FPV.on && FPV.mode === 'fp';
+    window.JLA_RIDE_BM = (st, o, E) => { if (inside(o, E)) { try { return busModelOf(Object.assign({}, st, { liner: true }), o); } catch (e) { RIDE.bad = 1; warn('cabin view', e); } } return busModelOf(st, o); };
+    window.JLA_RIDE_OPT = (o, E) => inside(o, E) ? { glass: true, noCull: true, car: 1 } : { car: 1 };
+
+    RIDE.seatsOf = seatsOf; RIDE.seatWorld = seatWorld; RIDE.board = board; RIDE.exit = rideExit; RIDE.carNear = carNear; RIDE.claimsOn = claimsOn; RIDE.vehOf = vehOf;
+  } catch (e) { console.warn('Ride Together failed to start; the game is unaffected', e); }
+})();
 </script>
 </body></html>
