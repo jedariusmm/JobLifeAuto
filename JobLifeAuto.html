@@ -21332,7 +21332,7 @@ function mdE3(on) {   // the plan, or the 3D model
    (the very ones the street lamps use, so no new shader cost) hang under the ceiling lights nearest you — warm and short-ranged, the chandelier brighter — and the hemisphere light becomes a
    steady, warm house ambient with a pale bounce from the floor, so a room reads the same at noon and at midnight. Walk out and the street-lamp code takes the lights straight back. ── */
 {
-  const MLC = {}, ML = { on: false, g0: null, warned: false };
+  const MLC = {}, ML = { on: false, g0: null, warned: false }, MLT = window.MLT = { amb: .26, ambD: .06, lamp: .42, dist: 10, gr: [.48, .44, .38] };   // (the brightness knobs; MLT in the console)
   const mlPts = lv => MLC[lv] || (MLC[lv] = (() => {   // one level's ceiling lights, in house coordinates: the same grid mdBuild lays the glowing panels on
     const P = [];
     MD_DES[lv].forEach(([u0, u1, v0, v1]) => { const nu = Math.max(1, Math.round((u1 - u0) / 6)), nv = Math.max(1, Math.round((v1 - v0) / 5));
@@ -21346,11 +21346,11 @@ function mdE3(on) {   // the plan, or the 3D model
     if (!m || !mdInside(m)) { if (ML.on) { ML.on = false; if (ML.g0) H.groundColor.copy(ML.g0); } return; }   // outside: put the ambient back; the street-lamp code re-takes the lights
     if (!ML.on) { ML.on = true; ML.g0 = H.groundColor.clone(); }
     const nn = Math.max(0, Math.min(1, LIGHT.n || 0));
-    H.color.setRGB(1, .96, .9); H.groundColor.setRGB(.66, .6, .52); H.intensity = .5 + .14 * (1 - nn);   // (steady: not the sky's, which the roof shuts out)
+    H.color.setRGB(1, .96, .9); H.groundColor.setRGB(...MLT.gr); H.intensity = MLT.amb + MLT.ambD * (1 - nn);   // (steady: not the sky's, which the roof shuts out)
     const px = WALK.x, py = WALK.y, pz = WALK.z + 1.2, c = [];
     (MDS.st ? [0, 1] : [MDS.lv]).forEach(lv => mlPts(lv).forEach(p => { const [x, y] = mansL(m, p.u, p.v), z = m.z + MD_Z[lv] + p.h; c.push({ x, y, z, k: p.k, d: (x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2 }); }));
     c.sort((a, b) => a.d - b.d);
-    G3.lamps.forEach((Lp, i) => { const q = c[i]; Lp.distance = 13; Lp.intensity = q ? 1.05 * q.k : 0; if (q) Lp.position.set(q.x, q.y, q.z); });
+    G3.lamps.forEach((Lp, i) => { const q = c[i]; Lp.distance = MLT.dist; Lp.intensity = q ? MLT.lamp * q.k : 0; if (q) Lp.position.set(q.x, q.y, q.z); });
   };
   const prevLight = g3Light;
   g3Light = function () { const r = prevLight.apply(this, arguments); try { mlStep(); } catch (e) { if (!ML.warned) { ML.warned = true; console.warn('mansion lighting:', e); } } return r; };
