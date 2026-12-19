@@ -13712,7 +13712,7 @@ KEYSTOPS.forEach(p => { const f = keysStopFrame(p), nm = p.n + ' · MM ' + p.m +
    comes down the far side into Lakeport, at the corner of Lakeshore Ave and Hill St: the city, the mountain and the lake in one loop.
    The road is cut into the hillside: the land is carved level where the road runs and eased back to the natural slope beside it. Everything
    standing on the mountain stands on its slope; you climb it slowly in a heavy bus and come down it quick. The traffic uses it too. */
-var MTNG = null;   // the height grid (built below); until then the land is flat
+var MTNG = null, MANSPAVE = [];   // the height grid (built below); until then the land is flat
 const MTNPEAKS = [[780, 2700, 180, 900], [620, 2330, 125, 900], [1250, 2230, 115, 700], [1900, 2000, 95, 600], [150, 2150, 105, 650], [1000, 2900, 160, 800], [2350, 2350, 90, 650]];   // x, y, height, reach: each hill on its own, the land as high as the highest over it
 const mtnFade = (x, y) => { const yT = 1260 - Math.max(0, Math.min(1, (x - 1300) / 700)) * 420, t = Math.max(0, Math.min(1, (y - yT) / 340)); return t * t * (3 - 2 * t); };   // level ground along the Beltway and above Lakeport
 const mtnNat = (x, y) => { let h = 0; for (const [px, py, ph, r] of MTNPEAKS) { const t = 1 - Math.sqrt((x - px) ** 2 + (y - py) ** 2 + 3600) / r; if (t > 0) h = Math.max(h, ph * t * Math.sqrt(t)); } return h * mtnFade(x, y); };   // the natural land: each hill steep at the top and easing out at its foot, so from the top you see all the way down
@@ -13750,8 +13750,12 @@ const MTNBOX = { x0: -260, x1: 2880, y0: 1150, y1: 3900, c: 20 };
     else if (r && r.d < 80) { const w = r.d < hw + 14 ? 1 : 1 - (r.d - hw - 14) / (80 - hw - 14), k = w * w * (3 - 2 * w); h = n * (1 - k) + (r.lo - .5) * k; } H[j * nx + i] = h; }
   MTNG = { H, nx, ny }; }
 /* the height of the land (and on a road, of the road) anywhere on the mountain — 0 off it */
-function mtnZ(x, y) { if (!MTNG) return 0; const { x0, x1, y0, y1 } = MTNBOX; if (x <= x0 || x >= x1 || y <= y0 || y >= y1) return 0; const r = mtnNear(x, y); return r && r.d < (r.hw || MTNHW) + 1.6 ? r.z : mtnGround(x, y); }
+function mtnZ(x, y) { if (!MTNG) return 0; const { x0, x1, y0, y1 } = MTNBOX; if (x <= x0 || x >= x1 || y <= y0 || y >= y1) return 0; if (MANSPAVE.length) { const q = mansPaveZ(x, y); if (q != null) return q; } const r = mtnNear(x, y); return r && r.d < (r.hw || MTNHW) + 1.6 ? r.z : mtnGround(x, y); }
 function mtnGround(x, y) { const { x0, y0, c } = MTNBOX, fx = (x - x0) / c, fy = (y - y0) / c, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, { H, nx } = MTNG, a = H[j * nx + i], b = H[j * nx + i + 1], d = H[(j + 1) * nx + i], e = H[(j + 1) * nx + i + 1]; return a * (1 - u) * (1 - v) + b * u * (1 - v) + d * (1 - u) * v + e * u * v; }
+/* the height of the land tile as it is drawn (each 20 m square is two triangles, fanned from its south-west corner), plus the .1 the land is laid at — the pavement is laid on THIS, so it never sinks into the grass */
+function mtnTile(x, y) { const { x0, y0, c } = MTNBOX, fx = (x - x0) / c, fy = (y - y0) / c, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, { H, nx } = MTNG, a = H[j * nx + i], b = H[j * nx + i + 1], d = H[(j + 1) * nx + i], e = H[(j + 1) * nx + i + 1]; return (u >= v ? a + (b - a) * u + (e - b) * v : a + (e - d) * u + (d - a) * v) + .1; }
+/* where a car stands on a mansion's drive: the land under it, plus the lift of the apron where the drive climbs up to the road */
+function mansPaveZ(x, y) { for (const m of MANS) { const d = m.DRV; if (!d) continue; const dx = x - d.a[0], dy = y - d.a[1]; if (dx * dx + dy * dy > (d.L + 12) * (d.L + 12)) continue; const s = dx * d.ux + dy * d.uy, l = dx * d.nx + dy * d.ny; if (s < d.S0 - .2 || s > d.L || Math.abs(l) > d.hwAt(s) + .4) continue; return mtnGround(x, y) + d.lift(s); } return null; }
 const BARBIE_SITE = { x: 606, y: 1595 };
 BARBIE_SITE.z = mtnGround(BARBIE_SITE.x, BARBIE_SITE.y) + .12;
 const BARBIE_GATE_I = Math.round(BARBIE_DRIVE.P.length * .2);
@@ -13797,7 +13801,8 @@ const MANSTY = [
   { name: 'Hillcrest Manor', kind: 'villa', wall: '#efe3c8', roof: '#b5532f', trim: '#fffaf0', acc: '#5a3a2a', stone: '#b9a88a', shut: 1 },
   { name: 'Summit Ridge Estate', kind: 'modern', wall: '#a4a7aa', roof: '#3c4048', trim: '#d8dadc', acc: '#202428', stone: '#6e7174' },
   { name: 'Laurel Court', kind: 'manor', wall: '#f4f1ea', roof: '#2f3238', trim: '#ffffff', acc: '#1f3a2a', stone: '#cfc8b8', shut: 1 },
-  { name: "Eagle's Nest Lodge", kind: 'lodge', wall: '#8a6040', roof: '#3d5a40', trim: '#c9a878', acc: '#2c1e14', stone: '#8a8274' }];
+  { name: "Eagle's Nest Lodge", kind: 'lodge', wall: '#8a6040', roof: '#3d5a40', trim: '#c9a878', acc: '#2c1e14', stone: '#8a8274' },
+  { name: "Claude's Copper Ridge", kind: 'rotunda', wall: '#e6d2bb', roof: '#2e5a62', trim: '#fffaf2', acc: '#c8742c', stone: '#a8957a', shut: 1 }];
 const mansL = (m, u, v) => [m.x + u * Math.cos(m.a) - v * Math.sin(m.a), m.y + u * Math.sin(m.a) + v * Math.cos(m.a)];
 const MANS = (() => {
   const A = MTNA, cand = [], out = [], MB = .5;
@@ -13830,24 +13835,26 @@ const MANS = (() => {
 })();
 const mansClear = (x, y) => MANS.some(m => { if (Math.hypot(x - m.x, y - m.y) < 52) return true; const a = m.P, b = m.E, dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t) < 12; });
 /* ── built once: the land, the roads, the rail, the trees, the signs, the overlook ── */
+/* where each Summit Hill drive leaves Summit Highway: the guard rail, the gravel bank and the white edge line stop for 20 m on the mansion's side of the road, so the drive joins it */
+const MANSGAP = new Map(); MANS.forEach(m => { const k = MTNA.indexOf(m.P); if (k < 1) return; const p = MTNA[k - 1], q = MTNA[Math.min(MTNA.length - 1, k + 1)], dx = q[0] - p[0], dy = q[1] - p[1], sd = ((m.x - m.P[0]) * dy - (m.y - m.P[1]) * dx) >= 0 ? 1 : -1; for (let d = -2; d <= 1; d++) MANSGAP.set(k + d, sd); });
 { const { x0, y0, c } = MTNBOX, { H, nx, ny } = MTNG, land = (P, col, lz) => { FLAT.push({ P, col, land: 1, lz }); };
   // the land, coloured by its height and how steep it is: meadow low down, forest green up the slopes, rock and scrub at the top
   for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const hs = [H[j * nx + i], H[j * nx + i + 1], H[(j + 1) * nx + i + 1], H[(j + 1) * nx + i]]; if (Math.max(...hs) < .2) continue; const x = x0 + i * c, y = y0 + j * c, hm = (hs[0] + hs[1] + hs[2] + hs[3]) / 4, sl = Math.max(Math.abs(hs[0] - hs[2]), Math.abs(hs[1] - hs[3])) / c, n = ((i * 7 + j * 13) % 5) / 40;
     const col = hm > 270 ? (sl > .35 ? '#8a8276' : '#7a8a5a') : sl > .5 ? '#6a6a5a' : hm > 60 ? ['#3f6a36', '#466e3a', '#3a6232'][Math.floor(n * 120) % 3] : ['#6a9a4a', '#72a252'][(i + j) % 2]; land([[x, y, hs[0] + .1], [x + c, y, hs[1] + .1], [x + c, y + c, hs[2] + .1], [x, y + c, hs[3] + .1]], col, .1); }
   // the roads: the gravel shoulders, the asphalt, the white edge lines, the double yellow down the middle
   const off = (P, i, d) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [P[i][0] + dy / l * d, P[i][1] - dx / l * d]; };
-  const strip = (R, d0, d1, col, lz) => { for (let i = 0; i < R.P.length - 1; i++) { const a0 = off(R.P, i, d0), a1 = off(R.P, i, d1), b0 = off(R.P, i + 1, d0), b1 = off(R.P, i + 1, d1); land([[a0[0], a0[1], R.Z[i] + lz], [b0[0], b0[1], R.Z[i + 1] + lz], [b1[0], b1[1], R.Z[i + 1] + lz], [a1[0], a1[1], R.Z[i] + lz]], col, lz); } };
+  const strip = (R, d0, d1, col, lz, side) => { for (let i = 0; i < R.P.length - 1; i++) { if (side && R === MTNROADS[0] && MANSGAP.get(i) === side) continue; const a0 = off(R.P, i, d0), a1 = off(R.P, i, d1), b0 = off(R.P, i + 1, d0), b1 = off(R.P, i + 1, d1); land([[a0[0], a0[1], R.Z[i] + lz], [b0[0], b0[1], R.Z[i + 1] + lz], [b1[0], b1[1], R.Z[i + 1] + lz], [a1[0], a1[1], R.Z[i] + lz]], col, lz); } };
   const barbieLocal = (x, y, z) => [BARBIE_SITE.x + x * Math.cos(BARBIE_ANGLE) - y * Math.sin(BARBIE_ANGLE), BARBIE_SITE.y + x * Math.sin(BARBIE_ANGLE) + y * Math.cos(BARBIE_ANGLE), z];
   land([[-46, -47], [46, -47], [46, 43], [-46, 43]].map(([x, y]) => barbieLocal(x, y, BARBIE_SITE.z)), '#6e9a50', .1);
   MTNROADS.forEach(R => { const hw = R.hw || MTNHW; if (R.driveway) { strip(R, -hw - .9, hw + .9, '#d7bdca', .104); strip(R, -hw, hw, '#8c7081', .108); [[-hw, -hw + .16], [hw - .16, hw]].forEach(([a, b]) => strip(R, a, b, '#f8d7e8', .12)); }
-    else { strip(R, -hw - 1.4, hw + 1.4, '#8a8478', .104); strip(R, -hw, hw, '#3e3e43', .108); [[-hw + .25, -hw + .4], [hw - .4, hw - .25]].forEach(([a, b]) => strip(R, a, b, '#f2f2ee', .12)); [[-.22, -.1], [.1, .22]].forEach(([a, b]) => strip(R, a, b, '#f2c230', .12)); } });
+    else { strip(R, -hw - 1.4, hw + 1.4, '#8a8478', .104); strip(R, -hw, hw, '#3e3e43', .108); [[-hw + .25, -hw + .4], [hw - .4, hw - .25]].forEach(([a, b]) => strip(R, a, b, '#f2f2ee', .12, a < 0 ? -1 : 1)); [[-.22, -.1], [.1, .22]].forEach(([a, b]) => strip(R, a, b, '#f2c230', .12)); } });
   { const N = 40; for (let k = 0; k < N; k++) { const a = k / N * 6.283, b = (k + 1) / N * 6.283, R = MTNPAD.r; land([[MTNPAD.x, MTNPAD.y, MTNTZ + .108], [MTNPAD.x + Math.cos(a) * R, MTNPAD.y + Math.sin(a) * R, MTNTZ + .108], [MTNPAD.x + Math.cos(b) * R, MTNPAD.y + Math.sin(b) * R, MTNTZ + .108]], '#3e3e43', .108); }   // the car park, its bays round the edge
     for (let k = 0; k < 18; k++) { const a = Math.PI * (.15 + k * .04), u = [Math.cos(a), Math.sin(a)], p = r => [MTNPAD.x + u[0] * r, MTNPAD.y + u[1] * r]; const A = p(MTNPAD.r - 6), B2 = p(MTNPAD.r - 1); land([[A[0], A[1], MTNTZ + .12], [B2[0], B2[1], MTNTZ + .12], [B2[0] + .12, B2[1], MTNTZ + .12], [A[0] + .12, A[1], MTNTZ + .12]], '#f2f2ee', .12); } }
   // along each road, 40 m at a time: the gravel bank down from the shoulder, the guard rail where the hillside falls away, a reflector post every 40 m where it rises
   MTNROADS.forEach(R => { if (R.driveway) return; for (let i0 = 0; i0 < R.P.length - 1; i0 += 8) { const O = new Obj(), i1 = Math.min(R.P.length - 1, i0 + 8), cx = R.P[i0][0], cy = R.P[i0][1];
       [-1, 1].forEach(s => { const e = (i, d) => { const p = off(R.P, i, s * d); return [p[0] - cx, p[1] - cy]; }, clear = (i, d) => { const p = off(R.P, i, s * d), r = mtnNear(p[0], p[1]); return r && r.d > d - .5; },   /* on the inside of a hairpin the edge folds back over the road: nothing there */ low = mtnNat(...off(R.P, Math.floor((i0 + i1) / 2), s * 16)) < R.Z[Math.floor((i0 + i1) / 2)] - 1.5;
         for (let i = i0; i < i1; i++) { if (!clear(i, MTNHW + 1.4) || !clear(i + 1, MTNHW + 1.4)) continue; const a = e(i, MTNHW + 1.4), b = e(i + 1, MTNHW + 1.4), foot = (q, z) => { const g = mtnGround(q[0] + cx, q[1] + cy); return Math.min(z - 1.6, isFinite(g) ? g - 1 : z - 1.6); }, fa = foot(a, R.Z[i]), fb = foot(b, R.Z[i + 1]); O.face([[a[0], a[1], R.Z[i] + .1], [b[0], b[1], R.Z[i + 1] + .1], [b[0], b[1], fb], [a[0], a[1], fa]], fa < R.Z[i] - 3 ? '#8a8478' : '#7a7468', {}); }   // the bank — and where a hairpin's upper road stands over the lower, its stone retaining wall
-        if (low && R.Z[Math.floor((i0 + i1) / 2)] > 3) { for (let i = i0; i < i1; i++) { if (!clear(i, MTNHW + 1.1) || !clear(i + 1, MTNHW + 1.1)) continue; const a = e(i, MTNHW + 1.1), b = e(i + 1, MTNHW + 1.1); O.face([[a[0], a[1], R.Z[i] + .45], [b[0], b[1], R.Z[i + 1] + .45], [b[0], b[1], R.Z[i + 1] + .78], [a[0], a[1], R.Z[i] + .78]], '#b8bcc0', { bias: .3 }); if (i % 2 === 0) O.box(a[0] - .06, a[0] + .06, a[1] - .06, a[1] + .06, R.Z[i], R.Z[i] + .7, '#8a8e94', { top: '#8a8e94' }); } }   // the guard rail on its posts
+        if (low && R.Z[Math.floor((i0 + i1) / 2)] > 3) { for (let i = i0; i < i1; i++) { if (R === MTNROADS[0] && MANSGAP.get(i) === s) continue; if (!clear(i, MTNHW + 1.1) || !clear(i + 1, MTNHW + 1.1)) continue; const a = e(i, MTNHW + 1.1), b = e(i + 1, MTNHW + 1.1); O.face([[a[0], a[1], R.Z[i] + .45], [b[0], b[1], R.Z[i + 1] + .45], [b[0], b[1], R.Z[i + 1] + .78], [a[0], a[1], R.Z[i] + .78]], '#b8bcc0', { bias: .3 }); if (i % 2 === 0) O.box(a[0] - .06, a[0] + .06, a[1] - .06, a[1] + .06, R.Z[i], R.Z[i] + .7, '#8a8e94', { top: '#8a8e94' }); } }   // the guard rail on its posts
         else if (i0 % 16 === 0) { const a = e(i0, MTNHW + 1.6); O.box(a[0] - .06, a[0] + .06, a[1] - .06, a[1] + .06, R.Z[i0], R.Z[i0] + 1.1, '#f2f2ee'); O.glowDot(a[0], a[1], R.Z[i0] + 1.0, .05, '#ffffff'); } });
       PLACES.push({ O, x: cx, y: cy, r: 50 }); } });
   // the signs: a sign a little way off the road's right side, facing the drivers it is for
@@ -14209,6 +14216,7 @@ function mansionDesign(m) {
   const T = MANSTY[m.k], GO = new Obj(), HO = new Obj(), B = .5, S1 = 3.75, H2 = B + 2 * S1, K = T.kind, glass = '#8fb8d0', lawn = '#5f9a45', gravel = '#cbbd9e';
   let O = GO;   // the grounds; the house itself goes in HO (it is hidden when you are inside, and the inside is drawn in its place)
   const gz = (u, v) => mtnGround(...mansL(m, u, v)) - m.z;
+  const WL = []; m.WL = WL;   // every real window opening: its wall plane (v), u range, z range — the walls are cut to it, outside and in
   const W = (u0, u1, v0, v1, z0, z1, c, o) => O.box(u0, u1, v0, v1, z0, z1, c, o);
   const fr = (u0, u1, z0, z1, col, v, o) => O.face([[u0, v, z0], [u1, v, z0], [u1, v, z1], [u0, v, z1]], col, Object.assign({ n: [0, -1], bias: .2 }, o));
   const fl = (u0, u1, v0, v1, z, col, o) => O.face([[u0, v0, z], [u1, v0, z], [u1, v1, z], [u0, v1, z]], col, Object.assign({ bias: .15 }, o));
@@ -14216,24 +14224,32 @@ function mansionDesign(m) {
   const gable = (u0, u1, v0, v1, z0, rise, col, wcol) => { const vm = (v0 + v1) / 2;
     O.face([[u0, v0, z0], [u1, v0, z0], [u1, vm, z0 + rise], [u0, vm, z0 + rise]], col); O.face([[u0, v1, z0], [u1, v1, z0], [u1, vm, z0 + rise], [u0, vm, z0 + rise]], col, { bias: .05 });
     O.face([[u0, v0, z0], [u0, v1, z0], [u0, vm, z0 + rise]], wcol, { n: [-1, 0] }); O.face([[u1, v0, z0], [u1, v1, z0], [u1, vm, z0 + rise]], wcol, { n: [1, 0] }); };
-  const win = (u, k, v, w) => { const z0 = B + k * S1 + .9;
-    fr(u - w / 2 - .12, u + w / 2 + .12, z0 - .12, z0 + 2.08, T.trim, v - .03); fr(u - w / 2, u + w / 2, z0, z0 + 1.96, glass, v - .06, { glow: '#ffe9a8', bias: .4 }); fr(u - .04, u + .04, z0, z0 + 1.96, T.trim, v - .08, { bias: .5 });
+  const win = (u, k, v, w) => { const z0 = B + k * S1 + .9, hh = 1.96, a = u - w / 2, b = u + w / 2; WL.push({ pl: v, u0: a, u1: b, z0, z1: z0 + hh });
+    fr(a - .12, a, z0 - .12, z0 + hh + .12, T.trim, v - .03); fr(b, b + .12, z0 - .12, z0 + hh + .12, T.trim, v - .03); fr(a, b, z0 - .12, z0, T.trim, v - .03); fr(a, b, z0 + hh, z0 + hh + .12, T.trim, v - .03);
+    fr(a, b, z0, z0 + hh, glass, v - .06, { a: .22, bias: .4 }); fr(u - .04, u + .04, z0, z0 + hh, T.trim, v - .08, { bias: .5 }); fr(a, b, z0 + hh / 2 - .03, z0 + hh / 2 + .03, T.trim, v - .08, { bias: .5 });
     if (T.shut) { fr(u - w / 2 - .95, u - w / 2 - .15, z0, z0 + 1.96, T.acc, v - .05, { bias: .3 }); fr(u + w / 2 + .15, u + w / 2 + .95, z0, z0 + 1.96, T.acc, v - .05, { bias: .3 }); } };
   // the terrace: stone footings under it, carried down to the rock, a green lawn on top
   for (let u = -30; u < 30; u += 6) for (let v = -28; v < 32; v += 6) { const lo = Math.min(gz(u, v), gz(u + 6, v), gz(u, v + 6), gz(u + 6, v + 6), gz(u + 3, v + 3)); if (lo < B - .05) O.box(u, u + 6, v, v + 6, lo - .8, B, T.stone, { top: lawn }); }
   O = HO;
   // the house: a main block of two floors and a wing each side
-  W(-14.2, 14.2, -.2, 15.2, B, B + .7, T.stone); W(-14, 14, 0, 15, B + .7, H2, T.wall); W(-14.1, 14.1, -.1, 15.1, B + S1 - .12, B + S1 + .12, K === 'lodge' ? T.acc : T.trim);
-  W(-27, -14, 2, 13, B, B + 4.4, T.wall); W(14, 27, 2, 13, B, B + 4.4, T.wall); W(-27.1, -14, 1.9, 13.1, B, B + .6, T.stone); W(14, 27.1, 1.9, 13.1, B, B + .6, T.stone);
+  W(-14.2, 14.2, -.2, 15.2, B, B + .7, T.stone); W(-14.1, 14.1, -.1, 15.1, B + S1 - .12, B + S1 + .12, K === 'lodge' ? T.acc : T.trim);
+  W(-27.1, -14, 1.9, 13.1, B, B + .6, T.stone); W(14, 27.1, 1.9, 13.1, B, B + .6, T.stone);
   if (K === 'modern') {
     W(-15.5, 15.5, -1.6, 16.5, H2, H2 + .5, T.acc); W(-28, -13, .6, 14.4, B + 4.4, B + 4.9, T.acc); W(13, 28, .6, 14.4, B + 4.4, B + 4.9, T.acc);
-    for (let k = 0; k < 2; k++) [-13.2, 2.2].forEach(u0 => { const z0 = B + k * S1 + .6; fr(u0, u0 + 11, z0, z0 + 2.7, glass, -.06, { glow: '#ffe9a8', bias: .4 }); for (let x = u0 + 2.75; x < u0 + 11; x += 2.75) fr(x - .05, x + .05, z0, z0 + 2.7, T.acc, -.09, { bias: .5 }); });
-    [-24, -20, -16.5].forEach(u => win(u, 0, 2, 2)); fr(15.5, 25.5, B + .6, B + 3.4, glass, 1.94, { glow: '#ffe9a8', bias: .4 });
+    for (let k = 0; k < 2; k++) [-13.2, 2.2].forEach(u0 => { const z0 = B + k * S1 + .6; WL.push({ pl: 0, u0, u1: u0 + 11, z0, z1: z0 + 2.7 }); fr(u0, u0 + 11, z0, z0 + 2.7, glass, -.06, { a: .22, bias: .4 }); fr(u0, u0 + 11, z0 - .1, z0, T.acc, -.07, { bias: .5 }); fr(u0, u0 + 11, z0 + 2.7, z0 + 2.8, T.acc, -.07, { bias: .5 }); for (let x = u0 + 2.75; x < u0 + 11; x += 2.75) fr(x - .05, x + .05, z0, z0 + 2.7, T.acc, -.09, { bias: .5 }); });
+    [-24, -20, -16.5].forEach(u => win(u, 0, 2, 2)); WL.push({ pl: 2, u0: 15.5, u1: 25.5, z0: B + .6, z1: B + 3.4 }); fr(15.5, 25.5, B + .6, B + 3.4, glass, 1.94, { a: .22, bias: .4 }); [15.5, 25.4].forEach(x => fr(x, x + .1, B + .6, B + 3.4, T.acc, 1.93, { bias: .5 }));
     W(-6, 6, -6, 0, B + 3.7, B + 4, T.acc); [-5.6, 5.6].forEach(u => W(u - .12, u + .12, -5.7, -5.5, B, B + 3.7, T.acc));
     W(-14, 0, -3, 0, B + S1, B + S1 + .25, T.trim); W(-14, 0, -3.05, -2.95, B + S1 + .25, B + S1 + 1.25, glass, { noTop: 1 });
   } else {
-    gable(-15, 15, -1.2, 16.2, H2, K === 'lodge' ? 6 : 4.2, T.roof, T.wall); gable(-27.8, -13.2, 1.2, 13.8, B + 4.4, 2.6, T.roof, T.wall); gable(13.2, 27.8, 1.2, 13.8, B + 4.4, 2.6, T.roof, T.wall);
-    [-11, 11].forEach(u => { W(u - .9, u + .9, 6.4, 8.2, H2, H2 + 5.4, T.stone); W(u - 1.1, u + 1.1, 6.2, 8.4, H2 + 5.4, H2 + 5.7, T.trim); });
+    if (K === 'rotunda') {   // flat roofs with trimmed parapets, a great copper dome on a drum over the middle, a small one on each wing
+      const dome = (cu, cv, R, z0, drum) => { O.cyl(cu, cv, R, z0, z0 + drum, T.wall, { n: 30 }); O.cyl(cu, cv, R + .08, z0 + drum - .45, z0 + drum - .1, T.acc, { n: 30 }); O.cyl(cu, cv, R + .4, z0 + drum, z0 + drum + .3, T.trim, { n: 30 });
+        const zz = z0 + drum + .3, hd = R * .82, L = 13; let zt = zz; for (let i = 0; i < L; i++) { const a0 = i / L * Math.PI / 2, a1 = (i + 1) / L * Math.PI / 2; zt = zz + hd * Math.sin(a1); O.cyl(cu, cv, R * Math.cos(a0), zz + hd * Math.sin(a0), zt, i % 4 === 3 ? T.acc : T.roof, { n: 30 }); }
+        O.cyl(cu, cv, R * .16, zt, zt + R * .34, T.trim, { n: 10 }); O.cyl(cu, cv, R * .2, zt + R * .34, zt + R * .4, T.acc, { n: 10 }); O.cyl(cu, cv, R * .03, zt + R * .4, zt + R * .4 + R * .5, T.acc, { n: 5 }); O.glowDot(cu, cv, zt + R * .2, R * .09 + .25, '#ffe9a8'); };
+      W(-15.3, 15.3, -1.5, 16.5, H2, H2 + .6, T.trim); W(-15, 15, -1.2, 16.2, H2 + .6, H2 + .75, T.stone); W(-28, -13, .9, 14.1, B + 4.4, B + 4.95, T.trim); W(13, 28, .9, 14.1, B + 4.4, B + 4.95, T.trim);
+      for (let u = -14.6; u <= 14.7; u += 2.4) { W(u - .12, u + .12, -1.45, -1.25, H2 + .6, H2 + 1.5, T.trim); W(u - .12, u + .12, 16.25, 16.45, H2 + .6, H2 + 1.5, T.trim); } W(-15.3, 15.3, -1.5, -1.3, H2 + 1.5, H2 + 1.62, T.trim); W(-15.3, 15.3, 16.3, 16.5, H2 + 1.5, H2 + 1.62, T.trim);
+      dome(0, 7.5, 8.2, H2 + .75, 1.3); dome(-20.5, 7.5, 4.6, B + 4.95, .8); dome(20.5, 7.5, 4.6, B + 4.95, .8); }
+    else { gable(-15, 15, -1.2, 16.2, H2, K === 'lodge' ? 6 : 4.2, T.roof, T.wall); gable(-27.8, -13.2, 1.2, 13.8, B + 4.4, 2.6, T.roof, T.wall); gable(13.2, 27.8, 1.2, 13.8, B + 4.4, 2.6, T.roof, T.wall); }
+    if (K !== 'rotunda') [-11, 11].forEach(u => { W(u - .9, u + .9, 6.4, 8.2, H2, H2 + 5.4, T.stone); W(u - 1.1, u + 1.1, 6.2, 8.4, H2 + 5.4, H2 + 5.7, T.trim); });
     [-11.5, -8, -4.5, 4.5, 8, 11.5].forEach(u => { win(u, 0, 0, 1.5); win(u, 1, 0, 1.5); }); win(0, 1, 0, 1.5);
     [-24, -20, -16.5].forEach(u => win(u, 0, 2, 1.6));
     if (K === 'lodge') { [25.5, 20.5].forEach(u => { fr(u - 2.2, u + 2.2, B, B + 2.9, '#4a3422', 1.94); for (let z = B + .7; z < B + 2.9; z += .7) fr(u - 2.2, u + 2.2, z, z + .05, '#2c1e14', 1.9, { bias: .4 }); }); }
@@ -14249,11 +14265,21 @@ function mansionDesign(m) {
     W(-1.1, 1.1, -.2, 0, B, B + .7, T.stone);
     if (K === 'villa') { const tu = -14.2, tv = 1.8; O.cyl(tu, tv, 3.4, B, H2 + 3, T.wall, { n: 14 }); [[3.9, 0], [3.2, .9], [2.4, 1.8], [1.5, 2.7], [.7, 3.6]].forEach(([r, dz]) => O.cyl(tu, tv, r, H2 + 3 + dz, H2 + 3.95 + dz, T.roof, { n: 14 }));
       [0, 1, 2].forEach(k => { const z0 = B + k * 3 + .9; fr(tu - .6, tu + .6, z0, z0 + 1.6, glass, tv - 3.45, { glow: '#ffe9a8', bias: .6 }); }); }
-    if (K === 'manor') { W(-4.5, 4.5, -2.3, 0, B + S1, B + S1 + .2, T.trim); W(-4.5, 4.5, -2.35, -2.2, B + S1 + .2, B + S1 + 1.1, T.trim, { noTop: 1 }); }
+    if (K === 'rotunda') { const tu = 14.2, tv = 1.8, tr = 2.5; O.cyl(tu, tv, tr, B, H2 + 2.6, T.wall, { n: 20 }); O.cyl(tu, tv, tr + .3, H2 + 2.6, H2 + 2.9, T.trim, { n: 20 }); [0, 1].forEach(k => O.cyl(tu, tv, tr + .06, B + k * S1 + .9, B + k * S1 + 2.8, glass, { n: 20, a: .55, glow: '#ffe9a8' }));
+      for (let i = 0; i < 9; i++) { const a0 = i / 9 * Math.PI / 2, a1 = (i + 1) / 9 * Math.PI / 2; O.cyl(tu, tv, (tr + .3) * Math.cos(a0) * .98 + .02, H2 + 2.9 + 2.2 * Math.sin(a0), H2 + 2.9 + 2.2 * Math.sin(a1), i % 3 === 2 ? T.acc : T.roof, { n: 20 }); } O.cyl(tu, tv, .06, H2 + 5.0, H2 + 6.4, T.acc, { n: 5 }); O.glowDot(tu, tv, H2 + 5.2, .3, '#ffe9a8'); }
+    if (K === 'manor' || K === 'rotunda') { W(-4.5, 4.5, -2.3, 0, B + S1, B + S1 + .2, T.trim); W(-4.5, 4.5, -2.35, -2.2, B + S1 + .2, B + S1 + 1.1, T.trim, { noTop: 1 }); }
     if (K === 'lodge') { W(-30, -26, 4.5, 9.5, B, H2 + 6.8, T.stone); W(-30.3, -25.7, 4.2, 9.8, H2 + 6.8, H2 + 7.2, T.trim); }
   }
   // the back of the house: windows over the terrace behind it
-  [-10, -5, 5, 10].forEach(u => [0, 1].forEach(k => { const z0 = B + k * S1 + .9; O.face([[u - .75, 15.06, z0], [u + .75, 15.06, z0], [u + .75, 15.06, z0 + 1.96], [u - .75, 15.06, z0 + 1.96]], glass, { n: [0, 1], glow: '#ffe9a8', bias: .4 }); }));
+  [-10, -5, 5, 10].forEach(u => [0, 1].forEach(k => { const z0 = B + k * S1 + .9, hh = 1.96, bq = (a, b, za, zb, c, e) => O.face([[a, 15.07, za], [b, 15.07, za], [b, 15.07, zb], [a, 15.07, zb]], c, { n: [0, 1], bias: e || .5 }); WL.push({ pl: 15, u0: u - .75, u1: u + .75, z0, z1: z0 + hh }); O.face([[u - .75, 15.06, z0], [u + .75, 15.06, z0], [u + .75, 15.06, z0 + hh], [u - .75, 15.06, z0 + hh]], glass, { n: [0, 1], a: .22, bias: .4 }); bq(u - .87, u - .75, z0 - .12, z0 + hh + .12, T.trim); bq(u + .75, u + .87, z0 - .12, z0 + hh + .12, T.trim); bq(u - .75, u + .75, z0 - .12, z0, T.trim); bq(u - .75, u + .75, z0 + hh, z0 + hh + .12, T.trim); bq(u - .04, u + .04, z0, z0 + hh, T.trim); }));
+  /* the house is hollow: the walls are cut round every window, so the panes are real openings */
+  { const wallU = (pl, v0, v1, ua, ub, za, zb) => { const ops = WL.filter(w => w.pl === pl && w.u1 > ua + 1e-6 && w.u0 < ub - 1e-6 && w.z1 > za && w.z0 < zb), keys = [...new Set(ops.map(w => w.u0 + '|' + w.u1))].map(k => k.split('|').map(Number)).sort((p, q) => p[0] - q[0]); let cur = ua;
+      keys.forEach(([a, b]) => { if (a > cur + 1e-6) W(cur, a, v0, v1, za, zb, T.wall); let zc = za; ops.filter(w => w.u0 === a && w.u1 === b).sort((p, q) => p.z0 - q.z0).forEach(w => { const lo = Math.max(za, w.z0), hi = Math.min(zb, w.z1); if (lo > zc + 1e-6) W(a, b, v0, v1, zc, lo, T.wall); zc = Math.max(zc, hi); }); if (zb > zc + 1e-6) W(a, b, v0, v1, zc, zb, T.wall); cur = b; });
+      if (ub > cur + 1e-6) W(cur, ub, v0, v1, za, zb, T.wall); };
+    const zA = B + .7, zT = H2 + .4, zw = B + .6, zwT = B + 4.4;
+    wallU(0, 0, .3, -14, 14, zA, zT); wallU(15, 14.7, 15, -14, 14, zA, zT);
+    [[-14, -13.7], [13.7, 14]].forEach(([c0, c1]) => { W(c0, c1, 0, 2, zA, zT, T.wall); W(c0, c1, 13, 15, zA, zT, T.wall); W(c0, c1, 2, 13, zwT, zT, T.wall); });
+    [[-27, -14, -27, -26.7], [14, 27, 26.7, 27]].forEach(([ua, ub, s0, s1]) => { wallU(2, 2, 2.3, ua, ub, zw, zwT); W(ua, ub, 12.7, 13, zw, zwT, T.wall); W(s0, s1, 2, 13, zw, zwT, T.wall); }); }
   O = GO;
   // the forecourt: a gravel ring with a fountain in it, hedges along the front, ball trees, lamps
   O.cyl(0, -15, 10, B, B + .05, gravel, { n: 22 }); fl(-3, 3, -28, -22, B + .06, gravel); fl(-3, 3, -9, -5.6, B + .06, gravel);
@@ -14275,11 +14301,20 @@ function mansionDesign(m) {
 MANS.forEach(m => {
   const T = MANSTY[m.k], MD0 = mansionDesign(m), O = sbPlaceRot(new Obj(), MD0, m.a, 0, 0); PLACES.push({ O, x: m.x, y: m.y, z: m.z, r: 80 });
   m.HOUSE = { O: sbPlaceRot(new Obj(), MD0.HO, m.a, 0, 0), x: m.x, y: m.y, z: m.z, r: 80, view: () => { try { return !mdInside(m); } catch (e) { return true; } }, fview: () => { try { return !mdInside(m); } catch (e) { return true; } } }; PLACES.push(m.HOUSE);   // the house: gone while you are inside it (see THE INSIDE)
-  // the drive off Summit Highway: asphalt with stone kerbs, following the ground up to the gate
-  const a = m.P, b = m.E, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, nx = -uy, ny = ux, SEG = 5;
-  for (let s = 5; s < L; s += SEG) { const e = Math.min(L, s + SEG), g = t => mtnGround(a[0] + ux * t, a[1] + uy * t), mx = a[0] + ux * (s + e) / 2, my = a[1] + uy * (s + e) / 2, mz = g((s + e) / 2), D = new Obj();
-    [[-3.2, 3.2, '#4a4650', .1], [-3.6, -3.2, T.stone, .14], [3.2, 3.6, T.stone, .14]].forEach(([w0, w1, c, dz]) => { const P = (t, w) => [ux * (t - (s + e) / 2) + nx * w, uy * (t - (s + e) / 2) + ny * w, g(t) - mz + dz]; D.face([P(s, w0), P(e, w0), P(e, w1), P(s, w1)], c, { bias: .3 }); });
-    PLACES.push({ O: D, x: mx, y: my, z: mz, r: 8 }); }
+  // the drive off Summit Highway: a formal junction — the mouth flares out to the road's edge, the surface climbs to the road's level, kerbs on both sides; laid as land faces (like the roads) so it always shows over the grass
+  try { const a = m.P, b = m.E, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, nx = -uy, ny = ux;
+    const iP = MTNA.indexOf(m.P), roadZ = (iP >= 0 ? MTNAZ[iP] : mtnGround(a[0], a[1])) + .108, HW = 3.4, FL = 3.2, S0 = 4.05;
+    const tl = (s, l) => mtnTile(a[0] + ux * s + nx * l, a[1] + uy * s + ny * l), ss = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+    const lift0 = Math.max(0, Math.min(3, roadZ - (tl(S0, 0) + .12))), RL = Math.max(5, Math.min(L - S0 - 1.5, Math.max(16, lift0 * 14))), lift = s => lift0 * (1 - ss((s - S0) / RL)), hwAt = s => HW + FL * Math.max(0, (S0 + 7 - s) / 7);
+    m.DRV = { a, ux, uy, nx, ny, L, S0, lift, hwAt }; MANSPAVE.push(m);
+    const mx = a[0] + ux * L / 2, my = a[1] + uy * L / 2, mz = roadZ, D = new Obj(), rel = p => [p[0] - mx, p[1] - my, p[2] - mz];
+    const pt = (s, l, dz) => [a[0] + ux * s + nx * l, a[1] + uy * s + ny * l, tl(s, l) + dz + lift(s)];
+    for (let s = S0; s < L - .01; s += 2.5) { const e = Math.min(L, s + 2.5), h0 = hwAt(s), h1 = hwAt(e);
+      const lay = (la, lb, lc, ld, col, lz, dz) => FLAT.push({ P: [pt(s, la, dz), pt(e, lc, dz), pt(e, ld, dz), pt(s, lb, dz)], col, land: 1, lz });
+      lay(-h0, h0, -h1, h1, '#4a4650', .112, .12); lay(-h0 - .4, -h0, -h1 - .4, -h1, T.stone, .114, .125); lay(h0, h0 + .4, h1, h1 + .4, T.stone, .114, .125);
+      if (lift(s) > .03 || lift(e) > .03) [-1, 1].forEach(sg => { const l0 = sg * (h0 + .4), l1 = sg * (h1 + .4), A0 = pt(s, l0, .125), A1 = pt(e, l1, .125); D.face([rel(A0), rel(A1), rel([A1[0], A1[1], tl(e, l1) - .4]), rel([A0[0], A0[1], tl(s, l0) - .4])], '#7a7468', {}); }); }
+    PLACES.push({ O: D, x: mx, y: my, z: mz, r: L / 2 + 14 });
+  } catch (err) { console.warn('summit estates: drive', err); }
   MTNDESTS.push(['🏛 ' + m.name + ' · Summit Hill Estates', m.E[0], m.E[1]]);
 });
 /* ════════ WILLOW CREEK — the new town at Exit 20 on Route 33 · the land for sale · the new hotels on the sand at Sandpiper Bay ════════
@@ -20551,7 +20586,7 @@ const NWH = [];
    they show in 📱 → 🏠 Homes, turn SOLD for everyone once bought, and pay rent like any other home you own ── */
 const MANSH = [];
 (() => {
-  const PR = [60000, 95000, 140000, 180000];
+  const PR = [18000000, 36000000, 12000000, 42000000, 28000000];   // Hillcrest Manor, Summit Ridge Estate, Laurel Court, Eagle's Nest Lodge
   MANS.forEach((m, k) => {
     const gv = -28 - m.run - 2, hd = Math.atan2(-Math.cos(m.a), Math.sin(m.a)), walk = mansL(m, 0, gv - 2.2), porch = mansL(m, 0, -7), sp = mansL(m, 13.2, gv - 1.4), addr = m.name + ', Summit Hill Estates';
     const H = { id: 500 + k, b: { num: 1, street: 'Summit Hill Estates', addr, walk, porch, h: hd, x: porch[0], y: porch[1] }, addr, price: PR[k] || 100000, sign: sp, mans: m };
@@ -20572,8 +20607,8 @@ const MD_RES = [[[-1.6, 1.6, .15, 2.4], [9.9, 13.85, .8, 3.05]], [[9.9, 13.85, 1
 const MD_SHELL = [[[-14, 0, -1.1, 0], [1.1, 0, 14, 0], [-14, 0, -14, 2], [14, 0, 14, 2], [-27, 2, -14, 2], [14, 2, 27, 2], [-27, 2, -27, 13], [27, 2, 27, 13], [-27, 13, -14, 13], [14, 13, 27, 13], [-14, 13, -14, 15], [14, 13, 14, 15], [-14, 15, 14, 15]],
   [[-14, 0, 14, 0], [-14, 0, -14, 15], [14, 0, 14, 15], [-14, 15, 14, 15]]];   // the outside walls of each level, as (u0, v0, u1, v1)
 const MD_OUT = [[-14.3, 14.3, -.3, 15.3], [-27.3, -13.7, 1.7, 13.3], [13.7, 27.3, 1.7, 13.3]];   // the house, from outside
-const MD_COL = ['#c9a27a', '#7f93ab', '#a04c4c', '#547f5f', '#ebe5d8', '#3d4048', '#d9a441', '#8a5a3c'];
-const MD_COLN = ['Sand', 'Slate blue', 'Burgundy', 'Forest', 'Cream', 'Charcoal', 'Mustard', 'Walnut'];
+const MD_COL = ['#c9a27a', '#7f93ab', '#a04c4c', '#547f5f', '#ebe5d8', '#3d4048', '#d9a441', '#8a5a3c', '#f3f1ec', '#9fb39a', '#2d3f5e', '#222428', '#d2b48a', '#9aa0a6', '#3f7f86', '#d9a9a0'];
+const MD_COLN = ['Sand', 'Slate blue', 'Burgundy', 'Forest', 'Cream', 'Charcoal', 'Mustard', 'Walnut', 'White', 'Sage', 'Navy', 'Black', 'Light oak', 'Grey', 'Teal', 'Blush'];
 const MD_FL = [{ n: 'Oak boards', a: '#b88a55', b: '#a97c49' }, { n: 'White marble', a: '#e9e6df', b: '#d6d2c8' }, { n: 'Dark walnut', a: '#5b3d28', b: '#4d3322' }, { n: 'Grey stone', a: '#8c9096', b: '#7c8086' }, { n: 'Pale carpet', a: '#d9d2c4', b: '#cfc8ba' }, { n: 'Terracotta tile', a: '#b8693f', b: '#a85d36' }];
 const MD_WL = [{ n: 'Cream', c: '#efe6d3' }, { n: 'White', c: '#f6f6f2' }, { n: 'Sage', c: '#a9bfa0' }, { n: 'Sky blue', c: '#a8c4dc' }, { n: 'Blush', c: '#e6bfb8' }, { n: 'Charcoal', c: '#4a4d54' }, { n: 'Navy', c: '#2f4468' }, { n: 'Brick', c: '#a0553f' }];
 const mdSh = (h, f) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(h.substr(i, 2), 16) * f))).toString(16).padStart(2, '0')).join('');
@@ -20648,13 +20683,234 @@ const MDI = {
   tvwall: { n: 'Wall TV (hangs on a wall)', ic: '📺', w: 1.9, d: .12, solid: 1, f: (O, z, c) => { O.box(-.95, .95, -.06, .06, z + .85, z + 1.95, '#111114'); O.face([[-.9, -.062, z + .9], [.9, -.062, z + .9], [.9, -.062, z + 1.9], [-.9, -.062, z + 1.9]], '#0b1118', { n: [0, -1], bias: .3 }); } },
   tree: { n: 'Christmas tree', ic: '🎄', w: 1.6, d: 1.6, solid: 1, f: (O, z, c) => { O.cyl(0, 0, .12, z, z + .4, '#5a3e26', { n: 6 }); [[.8, .3, 1.0], [.6, .9, 1.6], [.38, 1.5, 2.1]].forEach(([r, a, b]) => O.cyl(0, 0, r, z + a, z + b, '#2f7a3a', { n: 10 })); [[.5, .1, .6, '#ff4a4a'], [-.4, .4, 1.0, '#ffd24a'], [.1, -.5, 1.3, '#5ab0ff'], [-.2, .3, 1.7, '#ff4a4a'], [.3, .15, 2.0, '#ffd24a']].forEach(([x, y, h, col]) => O.glowDot(x, y, z + h, .22, col)); O.glowDot(0, 0, z + 2.3, .35, '#fff0a0'); } }
 };
+/* ── more furniture: pieces you can resize (sz = the widths on offer), wall cabinets (up), sofas, tables, a whole kitchen's worth of cabinets and appliances, the laundry pair ── */
+const MD_MAX = 300;   // pieces to a floor
+const mdLum = c => { const h = parseInt(c.slice(1), 16); return ((h >> 16) & 255) * .3 + ((h >> 8) & 255) * .59 + (h & 255) * .11; };
+const mdHdl = c => mdLum(c) < 110 ? '#d8c48c' : '#2e3136';   // handles: brass on dark doors, dark on light ones
+const MDST = '#d9d5cc', MDSTEEL = '#b8bdc2', MDWOOD = '#6a4a2c', MDUZ = 1.45;
+const mdRing = (cx, cz, r, y, n) => { const P = []; for (let i = 0; i < (n || 18); i++) { const a = i / (n || 18) * Math.PI * 2; P.push([cx + Math.cos(a) * r, y, cz + Math.sin(a) * r]); } return P; };
+const mdFr = (O, c, x0, x1, y, z0, z1, k, p) => {   // a door or drawer front on the face at v = y (facing -v), with its handle: k = 'w' drawer, 'b' base door, 'u' wall door, 't' tall door; p = the side the handle is on
+  O.box(x0 + .004, x1 - .004, y - .02, y, z0 + .004, z1 - .004, c);
+  const h = mdHdl(c), m = (x0 + x1) / 2;
+  if (k === 'w') { const l = Math.min(.12, (x1 - x0) * .3); O.box(m - l, m + l, y - .045, y - .02, z1 - .07, z1 - .045, h); return; }
+  const ex = p === 'l' ? x0 + .045 : x1 - .045, zc = k === 'b' ? z1 - .14 : k === 'u' ? z0 + .14 : (z0 + z1) / 2;
+  O.box(ex - .011, ex + .011, y - .045, y - .02, zc - .07, zc + .07, h);
+};
+const mdDoorRow = (O, c, x0, x1, y, z0, z1, k) => { const n = x1 - x0 > .65 ? Math.max(2, Math.round((x1 - x0) / .6)) : 1; for (let i = 0; i < n; i++) mdFr(O, c, x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n, y, z0, z1, k, n === 1 ? 'r' : i < n / 2 ? 'r' : 'l'); };
+const mdBaseBody = (O, z, c, w, top) => { O.box(-w / 2 + .01, w / 2 - .01, -.27, .3, z, z + .1, '#26282c'); O.box(-w / 2, w / 2, -.3, .3, z + .1, z + .86, mdSh(c, .86)); if (top !== false) O.box(-w / 2, w / 2, -.32, .3, z + .86, z + .9, MDST); };
+const mdSlab = (O, z, w) => O.box(-w / 2, w / 2, -.32, .3, z + .86, z + .9, MDST);
+const mdTap = (O, z, x) => { O.cyl(x, .2, .022, z + .9, z + .3 + .9, MDSTEEL, { n: 6 }); O.box(x - .012, x + .012, .02, .2, z + 1.17, z + 1.2, MDSTEEL); };
+const mdBasin = (O, z, x0, x1) => { O.box(x0, x1, -.2, .12, z + .9, z + .905, '#6f757c'); O.box(x0 + .03, x1 - .03, -.17, .09, z + .905, z + .91, '#8c939a'); };
+const mdWin = (O, x0, x1, y, z0, z1, col) => O.face([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], col || '#1a1e24', { n: [0, -1], bias: .4 });
+const mdChamf = (O, z0, z1, c, s, top, door) => {   // a corner unit: a square, s across, with its front-right corner cut away at 45 degrees
+  const h = s / 2, k = s * .3, pts = [[-h, h], [h, h], [h, -h + k], [h - k, -h], [-h, -h]];
+  O.prism(pts, z0, z1, mdSh(c, .86), { top: top || mdSh(c, .86) });
+  const A = [h, -h + k], B = [h - k, -h], e = [B[0] - A[0], B[1] - A[1]], l = Math.hypot(e[0], e[1]), n = [e[1] / l, -e[0] / l], i0 = .04 / l, a = [A[0] + e[0] * i0, A[1] + e[1] * i0], b = [A[0] + e[0] * (1 - i0), A[1] + e[1] * (1 - i0)];
+  O.prism([[a[0] + n[0] * .02, a[1] + n[1] * .02], [b[0] + n[0] * .02, b[1] + n[1] * .02], b, a], z0 + .01, z1 - .01, c);
+  const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], hd = mdHdl(c); O.box(m[0] + n[0] * .03 - .02, m[0] + n[0] * .03 + .02, m[1] + n[1] * .03 - .02, m[1] + n[1] * .03 + .02, door[0], door[1], hd);
+};
+const mdBaseK = kind => (O, z, c, w) => {   // base cabinets
+  const x0 = -w / 2, x1 = w / 2, y = -.3, f0 = z + .11, f1 = z + .85;
+  if (kind === 'open') { const s = mdSh(c, .86); O.box(x0, x0 + .02, -.3, .3, z + .1, z + .86, s); O.box(x1 - .02, x1, -.3, .3, z + .1, z + .86, s); O.box(x0, x1, .27, .3, z + .1, z + .86, mdSh(c, .7)); [.1, .36, .62].forEach(h => O.box(x0, x1, -.28, .28, z + h, z + h + .025, s)); O.box(x0 + .01, x1 - .01, -.27, .3, z, z + .1, '#26282c'); mdSlab(O, z, w); [[.15, '#c9a27a'], [.4, '#8a5a3c']].forEach(([h, col]) => O.box(x0 + .08, x1 - .08, -.2, .15, z + h + .025, z + h + .2, col)); return; }
+  mdBaseBody(O, z, c, w);
+  if (kind === 'doors') mdDoorRow(O, c, x0, x1, y, f0, f1, 'b');
+  else if (kind === 'drawers') { [[.11, .4], [.4, .68], [.68, .85]].forEach(([a, b]) => mdFr(O, c, x0, x1, y, z + a, z + b, 'w')); }
+  else if (kind === 'drawdoor') { mdFr(O, c, x0, x1, y, z + .68, f1, 'w'); mdDoorRow(O, c, x0, x1, y, f0, z + .68, 'b'); }
+  else if (kind === 'sink') { const two = w >= 1.4, bw = Math.min(.8, w - .4); if (two) { mdBasin(O, z, x0 + .12, x0 + .12 + .45); mdBasin(O, z, x0 + .62, x0 + .62 + .4); } else mdBasin(O, z, -bw / 2, bw / 2); mdTap(O, z, two ? x0 + .6 : 0); mdDoorRow(O, c, x0, x1, y, f0, f1, 'b'); }
+  else if (kind === 'hob') { O.box(-.29, .29, -.23, .23, z + .9, z + .915, '#1a1c20'); [[-.14, -.09], [.14, -.09], [-.12, .12], [.14, .12]].forEach(([bx, by], i) => O.cyl(bx, by, i % 3 ? .06 : .08, z + .915, z + .925, '#3a3d44', { n: 10 })); mdFr(O, MDSTEEL, x0, x1, y, z + .11, f1, 'w'); mdWin(O, x0 + .08, x1 - .08, y - .022, z + .2, z + .62, '#101418'); O.box(x0 + .05, x1 - .05, y - .05, y - .022, z + .74, z + .76, '#4a4e54'); for (let i = 0; i < 4; i++) O.box(x0 + .12 + i * (w - .24) / 3 - .015, x0 + .12 + i * (w - .24) / 3 + .015, y - .035, y - .022, z + .8, z + .83, '#2a2d32'); }
+  else if (kind === 'dish') { mdFr(O, MDSTEEL, x0, x1, y, z + .02, f1 + .01, 'w'); O.box(x0 + .03, x1 - .03, y - .045, y - .02, z + .78, z + .8, '#4a4e54'); O.box(x0 + .05, x1 - .05, y - .06, y - .04, z + .7, z + .73, '#2e3136'); }
+};
+const mdWallK = kind => (O, z, c, w) => {   // wall cabinets: 35 cm deep, hung 1.45 m up (the tall ones run up to the ceiling)
+  const x0 = -w / 2, x1 = w / 2, y = -.175, b = z + MDUZ;
+  if (kind === 'shelf') { [0, .45].forEach(h => { O.box(x0, x1, -.125, .175, b + .1 + h, b + .135 + h, c); [x0 + .1, x1 - .1].forEach(x => O.box(x - .012, x + .012, .06, .175, b + .02 + h, b + .1 + h, '#2e3136')); }); const cols = ['#e8e4dc', '#4a6a8a', '#c9a27a']; for (let i = 0; i < Math.floor(w / .22); i++) { const sx = x0 + .12 + i * .22; if (sx > x1 - .12) break; O.cyl(sx, 0, .07, b + .135, b + .22, cols[i % 3], { n: 8 }); O.cyl(sx, 0, .075, b + .58, b + .62, '#f4f2ec', { n: 8 }); } return; }
+  if (kind === 'hood') { O.box(x0, x1, -.25, .25, b + .05, b + .22, MDSTEEL); O.box(x0 + .04, x1 - .04, -.2, .25, b + .22, b + .34, '#a4a9ae'); O.box(-.16, .16, -.05, .25, b + .34, z + 3.0, '#a8adb2'); O.box(x0 + .03, x1 - .03, -.235, -.2, b + .06, b + .08, '#e8e4a0'); return; }
+  if (kind === 'chamf') { mdChamf(O, b, b + .7, c, w, null, [b + .1, b + .3]); return; }
+  const h = kind === 'tall' ? 1.65 : .7, dd = kind === 'over' ? .3 : .175;
+  if (kind === 'over') { const bb = z + 1.95; O.box(x0, x1, -.3, .3, bb, bb + .5, mdSh(c, .86)); mdDoorRow(O, c, x0, x1, -.3, bb + .01, bb + .49, 'u'); return; }
+  O.box(x0, x1, y, .175, b, b + h, mdSh(c, .86));
+  if (kind === 'tall') { mdDoorRow(O, c, x0, x1, y, b + .01, b + .71, 'u'); mdDoorRow(O, c, x0, x1, y, b + .72, b + h - .01, 'u'); return; }
+  if (kind === 'glass') { const n = w > .65 ? 2 : 1; for (let i = 0; i < n; i++) { const a = x0 + w * i / n + .01, e = x0 + w * (i + 1) / n - .01; [[a, a + .04], [e - .04, e]].forEach(([p, q]) => O.box(p, q, y - .02, y, b + .01, b + h - .01, c)); O.box(a, e, y - .02, y, b + .01, b + .05, c); O.box(a, e, y - .02, y, b + h - .05, b + h - .01, c); O.face([[a + .04, y - .01, b + .05], [e - .04, y - .01, b + .05], [e - .04, y - .01, b + h - .05], [a + .04, y - .01, b + h - .05]], '#bcd8e6', { n: [0, -1], a: .35, bias: .5 }); O.box(a + .1, e - .1, -.1, .1, b + .33, b + .36, '#e8e4dc'); O.cyl((a + e) / 2, 0, .06, b + .36, b + .46, '#f4f2ec', { n: 8 }); } return; }
+  mdDoorRow(O, c, x0, x1, y, b + .01, b + h - .01, 'u');
+};
+const mdWk = (n, ic, w, kind, sz, d) => ({ n, ic, w, d: d || .35, sz, up: 1, solid: 0, f: mdWallK(kind) });
+const mdBk = (n, ic, w, kind, sz) => ({ n, ic, w, d: .62, sz, solid: 1, f: mdBaseK(kind) });
+/* islands: the cabinets along one side, a worktop over them (on the bar kind, a seating overhang on the far side) */
+const mdIsl = (n, ic, bar, extra) => ({ n, ic, w: 2.4, d: bar ? 1.1 : 1, sz: [1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3.0, 3.6], solid: 1, f: (O, z, c, w) => {
+  w = w || 2.4; const x0 = -w / 2, x1 = w / 2, yb = bar ? .1 : .5, yf = -.5, ye = bar ? .55 : .52;
+  O.box(x0 + .02, x1 - .02, yf + .03, yb - .03, z, z + .1, '#26282c'); O.box(x0, x1, yf, yb, z + .1, z + .86, mdSh(c, .86)); O.box(x0, x1, yf - .02, ye, z + .86, z + .91, MDST);
+  mdDoorRow(O, c, x0, x1, yf, z + .11, z + .85, 'b');
+  if (!bar) { O.box(x0, x1, .5, .52, z + .1, z + .86, c); } else { [x0 + .05, x1 - .05].forEach(x => O.box(x - .025, x + .025, yb, .5, z, z + .86, mdSh(c, .7))); }
+  if (extra === 'sink') { mdBasin(O, z + .01, -.4, .4); O.cyl(0, .06, .022, z + .91, z + 1.2, MDSTEEL, { n: 6 }); O.box(-.012, .012, -.12, .06, z + 1.17, z + 1.2, MDSTEEL); }
+  if (extra === 'hob') { O.box(-.3, .3, -.25, .25, z + .91, z + .925, '#1a1c20'); [[-.14, -.1], [.14, -.1], [-.12, .12], [.14, .12]].forEach(([bx, by], i) => O.cyl(bx, by, i % 3 ? .06 : .08, z + .925, z + .935, '#3a3d44', { n: 10 })); }
+} });
+const mdTop = (O, z, c, x0, x1, y0, y1, th, h) => O.box(x0, x1, y0, y1, z + h - th, z + h, c);
+const mdTbl = (n, ic, w0, d, sz, o) => ({ n, ic, w: w0, d, sz, sq: o.sq, solid: 1, f: (O, z, c, w) => {
+  w = w || w0; const hw = w / 2, dd = o.sq ? w : o.d, hd = dd / 2, h = o.h || .75, th = o.th || .05, k = mdSh(c, .72);
+  if (o.shape === 'round') { O.cyl(0, 0, hw, z + h - th, z + h, c, { n: 20 }); if (o.ped) { O.cyl(0, 0, .09, z + .06, z + h - th, k, { n: 8 }); O.cyl(0, 0, Math.min(.32, hw * .5), z, z + .06, k, { n: 14 }); } else [45, 135, 225, 315].forEach(a => { const r = (Math.min(hw, .5) - .1) * 1, lx = Math.cos(a * Math.PI / 180) * (hw - .14), ly = Math.sin(a * Math.PI / 180) * (hw - .14); O.box(lx - .035, lx + .035, ly - .035, ly + .035, z, z + h - th, k); }); return; }
+  if (o.shape === 'oval') { const P = []; for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; P.push([Math.cos(a) * hw, Math.sin(a) * hd]); } O.prism(P, z + h - th, z + h, c); [-1, 1].forEach(s => { O.box(s * w * .22 - .09, s * w * .22 + .09, -.09, .09, z + .06, z + h - th, k); O.box(s * w * .22 - .16, s * w * .22 + .16, -.3, .3, z, z + .06, k); }); return; }
+  mdTop(O, z, c, -hw, hw, -hd, hd, th, h);
+  if (o.farm) { [-1, 1].forEach(s => { const x = s * (hw - .28); O.box(x - .05, x + .05, -hd + .12, hd - .12, z, z + .1, k); [-1, 1].forEach(t => O.box(x - .05, x + .05, t * (hd - .22) - .05, t * (hd - .22) + .05, z + .1, z + h - th, k)); O.box(x - .04, x + .04, -hd + .2, hd - .2, z + .42, z + .48, k); }); O.box(-hw + .3, hw - .3, -.04, .04, z + .42, z + .48, k); return; }
+  if (o.panel) { [-1, 1].forEach(s => O.box(s * (hw - .35) - .05, s * (hw - .35) + .05, -hd + .12, hd - .12, z, z + h - th, k)); O.box(-hw + .35, hw - .35, -.04, .04, z + .5, z + .56, k); return; }
+  O.box(-hw + .06, hw - .06, -hd + .06, hd - .06, z + h - th - .08, z + h - th, mdSh(c, .85));
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => O.box(sx * (hw - .08) - .035, sx * (hw - .08) + .035, sy * (hd - .08) - .035, sy * (hd - .08) + .035, z, z + h - th - .08, k));
+} });
+const mdChr = (n, ic, w, d, kind) => ({ n, ic, w, d, solid: 1, f: (O, z, c) => {
+  const hw = w / 2, hd = d / 2, k = MDWOOD, sh = kind === 'stoolb' ? .64 : .45;
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => O.box(sx * (hw - .04) - .022, sx * (hw - .04) + .022, sy * (hd - .04) - .022, sy * (hd - .04) + .022, z, z + sh - .06, k));
+  O.box(-hw, hw, -hd, hd, z + sh - .06, z + sh, c); O.box(-hw + .02, hw - .02, -hd + .02, hd - .02, z + sh - .01, z + sh + .03, mdSh(c, 1.1));
+  O.box(-hw, hw, hd - .04, hd, z + sh, z + sh + (kind === 'stoolb' ? .34 : .46), c); O.box(-hw + .03, hw - .03, hd - .035, hd - .005, z + sh + .02, z + sh + (kind === 'stoolb' ? .3 : .42), mdSh(c, 1.1));
+  if (kind === 'carver') [-1, 1].forEach(s => { O.box(s * hw - .02 + (s > 0 ? 0 : .0), s * hw + .02, -hd + .05, hd - .02, z + sh + .16, z + sh + .2, k); O.box(s * (hw - .03) - .015, s * (hw - .03) + .015, -hd + .06, -hd + .1, z + sh, z + sh + .16, k); });
+  if (kind === 'stoolb') O.box(-hw + .03, hw - .03, -.02, .02, z + .24, z + .27, k);
+} });
+/* sofas: one builder. w across, d deep (a chaise or an L reaches forward), arms, rolled or slim, feet, tufting, pillows, a wing (chaise) on the left, the right or both */
+const mdSofaF = o => (O, z, c, w) => {
+  w = w || o.w; const d = o.d, hw = w / 2, bd = o.bd || Math.min(d, .95), v0 = d / 2 - bd, bt = o.bt || .22, aw = o.aw == null ? .2 : o.aw, sh = o.sh || .45, bh = o.bh || .92, lg = o.lg == null ? .07 : o.lg, ah = o.ah || .64, cw = o.cw || .92,
+    ll = o.ext === 'L' || o.ext === 'U', lr = o.ext === 'R' || o.ext === 'U', cs = mdSh(c, .86), cu = mdSh(c, 1.1), cb = mdSh(c, .94), lt = o.lt || 'wood';
+  if (lt === 'wood' || lt === 'brass') { const col = lt === 'brass' ? '#c9a34a' : MDWOOD, fy = [[-hw + .1, v0 + .1], [hw - .1, v0 + .1], [-hw + .1, d / 2 - .1], [hw - .1, d / 2 - .1]]; if (ll) fy.push([-hw + .1, -d / 2 + .1], [-hw + cw - .1, -d / 2 + .1]); if (lr) fy.push([hw - .1, -d / 2 + .1], [hw - cw + .1, -d / 2 + .1]); fy.forEach(([x, y]) => O.box(x - .025, x + .025, y - .025, y + .025, z, z + lg, col)); }
+  const bz = z + (lt === 'none' ? .02 : lg), sz = z + sh - .16;
+  O.box(-hw, hw, v0, d / 2, bz, sz, cs); if (ll) O.box(-hw, -hw + cw, -d / 2, v0, bz, sz, cs); if (lr) O.box(hw - cw, hw, -d / 2, v0, bz, sz, cs);
+  O.box(-hw, hw, d / 2 - bt, d / 2, sz, z + bh, cb);
+  if (!o.noarm) {
+    const arm = (x0, x1) => { O.box(x0, x1, v0, d / 2, sz, z + ah - (o.roll ? .06 : 0), cb); if (o.roll) O.box(x0 - .02, x1 + .02, v0 - .02, d / 2, z + ah - .06, z + ah, cu); };
+    if (!ll) arm(-hw, -hw + aw); if (!lr) arm(hw - aw, hw);
+  }
+  const xl = -hw + (ll ? cw : o.noarm ? 0 : aw), xr = hw - (lr ? cw : o.noarm ? 0 : aw), n = Math.max(1, Math.round((xr - xl) / (o.cu || .72)));
+  for (let i = 0; i < n; i++) { const a = xl + (xr - xl) * i / n + .006, b = xl + (xr - xl) * (i + 1) / n - .006; O.box(a, b, v0, d / 2 - bt, sz, z + sh, c); if (!o.tuft) O.box(a, b, d / 2 - bt - .13, d / 2 - bt, z + sh, z + bh - .05, cu); }
+  const wing = (x0, x1, side) => { O.box(x0 + .006, x1 - .006, -d / 2, d / 2 - bt, sz, z + sh, c); if (o.sect) { const sx = side < 0 ? x0 : x1 - bt; O.box(sx, sx + bt, -d / 2, v0, sz, z + bh - .1, cb); } };
+  if (ll) wing(-hw, -hw + cw, -1); if (lr) wing(hw - cw, hw, 1);
+  if (o.tuft) { const yy = d / 2 - bt; for (let r = 0; r < 3; r++) for (let x = xl + .12 + (r % 2) * .1; x < xr - .06; x += .2) { const zz = z + sh + .1 + r * .17; O.box(x - .014, x + .014, yy - .014, yy, zz - .014, zz + .014, mdSh(c, .55)); } }
+  if (o.pil) { const yy = d / 2 - bt - .13; [[xl + .05, xl + .47], [xr - .47, xr - .05]].forEach(([a, b]) => { if (b > a + .2 && n > 1) O.box(a, b, yy - .13, yy, z + sh, z + sh + .4, o.pil); }); }
+};
+const mdSf = (n, ic, w, d, sz, o) => ({ n, ic, w, d, sz, solid: 1, f: mdSofaF(Object.assign({ w, d }, o)) });
+/* the laundry pair: a washer with a blue porthole, a dryer with a smoky one */
+const mdMachine = (O, z, kind) => {
+  O.box(-.35, .35, -.35, .35, z, z + .9, '#e8eaec'); O.box(-.355, .355, -.355, .355, z + .895, z + .91, '#d4d7da');
+  O.box(-.33, .33, -.358, -.35, z + .76, z + .88, '#2a2e34'); O.box(.15, .23, -.375, -.358, z + .79, z + .85, '#aeb4ba'); O.box(-.27, -.07, -.364, -.358, z + .81, z + .84, kind === 'w' ? '#6ab0d8' : '#e8a060'); [-.04, .04].forEach(x => O.box(x - .01, x + .01, -.364, -.358, z + .8, z + .82, '#8a9096'));
+  O.face(mdRing(0, z + .4, .27, -.352), '#c8cacc', { n: [0, -1], bias: .3 }); O.face(mdRing(0, z + .4, .22, -.356), '#7c8084', { n: [0, -1], bias: .45 }); O.face(mdRing(0, z + .4, .18, -.36), kind === 'w' ? '#7fb3d4' : '#8a949c', { n: [0, -1], bias: .6, a: .92 }); O.face(mdRing(0, z + .38, .09, -.364), kind === 'w' ? '#3a6a8a' : '#58626a', { n: [0, -1], bias: .75 });
+  if (kind === 'd') O.box(-.25, .25, -.358, -.35, z + .05, z + .09, '#9aa0a6');
+};
+const mdTowerF = (O, z) => { mdMachine(O, z, 'w'); mdMachine(O, z + .9, 'd'); };
+/* a wing-back armchair, a slim accent chair, a chaise longue */
+Object.assign(MDI, {
+  wingback: { n: 'Wing-back chair', ic: '💺', w: .88, d: .92, solid: 1, f: (O, z, c) => { [[-.36, -.36], [.36, -.36], [-.36, .38], [.36, .38]].forEach(([x, y]) => O.box(x - .025, x + .025, y - .025, y + .025, z, z + .16, MDWOOD)); O.box(-.42, .42, -.42, .44, z + .16, z + .3, mdSh(c, .86)); O.box(-.34, .34, -.42, .3, z + .3, z + .44, c); O.box(-.42, .42, .3, .44, z + .3, z + 1.1, mdSh(c, .94)); [-1, 1].forEach(s => { O.box(s * .37 - .07 + (s > 0 ? .0 : 0), s * .37 + .07, -.42, .44, z + .3, z + .6, mdSh(c, .9)); O.box(s * .4 - .04, s * .4 + .04, .02, .44, z + .6, z + 1.0, mdSh(c, .9)); }); O.box(-.3, .3, .24, .3, z + .44, z + .98, mdSh(c, 1.08)); } },
+  accent: { n: 'Accent chair', ic: '💺', w: .76, d: .8, solid: 1, f: mdSofaF({ w: .76, d: .8, bd: .8, aw: .07, ah: .58, bh: .8, lg: .24, sh: .46, cu: 1, bt: .14 }) },
+  chaiselong: { n: 'Chaise longue', ic: '🛋', w: .8, d: 1.7, solid: 1, f: (O, z, c) => { [[-.3, -.8], [.3, -.8], [-.3, .8], [.3, .8]].forEach(([x, y]) => O.box(x - .025, x + .025, y - .025, y + .025, z, z + .12, MDWOOD)); O.box(-.4, .4, -.85, .85, z + .12, z + .3, mdSh(c, .86)); O.box(-.38, .38, -.85, .5, z + .3, z + .45, c); O.box(-.4, .4, .5, .85, z + .3, z + .8, mdSh(c, 1.05)); O.box(-.4, .4, .62, .85, z + .8, z + .98, mdSh(c, .94)); O.box(-.4, -.34, .3, .5, z + .3, z + .6, mdSh(c, .94)); } },
+});
+Object.assign(MDI, {
+  /* sofas */
+  sofa: mdSf('Sofa', '🛋', 2.2, .95, [1.6, 1.8, 2.0, 2.2, 2.4, 2.6, 2.8, 3.0, 3.4], { lt: 'wood' }),
+  chester: mdSf('Chesterfield sofa', '🛋', 2.2, .98, [1.8, 2.2, 2.6, 3.0], { roll: 1, tuft: 1, aw: .27, ah: .78, bh: .8, lg: .1, bt: .2 }),
+  midcent: mdSf('Mid-century sofa', '🛋', 1.9, .88, [1.5, 1.8, 2.1, 2.4], { aw: .09, ah: .6, bh: .84, lg: .22, bt: .14, sh: .46, lt: 'wood', cu: .8 }),
+  lowsofa: mdSf('Low lounge sofa', '🛋', 2.4, 1.05, [2.0, 2.4, 2.8, 3.2], { noarm: 1, lg: .02, lt: 'none', sh: .38, bh: .74, bd: 1.05, bt: .26, cu: .9 }),
+  grandsofa: mdSf('Grand roll-arm sofa', '🛋', 2.6, 1.05, [2.2, 2.6, 3.0, 3.4], { roll: 1, aw: .28, ah: .72, bh: 1.0, lg: .05, lt: 'none', bd: 1.05, pil: '#e8e2d4', bt: .24 }),
+  daybed: mdSf('Daybed', '🛏', 2.0, .95, [1.9, 2.1], { aw: .12, ah: .75, bh: .75, lg: .14, bt: .12, cu: 2 }),
+  chaiseL: mdSf('Sofa with chaise (left)', '🛋', 2.6, 1.7, [2.4, 2.7, 3.0], { ext: 'L', cw: .85, pil: '#e8e2d4' }),
+  chaiseR: mdSf('Sofa with chaise (right)', '🛋', 2.6, 1.7, [2.4, 2.7, 3.0], { ext: 'R', cw: .85, pil: '#e8e2d4' }),
+  sectL: mdSf('L-shaped sectional (left)', '🛋', 3.0, 2.1, [2.6, 3.0, 3.4, 3.8], { ext: 'L', sect: 1, cw: .95, pil: '#e8e2d4' }),
+  sectR: mdSf('L-shaped sectional (right)', '🛋', 3.0, 2.1, [2.6, 3.0, 3.4, 3.8], { ext: 'R', sect: 1, cw: .95, pil: '#e8e2d4' }),
+  sectU: mdSf('U-shaped sectional', '🛋', 3.8, 2.1, [3.4, 3.8, 4.2, 4.6], { ext: 'U', sect: 1, cw: .95 }),
+  /* tables and dining seats */
+  table: mdTbl('Dining table', '🍽', 1.8, .9, [1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.8], { d: .9 }),
+  tablel: mdTbl('Large dining table', '🍽', 2.6, 1.1, [2.2, 2.6, 3.0, 3.4], { d: 1.1, th: .07, panel: 1 }),
+  farm: mdTbl('Farmhouse table', '🍽', 2.0, 1.0, [1.6, 1.8, 2.0, 2.4, 2.8], { d: 1.0, th: .07, farm: 1 }),
+  toval: mdTbl('Oval table', '🍽', 2.0, .98, [1.6, 1.8, 2.0, 2.4, 2.8], { d: .98, shape: 'oval' }),
+  tround: mdTbl('Round table', '⭕', 1.2, 1.2, [.8, .9, 1.0, 1.2, 1.4, 1.6, 1.8], { sq: 1, shape: 'round', w0: 1.2 }),
+  tpedestal: mdTbl('Pedestal table', '⭕', 1.2, 1.2, [.8, .9, 1.0, 1.2, 1.5], { sq: 1, shape: 'round', ped: 1, w0: 1.2 }),
+  tsquare: mdTbl('Square table', '🔲', .9, .9, [.7, .8, .9, 1.0, 1.2], { sq: 1, w0: .9 }),
+  tpub: mdTbl('High bar table', '🍺', .8, .8, [.6, .7, .8, .9, 1.0], { sq: 1, shape: 'round', ped: 1, h: 1.05, th: .04, w0: .8 }),
+  booth: { n: 'Breakfast nook booth', ic: '🛋', w: 2.2, d: 1.7, sz: [1.8, 2.2, 2.6], solid: 1, f: (O, z, c, w) => { w = w || 2.2; const hw = w / 2, d = 1.7, hd = d / 2, k = mdSh(c, .8);
+    O.box(-hw, hw, hd - .5, hd, z, z + .42, k); O.box(-hw, hw, hd - .5, hd, z + .42, z + .5, c); O.box(-hw, hw, hd - .12, hd, z + .5, z + 1.1, mdSh(c, .94));
+    [-1, 1].forEach(s => { const a = s < 0 ? -hw : hw - .5, b = s < 0 ? -hw + .5 : hw; O.box(a, b, -hd + .35, hd - .5, z, z + .42, k); O.box(a, b, -hd + .35, hd - .5, z + .42, z + .5, c); const ox = s < 0 ? -hw : hw - .12; O.box(ox, ox + .12, -hd + .35, hd - .5, z + .5, z + 1.1, mdSh(c, .94)); });
+    const tw = w - 1.1, ty = (-hd + .35 + hd - .5) / 2; O.box(-tw / 2, tw / 2, ty - .4, ty + .4, z + .7, z + .75, '#c9a27a'); O.cyl(0, ty, .07, z + .05, z + .7, '#4a3a2a', { n: 6 }); O.box(-.25, .25, ty - .2, ty + .2, z, z + .05, '#4a3a2a'); } },
+  chairu: mdChr('Upholstered chair', '🪑', .5, .52, 'plain'),
+  carver: mdChr('Carver chair (arms)', '🪑', .6, .56, 'carver'),
+  stoolb: mdChr('Counter stool with back', '🪑', .44, .46, 'stoolb'),
+  dbench: { n: 'Dining bench', ic: '🪑', w: 1.4, d: .38, sz: [1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.4], solid: 1, f: (O, z, c, w) => { w = w || 1.4; const hw = w / 2; O.box(-hw, hw, -.19, .19, z + .43, z + .5, c); [-1, 1].forEach(s => O.box(s * (hw - .1) - .03, s * (hw - .1) + .03, -.16, .16, z, z + .43, MDWOOD)); O.box(-hw + .1, hw - .1, -.015, .015, z + .16, z + .2, MDWOOD); } },
+  /* the kitchen: base cabinets, tall units, islands */
+  base: mdBk('Base cabinet (doors)', '🗄', .6, 'doors', [.3, .4, .45, .5, .6, .8, .9, 1.0, 1.2]),
+  drawers: mdBk('Drawer base (3 drawers)', '🗄', .6, 'drawers', [.4, .5, .6, .8, .9, 1.0, 1.2]),
+  drawdoor: mdBk('Drawer + door base', '🗄', .6, 'drawdoor', [.4, .5, .6, .8, .9, 1.0, 1.2]),
+  sinkbase: mdBk('Sink base', '🚰', 1.2, 'sink', [.8, 1.0, 1.2, 1.5, 1.8]),
+  hobbase: mdBk('Oven + hob base', '🔥', .6, 'hob', [.6, .75, .9]),
+  openbase: mdBk('Open-shelf base', '📚', .6, 'open', [.4, .6, .8, 1.0]),
+  dishwasher: mdBk('Dishwasher', '🫧', .6, 'dish', [.45, .6]),
+  cornerbase: { n: 'Corner base cabinet', ic: '🗄', w: 1.0, d: 1.0, solid: 1, f: (O, z, c) => { mdChamf(O, z + .1, z + .86, c, 1.0, null, [z + .62, z + .8]); O.box(-.5, .5, -.5, .5, z, z + .1, '#26282c'); O.prism([[-.5, .5], [.5, .5], [.5, -.2], [.2, -.5], [-.5, -.5]], z + .86, z + .9, MDST); } },
+  pantry: { n: 'Tall pantry cabinet', ic: '🚪', w: .6, d: .62, sz: [.4, .6, .8, .9], solid: 1, f: (O, z, c, w) => { w = w || .6; O.box(-w / 2, w / 2, -.3, .3, z, z + 2.2, mdSh(c, .86)); mdDoorRow(O, c, -w / 2, w / 2, -.3, z + .05, z + 1.05, 't'); mdDoorRow(O, c, -w / 2, w / 2, -.3, z + 1.06, z + 2.16, 't'); } },
+  oventower: { n: 'Oven + microwave tower', ic: '🔥', w: .6, d: .62, solid: 1, f: (O, z, c) => { const x0 = -.3, x1 = .3, y = -.3; O.box(x0, x1, -.3, .3, z, z + 2.2, mdSh(c, .86)); mdFr(O, c, x0, x1, y, z + .05, z + .4, 'w'); mdFr(O, MDSTEEL, x0, x1, y, z + .41, z + 1.1, 'w'); mdWin(O, x0 + .06, x1 - .06, y - .022, z + .5, z + .98, '#101418'); mdFr(O, MDSTEEL, x0, x1, y, z + 1.11, z + 1.5, 'w'); mdWin(O, x0 + .05, x1 - .2, y - .022, z + 1.17, z + 1.43, '#101418'); mdDoorRow(O, c, x0, x1, y, z + 1.51, z + 2.16, 'b'); } },
+  isl: mdIsl('Island', '🍳', 0),
+  islbar: mdIsl('Island with breakfast bar', '🍳', 1),
+  islsink: mdIsl('Island with sink', '🚰', 0, 'sink'),
+  islhob: mdIsl('Island with hob', '🔥', 0, 'hob'),
+  /* wall cabinets (they hang 1.45 m up, so the plan shows them dashed and base cabinets go under them) */
+  wallc: mdWk('Wall cabinet', '🗄', .6, 'doors', [.3, .4, .45, .5, .6, .8, .9, 1.0, 1.2]),
+  wallt: mdWk('Wall cabinet to the ceiling', '🗄', .6, 'tall', [.4, .5, .6, .8, .9, 1.0, 1.2]),
+  wallg: mdWk('Glass-door wall cabinet', '🥂', .8, 'glass', [.4, .6, .8, .9, 1.0, 1.2]),
+  wallshelf: mdWk('Open wall shelves', '🍵', 1.0, 'shelf', [.6, .8, 1.0, 1.2, 1.5, 1.8], .3),
+  wallcorner: mdWk('Corner wall cabinet', '🗄', .65, 'chamf', null, .65),
+  overfr: mdWk('Over-fridge cabinet', '🗄', .7, 'over', [.6, .7, .8, .9, 1.0], .6),
+  hood: mdWk('Range hood', '♨️', .9, 'hood', [.6, .75, .9, 1.2], .5),
+  /* appliances */
+  fridge2: { n: 'Fridge-freezer', ic: '🧊', w: .6, d: .68, sz: [.55, .6, .7, .8], solid: 1, f: (O, z, c, w) => { w = w || .6; const x0 = -w / 2, x1 = w / 2; O.box(x0, x1, -.34, .34, z, z + 1.85, '#d8dadc'); O.box(x0 + .01, x1 - .01, -.345, -.34, z + .62, z + .63, '#4a4e54'); O.box(x1 - .09, x1 - .06, -.375, -.34, z + .7, z + 1.5, MDSTEEL); O.box(x1 - .09, x1 - .06, -.375, -.34, z + .18, z + .5, MDSTEEL); O.box(x0 + .04, x1 - .04, -.36, -.34, z + .02, z + .04, '#4a4e54'); } },
+  fridgefr: { n: 'French-door fridge', ic: '🧊', w: .9, d: .75, sz: [.8, .9, 1.0], solid: 1, f: (O, z, c, w) => { w = w || .9; const x0 = -w / 2, x1 = w / 2; O.box(x0, x1, -.37, .37, z, z + 1.8, MDSTEEL); O.box(x0, x1, -.375, -.37, z + .58, z + .6, '#4a4e54'); O.box(-.008, .008, -.385, -.37, z + .62, z + 1.78, '#4a4e54'); [-.05, .05].forEach(x => O.box(x - .012 + (x < 0 ? -.03 : .03), x + .012 + (x < 0 ? -.03 : .03), -.4, -.375, z + 1.0, z + 1.5, '#8a9096')); O.box(-.3, .3, -.4, -.375, z + .52, z + .55, '#8a9096'); O.box(x0 + .1, x0 + .13, -.395, -.37, z + 1.55, z + 1.7, '#2e3136'); } },
+  fridgeuc: { n: 'Under-counter fridge', ic: '🧊', w: .6, d: .62, solid: 1, f: (O, z, c) => { O.box(-.3, .3, -.3, .3, z + .02, z + .86, '#d8dadc'); O.box(-.3, .3, -.32, .3, z + .86, z + .9, MDST); O.box(.22, .25, -.335, -.3, z + .5, z + .8, MDSTEEL); O.box(-.28, .28, -.3, -.298, z + .55, z + .56, '#4a4e54'); O.box(-.3, .3, -.27, .3, z, z + .02, '#26282c'); } },
+  winecool: { n: 'Wine cooler', ic: '🍷', w: .6, d: .62, solid: 1, f: (O, z, c) => { O.box(-.3, .3, -.3, .3, z + .02, z + .86, '#2a2d32'); O.box(-.3, .3, -.32, .3, z + .86, z + .9, MDST); O.face([[-.25, -.302, z + .08], [.25, -.302, z + .08], [.25, -.302, z + .78], [-.25, -.302, z + .78]], '#3a4a5a', { n: [0, -1], a: .6, bias: .4 }); [.2, .38, .56, .72].forEach((h, i) => O.box(-.22, .22, -.28, .1, z + h, z + h + .08, i % 2 ? '#5a1a24' : '#3a0a14')); O.box(.24, .27, -.335, -.3, z + .3, z + .6, MDSTEEL); O.box(-.3, .3, -.27, .3, z, z + .02, '#26282c'); } },
+  range: { n: 'Range cooker', ic: '🔥', w: .9, d: .65, sz: [.6, .9, 1.0, 1.2], solid: 1, f: (O, z, c, w) => { w = w || .9; const x0 = -w / 2, x1 = w / 2; O.box(x0, x1, -.31, .32, z, z + .9, MDSTEEL); O.box(x0, x1, .26, .32, z + .9, z + 1.05, MDSTEEL); O.box(x0 + .02, x1 - .02, -.29, .24, z + .9, z + .92, '#1a1c20'); const nb = w > .7 ? 5 : 4; for (let i = 0; i < nb; i++) { const bx = x0 + .16 + (w - .32) * (nb === 4 ? [0, 1, 0, 1][i] : [0, 1, .5, 0, 1][i]), by = (nb === 4 ? [-.12, -.12, .08, .08] : [-.12, -.12, -.02, .1, .1])[i]; O.cyl(bx, by, i === 2 && nb === 5 ? .07 : .08, z + .92, z + .935, '#3a3d44', { n: 10 }); } mdWin(O, x0 + .06, x1 - .06, -.312, z + .12, z + .66, '#101418'); O.box(x0 + .05, x1 - .05, -.345, -.312, z + .72, z + .74, '#4a4e54'); for (let i = 0; i < 5; i++) { const kx = x0 + .1 + i * (w - .2) / 4; O.box(kx - .02, kx + .02, -.335, -.312, z + .79, z + .86, '#2a2d32'); } } },
+  /* the laundry pair */
+  washer: { n: 'Washer', ic: '🧺', w: .7, d: .7, solid: 1, f: (O, z) => mdMachine(O, z, 'w') },
+  dryer: { n: 'Dryer', ic: '🌀', w: .7, d: .7, solid: 1, f: (O, z) => mdMachine(O, z, 'd') },
+  washdry: { n: 'Washer-dryer tower', ic: '🧺', w: .7, d: .7, solid: 1, f: mdTowerF },
+});
+MDI.counter.n = 'Counter + wall unit (ready-made)'; MDI.island.n = 'Island, 2.4 m (ready-made)'; MDI.sink.n = 'Sink unit, 1.8 m (ready-made)';
+
 const MDK = Object.keys(MDI);
+/* ── the catalogue: sections you open one at a time, a search box, sizes to pick ── */
+const mdSz = it => { const d = MDI[it.t], w = it.w || d.w; return [w, d.sq && it.w ? it.w : d.d]; };   // a piece's width and depth (a resized piece is not the catalogue size)
+const mdNW = it => { const d = MDI[it.t]; if (!d || !d.sz || !(+it.w > 0)) return 0; let b = d.sz[0]; d.sz.forEach(s => { if (Math.abs(s - it.w) < Math.abs(b - it.w)) b = s; }); return b; };
+const MDCAT = [
+  { id: 'sofa', n: 'Sofas & sectionals', ic: '🛋', kw: 'couch settee lounge seating', k: ['sofa', 'chester', 'midcent', 'lowsofa', 'grandsofa', 'loveseat', 'daybed', 'chaiseL', 'chaiseR', 'sectL', 'sectR', 'sectU', 'corner', 'chaiselong', 'ottoman'] },
+  { id: 'chair', n: 'Armchairs & seats', ic: '💺', kw: 'chair seating', k: ['armchair', 'wingback', 'accent', 'recliner', 'lounger', 'throne', 'bench'] },
+  { id: 'living', n: 'Living room', ic: '📺', kw: 'lounge', k: ['coffee', 'tv', 'tvwall', 'sideboard', 'bookshelf', 'fireplace', 'rug', 'lamp', 'jukebox', 'piano'] },
+  { id: 'dining', n: 'Tables & dining', ic: '🍽', kw: 'kitchen table dining chair stool seating', k: ['table', 'tablel', 'farm', 'toval', 'tround', 'tpedestal', 'tsquare', 'tpub', 'booth', 'chair', 'chairu', 'carver', 'dbench', 'stool', 'stoolb', 'bar', 'winerack'] },
+  { id: 'kbase', n: 'Kitchen: base cabinets & islands', ic: '🍳', kw: 'kitchen cupboard cabinet unit counter worktop lower', k: ['base', 'drawers', 'drawdoor', 'sinkbase', 'hobbase', 'openbase', 'cornerbase', 'pantry', 'oventower', 'isl', 'islbar', 'islsink', 'islhob', 'counter', 'island', 'sink'] },
+  { id: 'kwall', n: 'Kitchen: wall cabinets & hoods', ic: '🗄', kw: 'kitchen cupboard cabinet unit upper ceiling hanging shelf shelves hood extractor', k: ['wallc', 'wallt', 'wallg', 'wallshelf', 'wallcorner', 'overfr', 'hood'] },
+  { id: 'kapp', n: 'Kitchen: appliances', ic: '🔌', kw: 'kitchen appliance fridge freezer oven cooker stove hob dishwasher', k: ['fridge', 'fridge2', 'fridgefr', 'fridgeuc', 'winecool', 'dishwasher', 'range', 'stove'] },
+  { id: 'bath', n: 'Bathroom & laundry', ic: '🛁', kw: 'laundry washing machine washer dryer toilet shower bath', k: ['tub', 'toilet', 'vanity', 'shower', 'washer', 'dryer', 'washdry'] },
+  { id: 'bed', n: 'Bedroom & nursery', ic: '🛏', kw: 'bed sleep', k: ['bed', 'bed1', 'bunk', 'crib', 'nightstand', 'dresser', 'wardrobe'] },
+  { id: 'office', n: 'Office & study', ic: '💻', kw: 'work desk', k: ['desk', 'officechair', 'filing', 'safe', 'easel', 'telescope'] },
+  { id: 'fun', n: 'Games, music & fitness', ic: '🎮', kw: 'game play gym', k: ['pool', 'poker', 'chess', 'arcade', 'drums', 'treadmill', 'gymbench', 'hottub'] },
+  { id: 'decor', n: 'Decor, plants & doors', ic: '🪴', kw: 'decoration door art', k: ['painting', 'door', 'plant', 'statue', 'armor', 'trophy', 'tree', 'candelabra', 'fountain', 'clock', 'globe', 'tank', 'coatrack'] },
+];
+(function () { const seen = {}; MDCAT.forEach(c => { c.k = c.k.filter(k => MDI[k] && !seen[k] && (seen[k] = 1)); }); const rest = MDK.filter(k => !seen[k]); if (rest.length) MDCAT.push({ id: 'other', n: 'Other', ic: '📦', kw: '', k: rest }); })();
+const mdEsc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const mdChips = (d, cur) => `<div class="sw sz">${d.sz.map(w => `<button data-w="${w}" class="${Math.abs(w - cur) < .001 ? 'on' : ''}">${Math.round(w * 100)}</button>`).join('')}</div>`;
+const mdSelSz = s => { const d = MDI[s.t]; return d && d.sz ? `<small>${d.sq ? 'Size' : 'Width'} (cm)</small>` + mdChips(d, s.w || d.w) : ''; };
+function mdCatList(E1) {
+  const q = (E1.q || '').trim().toLowerCase(), btn = k => `<button data-t="${k}" class="${E1.tool === 'item' && E1.arm === k ? 'on' : ''}" title="${mdEsc(MDI[k].n)}"><span>${MDI[k].ic}</span>${mdEsc(MDI[k].n)}</button>`;
+  if (q) { const ws = q.split(/\s+/), ks = MDK.filter(k => { const c = MDCAT.find(c => c.k.includes(k)), hay = (MDI[k].n + ' ' + k + ' ' + (c ? c.n + ' ' + c.kw : '')).toLowerCase(); return ws.every(x => hay.includes(x)); }); return ks.length ? `<small>${ks.length} found</small><div class="mdg">${ks.map(btn).join('')}</div>` : '<small>Nothing matches that — try “cabinet”, “couch”, “dryer”…</small>'; }
+  const cur = E1.cat == null ? MDCAT[0].id : E1.cat;
+  return MDCAT.map(c => { const open = cur === c.id; return `<div class="mdc${open ? ' open' : ''}"><button class="mdch" data-cat="${c.id}"><span>${c.ic}</span><b>${c.n}</b><i>${c.k.length}</i><em>${open ? '▾' : '▸'}</em></button>${open ? `<div class="mdg">${c.k.map(btn).join('')}</div>` : ''}</div>`; }).join('');
+}
+function mdCatPanel(E1) {
+  const a = E1.tool === 'item' && E1.arm && MDI[E1.arm] && MDI[E1.arm].sz ? MDI[E1.arm] : null;
+  return `<input id="mdq" type="search" placeholder="🔍 Search: couch, cabinet, dryer…" value="${mdEsc(E1.q || '')}" autocomplete="off">` + (a ? `<div class="card"><b>${a.ic} ${mdEsc(a.n)}</b><small>${a.sq ? 'Size' : 'Width'} (cm) of the next one you put down</small>${mdChips(a, E1.sw || a.w)}</div>` : '') + `<div id="mdlist">${mdCatList(E1)}</div><button data-up="1" class="${E1.hideUp ? '' : 'on'}">${E1.hideUp ? '👁 Show wall cabinets on the plan' : '🙈 Hide wall cabinets on the plan'}</button><small>Wall cabinets hang 1.45 m up: they show dashed on the plan, so base cabinets can go right under them. Cabinets snap flush to walls and to each other (hold Alt to place freely).</small>`;
+}
+/* pieces snap flush to the walls and to their neighbours: a cabinet run lines up without measuring */
+function mdMagnet(m, lv, it, ign) {
+  if (it.g || it.t === 'rug' || mdHung(it.t)) return;
+  const R = mdRect(it), xs = [], ys = [], near = .45, thr = .12, add = r => { if (r[3] > R[2] - near && r[2] < R[3] + near) xs.push(r[0], r[1]); if (r[1] > R[0] - near && r[0] < R[1] + near) ys.push(r[2], r[3]); };
+  mdWallsOf(m, lv).forEach(w => { if (w !== ign) add(mdWRect(w)); }); MD_OK[lv].forEach(add);
+  mdOf(m).L[lv].forEach(o => { if (o === ign || o === it || o.t === 'wall' || o.t === 'rug' || mdHung(o.t)) return; add(mdRect(o)); });
+  const pick = (a, b, es) => { let best = 0, bd = thr + 1e-6; es.forEach(e => [e - a, e - b].forEach(dl => { if (Math.abs(dl) < bd) { bd = Math.abs(dl); best = dl; } })); return Math.abs(best) < 1e-9 ? 0 : best; };
+  const du = pick(R[0], R[1], xs), dv = pick(R[2], R[3], ys); if (!du && !dv) return;
+  const o = { u: it.u, v: it.v }; it.u += du; it.v += dv; if (mdItemOk(m, lv, it, ign)) { it.u = o.u; it.v = o.v; }
+}
+
 const mdHung = t => t === 'painting' || t === 'door';   // pieces that go on a wall rather than stand on the floor
 const mdDoorR = o => { const r = mdRect(o); return o.r % 2 === 0 ? [r[0], r[1], o.v - .5, o.v + .5] : [o.u - .5, o.u + .5, r[2], r[3]]; };   // the way through a door, wall thickness and a bit either side
 const mdDoorClr = o => o.r % 2 === 0 ? [o.u - .5, o.u + .5, o.v - .9, o.v + .9] : [o.u - .9, o.u + .9, o.v - .5, o.v + .5];   // the space the open door swings into: keep furniture out of it
 function mdDoorWall(m, lv, it) { const hz = it.r % 2 === 0; return mdOf(m).L[lv].find(o => o.t === 'wall' && (hz ? o.v0 === o.v1 && Math.abs(it.v - o.v0) < .3 && it.u - .5 > Math.min(o.u0, o.u1) - 1e-6 && it.u + .5 < Math.max(o.u0, o.u1) + 1e-6 : o.u0 === o.u1 && Math.abs(it.u - o.u0) < .3 && it.v - .5 > Math.min(o.v0, o.v1) - 1e-6 && it.v + .5 < Math.max(o.v0, o.v1) + 1e-6)); }   // the wall you drew that a door is set in
 function mdDoorAt(m, lv, u, v) { return mdOf(m).L[lv].some(o => { if (o.t !== 'door') return false; const r = mdDoorR(o); return o.r % 2 === 0 ? u > r[0] + .1 && u < r[1] - .1 && v > r[2] && v < r[3] : v > r[2] + .1 && v < r[3] - .1 && u > r[0] && u < r[1]; }); }
-const mdI = (t, u, v, r, c, g) => ({ t, u, v, r: r || 0, c: c || 0, g: g || 0 }), mdWl = (u0, v0, u1, v1) => ({ t: 'wall', u0, v0, u1, v1 });
+const mdI = (t, u, v, r, c, g, w) => (w ? { t, u, v, r: r || 0, c: c || 0, g: g || 0, w } : { t, u, v, r: r || 0, c: c || 0, g: g || 0 }), mdWl = (u0, v0, u1, v1) => ({ t: 'wall', u0, v0, u1, v1 });
 function mdStarter(k) {   // a furnished start: a living room, a dining table and kitchen, and the two wings below; the bedroom and bath above
   const g = [mdI('rug', -8, 5.2, 0, 2), mdI('tv', -8, .7, 2, 5), mdI('sofa', -8, 8.6, 0, 1), mdI('coffee', -8, 5.4, 0, 7), mdI('armchair', -12.2, 5.4, 1, 1), mdI('lamp', -5.4, 8.6),
     mdI('table', 7, 5.2, 0, 7), mdI('chair', 6.1, 4.2, 2, 7), mdI('chair', 7.9, 4.2, 2, 7), mdI('chair', 6.1, 6.2, 0, 7), mdI('chair', 7.9, 6.2, 0, 7),
@@ -20670,11 +20926,11 @@ const mdSnap = () => ({ v: 1, d: MDES });
 function mdNorm(D) {   // a design from a save (or an undo), checked piece by piece
   if (!D || !Array.isArray(D.L) || D.L.length !== 2) return null;
   const ok = it => it && (it.t === 'wall' ? [it.u0, it.v0, it.u1, it.v1].every(Number.isFinite) : MDI[it.t] && Number.isFinite(it.u) && Number.isFinite(it.v));
-  return { fl: Math.max(0, Math.min(MD_FL.length - 1, D.fl | 0)), wl: Math.max(0, Math.min(MD_WL.length - 1, D.wl | 0)), L: [0, 1].map(l => (Array.isArray(D.L[l]) ? D.L[l] : []).filter(ok).slice(0, 400).map(it => it.t === 'wall' ? mdWl(it.u0, it.v0, it.u1, it.v1) : mdI(it.t, it.u, it.v, it.r & 3, ((it.c | 0) % 8 + 8) % 8, mdHung(it.t) ? 0 : Math.round(((it.g | 0) % 90 + 90) % 90 / 15) * 15 % 90))) };
+  return { fl: Math.max(0, Math.min(MD_FL.length - 1, D.fl | 0)), wl: Math.max(0, Math.min(MD_WL.length - 1, D.wl | 0)), L: [0, 1].map(l => (Array.isArray(D.L[l]) ? D.L[l] : []).filter(ok).slice(0, 400).map(it => it.t === 'wall' ? mdWl(it.u0, it.v0, it.u1, it.v1) : mdI(it.t, it.u, it.v, it.r & 3, ((it.c | 0) % MD_COL.length + MD_COL.length) % MD_COL.length, mdHung(it.t) ? 0 : Math.round(((it.g | 0) % 90 + 90) % 90 / 15) * 15 % 90, mdNW(it)))) };
 }
 function mdLoad(S) { if (!S || S.v !== 1 || !S.d || typeof S.d !== 'object') return; Object.keys(S.d).forEach(k => { if (!MANS[+k]) return; const D = mdNorm(S.d[k]); if (D) MDES[k] = D; }); MANS.forEach(m => { try { mdRebuild(m); } catch (e) { } }); }
 const mdAng = it => ((it.r & 3) * 90 + (it.g || 0)) * Math.PI / 180, mdRotBy = (r, g, d) => { const t = ((r & 3) * 90 + (g || 0) + d + 720) % 360; return [Math.floor(t / 90), t % 90]; };
-const mdDims = it => { const d = MDI[it.t], a = mdAng(it), c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)); return [d.w * c + d.d * s, d.w * s + d.d * c]; };   // the box a turned piece takes up
+const mdDims = it => { const a = mdAng(it), c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), [w, h] = mdSz(it); return [w * c + h * s, w * s + h * c]; };   // the box a turned piece takes up
 const mdRect = it => { const [w, d] = mdDims(it); return [it.u - w / 2, it.u + w / 2, it.v - d / 2, it.v + d / 2]; };
 const mdWRect = it => [Math.min(it.u0, it.u1) - .15, Math.max(it.u0, it.u1) + .15, Math.min(it.v0, it.v1) - .15, Math.max(it.v0, it.v1) + .15];
 const mdIn = (R, u, v) => R.some(r => u >= r[0] - 1e-6 && u <= r[1] + 1e-6 && v >= r[2] - 1e-6 && v <= r[3] + 1e-6);
@@ -20684,16 +20940,23 @@ const mdOwn = m => { try { const H = MANSH[m.k]; return !!H && homeOwner(H) === 
 const mdInside = m => MDS.cur === m && MDS.lv >= 0 && WALK.on && !WALK.inBus && Math.hypot(WALK.x - m.x, WALK.y - m.y) < 45;
 const mdLvOn = (m, lv) => mdInside(m) && MDS.lv === lv;
 /* the inside of one level, built from the design. o.H: how high the walls run (MD_H = the old cut-away; a storey's height = full walls); o.ceil: a ceiling; o.fx: windows, ceiling lights, a chandelier; o.items === false: the bare shell */
-const mdItemO = (it, z) => { const S = new Obj(); MDI[it.t].f(S, z, MD_COL[it.c % MD_COL.length]); return sbPlaceRot(new Obj(), S, mdAng(it), it.u, it.v); };
+const mdItemO = (it, z) => { const S = new Obj(); MDI[it.t].f(S, z, MD_COL[it.c % MD_COL.length], it.w || MDI[it.t].w); return sbPlaceRot(new Obj(), S, mdAng(it), it.u, it.v); };
 function mdBuild(m, lv, o) {
   o = o || {}; const D = mdOf(m), O = new Obj(), z = MD_Z[lv], F = MD_FL[D.fl] || MD_FL[0], WC = (MD_WL[D.wl] || MD_WL[0]).c, hole = lv === 1 ? MD_STAIR : null, H = o.H || MD_H, full = H > MD_H + .01, zc = z + H;
   const cells = (u0, u1, v0, v1, hl, fn) => { const nu = Math.max(1, Math.round((u1 - u0) / 3.3)), nv = Math.max(1, Math.round((v1 - v0) / 3));
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = u0 + (u1 - u0) * i / nu, b = u0 + (u1 - u0) * (i + 1) / nu, c = v0 + (v1 - v0) * j / nv, d = v0 + (v1 - v0) * (j + 1) / nv; if (hl && (a + b) / 2 > hl[0] && (a + b) / 2 < hl[1] && (c + d) / 2 > hl[2] && (c + d) / 2 < hl[3]) continue; fn(a, b, c, d, i, j); } };
-  const tile = (u0, u1, v0, v1) => cells(u0, u1, v0, v1, hole, (a, b, c, d, i, j) => O.box(a, b, c, d, z - .3, z, F.a, { top: (i + j) % 2 ? F.b : F.a }));
+  const zt = o.out ? .03 : 0;   // (seen from outside, the floor sits a hair lower, clear of the plinth's top)
+  const tile = (u0, u1, v0, v1) => cells(u0, u1, v0, v1, hole, (a, b, c, d, i, j) => O.box(a, b, c, d, z - .3 - zt, z - zt, F.a, { top: (i + j) % 2 ? F.b : F.a }));
   MD_DES[lv].forEach(r => tile(...r));
   if (lv === 0) tile(-1.1, 1.1, -.2, 0);   // the doorstep
   const wall = (a, b, c, d, col) => O.box(Math.min(a, c) - .15, Math.max(a, c) + .15, Math.min(b, d) - .15, Math.max(b, d) + .15, z, z + H, col, { top: mdSh(col, 1.1) });
-  MD_SHELL[lv].forEach(s => wall(...s, WC));
+  if (!o.out) MD_SHELL[lv].forEach(s => { const [sa, sb, sc, sd] = s, ws = (o.fx && full && sb === sd && m.WL) ? m.WL.filter(w => w.pl === sb && w.u0 >= Math.min(sa, sc) - 1e-6 && w.u1 <= Math.max(sa, sc) + 1e-6 && w.z1 > z && w.z0 < zc) : [];
+    if (!ws.length) { wall(...s, WC); return; }   // a wall with windows: cut round each, a pane and a frame in the opening
+    const lo = Math.min(sa, sc) - .15, hi = Math.max(sa, sc) + .15, bx = (u0, u1, za, zb) => { if (u1 - u0 > 1e-6 && zb - za > 1e-6) O.box(u0, u1, sb - .15, sb + .15, za, zb, WC, { top: mdSh(WC, 1.1) }); }, keys = [...new Set(ws.map(w => w.u0 + '|' + w.u1))].map(k => k.split('|').map(Number)).sort((p, q) => p[0] - q[0]); let cur = lo;
+    keys.forEach(([ua, ub]) => { bx(cur, ua, z, zc); let zz = z; ws.filter(w => w.u0 === ua && w.u1 === ub).sort((p, q) => p.z0 - q.z0).forEach(w => { const wl = Math.max(z, w.z0), wh = Math.min(zc, w.z1); bx(ua, ub, zz, wl); zz = Math.max(zz, wh);
+        [1, -1].forEach(sg => O.face((sg > 0 ? [[ua, sb, wl], [ub, sb, wl], [ub, sb, wh], [ua, sb, wh]] : [[ua, sb, wh], [ub, sb, wh], [ub, sb, wl], [ua, sb, wl]]), '#bcdcf2', { a: .2 }));
+        O.box(ua - .06, ua + .06, sb - .17, sb + .17, wl, wh, '#6a4a2a'); O.box(ub - .06, ub + .06, sb - .17, sb + .17, wl, wh, '#6a4a2a'); O.box(ua, ub, sb - .17, sb + .17, wl - .06, wl + .06, '#6a4a2a'); O.box(ua, ub, sb - .17, sb + .17, wh - .06, wh + .06, '#6a4a2a'); O.box((ua + ub) / 2 - .03, (ua + ub) / 2 + .03, sb - .16, sb + .16, wl, wh, '#6a4a2a'); }); bx(ua, ub, zz, zc); cur = ub; });
+    bx(cur, hi, z, zc); });
   D.L[lv].forEach(it => { if (it.t !== 'wall') return;   // walls you drew: with a doorway (and a lintel over it) wherever a door is set in them
     const col = mdSh(WC, .93), hz = it.v0 === it.v1, a = hz ? Math.min(it.u0, it.u1) : Math.min(it.v0, it.v1), b = hz ? Math.max(it.u0, it.u1) : Math.max(it.v0, it.v1), k = hz ? it.v0 : it.u0;
     const gp = D.L[lv].filter(o => o.t === 'door' && (hz ? o.r % 2 === 0 && Math.abs(o.v - k) < .3 && o.u - .5 > a - 1e-6 && o.u + .5 < b + 1e-6 : o.r % 2 === 1 && Math.abs(o.u - k) < .3 && o.v - .5 > a - 1e-6 && o.v + .5 < b + 1e-6)).map(o => hz ? o.u : o.v).sort((p, q) => p - q);
@@ -20713,17 +20976,12 @@ function mdBuild(m, lv, o) {
     MD_DES[lv].forEach(([u0, u1, v0, v1]) => { const nu = Math.max(1, Math.round((u1 - u0) / 6)), nv = Math.max(1, Math.round((v1 - v0) / 5)); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const x = u0 + (u1 - u0) * (i + .5) / nu, y = v0 + (v1 - v0) * (j + .5) / nv; if (lv === 0 && x > MD_STAIR[0] - .5 && x < MD_STAIR[1] + .5 && y > MD_STAIR[2] - .5 && y < MD_STAIR[3] + .5) continue; O.face([[x - .35, y - .35, zc - .02], [x + .35, y - .35, zc - .02], [x + .35, y + .35, zc - .02], [x - .35, y + .35, zc - .02]], '#fff6dc', { glow: '#ffe9b0' }); O.glowDot(x, y, zc - .3, .9, '#ffe9a8'); } });
     if (lv === 0) { O.cyl(0, 7, .04, zc - 1.1, zc, '#c8a850', { n: 6 }); O.cyl(0, 7, .55, zc - 1.35, zc - 1.1, '#d8b860', { n: 12 }); for (let k = 0; k < 6; k++) O.glowDot(Math.cos(k * 1.047) * .55, 7 + Math.sin(k * 1.047) * .55, zc - 1.25, .45, '#ffe0a0'); }
   }
-  if (o.fx && full) MD_SHELL[lv].forEach(([a, b, c, d]) => {   // windows along the outside walls, on their inside faces
-    const hr = b === d, n = Math.floor((hr ? Math.abs(c - a) : Math.abs(d - b)) / 4.5), z0 = z + .95, z1 = zc - .75;
-    for (let k = 0; k < n; k++) { const t = (k + .5) / n, cu = a + (c - a) * t, cv = b + (d - b) * t; if (lv === 0 && hr && b === 0 && Math.abs(cu) < 2.6) continue;
-      const s = (hr ? mdIn(MD_DES[lv], cu, cv + .4) : mdIn(MD_DES[lv], cu + .4, cv)) ? 1 : -1, P = (q, zz, e) => hr ? [cu + q, cv + s * e, zz] : [cu + s * e, cv + q, zz], nn = hr ? [0, s] : [s, 0], zm = (z0 + z1) / 2;
-      const qd = (w, za, zb, col, e) => O.face([P(-w, za, e), P(w, za, e), P(w, zb, e), P(-w, zb, e)], col, { n: nn, bias: .3 });
-      qd(.9, z0 - .1, z1 + .1, '#6a4a2a', .155); qd(.8, z0, z1, '#bcdcf2', .165); qd(.03, z0, z1, '#6a4a2a', .175); qd(.8, zm - .03, zm + .03, '#6a4a2a', .175); } });
   if (o.items !== false) D.L[lv].forEach(it => { if (it.t !== 'wall' && MDI[it.t]) sbPlaceRot(O, mdItemO(it, z), 0, 0, 0); });
   return O;
 }
 /* each level is in the world twice: the full inside (walls up to the ceiling, ceiling, windows) for the first-person and chase cameras, and the old cut-away for the overhead view, where a full wall would hide you */
-function mdRebuild(m, lv) { [0, 1].forEach(l => { if (lv != null && l !== lv) return; const B = o => sbPlaceRot(new Obj(), mdBuild(m, l, o), m.a, 0, 0), Of = B({ H: MD_CH[l], ceil: 1, fx: 1 }), Oc = B({});
+function mdRebuild(m, lv) { [0, 1].forEach(l => { if (lv != null && l !== lv) return; const B = o => sbPlaceRot(new Obj(), mdBuild(m, l, o), m.a, 0, 0), Of = B({ H: MD_CH[l], ceil: 1, fx: 1 }), Oc = B({}), Oo = B({ H: MD_CH[l], ceil: 1, fx: 1, out: 1 });
+  m.INo = m.INo || []; if (m.INo[l]) m.INo[l].O = Oo; else { const outv = () => { try { if (mdInside(m)) return false; const p = WALK.on && !WALK.inBus ? [WALK.x, WALK.y] : [DRV.x, DRV.y]; return Math.hypot(p[0] - m.x, p[1] - m.y) < 100; } catch (e) { return false; } }; m.INo[l] = { O: Oo, x: m.x, y: m.y, z: m.z, r: 80, view: outv, fview: outv }; PLACES.push(m.INo[l]); }   // the inside, seen through the windows from outside
   if (m.IN[l]) { m.IN[l].O = Of; m.INc[l].O = Oc; } else { const full = () => mdInside(m) && FPV.on, cut = () => mdLvOn(m, l) && !FPV.on;
     m.IN[l] = { O: Of, x: m.x, y: m.y, z: m.z, r: 80, view: full, fview: full }; m.INc[l] = { O: Oc, x: m.x, y: m.y, z: m.z, r: 80, view: cut, fview: () => false }; PLACES.push(m.IN[l], m.INc[l]); } }); }
 MANS.forEach(m => { m.IN = []; m.INc = []; mdRebuild(m); m.TVP = { O: new Obj(), x: m.x, y: m.y, z: m.z, r: 80, view: () => mdInside(m), fview: () => mdInside(m) && FPV.on }; PLACES.push(m.TVP); });
@@ -20734,6 +20992,7 @@ function mdItemOk(m, lv, it, ign) {   // null if the piece may stand there, othe
   const d = MDI[it.t]; if (!d) return 'Unknown piece.'; const R = mdRect(it), L = mdOf(m).L[lv];
   if (it.t === 'painting') { for (const o of L) if (o !== ign && o !== it && o.t !== 'wall' && (mdHung(o.t) || MDI[o.t].solid) && mdOv(R, mdRect(o))) return 'Something is already on that bit of wall.'; return null; }
   if (it.t === 'door') { if (!mdDoorWall(m, lv, it)) return 'A door has to be set in a wall you have drawn — and it needs a metre of wall.'; for (const o of L) { if (o === ign || o === it || o.t === 'wall') continue; if (o.t === 'door' || o.t === 'painting' ? mdOv(R, mdRect(o)) : MDI[o.t].solid && mdOv(mdDoorClr(it), mdRect(o))) return o.t === 'door' ? 'There is already a door there.' : 'Something is in the way of the door.'; } return null; }
+  if (d.up) { if (![[R[0], R[2]], [R[1], R[2]], [R[0], R[3]], [R[1], R[3]], [it.u, it.v]].every(([x, y]) => mdIn(MD_OK[lv], x, y))) return 'It has to hang inside the rooms.'; if (mdOv(R, MD_SPAD)) return 'That is where the staircase is.'; for (const o of L) { if (o === ign || o === it) continue; if (o.t === 'wall') { if (mdOv(R, mdWRect(o))) return 'A wall is in the way.'; } else if (o.t === 'door') { if (mdOv(R, mdDoorR(o))) return 'Keep the doorway clear.'; } else if (MDI[o.t].up && mdOv(R, mdRect(o))) return 'Another wall cabinet is already there.'; } return null; }
   const pts = [[R[0], R[2]], [R[1], R[2]], [R[0], R[3]], [R[1], R[3]], [(R[0] + R[1]) / 2, R[2]], [(R[0] + R[1]) / 2, R[3]], [R[0], (R[2] + R[3]) / 2], [R[1], (R[2] + R[3]) / 2], [it.u, it.v]];
   if (!pts.every(([x, y]) => mdIn(MD_OK[lv], x, y))) return 'It has to stand inside the rooms.';
   if (mdOv(R, MD_SPAD)) return 'That is where the staircase is.';
@@ -20790,7 +21049,7 @@ const mdZone = (m, u, v) => u >= -30 && u <= 30 && v >= -28 && v <= 32 ? 'T' : (
 function mdOutBlocked(m, u, v, owner) {
   const K = MANSTY[m.k].kind, pr = .15, gv = -28 - m.run - 2;
   for (let i = 0; i < 3; i++) { const r = MD_OUT[i]; if (u > r[0] - pr && u < r[1] + pr && v > r[2] - pr && v < r[3] + pr && !(i === 0 && owner && Math.abs(u) < .75 && v > -.55 && v < .5)) return true; }
-  if ([[-3.6, -4.8], [-1.2, -4.8], [1.2, -4.8], [3.6, -4.8], [0, -15, 3.0], [-4.6, gv, .55], [4.6, gv, .55]].concat(K === 'villa' ? [[-14.2, 1.8, 3.4]] : []).some(([x, y, r]) => Math.hypot(u - x, v - y) < (r || (K === 'lodge' ? .3 : .38)) + pr)) return true;
+  if ([[-3.6, -4.8], [-1.2, -4.8], [1.2, -4.8], [3.6, -4.8], [0, -15, 3.0], [-4.6, gv, .55], [4.6, gv, .55]].concat(K === 'villa' ? [[-14.2, 1.8, 3.4]] : K === 'rotunda' ? [[14.2, 1.8, 2.6]] : []).some(([x, y, r]) => Math.hypot(u - x, v - y) < (r || (K === 'lodge' ? .3 : .38)) + pr)) return true;
   if (K === 'lodge' && u > -30.15 && u < -25.85 && v > 4.35 && v < 9.65) return true;
   if ([[-27, -9], [9, 27]].some(([a, b]) => u > a - pr && u < b + pr && v > -4.55 && v < -2.85)) return true;   // the hedges
   if ([[-11, -4.05], [4.05, 11]].some(([a, b]) => u > a && u < b && v > gv - .45 && v < gv + .45)) return true;   // the gate walls
@@ -20851,8 +21110,14 @@ function mdEdCSS() { const s = document.createElement('style'); s.textContent = 
 #mded canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 #mded .mdp{width:318px;border-left:1px solid #26303b;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
 #mded .mdtabs{display:flex;gap:6px}#mded .mdtabs button{flex:1}
-#mded .mdg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#mded .mdg button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;font-size:12px}#mded .mdg button span{font-size:22px}
+#mded .mdg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}
+#mded .mdg button{display:flex;align-items:center;gap:5px;padding:4px 6px;font-size:12px;text-align:left;line-height:1.15}#mded .mdg button span{font-size:17px;flex:none}
+#mded .mdc{border:1px solid #2c3846;border-radius:9px;background:#141b23;overflow:hidden}#mded .mdc.open{border-color:#3b6fb3}
+#mded .mdc>.mdch{width:100%;display:flex;align-items:center;gap:7px;border:0;border-radius:0;background:transparent;padding:7px 9px;text-align:left}#mded .mdch i{margin-left:auto;font-style:normal;font-size:11px;color:#9fb0c0;background:#26303b;border-radius:9px;padding:1px 7px}#mded .mdch em{font-style:normal;color:#9fb0c0}
+#mded .mdc .mdg{padding:0 6px 7px}
+#mded #mdq{width:100%;box-sizing:border-box;background:#18202a;color:#e8eef4;border:1px solid #3a4756;border-radius:8px;padding:8px 10px;font:inherit;-webkit-user-select:text;user-select:text}
+#mded #mdlist{display:flex;flex-direction:column;gap:6px}
+#mded .sz{gap:4px}#mded .sz button{padding:4px 7px;font-size:12px;min-width:34px}
 #mded .sw{display:flex;gap:6px;flex-wrap:wrap}#mded .sw i{width:26px;height:26px;border-radius:6px;border:2px solid #3a4756;cursor:pointer;display:inline-block}#mded .sw i.on{border-color:#ffd24a;box-shadow:0 0 0 2px #ffd24a55}
 #mded .sw.fin i{width:auto;height:auto;padding:5px 9px;font-size:12px;color:#222}
 #mded .card{background:#18202a;border:1px solid #2c3846;border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:7px}
@@ -20872,14 +21137,22 @@ function mdEdMake() {
     else if (b.id === 'mdundo') mdEdUndo(); else if (b.id === 'mddone') mdEdClose();
     else if (b.id === 'mdclr') { const e2 = E(); if (!e2.cc) { e2.cc = setTimeout(() => { e2.cc = 0; b.textContent = 'Clear this floor'; }, 3000); b.textContent = 'Sure? Click again'; return; } clearTimeout(e2.cc); e2.cc = 0; b.textContent = 'Clear this floor'; mdEdPush(); mdOf(e2.m).L[e2.lv] = []; e2.sel = null; mdEdChanged(); mdEdMsg('Cleared — an empty floor to start from.'); }
     else if (b.id === 'mdrst') { const e2 = E(); if (!e2.rc) { e2.rc = setTimeout(() => { e2.rc = 0; b.textContent = 'Start over'; }, 3000); b.textContent = 'Sure? Click again'; return; } clearTimeout(e2.rc); e2.rc = 0; b.textContent = 'Start over'; mdEdPush(); MDES[e2.m.k] = mdStarter(e2.m.k); e2.sel = null; mdEdChanged(); mdEdMsg('Back to the furnished layout the house came with.'); } });
-  el.querySelector('.mdp').addEventListener('click', e => { const E1 = E(); if (!E1) return; const t = e.target.closest('[data-tab],[data-t],[data-c],[data-act],[data-fl],[data-wl],[data-tool]'); if (!t) return; const d = t.dataset;
-    if (d.tab) { E1.tab = d.tab; if (d.tab !== 'furn' && E1.tool === 'item') { E1.tool = 'select'; E1.arm = null; E1.ghost = null; } mdEdPanel(); }
-    else if (d.t) { E1.tool = 'item'; E1.arm = d.t; E1.sel = null; E1.rot = 0; E1.g = 0; mdEdMsg(MDI[d.t].n + ': click on the plan to put it down (R turns it, the wheel turns it a little, Esc stops).'); mdEdPanel(); mdEdDraw(); }
+  el.querySelector('.mdp').addEventListener('click', e => { const E1 = E(); if (!E1) return; const t = e.target.closest('[data-tab],[data-t],[data-c],[data-act],[data-fl],[data-wl],[data-tool],[data-w],[data-cat],[data-up]'); if (!t) return; const d = t.dataset;
+    if (d.cat != null) { const cur = E1.cat == null ? MDCAT[0].id : E1.cat; E1.cat = cur === d.cat ? '' : d.cat; mdEdPanel(); }
+    else if (d.up != null) { E1.hideUp = !E1.hideUp; if (E1.hideUp && E1.sel && E1.sel.t !== 'wall' && MDI[E1.sel.t].up) E1.sel = null; mdEdPanel(); mdEdDraw(); }
+    else if (d.w != null) { const w = +d.w, s = E1.sel;
+      if (s && s.t !== 'wall' && MDI[s.t].sz) { const old = s.w || MDI[s.t].w, a = mdAng(s), o = { u: s.u, v: s.v, w: s.w }; let ok = null;   // it grows towards a free side
+        for (const k of [0, 1, -1]) { s.w = w; s.u = o.u + Math.cos(a) * k * (w - old) / 2; s.v = o.v + Math.sin(a) * k * (w - old) / 2; if (!mdItemOk(E1.m, E1.lv, s, s)) { ok = { u: s.u, v: s.v, w }; break; } }
+        s.u = o.u; s.v = o.v; s.w = o.w; if (!ok) { mdEdMsg('No room for it at that size.', 1); return; } mdEdPush(); Object.assign(s, ok); mdEdChanged(); }
+      else if (E1.tool === 'item' && E1.arm) { E1.sw = w; mdEdGh(); mdEdPanel(); } }
+    else if (d.tab) { E1.tab = d.tab; if (d.tab !== 'furn' && E1.tool === 'item') { E1.tool = 'select'; E1.arm = null; E1.ghost = null; } mdEdPanel(); }
+    else if (d.t) { E1.tool = 'item'; E1.arm = d.t; E1.sel = null; E1.rot = 0; E1.g = 0; E1.sw = MDI[d.t].sz ? MDI[d.t].w : 0; mdEdMsg(MDI[d.t].n + ': click on the plan to put it down (R turns it, the wheel turns it a little, Esc stops).'); mdEdPanel(); mdEdDraw(); }
     else if (d.tool === 'wall') { E1.tool = 'wall'; E1.arm = null; E1.sel = null; mdEdMsg('Drag on the plan to draw a wall. Walls snap to half a metre; leave gaps for doorways.'); mdEdPanel(); }
     else if (d.c != null) { const c = +d.c; if (E1.sel && E1.sel.t !== 'wall') { mdEdPush(); E1.sel.c = c; mdEdChanged(true); } E1.col = c; mdEdPanel(); mdEdDraw(); }
     else if (d.act) mdEdAct(d.act);
     else if (d.fl != null) { mdEdPush(); mdOf(E1.m).fl = +d.fl; mdEdChanged(true); }
     else if (d.wl != null) { mdEdPush(); mdOf(E1.m).wl = +d.wl; mdEdChanged(true); } });
+  el.querySelector('.mdp').addEventListener('input', e => { const E1 = E(); if (!E1 || e.target.id !== 'mdq') return; E1.q = e.target.value; const l = el.querySelector('#mdlist'); if (l) l.innerHTML = mdCatList(E1); });
   const cv = MDE.cv; cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('pointerdown', e => { const E1 = E(); if (!E1) return; if (e.button === 2) { mdEdCancel(); return; } cv.setPointerCapture(e.pointerId); mdEdDown(...mdEdPt(e), e); });
   cv.addEventListener('pointermove', e => { if (E()) mdEdMove(...mdEdPt(e), e); });
@@ -20907,15 +21180,15 @@ function mdEdAct(a) {
   const E1 = MDS.ed, L = mdOf(E1.m).L[E1.lv], s = E1.sel; if (!s) return;
   if (a === 'del') { mdEdPush(); L.splice(L.indexOf(s), 1); if (s.t === 'wall') for (let i = L.length - 1; i >= 0; i--) if (L[i].t === 'door' && !mdDoorWall(E1.m, E1.lv, L[i])) L.splice(i, 1); E1.sel = null; mdEdChanged(); }
   else if (/^rot[lbf]?$/.test(a) && s.t !== 'wall' && !mdHung(s.t)) { const o = [s.r, s.g || 0]; [s.r, s.g] = mdRotBy(o[0], o[1], { rot: 90, rotl: -90, rotf: 15, rotb: -15 }[a]); const n = [s.r, s.g], why = mdItemOk(E1.m, E1.lv, s, s); [s.r, s.g] = o; if (why) { mdEdMsg(why, 1); return; } mdEdPush(); [s.r, s.g] = n; mdEdChanged(); }
-  else if (a === 'dup' && s.t !== 'wall') { if (L.length >= 120) { mdEdMsg('That floor is full.', 1); return; } let c = null; for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1.5, 0], [0, 1.5], [-1.5, 0], [0, -1.5], [2.5, 0], [0, 2.5]]) { const n = mdI(s.t, s.u + du * (MDI[s.t].w * .5 + .6), s.v + dv * (MDI[s.t].d * .5 + .6), s.r, s.c, s.g); if (mdHung(s.t)) { const sn = mdSnapHung(E1.m, E1.lv, n.u + du * 1.3, n.v + dv * 1.3, s.t); if (!sn) continue; Object.assign(n, sn); } if (!mdItemOk(E1.m, E1.lv, n, null)) { c = n; break; } } if (!c) { mdEdMsg('No room beside it for another one.', 1); return; } mdEdPush(); L.push(c); E1.sel = c; mdEdChanged(); }
+  else if (a === 'dup' && s.t !== 'wall') { if (L.length >= MD_MAX) { mdEdMsg('That floor is full.', 1); return; } let c = null; for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1.5, 0], [0, 1.5], [-1.5, 0], [0, -1.5], [2.5, 0], [0, 2.5]]) { const n = mdI(s.t, s.u + du * (mdSz(s)[0] * .5 + (MDI[s.t].up ? .05 : .6)), s.v + dv * (mdSz(s)[1] * .5 + (MDI[s.t].up ? .05 : .6)), s.r, s.c, s.g, s.w); if (mdHung(s.t)) { const sn = mdSnapHung(E1.m, E1.lv, n.u + du * 1.3, n.v + dv * 1.3, s.t); if (!sn) continue; Object.assign(n, sn); } if (!mdItemOk(E1.m, E1.lv, n, null)) { c = n; break; } } if (!c) { mdEdMsg('No room beside it for another one.', 1); return; } mdEdPush(); L.push(c); E1.sel = c; mdEdChanged(); }
 }
 function mdEdPanel() {
   const E1 = MDS.ed; if (!E1) return; const el = MDE.el, s = E1.sel;
   el.querySelectorAll('[data-lv]').forEach(b => b.classList.toggle('on', +b.dataset.lv === E1.lv)); el.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === E1.tab));
   const cur = s && s.t !== 'wall' ? s.c : E1.col, sw = `<div class="sw">${MD_COL.map((c, i) => `<i data-c="${i}" title="${MD_COLN[i]}" class="${i === cur ? 'on' : ''}" style="background:${c}"></i>`).join('')}</div>`;
-  el.querySelector('#mdsel').innerHTML = s ? `<div class="card"><b>${s.t === 'wall' ? '▭ Wall' : MDI[s.t].ic + ' ' + MDI[s.t].n}</b>${s.t === 'wall' ? '' : '<small>Colour</small>' + sw}<div class="row">${s.t === 'wall' ? '' : (mdHung(s.t) ? '' : '<button data-act="rotl">⟲ 90°</button><button data-act="rot">⟳ 90° (R)</button><button data-act="rotb">⟲ 15°</button><button data-act="rotf">⟳ 15°</button>') + '<button data-act="dup">⧉ Copy (D)</button>'}<button data-act="del">🗑 Remove (Del)</button></div></div>` : `<div class="card"><small>Colour for the next piece you put down</small>${sw}</div>`;
+  el.querySelector('#mdsel').innerHTML = s ? `<div class="card"><b>${s.t === 'wall' ? '▭ Wall' : MDI[s.t].ic + ' ' + MDI[s.t].n}</b>${s.t === 'wall' ? '' : mdSelSz(s) + '<small>Colour</small>' + sw}<div class="row">${s.t === 'wall' ? '' : (mdHung(s.t) ? '' : '<button data-act="rotl">⟲ 90°</button><button data-act="rot">⟳ 90° (R)</button><button data-act="rotb">⟲ 15°</button><button data-act="rotf">⟳ 15°</button>') + '<button data-act="dup">⧉ Copy (D)</button>'}<button data-act="del">🗑 Remove (Del)</button></div></div>` : `<div class="card"><small>Colour for the next piece you put down</small>${sw}</div>`;
   const T = el.querySelector('#mdtab'), D = mdOf(E1.m);
-  if (E1.tab === 'furn') T.innerHTML = `<div class="mdg">${MDK.map(k => `<button data-t="${k}" class="${E1.tool === 'item' && E1.arm === k ? 'on' : ''}"><span>${MDI[k].ic}</span>${MDI[k].n}</button>`).join('')}</div>`;
+  if (E1.tab === 'furn') T.innerHTML = mdCatPanel(E1);
   else if (E1.tab === 'wall') T.innerHTML = `<div class="card"><button data-tool="wall" class="${E1.tool === 'wall' ? 'on' : ''}">✏ Draw a wall</button><small>Drag across the plan: a wall runs straight along or across the house and snaps to half a metre, so you can cut a room in two, or build a corridor. Leave a gap where you want a doorway. To take a wall away, click it and press Remove.</small><small>The front door and the ends of the stairs (shaded red on the plan) stay clear.</small></div>`;
   else T.innerHTML = `<div class="card"><b>Floors</b><div class="sw fin">${MD_FL.map((f, i) => `<i data-fl="${i}" class="${D.fl === i ? 'on' : ''}" style="background:${f.a}">${f.n}</i>`).join('')}</div></div><div class="card"><b>Walls</b><div class="sw fin">${MD_WL.map((w, i) => `<i data-wl="${i}" class="${D.wl === i ? 'on' : ''}" style="background:${w.c};${i === 5 || i === 6 || i === 7 ? 'color:#fff' : ''}">${w.n}</i>`).join('')}</div><small>Floors and walls change on both levels.</small></div>`;
 }
@@ -20926,19 +21199,20 @@ const mdX = u => MDE.ox + u * MDE.sc, mdY = v => MDE.oy - v * MDE.sc;
 function mdEdPt(e) { const r = MDE.cv.getBoundingClientRect(); return [(e.clientX - r.left - MDE.ox) / MDE.sc, (MDE.oy - (e.clientY - r.top)) / MDE.sc]; }
 function mdHit(E1, u, v) {
   const L = mdOf(E1.m).L[E1.lv]; let rug = null;
-  for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; if (o.t === 'wall') continue; const r = mdRect(o), pad = mdHung(o.t) ? .25 : .06; if (u > r[0] - pad && u < r[1] + pad && v > r[2] - pad && v < r[3] + pad) { if (o.t === 'rug') rug = rug || o; else return o; } }
+  for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; if (o.t === 'wall' || (E1.hideUp && MDI[o.t].up)) continue; const r = mdRect(o), pad = mdHung(o.t) ? .25 : .06; if (u > r[0] - pad && u < r[1] + pad && v > r[2] - pad && v < r[3] + pad) { if (o.t === 'rug') rug = rug || o; else return o; } }
   if (rug) return rug;
   for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; if (o.t !== 'wall') continue; const r = mdWRect(o); if (u > r[0] - .1 && u < r[1] + .1 && v > r[2] - .1 && v < r[3] + .1) return o; }
   return null;
 }
 function mdGhost(E1, u, v) {
-  const t = E1.arm, it = mdI(t, mdSn(u, .25), mdSn(v, .25), E1.rot, E1.col, mdHung(t) ? 0 : E1.g);
+  const t = E1.arm, it = mdI(t, mdSn(u, .25), mdSn(v, .25), E1.rot, E1.col, mdHung(t) ? 0 : E1.g, MDI[t].sz ? E1.sw || MDI[t].w : 0);
   if (mdHung(t)) { const sn = mdSnapHung(E1.m, E1.lv, u, v, t); if (!sn) { it.why = t === 'door' ? 'A door is set in a wall you have drawn — draw a wall first, then bring the door close to it.' : 'A painting hangs on a wall — bring it close to one.'; return it; } Object.assign(it, sn); }
+  if (!mdHung(t) && !E1.noMag) mdMagnet(E1.m, E1.lv, it, null);
   it.why = mdItemOk(E1.m, E1.lv, it, null); return it;
 }
 function mdEdDown(u, v, e) {
   const E1 = MDS.ed, L = mdOf(E1.m).L[E1.lv];
-  if (E1.tool === 'item') { const g = mdGhost(E1, u, v); if (g.why) { mdEdMsg(g.why, 1); return; } if (L.length >= 120) { mdEdMsg('That floor is full.', 1); return; } mdEdPush(); const n = mdI(g.t, g.u, g.v, g.r, g.c, g.g); L.push(n); mdEdChanged(); mdEdMsg(MDI[n.t].n + ' placed — click again for another, Esc to stop.'); return; }
+  if (E1.tool === 'item') { const g = mdGhost(E1, u, v); if (g.why) { mdEdMsg(g.why, 1); return; } if (L.length >= MD_MAX) { mdEdMsg('That floor is full.', 1); return; } mdEdPush(); const n = mdI(g.t, g.u, g.v, g.r, g.c, g.g, g.w); L.push(n); mdEdChanged(); mdEdMsg(MDI[n.t].n + ' placed — click again for another, Esc to stop.'); return; }
   if (E1.tool === 'wall') { E1.wa = [mdSn(u, .5), mdSn(v, .5)]; E1.wb = E1.wa.slice(); return; }
   const h = mdHit(E1, u, v); E1.sel = h; if (h && h.t !== 'wall') E1.drag = { it: h, du: u - h.u, dv: v - h.v, o: { u: h.u, v: h.v, r: h.r }, snap: JSON.stringify(mdOf(E1.m)), moved: false, why: null }; mdEdPanel(); mdEdDraw();
 }
@@ -20946,7 +21220,7 @@ function mdEdMove(u, v, e) {
   const E1 = MDS.ed, d = E1.drag;
   if (E1.tool === 'item') { E1.ghost = mdGhost(E1, u, v); mdEdMsg(E1.ghost.why || (MDI[E1.arm].n + ' — click to put it down.'), !!E1.ghost.why); mdEdDraw(); return; }
   if (E1.tool === 'wall') { if (E1.wa) { const x = mdSn(u, .5), y = mdSn(v, .5); E1.wb = Math.abs(x - E1.wa[0]) >= Math.abs(y - E1.wa[1]) ? [x, E1.wa[1]] : [E1.wa[0], y]; const w = mdWl(E1.wa[0], E1.wa[1], E1.wb[0], E1.wb[1]); E1.wwhy = mdWallOk(E1.m, E1.lv, w, null); mdEdMsg(E1.wwhy || 'Let go to build the wall.', !!E1.wwhy); mdEdDraw(); } return; }
-  if (d) { const it = d.it; if (mdHung(it.t)) { const sn = mdSnapHung(E1.m, E1.lv, u, v, it.t); if (sn) Object.assign(it, sn); d.why = sn ? mdItemOk(E1.m, E1.lv, it, it) : (it.t === 'door' ? 'Doors are set in the walls you have drawn.' : 'Paintings hang on walls.'); } else { it.u = mdSn(u - d.du, e.altKey ? .02 : .25); it.v = mdSn(v - d.dv, e.altKey ? .02 : .25); d.why = mdItemOk(E1.m, E1.lv, it, it); } d.moved = true; mdEdMsg(d.why || 'Let go to put it here.', !!d.why); mdEdDraw(); }
+  if (d) { const it = d.it; if (mdHung(it.t)) { const sn = mdSnapHung(E1.m, E1.lv, u, v, it.t); if (sn) Object.assign(it, sn); d.why = sn ? mdItemOk(E1.m, E1.lv, it, it) : (it.t === 'door' ? 'Doors are set in the walls you have drawn.' : 'Paintings hang on walls.'); } else { it.u = mdSn(u - d.du, e.altKey ? .02 : .25); it.v = mdSn(v - d.dv, e.altKey ? .02 : .25); if (!e.altKey) mdMagnet(E1.m, E1.lv, it, it); d.why = mdItemOk(E1.m, E1.lv, it, it); } d.moved = true; mdEdMsg(d.why || 'Let go to put it here.', !!d.why); mdEdDraw(); }
 }
 function mdEdUp(u, v, e) {
   const E1 = MDS.ed, d = E1.drag;
@@ -20954,7 +21228,7 @@ function mdEdUp(u, v, e) {
   if (d) { E1.drag = null; if (d.moved) { if (d.why) { Object.assign(d.it, d.o); mdEdMsg(d.why + ' — put it back.', 1); } else { E1.hist.push(d.snap); if (E1.hist.length > 60) E1.hist.shift(); mdEdChanged(); mdEdMsg('Moved.'); return; } } mdEdDraw(); }
 }
 function mdEdKey(e) {
-  const E1 = MDS.ed; if (!E1) return; if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() === 'z') { e.preventDefault(); e.stopImmediatePropagation(); mdEdUndo(); } return; } if (/^F\d+$/.test(e.key)) return;
+  const E1 = MDS.ed; if (!E1) return; if (e.target && e.target.id === 'mdq') { if (e.key === 'Escape') e.target.blur(); e.stopImmediatePropagation(); return; } if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() === 'z') { e.preventDefault(); e.stopImmediatePropagation(); mdEdUndo(); } return; } if (/^F\d+$/.test(e.key)) return;
   e.stopImmediatePropagation(); e.preventDefault(); if (e.repeat && (e.key === 'e' || e.key === 'E' || e.key === 'Escape')) return; const k = e.key.toLowerCase(), s = E1.sel;
   if (k === 'escape' || k === 'e') { if (E1.tool !== 'select') mdEdCancel(); else if (s) { E1.sel = null; mdEdPanel(); mdEdDraw(); } else mdEdClose(); }
   else if (k === 'r') { if (s) mdEdAct(e.shiftKey ? 'rotl' : 'rot'); else if (E1.tool === 'item') { [E1.rot, E1.g] = mdRotBy(E1.rot, E1.g, e.shiftKey ? -90 : 90); mdEdGh(); } }
@@ -20977,12 +21251,12 @@ function mdEdDraw() {
   rect(MD_STAIR, lv ? '#2a2f36' : '#b99b78'); c.strokeStyle = lv ? '#556' : '#8a6a46'; for (let k = 0; k <= 12; k++) { c.beginPath(); c.moveTo(mdX(MD_STAIR[0]), mdY(3 + .75 * k)); c.lineTo(mdX(MD_STAIR[1]), mdY(3 + .75 * k)); c.stroke(); } c.fillStyle = lv ? '#9aa' : '#5a4630'; c.fillText(lv ? 'STAIRS DOWN ▼' : 'STAIRS UP ▲', mdX(12.25), mdY(7.5));
   const wall = (w, col, sel) => { const r = mdWRect(w); rect(r, col); if (sel) { c.strokeStyle = '#ffd24a'; c.lineWidth = 2; c.strokeRect(mdX(r[0]), mdY(r[3]), (r[1] - r[0]) * sc, (r[3] - r[2]) * sc); } };
   mdWallsOf(E1.m, lv).forEach(w => wall(w, w.t ? mdSh(WC, .93) : WC, w === E1.sel)); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1;
-  const item = (it, ghost, why) => { const d = MDI[it.t], x = mdX(it.u), y = mdY(it.v), w = d.w * sc, h = d.d * sc, col = MD_COL[it.c % MD_COL.length];
-    c.save(); c.translate(x, y); c.rotate(-mdAng(it)); c.globalAlpha = ghost ? .6 : 1; c.fillStyle = why ? '#d04a3a' : col; if (it.t === 'rug') c.globalAlpha *= .85; c.fillRect(-w / 2, -h / 2, w, h); c.globalAlpha = ghost ? .8 : 1; c.lineWidth = it.t === 'painting' ? 1 : 1.5; c.strokeStyle = 'rgba(0,0,0,.55)'; c.strokeRect(-w / 2, -h / 2, w, h);
+  const item = (it, ghost, why) => { const d = MDI[it.t], x = mdX(it.u), y = mdY(it.v), w = mdSz(it)[0] * sc, h = mdSz(it)[1] * sc, col = MD_COL[it.c % MD_COL.length];
+    c.save(); c.translate(x, y); c.rotate(-mdAng(it)); c.globalAlpha = ghost ? .6 : 1; c.fillStyle = why ? '#d04a3a' : col; if (it.t === 'rug') c.globalAlpha *= .85; if (d.up) { c.globalAlpha *= .5; c.setLineDash([5, 4]); } c.fillRect(-w / 2, -h / 2, w, h); c.globalAlpha = ghost ? .8 : 1; c.lineWidth = it.t === 'painting' ? 1 : 1.5; c.strokeStyle = 'rgba(0,0,0,.55)'; c.strokeRect(-w / 2, -h / 2, w, h); c.setLineDash([]);
     c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-w / 2, h / 2); c.lineTo(w / 2, h / 2); c.stroke();   // the white edge is the front
     if (it === E1.sel) { c.strokeStyle = '#ffd24a'; c.lineWidth = 2.5; c.strokeRect(-w / 2 - 2, -h / 2 - 2, w + 4, h + 4); } c.restore(); c.globalAlpha = 1;
     if (Math.min(w, h) > 14 && it.t !== 'painting') { c.font = Math.min(Math.min(w, h) * .62, 26) + 'px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; c.fillText(d.ic, x, y + 1); c.textBaseline = 'alphabetic'; } };
-  const L = D.L[lv]; L.filter(o => o.t === 'rug').forEach(o => item(o, 0, o === E1.drag?.it && E1.drag.why)); L.filter(o => o.t !== 'rug' && o.t !== 'wall').forEach(o => item(o, 0, o === E1.drag?.it && E1.drag.why));
+  const L = D.L[lv]; L.filter(o => o.t === 'rug').forEach(o => item(o, 0, o === E1.drag?.it && E1.drag.why)); L.filter(o => o.t !== 'rug' && o.t !== 'wall' && !MDI[o.t].up).forEach(o => item(o, 0, o === E1.drag?.it && E1.drag.why)); if (!E1.hideUp) L.filter(o => o.t !== 'wall' && MDI[o.t].up).forEach(o => item(o, 0, o === E1.drag?.it && E1.drag.why));
   if (E1.ghost && E1.tool === 'item') item(E1.ghost, 1, E1.ghost.why);
   if (E1.tool === 'wall' && E1.wa) { const w = mdWl(E1.wa[0], E1.wa[1], E1.wb[0], E1.wb[1]), r = mdWRect(w); c.globalAlpha = .7; rect(r, E1.wwhy ? '#d04a3a' : '#7fd08a'); c.globalAlpha = 1; }
   c.fillStyle = '#7f93a8'; c.font = '12px system-ui'; c.textAlign = 'left'; c.fillText(lv ? 'UPPER FLOOR' : 'GROUND FLOOR', 10, 18); c.fillText('back of the house ↑   ·   front ↓   ·   white edge = the front of a piece', 10, 34);
@@ -24814,7 +25088,8 @@ window.jlaPause=pause;window.jlaResume=resume;
       cells.push({ k, s, ya, yb }); }
     const z0 = g(0, 0), O = new Obj(), gz = (x, y) => g(x, y) - z0;
     const q = (x0, x1, y0, y1, col, dz) => O.face([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [x, y, gz(x, y) + dz]), col, { bias: .3 });
-    cells.forEach(c => { q(XA, XB, c.ya, c.yb, '#4a4650', .1); q(XA, XB, c.ya - .05, c.ya + .05, '#f2f2ee', .13); q(XA, XB, c.yb - .05, c.yb + .05, '#f2f2ee', .13); q(XA, XA + .1, c.ya, c.yb, '#f2f2ee', .13); });
+    const wq = (x0, x1, y0, y1, col, lz, dz) => FLAT.push({ P: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => { const p = W(x, y); return [p[0], p[1], mtnTile(p[0], p[1]) + dz]; }), col, land: 1, lz });   // laid on the drawn land, in the land's own layers, so the grass never covers it
+    cells.forEach(c => { wq(XA, XB, c.ya, c.yb, '#4a4650', .112, .12); wq(XA, XB, c.ya - .05, c.ya + .05, '#f2f2ee', .118, .125); wq(XA, XB, c.yb - .05, c.yb + .05, '#f2f2ee', .118, .125); wq(XA, XA + .1, c.ya, c.yb, '#f2f2ee', .118, .125); });
     [1, -1].forEach(s => { const C = cells.filter(c => c.s === s); if (!C.length) return; const ya = Math.min(...C.map(c => c.ya)), yb = Math.max(...C.map(c => c.yb));
       let zr = -1e9; [[XA, ya], [XB, ya], [XA, yb], [XB, yb]].forEach(([x, y]) => { zr = Math.max(zr, gz(x, y)); }); zr += 2.7;
       O.box(XA - .15, XB + .15, ya - .15, yb + .15, zr, zr + .25, T.roof, { top: T.trim });
