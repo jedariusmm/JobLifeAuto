@@ -21327,6 +21327,34 @@ function mdE3(on) {   // the plan, or the 3D model
   const previousCeil = pgCeil;
   pgCeil = function (cz) { cz = previousCeil(cz); const m = MDS.cur; if (!m || !mdInside(m)) return cz; const lv = MDS.st ? 1 : MDS.lv; return Math.min(cz, m.z + MD_Z[lv] + MD_CH[lv] - .25); };
 }
+/* ── MANSION LIGHTING (added): the recessed ceiling lights and the chandelier inside a Summit Hill house were only glowing pictures — nothing they "lit" was lit — and with the roof shutting
+   out the sun, a room had nothing but the sky-tinted hemisphere light to see by, so dark floors and walls sank to murk (worse toward dusk). Now, while you are inside, the 8 shared point lights
+   (the very ones the street lamps use, so no new shader cost) hang under the ceiling lights nearest you — warm and short-ranged, the chandelier brighter — and the hemisphere light becomes a
+   steady, warm house ambient with a pale bounce from the floor, so a room reads the same at noon and at midnight. Walk out and the street-lamp code takes the lights straight back. ── */
+{
+  const MLC = {}, ML = { on: false, g0: null, warned: false };
+  const mlPts = lv => MLC[lv] || (MLC[lv] = (() => {   // one level's ceiling lights, in house coordinates: the same grid mdBuild lays the glowing panels on
+    const P = [];
+    MD_DES[lv].forEach(([u0, u1, v0, v1]) => { const nu = Math.max(1, Math.round((u1 - u0) / 6)), nv = Math.max(1, Math.round((v1 - v0) / 5));
+      for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const u = u0 + (u1 - u0) * (i + .5) / nu, v = v0 + (v1 - v0) * (j + .5) / nv;
+        if (lv === 0 && u > MD_STAIR[0] - .5 && u < MD_STAIR[1] + .5 && v > MD_STAIR[2] - .5 && v < MD_STAIR[3] + .5) continue;   // (no panel over the stairwell)
+        P.push({ u, v, h: MD_CH[lv] - .6, k: 1 }); } });
+    if (lv === 0) P.push({ u: 0, v: 7, h: MD_CH[0] - 1.35, k: 1.5 });   // the chandelier over the hall
+    return P; })());
+  const mlStep = () => {
+    const m = MDS.cur, H = G3.hemi;
+    if (!m || !mdInside(m)) { if (ML.on) { ML.on = false; if (ML.g0) H.groundColor.copy(ML.g0); } return; }   // outside: put the ambient back; the street-lamp code re-takes the lights
+    if (!ML.on) { ML.on = true; ML.g0 = H.groundColor.clone(); }
+    const nn = Math.max(0, Math.min(1, LIGHT.n || 0));
+    H.color.setRGB(1, .96, .9); H.groundColor.setRGB(.66, .6, .52); H.intensity = .5 + .14 * (1 - nn);   // (steady: not the sky's, which the roof shuts out)
+    const px = WALK.x, py = WALK.y, pz = WALK.z + 1.2, c = [];
+    (MDS.st ? [0, 1] : [MDS.lv]).forEach(lv => mlPts(lv).forEach(p => { const [x, y] = mansL(m, p.u, p.v), z = m.z + MD_Z[lv] + p.h; c.push({ x, y, z, k: p.k, d: (x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2 }); }));
+    c.sort((a, b) => a.d - b.d);
+    G3.lamps.forEach((Lp, i) => { const q = c[i]; Lp.distance = 13; Lp.intensity = q ? 1.05 * q.k : 0; if (q) Lp.position.set(q.x, q.y, q.z); });
+  };
+  const prevLight = g3Light;
+  g3Light = function () { const r = prevLight.apply(this, arguments); try { mlStep(); } catch (e) { if (!ML.warned) { ML.warned = true; console.warn('mansion lighting:', e); } } return r; };
+}
 /* ── working TVs: walk up to a TV (or the arcade cabinet) and press T. The TV cycles News, Nature, Sports, Cartoons, Static, then off; its picture moves, and it lights the room. ── */
 const MDTVS = { tv: [-.6, .6, -.066, .59, 1.16], tvwall: [-.9, .9, -.066, .9, 1.9], arcade: [-.32, .32, -.106, 1.15, 1.75] }, MDCH = ['News', 'Nature', 'Sports', 'Cartoons', 'Static'], MDTV = {};
 const mdTvSt = (m, lv, it) => MDTV[m.k + ':' + lv + ':' + it.t + ':' + it.u + ':' + it.v] || (MDTV[m.k + ':' + lv + ':' + it.t + ':' + it.u + ':' + it.v] = { ch: 0 });
