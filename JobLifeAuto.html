@@ -4942,7 +4942,7 @@ const GROUND = { P: [[-1100, -1500, 0], [4400, -1500, 0], [4400, 1500, 0], [-110
    stone face, then the near bank laid back over the water's edge (seen from above the near bank hides the foot of the water) ── */
 const RIVER = { hw: 45, z: -3, y: x => -295 + 22 * Math.sin(x / 240) + 9 * Math.sin(x / 90 + 1) };
 const RIVP = []; for (let x = -1100; x <= 4400; x += 20) RIVP.push([x, RIVER.y(x)]);
-function inRiver(x, y, m) { return Math.abs(y - RIVER.y(x)) < RIVER.hw + (m || 0); }
+function inRiver(x, y, m) { if (x < -1120 || x > 4420) return false; /* (the river is only drawn from x −1100 to 4400: out in Westland there is no water, so nothing there blocks the county roads) */ return Math.abs(y - RIVER.y(x)) < RIVER.hw + (m || 0); }
 stripFaces(RIVP, -RIVER.hw - 1, RIVER.hw + 1, '#2f5f86', RIVER.z); [-28, -9, 14, 31].forEach((d, i) => dashFaces(RIVP, d, .5, '#4a7ca4', RIVER.z + .01, 14 + i * 3, 30 + i * 7));
 { const A = offsetLine(RIVP, RIVER.hw); for (let i = 0; i < A.length - 1; i++) flatFace([[A[i][0], A[i][1], 0], [A[i + 1][0], A[i + 1][1], 0], [A[i + 1][0], A[i + 1][1], RIVER.z], [A[i][0], A[i][1], RIVER.z]], '#8a7a62'); }
 stripFaces(RIVP, RIVER.hw, RIVER.hw + 3, '#a89a82', 0); stripFaces(RIVP, -RIVER.hw - 6.5, -RIVER.hw, '#7aa85a', 0); stripFaces(RIVP, -RIVER.hw - 2, -RIVER.hw, '#a89a82', .01);
@@ -26933,6 +26933,48 @@ window.jlaPause=pause;window.jlaResume=resume;
       const wh0 = walkHud; walkHud = function () { wh0.apply(this, arguments); try { if (!nearB()) return; const nx = PH[LS.built], g = id => document.getElementById(id); g('wnear').textContent = LS.work ? `🚧 RMW lot works: ${PH[LS.work - 1].nm} · ${Math.max(0, Math.round(LS.t))} s` : nx ? `📋 RMW Facilities — next: ${nx.nm} · RMW pays ${money(nx.cost)} (fund ${money(LS.fund)})` : '📋 RMW Facilities — the Hill St lot upgrade is complete'; g('wact').disabled = !!LS.work || !nx; g('wact').textContent = LS.work ? '🚧 Crew working' : nx ? '⏎ Approve phase ' + nx.id : '✔ Done'; } catch (e) { } }; }
     window.RMLOTW = { LS, PH, lotAct, apply };
   } catch (e) { console.warn('Frontage roads / lot works failed to start; the game is unaffected', e); }
+})();
+
+/* ════════ SELF-DRIVING 5.1 — collision avoidance ════════
+   On top of what 5.1 already sees (people, cars cutting in, stopped traffic, things in its path), this predicts: every vehicle, bus, parked car and
+   person the 360° cameras see is carried forward on its own heading and speed for the next five seconds and tested against the car's own outline.
+   · braking: if the nearest predicted hit comes sooner than the car can stop (reaction + speed ÷ 7.5 m/s²) it brakes flat out — long before the old
+     fixed "1.5 m + 0.9 m per m/s" window, which was too short at road speed — and says so
+   · cross traffic: a car running a red or pulling out across its path is caught by where it WILL be, not where it is
+   · swerving: if it cannot stop in the distance left, and one side is clear (no object, no wall), it steers round it, then the lane-follower brings it back
+   · it never swerves into oncoming traffic, people, walls or another object, and a swerve is held for no more than 1.3 s */
+;(function () {
+  try {
+    if (typeof rmAutoStep !== 'function' || typeof camSee !== 'function' || typeof fsdOn !== 'function') return;
+    const DEC = 7.5, REACT = .35, HOR = 5, STEP = .1;
+    const velOf = o => { if (!o) return [0, 0]; if (o.vx != null && o.vy != null) return [o.vx, o.vy]; const v = o.v != null ? o.v : (o.sp || 0), h = o.h != null ? o.h : 0; return [Math.cos(h) * v, Math.sin(h) * v]; };
+    /* the first moment (s) any seen thing is predicted to touch the car's outline, with how far ahead it is then, and which side it comes from */
+    function threat(S, list) { const f = [Math.cos(S.h), Math.sin(S.h)], n = [-f[1], f[0]], xf = (BUS.XF || BUS.L) - BUS.PIV.x, xr = (BUS.X0 || 0) - BUS.PIV.x, yl = BUS.W - BUS.PIV.y, yr = -BUS.PIV.y, v = Math.max(0, S.v), curved = Math.abs(S.steer || 0) > 9; let best = null;
+      for (const o of list) { if (o.k === 'someone' && o.o && o.o.mode === 'gone') continue; const ov = velOf(o.o), wx = ov[0] * f[0] + ov[1] * f[1] - v, wy = ov[0] * n[0] + ov[1] * n[1], stat = Math.hypot(ov[0], ov[1]) < .5;
+        for (const [lo, la] of o.P) { if (lo < xr - 4 || lo > 120) continue; if (stat && curved && lo > 14) continue;   /* (a parked car round the bend is not in the way) */
+          for (let t = 0; t <= HOR; t += STEP) { const x = lo + wx * t, y = la + wy * t; if (x > xr - .2 && x < xf + .25 && y > yr - .3 && y < yl + .3) { if (!best || t < best.t) best = { t, lo, la, k: o.k, gap: Math.max(0, lo - xf), wy }; break; } if (t > .5 && ((wx >= 0 && x > xf + 3 && lo > 0 && wx > 0) || (Math.abs(y) > 12 && y * wy > 0))) break; } } }
+      return best; }
+    /* is a lateral shift of `d` m (+ left) clear for the next `len` m? — no seen thing near that line, and no wall */
+    function sideClear(S, list, d, len) { const f = [Math.cos(S.h), Math.sin(S.h)], n = [-f[1], f[0]], xf = (BUS.XF || BUS.L) - BUS.PIV.x, yl = BUS.W - BUS.PIV.y, yr = -BUS.PIV.y;
+      for (const o of list) { const ov = velOf(o.o), closing = ov[0] * f[0] + ov[1] * f[1] - S.v; for (const [lo, la] of o.P) { if (lo < xf - 2 || lo > xf + len + Math.max(0, -closing) * 1.2) continue; if (la > yr + d - 1.1 && la < yl + d + 1.1) return false; } }
+      for (const m of [.4, .8, 1]) { const q = busW(BUS.PIV.x + xf + len * m, BUS.PIV.y + (yl + yr) / 2 + d); if (blockedAt(q[0], q[1]) || homeBlocked(q[0], q[1])) return false; }
+      return true; }
+    const base = rmAutoStep;
+    rmAutoStep = function (S, dt, thrIn) { const o = base.apply(this, arguments); try {
+      if (!fsdOn() || S !== DRV || !S.auto || !o || S.gear !== 'D' || S.auto.ktt) return o; const A = S.auto, v = S.v;
+      if (A.sw && A.sw.t > 0) { A.sw.t -= dt; S.steer = A.sw.d * A.sw.s; o.thr = 0; S.accB = Math.max(S.accB || 0, 4); if (A.sw.t <= 0) A.sw = null; return o; }   // (holding a swerve)
+      if (v < 1.2) return o;
+      const list = camSee(S, 90), th = threat(S, list); if (!th) return o;
+      const stopT = REACT + v / DEC, stopD = v * REACT + v * v / (2 * DEC);
+      const need = th.gap > 2.5 ? v * v / (2 * Math.max(.5, th.gap - 2.5)) : 99;   /* the braking it takes to stop 2.5 m short of the predicted hit */
+      if (th.t < stopT + .9) { o.thr = 0; S.accB = Math.max(S.accB || 0, Math.min(9, Math.max(3, need * 1.15))); A.ctx = 'collide'; if (need > 4.5) { fsdSay('cav', `🛑 Self-Driving 5.1: ${th.k} about to cross my path — emergency braking.`, 5); SD5.avoided = (SD5.avoided || 0) + 1; }
+        const canStop = th.gap > stopD * .85 && (th.wy === 0 || th.t > stopT);
+        if (!canStop && th.t < 2.4 && v > 5) { const L = sideClear(S, list, 3.1, v * 1.4 + 8), R = sideClear(S, list, -3.1, v * 1.4 + 8), onSide = th.la > 0 ? 'left' : 'right';
+          let dir = 0; if (L && R) dir = th.la > 0 ? -1 : 1; else if (L) dir = 1; else if (R) dir = -1;   /* (round it on the side it is not coming from; the other if only one is clear) */
+          if (dir) { A.sw = { d: dir, t: 1.3, s: Math.max(8, Math.min(24, 260 / (v + 6))) }; S.steer = dir * A.sw.s; fsdSay('csw', `↪ Self-Driving 5.1: can't stop in time — steering ${dir > 0 ? 'left' : 'right'} round it.`, 6); } } }
+    } catch (e) { console.warn('fsd avoid', e); } return o; };
+    window.FSDAVOID = { threat, sideClear };
+  } catch (e) { console.warn('fsd_avoid', e); }
 })();
 
 /*FARMEND*/
