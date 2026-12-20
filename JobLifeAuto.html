@@ -14305,7 +14305,8 @@ const MANSTY = [
   { name: "Eagle's Nest Lodge", kind: 'lodge', wall: '#8a6040', roof: '#3d5a40', trim: '#c9a878', acc: '#2c1e14', stone: '#8a8274' },
   { name: "Claude's Copper Ridge", kind: 'rotunda', wall: '#e6d2bb', roof: '#2e5a62', trim: '#fffaf2', acc: '#c8742c', stone: '#a8957a', shut: 1 },
   { name: 'Villa Serena Courtyard Estate', kind: 'courtyard', wall: '#efdcb8', roof: '#b5532f', trim: '#fffaf0', acc: '#6a4a2a', stone: '#c8b896', shut: 1 },
-  { name: 'Timberline Craftsman Lodge', kind: 'craftsman', wall: '#8d7c69', roof: '#3a3e44', trim: '#dccaa4', acc: '#4a3426', stone: '#7e776c' }];
+  { name: 'Timberline Craftsman Lodge', kind: 'craftsman', wall: '#8d7c69', roof: '#3a3e44', trim: '#dccaa4', acc: '#4a3426', stone: '#7e776c' },
+  { name: 'Summit Crown Estate', kind: 'grand', wall: '#f0ebdf', roof: '#38424f', trim: '#fffdf6', acc: '#9a7a3a', stone: '#cdc4b0', shut: 1 }];
 const mansL = (m, u, v) => [m.x + u * Math.cos(m.a) - v * Math.sin(m.a), m.y + u * Math.sin(m.a) + v * Math.cos(m.a)];
 const MANS = (() => {
   const A = MTNA, cand = [], out = [], MB = .5;
@@ -14327,7 +14328,7 @@ const MANS = (() => {
   }
   cand.sort((p, q) => p.sc - q.sc);
   for (const c of cand) { if (out.length >= MANSTY.length) break; if (out.every(o => Math.hypot(o.x - c.x, o.y - c.y) > 130)) out.push(c); }
-  out.sort((p, q) => p.y - q.y);   // the first is the lowest on the mountain
+  out.splice(0, 7, ...out.slice(0, 7).sort((p, q) => p.y - q.y));   // the first is the lowest on the mountain (the original seven keep their places; the eighth, the Crown Estate, takes the next free site)
   out.forEach((m, k) => {
     const T = MANSTY[k], ca = Math.cos(m.a), sa = Math.sin(m.a); let hi = -1e9; m.name = T.name; m.k = k;
     for (let u = -30; u <= 30; u += 3) for (let v = -28; v <= 32; v += 3) hi = Math.max(hi, mtnGround(m.x + u * ca - v * sa, m.y + u * sa + v * ca));
@@ -14341,7 +14342,7 @@ MANS.forEach(m => {
   m.ca = Math.cos(m.a); m.sa = Math.sin(m.a); const K = MANSTY[m.k].kind;
   const hiOf = (u0, u1) => { let h = -1e9; for (let u = u0; u <= u1; u += 3) for (let v = -28; v <= 14; v += 3) h = Math.max(h, mtnGround(...mansL(m, u, v)) - m.z); return h; };
   m.gs = hiOf(30, 56) <= hiOf(-56, -30) ? 1 : -1;   // +1: the garage stands on the east side, -1: the west
-  m.uLo = m.gs > 0 ? -42 : -54; m.uHi = m.gs > 0 ? 54 : 42; m.gu0 = K === 'lodge' || K === 'craftsman' ? 31 : 28.4; m.gu1 = m.gu0 + 19.2;
+  m.uLo = m.gs > 0 ? -42 : -54; m.uHi = m.gs > 0 ? 54 : 42; m.gu0 = K === 'lodge' || K === 'craftsman' ? 31 : 28.4; m.gu1 = m.gu0 + (K === 'grand' ? 21.6 : 19.2);
   { const { x0, y0, c } = MTNBOX, { H, nx, ny } = MTNG;   // grade the land under the platform: the rock beside the house is cut away
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = x0 + i * c, y = y0 + j * c; if (Math.abs(x - m.x) > 110 || Math.abs(y - m.y) > 110) continue; const dx = x - m.x, dy = y - m.y, u = dx * m.ca + dy * m.sa, v = -dx * m.sa + dy * m.ca; if (u > m.uLo - 8 && u < m.uHi + 8 && v > -26 && v < 40) H[j * nx + i] = Math.min(H[j * nx + i], m.z - .4); } }
   const a = m.P, L = Math.hypot(m.E[0] - a[0], m.E[1] - a[1]), ux = (m.E[0] - a[0]) / L, uy = (m.E[1] - a[1]) / L, nx = -uy, ny = ux, S0 = 4.05, HW = 3.4, FL = 3.2;
@@ -14851,21 +14852,37 @@ function mansionDesign(m) {
   [[-8, -25], [8, -25], [-8, -6], [8, -6]].forEach(([u, v]) => { O.cyl(u, v, .1, B, B + 3.2, '#222', { n: 6 }); O.glowDot(u, v, B + 3.35, .3, '#ffe9a8'); });
   // ── the drives and the garage (added): a loop round the fountain, out to the garage apron on one side and to a guest pad on the other; three bays with their doors up; a low stone wall round the platform's edge ──
   { const gs = m.gs, G = (a, b) => gs > 0 ? [a, b] : [-b, -a], Wg = (a, b, v0, v1, z0, z1, c, o) => { const [p, q] = G(a, b); W(p, q, v0, v1, z0, z1, c, o); }, Fg = (a, b, v0, v1, z, col, o) => { const [p, q] = G(a, b); fl(p, q, v0, v1, z, col, o); }, mu = a => gs * a;
-    const paved = '#a89c84', gu0 = m.gu0, gu1 = m.gu1, bw = 5.6, pw = .6, flat = K === 'modern' || K === 'rotunda';
+    const paved = '#a89c84', gu0 = m.gu0, gu1 = m.gu1, grand = K === 'grand', nb = grand ? 5 : 3, bw = grand ? 3.6 : 5.6, pw = .6, flat = K === 'modern' || K === 'rotunda';
     Fg(7, gu0, -19.2, -12.8, B + .06, paved); Fg(gu0 - .4, 52.4, -19.2, 1.5, B + .06, paved);   // the lane to the garage, and the apron in front of its doors
     Fg(-27, -7, -19.2, -12.8, B + .06, paved); Fg(-42, -26.6, -24, -8, B + .06, paved); for (let k = 0; k < 4; k++) Fg(-42 + k * 5 - .05, -42 + k * 5 + .05, -24, -14, B + .08, '#f2f2ee');   // the guest lane and its pad, the bays painted
     [[-41, -9], [-27.5, -9], [-41, -23.4], [-27.5, -23.4]].forEach(([a, v]) => { const x = mu(a); O.cyl(x, v, .1, B, B + 3.2, '#222', { n: 6 }); O.glowDot(x, v, B + 3.35, .3, '#ffe9a8'); });
     Fg(gu0, gu1, 1.5, 12.5, B + .05, '#8c8a85');   // the slab
     Wg(gu0, gu1, 12.2, 12.5, B, B + 3.8, T.wall); Wg(gu0, gu0 + .3, 1.5, 12.5, B, B + 3.8, T.wall); Wg(gu1 - .3, gu1, 1.5, 12.5, B, B + 3.8, T.wall);   // back and side walls
-    for (let k = 0; k < 4; k++) { const a = gu0 + k * (bw + pw); Wg(a, a + pw, 1.5, 1.8, B, B + 3.8, T.trim); }   // the piers between the bays
+    for (let k = 0; k <= nb; k++) { const a = gu0 + k * (bw + pw); Wg(a, a + pw, 1.5, 1.8, B, B + 3.8, T.trim); }   // the piers between the bays
     Wg(gu0, gu1, 1.5, 1.8, B + 2.9, B + 3.8, T.trim);   // the lintel over the open doors
-    for (let k = 0; k < 3; k++) { const a = gu0 + pw + k * (bw + pw), mid = mu(a + bw / 2); Wg(a + .1, a + bw - .1, 1.55, 2.2, B + 2.55, B + 2.9, '#dcdcd8'); O.glowDot(mid, 7, B + 3.7, .35, '#fff0c8'); [a + .35, a + bw - .35].forEach(t => Wg(t - .05, t + .05, 1.5, 1.56, B, B + 2.55, '#6a6a68')); }   // each door rolled up into its coil; a light; the door tracks
+    for (let k = 0; k < nb; k++) { const a = gu0 + pw + k * (bw + pw), mid = mu(a + bw / 2); Wg(a + .1, a + bw - .1, 1.55, 2.2, B + 2.55, B + 2.9, '#dcdcd8'); O.glowDot(mid, 7, B + 3.7, .35, '#fff0c8'); [a + .35, a + bw - .35].forEach(t => Wg(t - .05, t + .05, 1.5, 1.56, B, B + 2.55, '#6a6a68')); }   // each door rolled up into its coil; a light; the door tracks
+    if (grand) {   // the second row: five more bays behind the first, doors on the back wall, off a rear court
+      Fg(gu0, gu1, 12.5, 24.5, B + .05, '#8c8a85'); Wg(gu0, gu0 + .3, 12.5, 24.5, B, B + 3.8, T.wall); Wg(gu1 - .3, gu1, 12.5, 24.5, B, B + 3.8, T.wall);
+      for (let k = 0; k <= nb; k++) { const a = gu0 + k * (bw + pw); Wg(a, a + pw, 24.2, 24.5, B, B + 3.8, T.trim); } Wg(gu0, gu1, 24.2, 24.5, B + 2.9, B + 3.8, T.trim);
+      for (let k = 0; k < nb; k++) { const a = gu0 + pw + k * (bw + pw), mid = mu(a + bw / 2); Wg(a + .1, a + bw - .1, 24.0, 24.45, B + 2.55, B + 2.9, '#dcdcd8'); O.glowDot(mid, 23.6, B + 3.7, .35, '#fff0c8'); }
+      Fg(gu1 + .4, 53.0, -19.2, 30, B + .06, paved); Fg(gu0 - .4, 53.0, 24.5, 30, B + .06, paved);
+      const [gp, gq] = G(gu0 - .3, gu1 + .3); gable(gp, gq, 12.0, 25.0, B + 3.8, 2.3, T.roof, T.wall); }
     // (the bays stand empty: the stored cars park here)
     [gu0 + pw / 2, gu1 - pw / 2].forEach(a => { O.glowDot(mu(a), 1.4, B + 2.4, .22, '#ffe9a8'); });
     if (flat) { Wg(gu0 - .3, gu1 + .3, 1.0, 13.0, B + 3.8, B + 4.1, T.acc, { top: T.roof }); Wg(gu0 - .3, gu1 + .3, 1.0, 1.2, B + 4.1, B + 4.6, T.trim); }
     else { const [p, q] = G(gu0 - .3, gu1 + .3); gable(p, q, 1.0, 13.0, B + 3.8, K === 'lodge' ? 2.8 : 2.3, T.roof, T.wall); }
     const P0 = m.uLo + .35, P1 = m.uHi - .35, wl = (u0, u1, v0, v1) => W(u0, u1, v0, v1, B, B + 1.15, T.stone, { top: T.trim });   // the platform's edge: a low stone wall, the way up left open
     wl(P0, -3.7, -28 + .05, -27.7); wl(3.7, P1, -28 + .05, -27.7); wl(P0, P1, 31.7, 32); wl(P0, P0 + .35, -28, 32); wl(P1 - .35, P1, -28, 32); }
+  if (K === 'grand') {   // iron fence round the platform (front gate gap), an iron pool fence, and the third level: a glass-and-column sky lounge on the roof terrace
+    const FZ = B + 1.15, post = (u, v, h, c) => W(u - .04, u + .04, v - .04, v + .04, FZ, FZ + h, c || '#1c1c20'), rail = (u0, u1, v0, v1, z, c) => W(u0, u1, v0, v1, z, z + .06, c || '#1c1c20');
+    { const P0 = m.uLo + .35, P1 = m.uHi - .35, hi = 1.5, line = (u0, v0, u1, v1) => { const n = Math.max(1, Math.round(Math.hypot(u1 - u0, v1 - v0) / 1.3)); for (let i = 0; i <= n; i++) post(u0 + (u1 - u0) * i / n, v0 + (v1 - v0) * i / n, hi); rail(Math.min(u0, u1) - .04, Math.max(u0, u1) + .04, Math.min(v0, v1) - .04, Math.max(v0, v1) + .04, FZ + hi - .1); rail(Math.min(u0, u1) - .04, Math.max(u0, u1) + .04, Math.min(v0, v1) - .04, Math.max(v0, v1) + .04, FZ + .3); };
+      line(P0 + .17, -27.85, -3.7, -27.85); line(3.7, -27.85, P1 - .17, -27.85); line(P0 + .17, 31.85, P1 - .17, 31.85); line(P0 + .17, -27.85, P0 + .17, 31.85); line(P1 - .17, -27.85, P1 - .17, 31.85); }
+    { const pl = (u0, v0, u1, v1) => { const n = Math.max(1, Math.round(Math.hypot(u1 - u0, v1 - v0) / .7)); for (let i = 0; i <= n; i++) W(u0 + (u1 - u0) * i / n - .025, u0 + (u1 - u0) * i / n + .025, v0 + (v1 - v0) * i / n - .025, v0 + (v1 - v0) * i / n + .025, B + .35, B + 1.5, '#d8d8d4'); W(Math.min(u0, u1) - .04, Math.max(u0, u1) + .04, Math.min(v0, v1) - .04, Math.max(v0, v1) + .04, B + 1.45, B + 1.55, '#d8d8d4'); };
+      pl(-12.2, 17.6, -1.2, 17.6); pl(1.2, 17.6, 12.2, 17.6); pl(-12.2, 30.4, 12.2, 30.4); pl(-12.2, 17.6, -12.2, 30.4); pl(12.2, 17.6, 12.2, 30.4); }
+    { const zt = B + 5, glass = '#bfe6f0'; W(16.2, 26.4, 3, 11.6, zt + 3.05, zt + 3.35, T.trim, { top: T.roof }); [[16.4, 3.2], [26.2, 3.2], [16.4, 11.4], [26.2, 11.4]].forEach(([u, v]) => W(u - .15, u + .15, v - .15, v + .15, zt, zt + 3.05, T.trim));
+      W(16.3, 26.3, 3.1, 3.2, zt, zt + 1.1, glass, { noTop: 1 }); W(16.3, 26.3, 11.5, 11.6, zt, zt + 1.1, glass, { noTop: 1 }); W(26.2, 26.3, 3.1, 11.6, zt, zt + 1.1, glass, { noTop: 1 });
+      W(17.5, 20.5, 9.4, 10.8, zt, zt + .5, '#e8e2d4'); W(22, 25, 9.4, 10.8, zt, zt + .5, '#e8e2d4'); O.glowDot(21.3, 7.3, zt + 2.9, .5, '#ffe9a8'); }
+  }
   // behind: a pool and loungers — the lodge has a deck, a fire pit and a hot tub instead
   if (K === 'craftsman') { W(-14.5, 14.5, 15.2, 24.6, B + 3.4, B + 3.65, T.roof); [-13.6, -6.8, 0, 6.8, 13.6].forEach(u => { W(u - .45, u + .45, 23.5, 24.5, B, B + 1.6, T.stone); W(u - .12, u + .12, 23.9, 24.1, B + 1.6, B + 3.4, T.acc); });   // the covered deck: stone piers, timber posts, a roof over it
     for (let u = -14; u <= 14; u += 2) W(u - .05, u + .05, 15.3, 24.5, B + 3.3, B + 3.4, T.acc); }
@@ -16183,8 +16200,9 @@ function socialE() { if (!WALK.on || WALK.inBus) return false; if (glideE() || g
   if (nwShopE() || wflShopE() || miaRentE()) return true;
   for (const H of HOMES4S) { if (H.ok && !H.ok()) continue; const b = H.b; if (Math.hypot(WALK.x - H.sign[0], WALK.y - H.sign[1]) > 2.6 && Math.hypot(WALK.x - b.porch[0], WALK.y - b.porch[1]) > 2.2) continue; const o = homeOwner(H);
     if (o === 'you') { if (window.estOwnedE) return estOwnedE(H); say(`🏠 ${H.addr} — home.` + (LIFE.fam.partner ? ` ${LIFE.fam.partner.n} is home.` : '')); return true; } if (o === 'friend') { say(`🏠 ${H.addr} belongs to one of your friends.`); return true; }
+    if (LIFE.buy === H && DRV.tSim - LIFE.buyT < 8 && H.price >= 1e6 && window.mortOffer) { LIFE.buy = null; mortOffer(H); return true; }
     if (LIFE.buy === H && DRV.tSim - LIFE.buyT < 8) { LIFE.buy = null; if (!spend(H.price, 'bought ' + H.addr)) return true; LIFE.homes.push(H.id); say(`🔑 ${H.addr} is yours! The SOLD sign goes up. Welcome home.` + (window.estBoughtNote ? estBoughtNote(H) : '')); return true; }
-    LIFE.buy = H; LIFE.buyT = DRV.tSim; say(`🏠 ${H.addr} — for sale, ${money(H.price)}. You have ${money(LIFE.cash)}. Press E again to buy it.`); return true; }
+    LIFE.buy = H; LIFE.buyT = DRV.tSim; say(`🏠 ${H.addr} — for sale, ${money(H.price)}.${H.spec ? ' ' + H.spec + '.' : ''} You have ${money(LIFE.cash)}. Press E again to ${H.price >= 1e6 ? 'see financing options (cash or mortgage)' : 'buy it'}.`); return true; }
   let best = null, bd = 1.9; for (const p of PPL.peds) { if (p.mode === 'gone' || p.bus || p.cab || p.mover || p.test) continue; const d = Math.hypot(p.x + (p.ox || 0) - WALK.x, p.y + (p.oy || 0) - WALK.y); if (d < bd) { bd = d; best = p; } }
   if (best) { talkOpen(best); return true; } return false; }
 /* ── your family, for a friend who joins: the one you moved in with, your kid — in the switch wheel, living at your home ── */
@@ -21321,11 +21339,11 @@ const NWH = [];
    they show in 📱 → 🏠 Homes, turn SOLD for everyone once bought, and pay rent like any other home you own ── */
 const MANSH = [];
 (() => {
-  const PR = [18000000, 36000000, 12000000, 42000000, 28000000, 32000000, 38000000];   // Hillcrest Manor, Summit Ridge Estate, Laurel Court, Eagle's Nest Lodge
+  const PR = [18000000, 36000000, 12000000, 42000000, 28000000, 32000000, 38000000, 50000000];   // Hillcrest Manor, Summit Ridge Estate, Laurel Court, Eagle's Nest Lodge
   MANS.forEach((m, k) => {
     const gv = -28 - m.run - 2, hd = Math.atan2(-Math.cos(m.a), Math.sin(m.a)), walk = mansL(m, 0, gv - 2.2), porch = mansL(m, 0, -7), sp = mansL(m, 13.2, gv - 1.4), addr = m.name + ', Summit Hill Estates';
     const H = { id: 500 + k, b: { num: 1, street: 'Summit Hill Estates', addr, walk, porch, h: hd, x: porch[0], y: porch[1] }, addr, price: PR[k] || 100000, sign: sp, mans: m };
-    MANSH.push(H); HOMES4S.push(H);
+    if (MANSTY[m.k].kind === 'grand') H.spec = '3 levels (incl. rooftop sky lounge) · 6 bed · 4 bath · 10-car garage · pool · gated iron fence'; MANSH.push(H); HOMES4S.push(H);
     [false, true].forEach(sold => { const vf = () => !!homeOwner(H) === sold; PLACES.push({ O: pplRot(homeSign(H, sold), hd), x: sp[0], y: sp[1], z: mtnGround(sp[0], sp[1]), r: 2, view: vf, fview: vf }); });
   });
 })();
@@ -21793,7 +21811,7 @@ function mdOutBlocked(m, u, v, owner) {
   for (let i = 0; i < 3; i++) { const r = MD_OUT[i]; if (u > r[0] - pr && u < r[1] + pr && v > r[2] - pr && v < r[3] + pr && !(i === 0 && owner && ((Math.abs(u) < .75 && v > -.55 && v < .5) || (Math.abs(u) < 2.8 && v > 14.5 && v < 15.9)))) return true; }
   if ([[-3.6, -4.8], [-1.2, -4.8], [1.2, -4.8], [3.6, -4.8], [0, -15, 3.0], [-4.6, gv, .55], [4.6, gv, .55]].concat(K === 'villa' || K === 'courtyard' ? [[-14.2, 1.8, 3.4]] : K === 'rotunda' ? [[14.2, 1.8, 2.6]] : []).some(([x, y, r]) => Math.hypot(u - x, v - y) < (r || (K === 'lodge' ? .3 : .38)) + pr)) return true;
   if ((K === 'lodge' || K === 'craftsman') && u > -30.15 && u < -25.85 && v > 4.35 && v < 9.65) return true;
-  { const w = m.gs * u, a0 = m.gu0, a1 = m.gu1, inR = (a, b, c, d) => w > a - pr && w < b + pr && v > c - pr && v < d + pr; if (inR(a0, a1, 12.2, 12.5) || inR(a0, a0 + .3, 1.5, 12.5) || inR(a1 - .3, a1, 1.5, 12.5)) return true; for (let k = 0; k < 4; k++) { const a = a0 + k * 6.2; if (inR(a, a + .6, 1.5, 1.8)) return true; } }   // the garage walls and piers
+  { const w = m.gs * u, a0 = m.gu0, a1 = m.gu1, inR = (a, b, c, d) => w > a - pr && w < b + pr && v > c - pr && v < d + pr; if (inR(a0, a1, 12.2, 12.5) || inR(a0, a0 + .3, 1.5, 12.5) || inR(a1 - .3, a1, 1.5, 12.5)) return true; const g5 = K === 'grand'; if (g5 && (inR(a0, a0 + .3, 12.5, 24.5) || inR(a1 - .3, a1, 12.5, 24.5) || inR(a0, a1, 24.2, 24.5))) return true; for (let k = 0; k <= (g5 ? 5 : 3); k++) { const a = a0 + k * (g5 ? 4.2 : 6.2); if (inR(a, a + .6, 1.5, 1.8) || (g5 && inR(a, a + .6, 24.2, 24.5))) return true; } if (g5 && [[-12.2, 12.2, 17.6, 17.6], [-12.2, 12.2, 30.4, 30.4], [-12.2, -12.2, 17.6, 30.4], [12.2, 12.2, 17.6, 30.4]].some(([a, b, c, d]) => u > a - .1 - pr && u < b + .1 + pr && v > c - .1 - pr && v < d + .1 + pr && !(v < 18 && Math.abs(u) < 1.4))) return true; }   // the garage walls and piers (grand: 5+5 bays) and the pool fence
   if ([[-27, -9], [9, 27]].some(([a, b]) => u > a - pr && u < b + pr && v > -4.55 && v < -2.85)) return true;   // the hedges
   if ([[-11, -4.05], [4.05, 11]].some(([a, b]) => u > a && u < b && v > gv - .45 && v < gv + .45)) return true;   // the gate walls
   return false;
@@ -25958,9 +25976,10 @@ window.jlaPause=pause;window.jlaResume=resume;
   { const E = byId(BKH.id); for (let i = 0; i < 5; i++) { const ly = -8.5 + i * 3.4 + 1.7; E.bays.push({ n: i + 1, mid: BKH.L(17.5, ly), h: MTF.th + Math.PI }); E.bays.push({ n: i + 6, mid: BKH.L(30.7, ly), h: MTF.th }); } E.bays.sort((a, b) => a.n - b.n); }
   /* each Summit Hill mansion: the stored cars stand up on the property — the three garage bays, then the three painted bays on the guest drive (nose out, on the levelled platform) */
   list.forEach(E => { if (!E.m) return; try {
-    const m = E.m, gs = m.gs || 1, gu0 = m.gu0, bw = 5.6, pw = .6, hOut = m.a - Math.PI / 2, add = (a, v) => { const p = mansL(m, gs * a, v); E.bays.push({ n: E.bays.length + 1, mid: p, h: hOut }); };
+    const m = E.m, gs = m.gs || 1, gu0 = m.gu0, bw = E.m.k != null && MANSTY[E.m.k].kind === 'grand' ? 3.6 : 5.6, pw = .6, hOut = m.a - Math.PI / 2, add = (a, v, rev) => { const p = mansL(m, gs * a, v); E.bays.push({ n: E.bays.length + 1, mid: p, h: rev ? hOut + Math.PI : hOut }); };
     if (gu0 == null || m.a == null) return;
-    for (let k = 0; k < 3; k++) add(gu0 + pw + k * (bw + pw) + bw / 2, 8.0);   // the garage: three bays, noses to the doors
+    const big = MANSTY[m.k].kind === 'grand'; for (let k = 0; k < (big ? 5 : 3); k++) add(gu0 + pw + k * (bw + pw) + bw / 2, 8.0);
+    if (big) for (let k = 0; k < 5; k++) add(gu0 + pw + k * (bw + pw) + bw / 2, 18.0, true);   // the garage: three bays, noses to the doors
     [-39.5, -34.5, -29.5].forEach(a => add(a, -19));                            // the guest drive's three painted bays
   } catch (err) { console.warn('estates: bays for ' + E.name, err); } });
   /* cars saved in the old ground-level car court (just outside a gate) are moved up onto the property */
@@ -25983,6 +26002,43 @@ window.jlaPause=pause;window.jlaResume=resume;
     if (LIFE.mv === H && DRV.tSim - LIFE.mvT < 8) { LIFE.mv = null; window.estSetPrimary(H); return true; }
     LIFE.mv = H; LIFE.mvT = DRV.tSim; say(`🏠 ${H.addr} — yours. Press E again to move in and make it your primary residence.` + (E ? ` It costs about ${money(monthly(E))} a month to run.` : '')); return true; };
   window.estBoughtNote = H => { const E = ofH(H); return E ? ` 🧾 It costs money to run: about ${money(monthly(E))} a month in electric, water, upkeep and property tax (bills arrive in 📱 Pay). 🚗 ${E.bays.length} parking bays for your cars. Press E at the door to move in.` : ''; };
+  /* ── MORTGAGES: homes of $1,000,000 or more can be financed. A "month" is one estate billing cycle (CYC seconds of play); each month a payment bill arrives in 📱 Pay. ── */
+  const MORT_OPTS = [
+    { k: 'cash', n: 'Pay cash', d: 'No loan, no interest. The whole price comes out of your wallet now.', dp: 1, rate: 0, yrs: 0 },
+    { k: '30', n: '30-year fixed', d: 'Lowest payment. 20% down.', dp: .20, rate: .065, yrs: 30 },
+    { k: '15', n: '15-year fixed', d: 'Higher payment, far less interest. 25% down.', dp: .25, rate: .0575, yrs: 15 },
+    { k: 'io', n: '10-year interest-only', d: 'Pay only interest each month; the balance stays until you pay it down. 30% down.', dp: .30, rate: .07, yrs: 10, io: true }];
+  const payOf = (P, r, n, io) => io ? P * r / 12 : P * (r / 12) / (1 - Math.pow(1 + r / 12, -n * 12));
+  const mortOf = id => (est().mort || {})[id] || null;
+  const mortBase = b => b.base != null ? b.base : b.amt;
+  function mortBuy(H, o) { const price = H.price, down = Math.round(price * o.dp), P = price - down;
+    if (LIFE.cash < down) { say(`🏦 You need ${money(down)} for the ${o.n} down payment — you have ${money(LIFE.cash)}.`); return false; }
+    if (!spend(down, (o.k === 'cash' ? 'bought ' : 'down payment · ') + H.addr)) return false; LIFE.homes.push(H.id);
+    if (o.k !== 'cash') { const s = est(); s.mort = s.mort || {}; s.mort[H.id] = { id: H.id, addr: H.addr, price, k: o.k, n: o.n, rate: o.rate, months: o.yrs * 12, io: !!o.io, pay: Math.round(payOf(P, o.rate, o.yrs, o.io)), bal: P, orig: P, tm: 0, paid: 0, made: 0, int: 0, done: false }; }
+    say(`🔑 ${H.addr} is yours! ${o.k === 'cash' ? 'Bought outright.' : `${o.n}: ${money(down)} down, first payment of ${money(mortOf(H.id).pay)} in about a month (6 minutes of play). Open 🏦 Mortgage to track or pay it down.`}` + (window.estBoughtNote ? estBoughtNote(H) : '')); mortBtn(); return true; }
+  window.mortOffer = H => { try { const old = document.getElementById('mortModal'); if (old) old.remove(); const price = H.price, d = document.createElement('div'); d.id = 'mortModal';
+    d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(5,8,14,.72);display:flex;align-items:center;justify-content:center;font:14px system-ui,sans-serif;color:#e8eef5';
+    const rows = MORT_OPTS.map(o => { const down = Math.round(price * o.dp), P = price - down, pay = o.k === 'cash' ? 0 : Math.round(payOf(P, o.rate, o.yrs, o.io)), tot = o.k === 'cash' ? 0 : (o.io ? P * o.rate * o.yrs : pay * o.yrs * 12 - P);
+      return `<button data-k="${o.k}" style="all:unset;cursor:pointer;display:block;margin:8px 0;padding:12px 14px;border:1px solid #3a4a60;border-radius:10px;background:#18222f"><b style="font-size:15px">${o.n}</b>${o.k === 'cash' ? '' : ` · ${(o.rate * 100).toFixed(2)}%`}<br><span style="color:#9fb2c6;font-size:12.5px">${o.d}</span><br>Down: <b>${money(down)}</b>${o.k === 'cash' ? '' : ` · Payment: <b>${money(pay)}</b>/month · Interest over the loan: ${money(tot)}`}</button>`; }).join('');
+    d.innerHTML = `<div style="width:min(560px,94vw);max-height:90vh;overflow:auto;background:#101822;border:1px solid #4a5d78;border-radius:14px;padding:18px 20px"><div style="font-size:18px;font-weight:700">🏦 Financing · ${H.addr}</div><div style="color:#9fb2c6;margin:4px 0 8px">Price ${money(price)} · you have ${money(LIFE.cash)}${H.spec ? '<br>' + H.spec : ''}<br><span style="font-size:12px">A "month" is about 6 minutes of play. Late payments add 10%. No foreclosure, but the bills keep coming.</span></div>${rows}<button id="mortX" style="all:unset;cursor:pointer;margin-top:6px;padding:8px 14px;border:1px solid #3a4a60;border-radius:8px">Cancel</button></div>`;
+    document.body.appendChild(d); d.addEventListener('keydown', e => e.stopPropagation());
+    d.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { const o = MORT_OPTS.find(q => q.k === b.dataset.k); if (mortBuy(H, o)) d.remove(); });
+    document.getElementById('mortX').onclick = () => d.remove(); const esc = e => { if (e.key === 'Escape') { d.remove(); removeEventListener('keydown', esc, true); } }; addEventListener('keydown', esc, true); } catch (e) { console.error('mortOffer', e); } };
+  /* the monthly payment bill, and what paying it does to the balance */
+  { const base = charStep; charStep = function (dt) { base(dt); try { if (window.jlaPaused || MPY.off || !(driving || WALK.on || PILOT.on)) return; const m = (est().mort || {}); Object.values(m).forEach(q => { if (q.done || !LIFE.homes.includes(q.id)) return; q.tm += dt; if (q.tm < CYC) return; q.tm = 0;
+      if (MPY.bills.some(b => !b.paid && b.mort === q.id)) return; const r = q.rate / 12, amt = Math.min(q.pay, Math.round(q.bal * (1 + r)));
+      MPY.bills.push({ id: MPY.id++, ic: '🏦', n: 'Mortgage payment', from: 'Summit Trust Bank · ' + q.addr, amt, base: amt, due: MPY.clock + 420, paid: false, late: false, mort: q.id }); mpyNote('🏦', 'Mortgage payment due', `${money(amt)} for ${q.addr}, due in 7 minutes. Open Pay.`); }); } catch (e) { console.error('mortgage tick', e); } }; }
+  { const pb = mpyPayBill; mpyPayBill = function (id, auto) { const b = MPY.bills.find(x => x.id === id && !x.paid), ok = pb(id, auto); if (ok && b && b.mort != null) { try { const q = mortOf(b.mort); if (q) { const base = mortBase(b), i = q.bal * q.rate / 12, pr = q.io ? 0 : Math.max(0, base - i); q.bal = Math.max(0, q.bal - pr); q.paid += b.amt; q.made++; q.int += Math.min(i, base);
+        if (q.bal < 1) { q.bal = 0; q.done = true; say(`🎉 The mortgage on ${q.addr} is paid off. The house is all yours.`); } } } catch (e) { console.error('mortgage pay', e); } mortBtn(); } return ok; }; }
+  function mortPanel() { let p = document.getElementById('mortPanel'); if (p) { p.remove(); return; } const s = est().mort || {}, L = Object.values(s); p = document.createElement('div'); p.id = 'mortPanel';
+    p.style.cssText = 'position:fixed;right:14px;top:70px;z-index:99998;width:min(380px,92vw);max-height:80vh;overflow:auto;background:#101822;border:1px solid #4a5d78;border-radius:12px;padding:14px 16px;font:13.5px system-ui,sans-serif;color:#e8eef5';
+    p.innerHTML = `<div style="font-weight:700;font-size:16px;margin-bottom:6px">🏦 Mortgages <span id="mortC" style="float:right;cursor:pointer">✕</span></div>` + (L.length ? L.map(q => `<div style="border-top:1px solid #2c3a4e;padding:8px 0"><b>${q.addr}</b><br>${q.n} · ${(q.rate * 100).toFixed(2)}%${q.done ? ' · <b style="color:#7fe08a">PAID OFF</b>' : `<br>Balance <b>${money(q.bal)}</b> of ${money(q.orig)} · payment ${money(q.pay)}/month · ${q.made} paid`}${q.done ? '' : `<div style="margin-top:6px"><button data-x="${q.id}:100000">Pay down $100k</button> <button data-x="${q.id}:1000000">$1M</button> <button data-x="${q.id}:all">Pay off</button></div>`}</div>`).join('') : 'No mortgages. Press E at a home of $1,000,000 or more to see financing.');
+    document.body.appendChild(p); document.getElementById('mortC').onclick = () => p.remove();
+    p.querySelectorAll('button[data-x]').forEach(b => { b.style.cssText = 'cursor:pointer;padding:5px 9px;border:1px solid #3a4a60;border-radius:7px;background:#18222f;color:#e8eef5'; b.onclick = () => { const [id, a] = b.dataset.x.split(':'), q = mortOf(+id); if (!q || q.done) return; const amt = a === 'all' ? Math.round(q.bal) : Math.min(+a, Math.round(q.bal));
+      if (LIFE.cash < amt) { say(`🏦 You need ${money(amt)} — you have ${money(LIFE.cash)}.`); return; } earn(-amt, 'mortgage pay-down · ' + q.addr); q.bal -= amt; q.paid += amt; if (q.bal < 1) { q.bal = 0; q.done = true; say(`🎉 The mortgage on ${q.addr} is paid off.`); } else { q.pay = Math.round(q.io ? q.bal * q.rate / 12 : payOf(q.bal, q.rate, Math.max(1, q.months - q.made) / 12)); say(`🏦 Paid down ${money(amt)}. Balance ${money(q.bal)}.`); } p.remove(); mortPanel(); mortBtn(); }; }); }
+  function mortBtn() { try { const has = Object.values(est().mort || {}).length > 0; let b = document.getElementById('mortBtn'); if (!has) { if (b) b.remove(); return; } if (b) return; b = document.createElement('button'); b.id = 'mortBtn'; b.textContent = '🏦 Mortgage';
+    b.style.cssText = 'position:fixed;right:14px;top:112px;z-index:9000;cursor:pointer;padding:7px 12px;border:1px solid #4a5d78;border-radius:9px;background:#101822;color:#e8eef5;font:13px system-ui,sans-serif'; b.onclick = mortPanel; document.body.appendChild(b); } catch (e) { } }
+  window.mortBtn = mortBtn; setInterval(mortBtn, 3000);
   window.estGps = () => { const id = primId(), H = id != null ? HOMES4S.find(q => q.id === id) : null; return H ? [['🏡 Primary residence · ' + H.addr, H.b.walk[0], H.b.walk[1]]] : []; };
   window.estRowInfo = (H, pid) => { const E = ofH(H), isP = pid === H.id, r = { tag: isP ? 'PRIMARY RESIDENCE' : 'YOURS', move: !isP };
     if (E) { const used = E.bays.filter(b => !bayFree(b)).length, due = MPY.bills.filter(b => !b.paid && b.est === E.id).length; r.l2 = `🧾 about ${money(monthly(E))} a month to run${due ? ' · ' + due + ' due' : ''}`; r.l3 = `🚗 ${used} of ${E.bays.length} bays used`; } return r; };
@@ -26912,11 +26968,12 @@ window.jlaPause=pause;window.jlaResume=resume;
       put(O, tag); }
     const BUILD = [null, phase1, phase2, phase3];
     // the notice board by the sales desk
-    const BX = 2987, BY = 743.5;
-    function board() { drop('board'); const O = new Obj(); [-1.5, 1.5].forEach(x => O.box(BX + x - .07, BX + x + .07, BY - .07, BY + .07, 0, 2.6, '#2a2a2e')); O.box(BX - 1.9, BX + 1.9, BY - .06, BY + .06, 1.1, 2.7, '#12365e');
-      O.text(BX, BY - .1, 2.4, 'RMW FACILITIES', { size: .28, col: '#ffffff', face: 'y', n: [0, -1] }); const n = LS.built, nx = PH[n];
-      O.text(BX, BY - .1, 1.95, LS.work ? `WORKS: ${PH[LS.work - 1].nm.toUpperCase()}` : nx ? `NEXT: ${nx.nm.toUpperCase()}` : 'LOT UPGRADE COMPLETE', { size: .15, col: '#ffd24a', face: 'y', n: [0, -1] });
-      O.text(BX, BY - .1, 1.5, LS.work ? 'CREW ON SITE' : nx ? 'PRESS E · RMW PAYS' : `${n} OF 3 PHASES DONE`, { size: .17, col: '#ffffff', face: 'y', n: [0, -1] });
+    const BOARDS = [[2987, 743.5, 0], [2842, 780, .176]];   // the lot's notice board, and a second one inside the design studio (just inside the door, east of the welcome mat)
+    function board() { drop('board'); const O = new Obj(); const n = LS.built, nx = PH[n];
+      BOARDS.forEach(([BX, BY, z0]) => { [-1.5, 1.5].forEach(x => O.box(BX + x - .07, BX + x + .07, BY - .07, BY + .07, z0, z0 + 2.6, '#2a2a2e')); O.box(BX - 1.9, BX + 1.9, BY - .06, BY + .06, z0 + 1.1, z0 + 2.7, '#12365e');
+        O.text(BX, BY - .1, z0 + 2.4, 'RMW FACILITIES', { size: .28, col: '#ffffff', face: 'y', n: [0, -1] });
+        O.text(BX, BY - .1, z0 + 1.95, LS.work ? `WORKS: ${PH[LS.work - 1].nm.toUpperCase()}` : nx ? `NEXT: ${nx.nm.toUpperCase()}` : 'LOT UPGRADE COMPLETE', { size: .15, col: '#ffd24a', face: 'y', n: [0, -1] });
+        O.text(BX, BY - .1, z0 + 1.5, LS.work ? 'CREW ON SITE' : nx ? 'PRESS E · RMW PAYS' : `${n} OF 3 PHASES DONE`, { size: .17, col: '#ffffff', face: 'y', n: [0, -1] }); });
       put(O, 'board'); }
     function cones() { drop('cones'); const O = new Obj(); for (let x = X0 - 6; x <= X1 + 6; x += 9) { [Y0 - 3, Y1 + 3].forEach(y => { O.cyl(x, y, .22, 0, .7, '#f26a1a', { n: 8 }); O.cyl(x, y, .23, .38, .46, '#ffffff', { n: 8 }); }); } for (let y = Y0; y <= Y1; y += 6) { O.cyl(X0 - 7, y, .22, 0, .7, '#f26a1a', { n: 8 }); O.cyl(X1 + 7, y, .22, 0, .7, '#f26a1a', { n: 8 }); }
       O.box(X0 - 6, X0 + 6, Y0 - 3.1, Y0 - 2.9, .4, 1.2, '#f2c230'); O.text(X0, Y0 - 3.2, .9, 'RMW LOT WORKS', { size: .22, col: '#12161a', face: 'y', n: [0, -1] }); put(O, 'cones'); }
@@ -26927,7 +26984,7 @@ window.jlaPause=pause;window.jlaResume=resume;
       LS.fund -= nx.cost; LS.spent += nx.cost; LS.work = nx.id; LS.t = nx.sec; lSave(); cones(); board(); dirty(); say(`🚧 RMW approves phase ${nx.id} and pays ${money(nx.cost)} from its facilities fund: ${nx.txt}. The crew is on site for about ${nx.sec} seconds.`); }
     setInterval(() => { try { if (!LS.work) return; LS.t -= 1; if (LS.t > 0) return; const id = LS.work; LS.work = null; LS.built = id; lSave(); drop('cones'); BUILD[id](); board(); dirty(); say(`✅ RMW Hill St lot — phase ${id} done: ${PH[id - 1].nm}. ${LS.built < 3 ? 'Press E at the notice board for the next phase.' : 'The lot upgrade is complete.'}`); } catch (e) { console.warn('lot works', e); } }, 1000);
     if (LS.work) { cones(); }
-    const nearB = () => { if (!WALK.on || WALK.inBus) return false; return Math.hypot(WALK.x - BX, WALK.y - BY) < 4.2; };
+    const nearB = () => { if (!WALK.on || WALK.inBus) return false; return BOARDS.some(([bx, by]) => Math.hypot(WALK.x - bx, WALK.y - by) < 4.2); };
     { const nw0 = nearWhat; nearWhat = function () { return nearB() ? 'lotboard' : nw0.apply(this, arguments); };
       const wa0 = walkAct; walkAct = function () { if (nearB()) { lotAct(); walkHud(); return; } return wa0.apply(this, arguments); };
       const wh0 = walkHud; walkHud = function () { wh0.apply(this, arguments); try { if (!nearB()) return; const nx = PH[LS.built], g = id => document.getElementById(id); g('wnear').textContent = LS.work ? `🚧 RMW lot works: ${PH[LS.work - 1].nm} · ${Math.max(0, Math.round(LS.t))} s` : nx ? `📋 RMW Facilities — next: ${nx.nm} · RMW pays ${money(nx.cost)} (fund ${money(LS.fund)})` : '📋 RMW Facilities — the Hill St lot upgrade is complete'; g('wact').disabled = !!LS.work || !nx; g('wact').textContent = LS.work ? '🚧 Crew working' : nx ? '⏎ Approve phase ' + nx.id : '✔ Done'; } catch (e) { } }; }
