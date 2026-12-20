@@ -13998,7 +13998,7 @@ function gasStop(name, col) { const G = new Obj(); gsStation(G, { canopy: [-10, 
   ['hub', 'VOLTWAY WESTLAND', [-2600, -566.5], [0, 1]], ['hub', 'VOLTWAY CLEARWATER JCT', [-8000, -566.5], [0, 1]]].forEach(([k, n, P, nr, col]) => { const O = k === 'hub' ? voltwayHub(n) : gasStop(n, col), w = k === 'hub' ? 32 : 34, d = k === 'hub' ? 28 : 36, pl = placeDesign(O, w, d, P, nr);
   if (k === 'hub') O.ports.forEach(([x, y]) => { const q = pl.L(x, y); FUELS.push({ x: q[0], y: q[1], k: 'ev', kw: 350, reach: 6 }); }); else [-6, 0, 6].forEach(px => { const a = pl.L(17 + px, 9), b = pl.L(17 + px, 18); FUELS.push({ x: a[0], y: a[1], k: 'pump' }, { x: b[0], y: b[1], k: 'ev', kw: 150 }); });
   FUELS.push({ n: (k === 'hub' ? '⚡ ' : '⛽ ') + n + (k === 'hub' ? ' (350 kW chargers)' : ' (gas · 150 kW chargers)'), gps: pl.L(w / 2, -4), hub: k === 'hub', at: [pl.x, pl.y] }); });
-const westHub = (x, y) => FUELS.some(f => f.at && Math.hypot(f.at[0] - x, f.at[1] - y) < 60);   // (the county leaves the parkway's hubs their ground)
+const westHub = (x, y) => FUELS.some(f => f.at && Math.hypot(f.at[0] - x, f.at[1] - y) < 60) || (window.FARMX || []).some(f => Math.hypot(f[0] - x, f[1] - y) < f[2]);   // (the county leaves the parkway's hubs their ground)
 
 /* ════════ ROUTE 33 VIADUCT · THE DOUBLE DECK · GAS STATIONS AND REST AREAS ════════
    From mile 1 to mile 26 Route 33 rides 10 m up on a concrete viaduct: its four lanes each way, its shoulders and its barrier carried on
@@ -14858,7 +14858,7 @@ function mansionDesign(m) {
     for (let k = 0; k < 4; k++) { const a = gu0 + k * (bw + pw); Wg(a, a + pw, 1.5, 1.8, B, B + 3.8, T.trim); }   // the piers between the bays
     Wg(gu0, gu1, 1.5, 1.8, B + 2.9, B + 3.8, T.trim);   // the lintel over the open doors
     for (let k = 0; k < 3; k++) { const a = gu0 + pw + k * (bw + pw), mid = mu(a + bw / 2); Wg(a + .1, a + bw - .1, 1.55, 2.2, B + 2.55, B + 2.9, '#dcdcd8'); O.glowDot(mid, 7, B + 3.7, .35, '#fff0c8'); [a + .35, a + bw - .35].forEach(t => Wg(t - .05, t + .05, 1.5, 1.56, B, B + 2.55, '#6a6a68')); }   // each door rolled up into its coil; a light; the door tracks
-    [0, 2].forEach(k => { const a = gu0 + pw + k * (bw + pw), mid = mu(a + bw / 2), col = k ? '#2a5aa8' : '#c8322a'; W(mid - .95, mid + .95, 7.4, 11.7, B + .4, B + 1.0, col, { top: col }); W(mid - .85, mid + .85, 8.2, 10.9, B + 1.0, B + 1.55, '#26323c'); [[-1, 8], [1, 8], [-1, 11], [1, 11]].forEach(([sx, vv]) => W(mid + sx * .95 - .12, mid + sx * .95 + .12, vv - .45, vv + .45, B + .05, B + .5, '#111')); });   // two cars at the back, the middle bay free
+    // (the bays stand empty: the stored cars park here)
     [gu0 + pw / 2, gu1 - pw / 2].forEach(a => { O.glowDot(mu(a), 1.4, B + 2.4, .22, '#ffe9a8'); });
     if (flat) { Wg(gu0 - .3, gu1 + .3, 1.0, 13.0, B + 3.8, B + 4.1, T.acc, { top: T.roof }); Wg(gu0 - .3, gu1 + .3, 1.0, 1.2, B + 4.1, B + 4.6, T.trim); }
     else { const [p, q] = G(gu0 - .3, gu1 + .3); gable(p, q, 1.0, 13.0, B + 3.8, K === 'lodge' ? 2.8 : 2.3, T.roof, T.wall); }
@@ -25954,26 +25954,17 @@ window.jlaPause=pause;window.jlaResume=resume;
       return { x: b.mid[0] - (cxo * Math.cos(h) - cyo * Math.sin(h)), y: b.mid[1] - (cxo * Math.sin(h) + cyo * Math.cos(h)), h, garage: true, est: E.name, bay: b.n }; } return null; };
   /* the Brooklyn Mansion's ten bays are the numbered ones painted on its garage floor: 1-5 along the wall, 6-10 across the aisle */
   { const E = byId(BKH.id); for (let i = 0; i < 5; i++) { const ly = -8.5 + i * 3.4 + 1.7; E.bays.push({ n: i + 1, mid: BKH.L(17.5, ly), h: MTF.th + Math.PI }); E.bays.push({ n: i + 6, mid: BKH.L(30.7, ly), h: MTF.th }); } E.bays.sort((a, b) => a.n - b.n); }
-  /* each Summit Hill mansion: a covered car court just outside the gate, in two blocks either side of the drive (nose to the gate wall), on ground that follows the hill */
+  /* each Summit Hill mansion: the stored cars stand up on the property — the three garage bays, then the three painted bays on the guest drive (nose out, on the levelled platform) */
   list.forEach(E => { if (!E.m) return; try {
-    const m = E.m, T = MANSTY[m.k], a = m.P, e = m.E, L = Math.hypot(e[0] - a[0], e[1] - a[1]), ux = (e[0] - a[0]) / L, uy = (e[1] - a[1]) / L, nx = -uy, ny = ux;
-    const W = (x, y) => [e[0] + ux * x + nx * y, e[1] + uy * x + ny * y], g = (x, y) => { const p = W(x, y); return mtnGround(p[0], p[1]); };
-    const DEP = 5.4, W0 = 3.9, BW = 3.0, XB = -1.9, XA = XB - DEP, cells = [];
-    for (let k = 0; k < 4; k++) for (const s of [1, -1]) { const ya = s > 0 ? W0 + BW * k : -(W0 + BW * (k + 1)), yb = ya + BW;
-      if ([[XA, ya], [XB, ya], [XA, yb], [XB, yb], [(XA + XB) / 2, (ya + yb) / 2]].some(([x, y]) => { const p = W(x, y), n = mtnNear(p[0], p[1]); return n && n.d < (n.hw || 8) + 3; })) continue;
-      cells.push({ k, s, ya, yb }); }
-    const z0 = g(0, 0), O = new Obj(), gz = (x, y) => g(x, y) - z0;
-    const q = (x0, x1, y0, y1, col, dz) => O.face([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [x, y, gz(x, y) + dz]), col, { bias: .3 });
-    const wq = (x0, x1, y0, y1, col, lz, dz) => FLAT.push({ P: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => { const p = W(x, y); return [p[0], p[1], mtnTile(p[0], p[1]) + dz]; }), col, land: 1, lz });   // laid on the drawn land, in the land's own layers, so the grass never covers it
-    cells.forEach(c => { wq(XA, XB, c.ya, c.yb, '#4a4650', .112, .12); wq(XA, XB, c.ya - .05, c.ya + .05, '#f2f2ee', .118, .125); wq(XA, XB, c.yb - .05, c.yb + .05, '#f2f2ee', .118, .125); wq(XA, XA + .1, c.ya, c.yb, '#f2f2ee', .118, .125); });
-    [1, -1].forEach(s => { const C = cells.filter(c => c.s === s); if (!C.length) return; const ya = Math.min(...C.map(c => c.ya)), yb = Math.max(...C.map(c => c.yb));
-      let zr = -1e9; [[XA, ya], [XB, ya], [XA, yb], [XB, yb]].forEach(([x, y]) => { zr = Math.max(zr, gz(x, y)); }); zr += 2.7;
-      O.box(XA - .15, XB + .15, ya - .15, yb + .15, zr, zr + .25, T.roof, { top: T.trim });
-      C.forEach(c => { [c.ya, c.yb].forEach(y => { if (c.k > 0 || y === c.yb) O.box(XA - .1, XA + .1, y - .1, y + .1, gz(XA, y) - .3, zr, T.stone); }); O.glowDot((XA + XB) / 2, (c.ya + c.yb) / 2, zr - .15, .22, '#ffe9a8'); });
-      if (s > 0) O.text(XA - .2, (ya + yb) / 2, zr + .12, 'RESIDENT PARKING', { size: .2, col: '#ffffff', face: 'x', n: [-1, 0] }); });
-    if (cells.length) PLACES.push({ O: sbPlaceRot(new Obj(), O, Math.atan2(uy, ux), 0, 0), x: e[0], y: e[1], z: z0, r: 45 });
-    cells.sort((p, r) => p.k - r.k || r.s - p.s).forEach((c, i) => { const p = W((XA + XB) / 2, (c.ya + c.yb) / 2); E.bays.push({ n: i + 1, mid: p, h: Math.atan2(uy, ux) }); });
-  } catch (err) { console.warn('estates: car court for ' + E.name, err); } });
+    const m = E.m, gs = m.gs || 1, gu0 = m.gu0, bw = 5.6, pw = .6, hOut = m.a - Math.PI / 2, add = (a, v) => { const p = mansL(m, gs * a, v); E.bays.push({ n: E.bays.length + 1, mid: p, h: hOut }); };
+    if (gu0 == null || m.a == null) return;
+    for (let k = 0; k < 3; k++) add(gu0 + pw + k * (bw + pw) + bw / 2, 8.0);   // the garage: three bays, noses to the doors
+    [-39.5, -34.5, -29.5].forEach(a => add(a, -19));                            // the guest drive's three painted bays
+  } catch (err) { console.warn('estates: bays for ' + E.name, err); } });
+  /* cars saved in the old ground-level car court (just outside a gate) are moved up onto the property */
+  const moveOld = () => { try { list.forEach(E => { if (!E.m || !E.m.E) return; [RMPARKED, MYPARKED].forEach(A => A.slice().forEach(q => { if (!q || q.lot || q.x == null || Math.hypot(q.x - E.m.E[0], q.y - E.m.E[1]) > 9) return;
+    const i = A.indexOf(q); A.splice(i, 1); const sp = owns(E) && window.estCarSlot(q.type); if (sp && sp.est === E.name) { q.x = sp.x; q.y = sp.y; q.h = sp.h; } A.splice(i, 0, q); })); }); } catch (e) { } };
+  setTimeout(moveOld, 4000); setTimeout(moveOld, 15000);
 
   /* ── moving in ── */
   function applyHome() { if (LIFE.guest) return; const id = primId(), H = id != null ? HOMES4S.find(q => q.id === id) : null;
@@ -26276,7 +26267,7 @@ window.jlaPause=pause;window.jlaResume=resume;
     (window.__growQ || []).forEach(R => window.__rdHook(R)); window.__growQ = [];
 
     /* ════════ THE BELTWAY LAND OFFICE ════════ */
-    const PW = 56, PD = 40, GKEY = 'mvlab.parcels.v1', PNAMES = ['the Alvarezes', 'the Brightons', 'the Cohens', 'the Dubois', 'the Eriksens', 'the Fofanas', 'the Grants', 'the Hoshinos', 'the Ibarras', 'the Joneses'];
+    const PBUILD = 360000, PW = 56, PD = 40, GKEY = 'mvlab.parcels.v1', PNAMES = ['the Alvarezes', 'the Brightons', 'the Cohens', 'the Dubois', 'the Eriksens', 'the Fofanas', 'the Grants', 'the Hoshinos', 'the Ibarras', 'the Joneses'];
     const EXCL = [[-220, WEST.py, 150], [1300, R40.y, 170], [540, 1250, 150], [1000, 1250, 120]];   /* (the overpasses and the Summit Hwy ramps keep their ground) */
     const gRedraw = () => { G3.pv = (G3.pv || 0) + 1; };
     const PARC = []; { const cum = [0]; for (let i = 1; i < BELT.length; i++) cum.push(cum[i - 1] + Math.hypot(BELT[i][0] - BELT[i - 1][0], BELT[i][1] - BELT[i - 1][1])); const total = cum[cum.length - 1], cand = [];
@@ -26284,7 +26275,7 @@ window.jlaPause=pause;window.jlaResume=resume;
       for (let s = 0; s < total; s += 25) { const [x, y, tx, ty] = at(s), nx = -ty, ny = tx; [-1, 1].forEach(sd => { const dd = 78, cx = x + nx * sd * dd, cy = y + ny * sd * dd, ok = [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => { const qx = cx + tx * a * PW / 2 + nx * b * PD / 2, qy = cy + ty * a * PW / 2 + ny * b * PD / 2; return open(qx, qy) && !EXCL.some(e => Math.hypot(e[0] - qx, e[1] - qy) < e[2]) && beltDist(qx, qy) > 34 && !bigNear(qx, qy, 3) && !nearRoad(qx, qy, 14); });
           if (ok) cand.push({ s, x: cx, y: cy, f: [-nx * sd, -ny * sd], tx, ty, side: sd }); }); }
       const picked = []; cand.forEach(c => { if (picked.every(p => Math.hypot(p.x - c.x, p.y - c.y) > 76)) picked.push(c); });
-      const step = Math.max(1, Math.floor(picked.length / 34)); picked.filter((_, i) => i % step === 0).slice(0, 34).forEach((c, i) => { const inside = c.x > -200 && c.x < 1300 && c.y > -1180 && c.y < 1180 && Math.abs(c.x + 220) > 0; PARC.push({ i, x: c.x, y: c.y, f: c.f, tx: c.tx, ty: c.ty, price: 52000 + ((i * 37) % 11) * 4000 + (c.side < 0 ? 0 : 6000), st: 0, t: 0, by: '' }); }); }
+      const step = Math.max(1, Math.floor(picked.length / 34)); picked.filter((_, i) => i % step === 0).slice(0, 34).forEach((c, i) => { const inside = c.x > -200 && c.x < 1300 && c.y > -1180 && c.y < 1180 && Math.abs(c.x + 220) > 0; PARC.push({ i, x: c.x, y: c.y, f: c.f, tx: c.tx, ty: c.ty, price: 118000 + ((i * 37) % 11) * 2400 + (c.side < 0 ? 0 : 6000), st: 0, t: 0, by: '' }); }); }
     let G = null; try { G = JSON.parse(localStorage.getItem(GKEY) || 'null'); } catch (e) { G = null; }
     const GS = { next: 70, rent: 60 }; if (G && G.v === 1 && G.n === PARC.length) G.p.forEach((q, i) => Object.assign(PARC[i], q)); const gSave = () => { try { localStorage.setItem(GKEY, JSON.stringify({ v: 1, n: PARC.length, p: PARC.map(P => ({ st: P.st, t: P.t, by: P.by })) })); } catch (e) { } };
     const gLabel = P => P.st === 0 ? 'for sale' : P.st === 1 ? 'sold — nothing built yet' : P.st === 2 ? 'slab poured' : P.st === 3 ? 'framed' : 'home';
@@ -26294,26 +26285,648 @@ window.jlaPause=pause;window.jlaResume=resume;
         O.text(0, -hd + 2 - .07, 2.2, sold ? (P.st === 1 ? 'SOLD' : P.by === 'you' ? 'YOUR LOT' : 'COMING SOON') : 'LOT FOR SALE', { size: .3, col: '#ffffff', face: 'y', n: [0, -1] });
         O.text(0, -hd + 2 - .07, 1.55, sold ? (P.by === 'you' ? 'BELTWAY PARCEL ' + (P.i + 1) : (P.nm || '').toUpperCase()) : '$' + Math.round(P.price / 1000) + 'K · BELTWAY PARCEL ' + (P.i + 1), { size: .17, col: '#ffffff', face: 'y', n: [0, -1] }); };
       if (P.st <= 1) sign(P.st === 1); else sign(true);
-      if (P.st >= 2) { const src = P.st === 2 ? ntSlab() : P.st === 3 ? ntFrame() : sbPlaceRot(new Obj(), HOUSES[(P.i * 3) % HOUSES.length], 0, -7, -7); const M = sbPlaceRot(new Obj(), src, 0, 0, 4); [M].forEach(m => { m.F.forEach(f => O.F.push(f)); m.T.forEach(t => O.T.push(t)); m.G.forEach(g => O.G.push(g)); }); }
+      if (P.st >= 2) { const src = P.st === 2 ? ntSlab() : P.st === 3 ? ntFrame() : (() => { const H = new Obj(); (P.i % 2 ? homeB : homeA)(H); return H; })(); const M = P.st >= 4 ? src : sbPlaceRot(new Obj(), src, 0, 0, 4); [M].forEach(m => { m.F.forEach(f => O.F.push(f)); m.T.forEach(t => O.T.push(t)); m.G.forEach(g => O.G.push(g)); }); }
       if (P.st >= 2) { sbTree(O, -hw + 6, hd - 5, 6.5, '#4f8a3e'); sbTree(O, hw - 6, hd - 6, 5.8, '#4f8a3e'); } return O; }
+    /* ── the $500K Beltway homes: A is a brick two-storey with an arched entry; B a stone-and-barn-wood house with two timber garage doors. Front faces −y (the frontage road), drive runs out to it ── */
+    function hip(O, x0, x1, y0, y1, z0, z1, d, col, col2) { const a = [x0 + d, y0 + d, z1], b = [x1 - d, y0 + d, z1], c = [x1 - d, y1 - d, z1], e = [x0 + d, y1 - d, z1]; O.face([[x0, y0, z0], [x1, y0, z0], b, a], col, { n: [0, -1] }); O.face([[x1, y0, z0], [x1, y1, z0], c, b], col2 || col, { n: [1, 0] }); O.face([[x1, y1, z0], [x0, y1, z0], e, c], col, { n: [0, 1] }); O.face([[x0, y1, z0], [x0, y0, z0], a, e], col2 || col, { n: [-1, 0] }); O.face([a, b, c, e], col, { top: 1 }); }
+    function gabY(O, x0, x1, y0, y1, z0, rise, col, wcol, ov) { ov = ov == null ? .45 : ov; const xm = (x0 + x1) / 2;
+      O.face([[x0 - ov, y0 - ov, z0 - .1], [xm, y0 - ov, z0 + rise], [xm, y1 + ov, z0 + rise], [x0 - ov, y1 + ov, z0 - .1]], col, { n: [-1, 0] }); O.face([[x1 + ov, y0 - ov, z0 - .1], [xm, y0 - ov, z0 + rise], [xm, y1 + ov, z0 + rise], [x1 + ov, y1 + ov, z0 - .1]], col, { n: [1, 0], bias: .05 });
+      O.face([[x0, y0, z0], [x1, y0, z0], [xm, y0, z0 + rise]], wcol, { n: [0, -1] }); O.face([[x0, y1, z0], [x1, y1, z0], [xm, y1, z0 + rise]], wcol, { n: [0, 1] }); }
+    function gabX(O, x0, x1, y0, y1, z0, rise, col, wcol, ov) { ov = ov == null ? .45 : ov; const ym = (y0 + y1) / 2;
+      O.face([[x0 - ov, y0 - ov, z0 - .1], [x0 - ov, ym, z0 + rise], [x1 + ov, ym, z0 + rise], [x1 + ov, y0 - ov, z0 - .1]], col, { n: [0, -1] }); O.face([[x0 - ov, y1 + ov, z0 - .1], [x0 - ov, ym, z0 + rise], [x1 + ov, ym, z0 + rise], [x1 + ov, y1 + ov, z0 - .1]], col, { n: [0, 1], bias: .05 });
+      O.face([[x0, y0, z0], [x0, y1, z0], [x0, ym, z0 + rise]], wcol, { n: [-1, 0] }); O.face([[x1, y0, z0], [x1, y1, z0], [x1, ym, z0 + rise]], wcol, { n: [1, 0] }); }
+    function winF(O, cx, z0, y, w, h, col, trim) { O.box(cx - w / 2 - .12, cx + w / 2 + .12, y - .06, y + .02, z0 - .12, z0 + h + .12, trim); O.box(cx - w / 2, cx + w / 2, y - .1, y - .04, z0, z0 + h, col || '#2c3c4c'); O.box(cx - .03, cx + .03, y - .12, y - .08, z0, z0 + h, trim); O.box(cx - w / 2, cx + w / 2, y - .12, y - .08, z0 + h * .5 - .03, z0 + h * .5 + .03, trim); }
+    function shrubs(O, xs, y, cols) { xs.forEach((x, i) => { const c = cols[i % cols.length]; O.ball(x, y, .5, .62 + (i % 3) * .1, c, { n: 7 }); }); }
+    function homeA(O) {   // brick traditional: centre gabled entry with an arched window, a front gable each side, hip roof behind, a front-load garage, curving walk
+      const brick = '#b0977e', brick2 = '#a58b72', cream = '#dccfb5', roof = '#6a5442', trim = '#efe9dc', glass = '#2c3c4c', Y0 = 0, Y1 = 14, H1 = 3.4, H2 = 6.7;
+      O.box(-14, 14, Y0, Y1, 0, .5, '#9a9488'); O.box(-13, 13, Y0, Y1, .5, H2, brick, { top: brick2 }); O.box(-13, 13, Y0, .1, H1 - .08, H1 + .08, cream);
+      hip(O, -13.4, 13.4, Y0 - .4, Y1 + .4, H2, H2 + 3.2, 3.6, roof, '#5e4a3a');
+      // front gables left and right, proud of the wall
+      O.box(-13, -5, -2.2, Y0, .5, H2 - .4, brick); gabX(O, -13, -5, -2.2, 7, H2 - .4, 3.2, roof, brick);
+      O.box(5.5, 13, -1.6, Y0, .5, H2 - .4, brick); gabX(O, 5.5, 13, -1.6, 7, H2 - .4, 3.0, roof, brick);
+      // the entry: a tall cream bay with a gable, an arched fanlight window, double doors
+      O.box(-4.6, 4.6, -3.8, Y0 + .2, .5, H2 + 1.6, cream); gabX(O, -4.6, 4.6, -3.8, 6, H2 + 1.6, 3.9, roof, cream, .5);
+      O.box(-1.9, 1.9, -3.86, -3.78, 2.7, 5.9, '#243444'); O.ball(0, -3.9, 5.9, 1.9, '#243444', { n: 10 }); [-1.3, -.45, .45, 1.3].forEach(x => O.box(x - .03, x + .03, -3.93, -3.88, 2.7, 6.6, trim)); O.box(-1.95, 1.95, -3.95, -3.88, 4.1, 4.2, trim);
+      O.box(-1.1, 1.1, -3.86, -3.78, .5, 2.7, '#1d1a18'); O.box(-.03, .03, -3.92, -3.86, .5, 2.7, '#6a5a2a'); O.box(-2.6, 2.6, -4.6, -3.8, .12, .5, '#a6a098'); O.box(-2.2, 2.2, -5.4, -4.6, 0, .34, '#a6a098'); O.box(-1.8, 1.8, -6.1, -5.4, 0, .17, '#a6a098');   // door, steps
+      [-4.4, 4.4].forEach(x => O.cyl(x, -3.7, .42, .5, H1 + 1.2, cream, { n: 8 })); [[-9, -2.3], [9.3, -1.7]].forEach(([x, y]) => { winF(O, x - 1.8, 1.0, y, 1.3, 2.0, glass, trim); winF(O, x + 1.8, 1.0, y, 1.3, 2.0, glass, trim); winF(O, x, 4.0, y, 1.3, 1.8, glass, trim); });
+      [-6.6, 6.6].forEach(x => winF(O, x, 1.0, Y0 + .02, 1.3, 2.0, glass, trim)); [-6.6, 6.6].forEach(x => winF(O, x, 4.0, Y0 + .02, 1.3, 1.8, glass, trim)); [-11.5, 11.5].forEach(x => O.box(x - .6, x + .6, Y0 - .06, Y0, 1.0, 3.0, glass));
+      O.box(-.6, .6, -3.8 - .02, -3.78, 7.8, 8.6, '#243444'); O.ball(0, -3.9, 8.6, .6, '#243444', { n: 8 });   // the small arched attic window
+      // the garage wing on the right: two doors to the front, its own hip roof
+      O.box(13, 25, 1, 13, .5, 3.6, brick, { top: brick2 }); hip(O, 12.6, 25.4, .6, 13.4, 3.6, 5.6, 2.6, roof, '#5e4a3a'); [14.2, 19.4].forEach(x => { O.box(x, x + 4.6, .94, 1.04, .5, 2.7, '#ebe6da'); for (let k = 0; k < 3; k++) O.box(x + .3, x + 4.3, .9, .96, 1.0 + k * .6, 1.3 + k * .6, '#d6d0c2'); O.box(x + .3, x + 4.3, .86, .9, 2.0, 2.4, '#35495a'); });
+      // drive, walk, lawn edging, shrubs
+      O.box(14, 24, -20.5, 1, 0, .06, '#cfcac0'); O.box(11, 14, -2, 1, 0, .06, '#cfcac0'); O.box(-1.4, 1.4, -20.5, -6, 0, .06, '#cfcac0'); O.box(-1.4, 1.4, -6.1, -5.6, .06, .1, '#cfcac0');
+      shrubs(O, [-12, -10.2, -8.4, -6.6, -2.6, 2.6, 6.2, 8.2, 10.2, 12], 1.5, ['#6a2f5a', '#cfd070', '#8aa84a', '#52264a']); shrubs(O, [-3.8, -3.2, 3.2, 3.8], -4.2, ['#6a2f5a', '#cfd070']);
+      [-24, -19, 26, 28].forEach((x, i) => sbTree(O, x, 14 + (i % 2) * 3, 9.5 + i, '#3f7a38')); [-15, -22, 20, 26].forEach((x, i) => sbTree(O, x, 18, 11 + i, '#3a6a34')); O.cyl(-9, -16, .12, 0, 3.4, '#222', { n: 5 }); O.glowDot(-9, -16, 3.5, .3, '#ffe9a8'); }
+    function homeB(O) {   // barn-style: dark standing-seam metal, grey board siding, a stone-faced garage wing with two timber doors, a cupola, a gravel drive
+      const board = '#7a766c', board2 = '#6c685f', stone = '#8c7d6a', stone2 = '#a29682', metal = '#3a4047', metal2 = '#2f343a', wood = '#b5733a', black = '#1d2024';
+      // main barn volume
+      O.box(-15, 3, 0, 15, 0, .6, stone, { top: stone2 }); O.box(-15, 3, 0, 15, .6, 5.6, board, { top: board2 }); for (let x = -14.6; x < 3; x += 1.1) O.box(x - .03, x + .03, -.05, 0, .6, 5.6, board2);
+      gabY(O, -15, 3, 0, 15, 5.6, 5.2, metal, board, .8); [-8.5, -3, 2, 9, 12].forEach(() => 0); for (let y = 0; y < 15; y += 1.6) { O.box(-6.1, -5.9, y, y + .06, 9.3, 10.9, metal2); }
+      // upper dormer on the front slope, glazed gable
+      O.box(-10.5, -3.5, -.6, 4, 5.6, 8.4, board, { top: board2 }); gabY(O, -10.5, -3.5, -.6, 4, 8.4, 3.0, metal, board, .55); O.box(-9.6, -4.4, -.64, -.58, 5.9, 11.0, '#243444'); O.box(-7.03, -6.97, -.66, -.6, 5.9, 11.0, black);
+      // the cupola on the ridge
+      O.box(-7.4, -4.6, 6.5, 9.0, 10.5, 13.2, board, { top: board2 }); O.box(-6.6, -5.4, 6.45, 6.5, 11.2, 12.4, '#243444'); gabY(O, -7.9, -4.1, 6.0, 9.5, 13.2, 1.5, metal, board, .1); O.cyl(-6, 7.75, .05, 14.6, 16.2, '#444', { n: 4 });
+      // windows on the barn
+      [[-13, 1.6], [-13, 3.9], [-1.5, 1.6], [-1.5, 3.9]].forEach(([x, z]) => winF(O, x, z, -.02, 1.2, 1.7, '#26323c', black)); [-4, -1, 2].forEach(y => { O.box(3.02, 3.08, y + 4, y + 5.4, 2.0, 3.9, '#26323c'); }); O.box(-8.6, -4.6, -.1, -.04, .6, 3.2, '#26323c'); O.box(-8.6, -4.6, -.14, -.1, .55, .65, black); O.box(-8.6, -4.6, -.14, -.1, 3.15, 3.25, black); [-6.6, -5.6, -7.6].forEach(x => O.box(x - .03, x + .03, -.14, -.1, .6, 3.2, black)); // big glazed garage door
+      // lower wing: stone base, wood above, shed roof, two timber carriage doors
+      O.box(3, 19, -3.5, 10, 0, 3.4, stone, { top: stone2 }); O.box(3, 19, 4.5, 10, 3.4, 5.6, board, { top: board2 }); O.face([[2.4, -4.2, 3.4], [19.6, -4.2, 3.4], [19.6, 10.4, 5.9], [2.4, 10.4, 5.9]], metal, { n: [0, -1] });
+      [[5.0, 8.2], [9.0, 12.2]].forEach(([a, b]) => { O.box(a - .2, b + .2, -3.6, -3.45, 0, 3.0, '#d8d2c4'); O.box(a, b, -3.65, -3.5, 0, 2.8, wood); for (let x = a + .4; x < b; x += .4) O.box(x - .02, x + .02, -3.7, -3.65, 0, 2.8, '#8f5528'); O.box(a, b, -3.7, -3.65, 1.3, 1.36, '#8f5528'); O.box(a + .3, b - .3, -3.7, -3.65, 2.15, 2.6, '#33261a'); });
+      O.box(13.5, 14.5, -3.6, -3.5, 0, 2.2, '#2c4a6a'); winF(O, 17, 1.0, -3.55, 1.4, 1.5, '#26323c', black); winF(O, 6.5, 3.7, -3.55, 1.4, 1.3, '#26323c', black); winF(O, 11.5, 3.7, -3.55, 1.4, 1.3, '#26323c', black);   // door and windows
+      // gravel drive sweeping out to the road, flagstone walk and flower border
+      O.box(-4, 12, -9, -3.5, 0, .05, '#a8918a'); O.box(2, 12.5, -22, -9, 0, .05, '#a8918a'); O.box(-5, 2.4, -14, -9, 0, .05, '#a8918a'); O.box(-1, 5, -4, 1, 0, .05, '#a8918a');
+      for (let k = 0; k < 7; k++) O.box(19.3 + (k % 2) * .5, 21 + (k % 2) * .5, -4 + k * 1.3 - 9, -3 + k * 1.3 - 9 + .2, 0, .08, '#8f9296'); shrubs(O, [20.5, 21.6, 22.6, 23.6], -7, ['#e8d8d0', '#d9c4c0']); shrubs(O, [4, 16, 18.5], -4.7, ['#e8d8d0', '#7a9a52']);
+      sbTree(O, -19, 8, 10.5, '#c8782a'); sbTree(O, -22, -4, 9, '#b8452a'); sbTree(O, 22, 16, 11, '#d8a030'); sbTree(O, 8, 20, 10, '#3f7a38'); sbTree(O, -8, 22, 11, '#c8782a'); sbTree(O, 26, 4, 8.5, '#b8452a'); O.cyl(10, -17, .12, 0, 3.4, '#222', { n: 5 }); O.glowDot(10, -17, 3.5, .3, '#ffe9a8'); }
     const PL = {}; function parcelRefresh(P) { if (PL[P.i]) { const k = PLACES.indexOf(PL[P.i]); if (k >= 0) PLACES.splice(k, 1); } const a = Math.atan2(P.f[1], P.f[0]) + Math.PI / 2; PL[P.i] = { O: sbPlaceRot(new Obj(), parcelObj(P), a, 0, 0), x: P.x, y: P.y, r: 6, gp: P.i }; PLACES.push(PL[P.i]); gRedraw(); }
     PARC.forEach(parcelRefresh);
     function parcelStep() { let ch = false; GS.next -= 1; GS.rent -= 1;
-      PARC.forEach(P => { if (P.st < 1 || P.st > 3 || (P.st === 1 && P.by !== 'npc' && P.by !== 'crew')) return; P.t += 1; const need = [0, 20, 40, 60][P.st]; if (P.t >= need) { P.st++; P.t = 0; ch = true; parcelRefresh(P); if (P.st === 4 && P.by === 'you') say(`🏡 Your Beltway parcel ${P.i + 1} is finished — the home is yours; it rents out for $350 a minute.`); } });
+      PARC.forEach(P => { if (P.st < 1 || P.st > 3 || (P.st === 1 && P.by !== 'npc' && P.by !== 'crew')) return; P.t += 1; const need = [0, 20, 40, 60][P.st]; if (P.t >= need) { P.st++; P.t = 0; ch = true; parcelRefresh(P); if (P.st === 4 && P.by === 'you') say(`🏡 Your Beltway parcel ${P.i + 1} is finished — the home is yours; it rents out for $1,500 a minute.`); } });
       if (GS.next <= 0) { GS.next = 70 + Math.random() * 60; const free = PARC.filter(P => P.st === 0); if (free.length > PARC.length * .4) { const P = free[Math.floor(Math.random() * free.length)]; P.st = 1; P.by = 'npc'; P.nm = PNAMES[Math.floor(Math.random() * PNAMES.length)]; P.t = 0; ch = true; parcelRefresh(P); say(`🏷 Beltway Land Office: parcel ${P.i + 1} sold to ${P.nm} — ${PARC.filter(q => q.st).length} of ${PARC.length} parcels gone.`); } }
-      if (GS.rent <= 0) { GS.rent = 60; const n = PARC.filter(P => P.st === 4 && P.by === 'you').length; if (n) earn(350 * n, `Beltway rent (${n} home${n > 1 ? 's' : ''})`); }
+      if (GS.rent <= 0) { GS.rent = 60; const n = PARC.filter(P => P.st === 4 && P.by === 'you').length; if (n) earn(1500 * n, `Beltway rent (${n} home${n > 1 ? 's' : ''})`); }
       if (ch) gSave(); }
     setInterval(() => { try { parcelStep(); } catch (e) { } }, 1000);
     const nearP = () => { if (!WALK.on || WALK.inBus) return null; let best = null, bd = 1e9; PARC.forEach(P => { const d = Math.hypot(P.x - WALK.x, P.y - WALK.y); if (d < 30 && d < bd) { bd = d; best = P; } }); return best; };
     function parcelAct(P) { if (P.st === 0) { if (!spend(P.price, `Beltway parcel ${P.i + 1}`)) return; P.st = 1; P.by = 'you'; P.t = 0; gSave(); parcelRefresh(P); say(`🏷 Parcel ${P.i + 1} is yours — ${PW}×${PD} m on the Beltway. Press E here again to hire the crew and build.`); return; }
-      if (P.st === 1 && P.by === 'you') { if (!spend(60000, `Building on parcel ${P.i + 1}`)) return; P.by = 'you'; P.st = 2; P.t = 0; gSave(); parcelRefresh(P); say('🏗 The slab goes down now; framing, then the finished home.'); return; }
+      if (P.st === 1 && P.by === 'you') { if (!spend(PBUILD, `Building on parcel ${P.i + 1}`)) return; P.by = 'you'; P.st = 2; P.t = 0; gSave(); parcelRefresh(P); say('🏗 The slab goes down now; framing, then the finished home.'); return; }
       say(`🏷 Parcel ${P.i + 1}: ${gLabel(P)}${P.by === 'you' ? ' (yours)' : P.nm ? ' (' + P.nm + ')' : ''}.`); }
     { const nw0 = nearWhat; nearWhat = function () { return nearP() ? 'gparcel' : nw0.apply(this, arguments); };
       const wa0 = walkAct; walkAct = function () { const P = nearP(); if (P) { parcelAct(P); walkHud(); return; } return wa0.apply(this, arguments); };
-      const wh0 = walkHud; walkHud = function () { wh0.apply(this, arguments); try { const P = nearP(), g = id => document.getElementById(id); if (!P) return; g('wnear').textContent = `🏷 Beltway parcel ${P.i + 1} — ${gLabel(P)}${P.st === 0 ? ' · $' + P.price.toLocaleString() : P.by === 'you' ? ' · yours' : ''}`; g('wact').disabled = !(P.st === 0 || (P.st === 1 && P.by === 'you')); g('wact').textContent = P.st === 0 ? '⏎ Buy $' + Math.round(P.price / 1000) + 'K' : P.st === 1 && P.by === 'you' ? '⏎ Build $60K' : '⏎ ' + gLabel(P); } catch (e) { } }; }
+      const wh0 = walkHud; walkHud = function () { wh0.apply(this, arguments); try { const P = nearP(), g = id => document.getElementById(id); if (!P) return; g('wnear').textContent = `🏷 Beltway parcel ${P.i + 1} — ${gLabel(P)}${P.st === 0 ? ' · $' + P.price.toLocaleString() : P.by === 'you' ? ' · yours' : ''}`; g('wact').disabled = !(P.st === 0 || (P.st === 1 && P.by === 'you')); g('wact').textContent = P.st === 0 ? '⏎ Buy $' + Math.round(P.price / 1000) + 'K' : P.st === 1 && P.by === 'you' ? '⏎ Build $' + Math.round(PBUILD / 1000) + 'K' : '⏎ ' + gLabel(P); } catch (e) { } }; }
     const eg = window.estGps; window.estGps = () => [...(eg ? eg() : []), ...PARC.filter(P => P.st === 0 || P.by === 'you').map(P => ['🏷 Beltway parcel ' + (P.i + 1) + (P.st ? ' (yours)' : ' · $' + Math.round(P.price / 1000) + 'K for sale'), P.x, P.y])];
-    window.RGROW = { STREETS: STREETS.map(c => c[0]), WID: WID.map(w => w[0]), PARC, parcelAct, parcelRefresh, growWiden, growExtras, jobs: ORD.map(j => j.n) };
+    window.RGROW = { STREETS: STREETS.map(c => c[0]), WID: WID.map(w => w[0]), PARC, parcelAct, parcelRefresh, growWiden, growExtras, extras: growExtras, SNAME, EXCL, bigNear, jobs: ORD.map(j => j.n) };
   } catch (e) { console.warn('Riverton growth failed to start; the game is unaffected', e); }
 })();
+
+/*FARMBEGIN*/
+/* ════════ WESTLAND FARM ESTATES ════════
+   Six farms for sale out in the county — a farmhouse, a barnhouse, a ranch, a dairy, a barndominium and an orchard — each with its acres, its barns and its animals,
+   its crops, and a home you can walk into, floor by floor. Buy one, keep it fed and repaired, pay its bills, sell what it grows, and make it yours (paint, floors,
+   siding, roof, furniture). The crew builds each one its drive, and the GPS and the autopilot find it. */
+;(function () {
+  try {
+    const Z0 = .25, ZU = 3.35, SLAB = .3, WH0 = 2.8;
+    const SID = [['Barn white', '#efeadf'], ['Sage', '#9db39a'], ['Barn red', '#a8402e'], ['Slate blue', '#6f87a0'], ['Butter', '#e6d08a'], ['Charcoal', '#4a4d52'], ['Cedar', '#a8764a'], ['Cream', '#e3d8c0']];
+    const ROOFC = [['Charcoal', '#3d3f44'], ['Barn red', '#7a2e26'], ['Forest green', '#2f4a38'], ['Weathered grey', '#6c6c6a'], ['Rust metal', '#8a4a2e'], ['Slate blue', '#4a5864']];
+    const WALLC = [['Warm white', '#efe8da'], ['Sage', '#c5d1b5'], ['Sky', '#c3d5e3'], ['Butter', '#f1e3b0'], ['Blush', '#ecd0c8'], ['Greige', '#d4cdc0'], ['Navy', '#51647e'], ['Terracotta', '#d9a17f']];
+    const FLOORC = [['Honey oak', '#b88a56'], ['Dark walnut', '#6b4a32'], ['Pale ash', '#d4c3a0'], ['Slate', '#6e7479'], ['Reclaimed barn wood', '#8a6e52']];
+    const FURN = [['Rustic', '#8a5e3a', '#c9b79a', '#a8402e'], ['Modern', '#3f4448', '#dcdcd8', '#2a6a8a'], ['Cottage', '#e6dcc5', '#9db39a', '#d9877a'], ['Farmhouse classic', '#6b4a32', '#e9e0cc', '#5a7a4a']];
+    const TILE = '#cfcbc2', CONC = '#9a9892', PLINTH = '#8c8a84', TRIM = '#f4f1ea', GLASS = '#9cc4dc';
+    const sub = (r, v) => { const [a, b, c, d] = r, [e, f, g, h] = v, x0 = Math.max(a, e), x1 = Math.min(c, g), y0 = Math.max(b, f), y1 = Math.min(d, h); if (x0 >= x1 || y0 >= y1) return [r]; const o = []; if (b < y0) o.push([a, b, c, y0]); if (d > y1) o.push([a, y1, c, d]); if (a < x0) o.push([a, y0, x0, y1]); if (c > x1) o.push([x1, y0, c, y1]); return o; };
+
+    /* ── the six floor plans: rooms [name, kind, x0, y0, x1, y1] (the front wall is y = 0, the house faces −y), doors [axis, x, y, width, type], voids, stairs ── */
+    const PLANS = {
+      farmhouse: { name: 'Classic two-storey farmhouse', w: 12, d: 13.5, roofs: [{ t: 'gable', ridge: 'x', x0: 0, x1: 12, y0: 0, y1: 9, rise: 3.6 }, { t: 'gable', ridge: 'y', x0: 0, x1: 6, y0: 9, y1: 13.5, rise: 2.4, z: -.6 }],
+        porch: [{ x0: 0, x1: 12, y0: -2.3, y1: 0, front: 1 }, { x0: 12, x1: 14.2, y0: -2.3, y1: 7, side: 1 }], chimney: [10.6, 4.4], stairs: { x0: 5.15, x1: 6.5, y0: 4.6, y1: 9, up: '-y' },
+        fl: [{ rooms: [['Living room', 'living', 0, 0, 5, 5.2], ['Foyer', 'hall', 5, 0, 7, 5.2], ['Dining room', 'dining', 7, 0, 12, 5.2], ['Kitchen', 'kitchen', 0, 5.2, 5, 9], ['Back hall', 'hall', 5, 5.2, 7, 9], ['Study', 'office', 7, 5.2, 12, 9], ['Mudroom', 'mud', 0, 9, 3.4, 13.5], ['Powder room', 'bath', 3.4, 9, 6, 11.2], ['Pantry', 'pantry', 3.4, 11.2, 6, 13.5]],
+          doors: [['h', 6, 0, 1.3, 'ext'], ['v', 5, 2.6, 1.7, 'open'], ['v', 7, 2.6, 1.7, 'open'], ['h', 6, 5.2, 1.3, 'open'], ['v', 5, 7, 1.2, 'door'], ['h', 2.5, 5.2, 1.1, 'door'], ['h', 9.5, 5.2, 1.5, 'door'], ['v', 7, 7.2, 1, 'door'], ['h', 1.7, 9, 1, 'door'], ['v', 0, 11.2, 1, 'ext'], ['h', 4.2, 9, .9, 'door'], ['v', 3.4, 12.4, .9, 'door']] },
+        { h: 2.6, rooms: [['Primary bedroom', 'bed', 0, 0, 5, 5.2], ['Upstairs hall', 'hall', 5, 0, 7, 9], ['Bedroom two', 'bed', 7, 0, 12, 5.2], ['Nursery', 'bed', 0, 5.2, 5, 9], ['Ensuite bath', 'bath', 7, 5.2, 10, 9], ['Linen closet', 'closet', 10, 5.2, 12, 9]],
+          doors: [['v', 5, 2.6, 1, 'door'], ['v', 7, 2.6, 1, 'door'], ['h', 2.5, 5.2, 1, 'door'], ['h', 8.5, 5.2, 1, 'door'], ['v', 10, 7.2, .8, 'door']], voids: [[5.15, 4.6, 6.5, 9, 'n']] }] },
+      barnhouse: { name: 'Gambrel barnhouse with loft', w: 14, d: 11, roofs: [{ t: 'gambrel', ridge: 'x', x0: 0, x1: 14, y0: 0, y1: 11, rise: 5.2 }], porch: [{ x0: 8, x1: 14, y0: -2.2, y1: 0, front: 1 }], chimney: [3, 5.5], stairs: { x0: .5, x1: 1.8, y0: .8, y1: 5.5, up: '+y' }, loft: 1,
+        fl: [{ rooms: [['Great room', 'great', 0, 0, 9, 8], ['Kitchen', 'kitchen', 0, 8, 9, 11], ['Entry & mudroom', 'mud', 9, 0, 14, 3.5], ['Primary suite', 'bed', 9, 3.5, 14, 8], ['Bath', 'bath', 9, 8, 12, 11], ['Laundry', 'mud', 12, 8, 14, 11]],
+          doors: [['h', 11.5, 0, 1.3, 'ext'], ['v', 9, 1.8, 1.7, 'open'], ['h', 11.5, 3.5, 1, 'door'], ['h', 4.5, 8, 6.6, 'open'], ['h', 10.4, 8, .9, 'door'], ['v', 12, 9.5, .9, 'door'], ['v', 9, 9.5, .9, 'door'], ['h', 2, 11, 1.2, 'ext']] },
+        { h: 2.7, rooms: [['Loft lounge', 'loft', 0, 5.5, 6, 11], ['Bedroom two', 'bed', 6, 5.5, 10.5, 11], ['Loft bath', 'bath', 10.5, 5.5, 14, 8.5], ['Bedroom three', 'bed', 10.5, 8.5, 14, 11]],
+          doors: [['v', 6, 8.2, 1.1, 'door'], ['v', 10.5, 7, .9, 'door'], ['v', 10.5, 9.6, 1, 'door']], open: [['h', 5.5, 2.4, 14]], gap: [['h', 5.5, 0, 2.4]], voids: [] }] },
+      ranch: { name: 'Long single-storey ranch', w: 24, d: 10, roofs: [{ t: 'gable', ridge: 'x', x0: 0, x1: 24, y0: 0, y1: 10, rise: 2.6 }], porch: [{ x0: 0, x1: 20, y0: -2.5, y1: 0, front: 1 }], chimney: [16, 3.5], garage: 1,
+        fl: [{ rooms: [['Primary bedroom', 'bed', 0, 0, 6, 5], ['Bedroom two', 'bed', 6, 0, 10.5, 5], ['Foyer', 'hall', 10.5, 0, 13.5, 5], ['Living room', 'living', 13.5, 0, 20, 5], ['Garage', 'garage', 20, 0, 24, 6.5], ['Hall', 'corridor', 0, 5, 20, 6.5],
+          ['Primary bath', 'bath', 0, 6.5, 4, 10], ['Bedroom three', 'bed', 4, 6.5, 8, 10], ['Bath', 'bath', 8, 6.5, 10.5, 10], ['Kitchen', 'kitchen', 10.5, 6.5, 16, 10], ['Dining room', 'dining', 16, 6.5, 20, 10], ['Mudroom', 'mud', 20, 6.5, 24, 10]],
+          doors: [['h', 12, 0, 1.3, 'ext'], ['v', 10.5, 2.5, 1.2, 'open'], ['h', 3, 5, 1, 'door'], ['h', 8.2, 5, 1, 'door'], ['h', 12, 5, 1.2, 'open'], ['h', 16.7, 5, 5, 'open'], ['h', 2, 6.5, 1, 'door'], ['h', 6, 6.5, 1, 'door'], ['h', 9.3, 6.5, .9, 'door'], ['h', 13, 6.5, 2.6, 'open'], ['h', 18, 6.5, 1.4, 'open'], ['v', 20, 9, 1, 'door'], ['v', 20, 3.2, 1, 'door'], ['h', 22, 6.5, 1.1, 'door'], ['h', 22, 0, 4.6, 'gar'], ['h', 22, 10, 1.1, 'ext']] }] },
+      dairy: { name: 'Foursquare dairy farmhouse', w: 11, d: 11, roofs: [{ t: 'hip', x0: 0, x1: 11, y0: 0, y1: 11, rise: 3.4 }], porch: [{ x0: 0, x1: 11, y0: -2.4, y1: 0, front: 1 }], chimney: [9, 8], stairs: { x0: 5.15, x1: 6.7, y0: 3, y1: 9, up: '+y' },
+        fl: [{ rooms: [['Parlour', 'living', 0, 0, 5, 5.5], ['Hall', 'hall', 5, 0, 7, 11], ['Dining room', 'dining', 7, 0, 11, 5.5], ['Kitchen', 'kitchen', 0, 5.5, 5, 11], ['Farm office', 'office', 7, 5.5, 11, 11]],
+          doors: [['h', 6, 0, 1.3, 'ext'], ['v', 5, 2.7, 1.7, 'open'], ['v', 7, 2.7, 1.7, 'open'], ['v', 5, 8, 1.3, 'door'], ['v', 7, 8, 1.1, 'door'], ['h', 2.5, 11, 1.2, 'ext']] },
+        { h: 2.6, rooms: [['Bedroom one', 'bed', 0, 0, 5, 5.5], ['Upstairs hall', 'hall', 5, 0, 7, 11], ['Bedroom two', 'bed', 7, 0, 11, 5.5], ['Bedroom three', 'bed', 0, 5.5, 5, 11], ['Bathroom', 'bath', 7, 5.5, 11, 8.5], ['Bedroom four', 'bed', 7, 8.5, 11, 11]],
+          doors: [['v', 5, 2.7, 1, 'door'], ['v', 7, 2.7, 1, 'door'], ['v', 5, 9.9, 1, 'door'], ['h', 2.5, 5.5, 1, 'door'], ['h', 9, 5.5, .9, 'door'], ['h', 9, 8.5, .9, 'door'], ['v', 7, 9.9, 1, 'door']], voids: [[5.15, 3, 6.7, 9, 's']] }] },
+      barndo: { name: 'Modern barndominium with workshop', w: 24, d: 12, roofs: [{ t: 'gable', ridge: 'x', x0: 0, x1: 24, y0: 0, y1: 12, rise: 2.2 }], porch: [{ x0: 0, x1: 10, y0: -2.8, y1: 0, front: 1 }], metal: 1,
+        fl: [{ rooms: [['Great room', 'great', 0, 0, 10, 9], ['Bedroom two', 'bed', 0, 9, 5, 12], ['Office', 'office', 5, 9, 10, 12], ['Primary suite', 'bed', 10, 0, 15, 6], ['Primary bath', 'bath', 10, 6, 15, 9], ['Utility', 'mud', 10, 9, 15, 12], ['Workshop', 'shop', 15, 0, 24, 12]],
+          doors: [['h', 4, 0, 1.3, 'ext'], ['h', 2.5, 9, 1, 'door'], ['h', 7.5, 9, 1, 'door'], ['v', 10, 3, 1, 'door'], ['h', 12.5, 6, .9, 'door'], ['v', 10, 10.5, 1, 'door'], ['v', 15, 10.5, 1.3, 'door'], ['h', 20, 0, 4.2, 'gar'], ['h', 12.5, 12, 1.1, 'ext']] }] },
+      cape: { name: 'Cape Cod cottage with sunroom', w: 15, d: 8, roofs: [{ t: 'gable', ridge: 'x', x0: 0, x1: 11, y0: 0, y1: 8, rise: 4.2 }, { t: 'shed', x0: 11, x1: 15, y0: 0, y1: 5, rise: .9, z: -.5 }], porch: [{ x0: 0, x1: 11, y0: -2, y1: 0, front: 1 }], chimney: [9.6, 4], stairs: { x0: 5.6, x1: 6.9, y0: 2, y1: 6.2, up: '+y' }, dormers: [3, 8],
+        fl: [{ rooms: [['Living room', 'living', 0, 0, 5.5, 5], ['Hall', 'hall', 5.5, 0, 7.5, 8], ['Dining room', 'dining', 7.5, 0, 11, 4.5], ['Kitchen', 'kitchen', 7.5, 4.5, 11, 8], ['Bedroom', 'bed', 0, 5, 4, 8], ['Bath', 'bath', 4, 5, 5.5, 8], ['Sunroom', 'sun', 11, 0, 15, 5]],
+          doors: [['h', 6.5, 0, 1.3, 'ext'], ['v', 5.5, 2.5, 1.7, 'open'], ['v', 7.5, 2.2, 1.4, 'door'], ['v', 7.5, 6.2, 1.1, 'door'], ['h', 2.5, 5, 1.1, 'door'], ['v', 5.5, 6.5, .9, 'door'], ['v', 11, 2.5, 1.5, 'open'], ['h', 9, 8, 1.1, 'ext']] },
+        { h: 1.5, rooms: [['Bedroom A', 'bed', 0, 0, 5.5, 4], ['Bedroom B', 'bed', 0, 4, 5.5, 8], ['Landing', 'hall', 5.5, 0, 7.5, 8], ['Bath', 'bath', 7.5, 0, 11, 4], ['Reading nook', 'loft', 7.5, 4, 11, 8]],
+          doors: [['v', 5.5, 7.1, 1, 'door'], ['h', 2.75, 4, 1, 'door'], ['h', 9.25, 4, .9, 'door'], ['v', 7.5, 7.1, 1.3, 'open']], voids: [[5.6, 2, 6.9, 6.2, 's']] }] }
+    };
+    window.FARMPLANS = PLANS;
+
+    /* ── a house, built: its ground floor (base), its upper floor with ceiling (upper), its roof; and the rectangles a walker bumps into ── */
+    function houseBuild(P, cu) {
+      const R = { base: new Obj(), upper: new Obj(), roof: new Obj(), sol: [[], []], rooms: [[], []], spots: [], P, topZ: Z0 + WH0 + SLAB };
+      const wallC = WALLC[cu.wall][1], sidC = SID[cu.sid][1], floC = FLOORC[cu.floor][1], roofC = ROOFC[cu.roof][1], fu = FURN[cu.furn], hasUp = P.fl.length > 1;
+      const floorFor = k => /^(bath|mud|pantry|closet)$/.test(k) ? TILE : /^(garage|shop)$/.test(k) ? CONC : floC;
+      P.fl.forEach((F, fi) => {
+        const O = fi ? R.upper : R.base, zf = fi ? ZU : Z0, wh = fi ? F.h : (hasUp ? WH0 + SLAB : WH0), zTop = zf + wh - (fi ? 0 : (hasUp ? SLAB : 0)), rooms = F.rooms, voids = F.voids || [];
+        R.rooms[fi] = rooms.map(r => [r[2], r[3], r[4], r[5], r[1], r[0]]);
+        /* the floor */
+        rooms.forEach(r => { const k = r[1], col = floorFor(k); (fi ? voids.reduce((a, v) => a.flatMap(q => sub(q, v)), [[r[2], r[3], r[4], r[5]]]) : [[r[2], r[3], r[4], r[5]]]).forEach(q => { if (fi) O.box(q[0], q[2], q[1], q[3], zf - SLAB, zf, '#e8e4da', { top: col }); else O.box(q[0], q[2], q[1], q[3], 0, zf, PLINTH, { top: col }); }); });
+        /* the walls */
+        const L = { h: new Map(), v: new Map() }, add = (ax, c, a0, a1, ri) => { c = Math.round(c * 100) / 100; if (!L[ax].has(c)) L[ax].set(c, []); L[ax].get(c).push([a0, a1, ri]); };
+        rooms.forEach((r, i) => { add('h', r[3], r[2], r[4], i); add('h', r[5], r[2], r[4], i); add('v', r[2], r[3], r[5], i); add('v', r[4], r[3], r[5], i); });
+        const inRoom = (x, y) => rooms.some(r => x > r[2] && x < r[4] && y > r[3] && y < r[5]), inVoid = (x, y) => voids.some(v => x > v[0] && x < v[2] && y > v[1] && y < v[3]), P0 = [];
+        ['h', 'v'].forEach(ax => L[ax].forEach((list, c) => { let bp = new Set(); list.forEach(([a, b]) => { bp.add(a); bp.add(b); }); (F.open || []).concat(F.gap || []).forEach(o => { if (o[0] === ax && Math.abs(o[1] - c) < .02) { bp.add(o[2]); bp.add(o[3]); } }); bp = [...bp].sort((a, b) => a - b);
+          for (let i = 0; i < bp.length - 1; i++) { const a0 = bp[i], a1 = bp[i + 1]; if (a1 - a0 < .05) continue; const mid = (a0 + a1) / 2, cov = list.filter(([a, b]) => a <= a0 + .01 && b >= a1 - .01); if (!cov.length) continue; if ((F.gap || []).some(o => o[0] === ax && Math.abs(o[1] - c) < .02 && a0 >= o[2] - .01 && a1 <= o[3] + .01)) continue; let kind, sOut = 1; const pt = s => ax === 'h' ? [mid, c + s * .4] : [c + s * .4, mid];
+            if (cov.length >= 2) kind = 'int'; else { sOut = inRoom(...pt(1)) ? -1 : 1; kind = inVoid(...pt(sOut)) ? 'rail' : 'ext'; }
+            if ((F.open || []).some(o => o[0] === ax && Math.abs(o[1] - c) < .02 && a0 >= o[2] - .01 && a1 <= o[3] + .01)) { kind = 'rail'; sOut = inRoom(...pt(1)) ? -1 : 1; }
+            P0.push({ ax, c, a0, a1, kind, sOut, ri: cov[0][2] }); } }));
+        P0.sort((p, q) => p.ax < q.ax ? -1 : p.ax > q.ax ? 1 : p.c - q.c || p.sOut - q.sOut || (p.kind < q.kind ? -1 : p.kind > q.kind ? 1 : 0) || p.ri - q.ri || p.a0 - q.a0);
+        const PC = []; P0.forEach(p => { const l = PC[PC.length - 1]; if (l && l.ax === p.ax && l.c === p.c && l.kind === p.kind && l.sOut === p.sOut && l.ri === p.ri && Math.abs(l.a1 - p.a0) < .02) l.a1 = p.a1; else PC.push(Object.assign({}, p)); });
+        const wb = (p, t0, t1, a0, a1, z0, z1, col, o) => p.ax === 'h' ? O.box(a0, a1, p.c + t0, p.c + t1, z0, z1, col, o) : O.box(p.c + t0, p.c + t1, a0, a1, z0, z1, col, o);
+        PC.forEach(p => {
+          if (p.kind === 'rail') { const s = p.sOut; for (let a = p.a0; a <= p.a1 + .01; a += 1.2) wb(p, -.04, .04, Math.min(a, p.a1) - .04, Math.min(a, p.a1) + .04, zf, zf + 1.05, TRIM); wb(p, -.05, .05, p.a0, p.a1, zf + 1.0, zf + 1.07, TRIM); wb(p, -.02, .02, p.a0, p.a1, zf + .45, zf + .5, TRIM); R.sol[fi].push(p.ax === 'h' ? [p.a0, p.a1, p.c - .12, p.c + .12] : [p.c - .12, p.c + .12, p.a0, p.a1]); return; }
+          const ext = p.kind === 'ext', s = p.sOut, op = [];
+          (F.doors || []).forEach(d => { const hax = d[0] === 'h', pos = hax ? d[1] : d[2], c = hax ? d[2] : d[1]; if (d[0] === p.ax && Math.abs(c - p.c) < .02 && pos >= p.a0 - .01 && pos <= p.a1 + .01) op.push({ a: Math.max(p.a0, pos - d[3] / 2), b: Math.min(p.a1, pos + d[3] / 2), type: d[4], door: 1 }); });
+          if (ext) { const len = p.a1 - p.a0, rk = rooms[p.ri][1], wide = rk === 'sun', n = Math.max(0, Math.round((len - .8) / (wide ? 2.4 : 3.1))); for (let i = 0; i < n; i++) { const pos = p.a0 + len * (i + .5) / n, ww = wide ? 1.9 : rk === 'bath' ? .7 : 1.25; if (pos - ww / 2 < p.a0 + .3 || pos + ww / 2 > p.a1 - .3) continue; if (op.some(o => pos + ww / 2 + .3 > o.a && pos - ww / 2 - .3 < o.b)) continue; op.push({ a: pos - ww / 2, b: pos + ww / 2, type: 'win', sill: wide ? .35 : rk === 'bath' ? 1.45 : .9, head: wide ? zf + 2.3 - zf + zf : 0 }); } }
+          op.sort((a, b) => a.a - b.a);
+          const inn = s > 0 ? [-.2, 0] : [0, .2], outL = s > 0 ? [0, .09] : [-.09, 0], mid = [-.07, .07], isInt = !ext, plinth = fi === 0 && ext;
+          const slice = (a, b) => { if (b - a < .02) return; if (ext) { wb(p, inn[0], inn[1], a, b, fi ? zf - SLAB : 0, zTop + (fi ? 0 : (hasUp ? SLAB : 0)), wallC); if (plinth) { wb(p, outL[0], outL[1], a, b, 0, zf + .35, PLINTH); wb(p, outL[0], outL[1], a, b, zf + .35, zTop + (hasUp ? SLAB : 0), sidC); } else wb(p, outL[0], outL[1], a, b, fi ? zf - SLAB : 0, zTop, sidC); } else wb(p, mid[0], mid[1], a, b, fi ? zf - SLAB : 0, zTop, '#e4ddd0'); };
+          const above = (o, zlo) => { const zt2 = zTop + (!fi && hasUp ? SLAB : 0), zl = zlo; if (ext) { wb(p, inn[0], inn[1], o.a, o.b, zl, zt2, wallC); wb(p, outL[0], outL[1], o.a, o.b, zl, zt2, sidC); } else wb(p, mid[0], mid[1], o.a, o.b, zl, zt2, '#e4ddd0'); };
+          let cur = p.a0; const solids = [];
+          op.forEach(o => { slice(cur, o.a); solids.push([cur, o.a]); cur = o.b;
+            if (o.type === 'win') { const sill = zf + o.sill - .25 + (o.sill < .5 ? 0 : 0), zs = zf + o.sill, zh = Math.min(zTop - .35, zf + (o.sill < .5 ? 2.3 : o.sill > 1.2 ? 2.0 : 2.15)); if (ext) { wb(p, inn[0], inn[1], o.a, o.b, fi ? zf - SLAB : 0, zs, wallC); wb(p, outL[0], outL[1], o.a, o.b, plinth ? zf + .35 : (fi ? zf - SLAB : 0), zs, sidC); if (plinth) wb(p, outL[0], outL[1], o.a, o.b, 0, Math.min(zs, zf + .35), PLINTH); wb(p, inn[0], inn[1], o.a, o.b, zh, zTop + (!fi && hasUp ? SLAB : 0), wallC); wb(p, outL[0], outL[1], o.a, o.b, zh, zTop + (!fi && hasUp ? SLAB : 0), sidC); }
+                const ga = p.ax === 'h' ? [[o.a, p.c, zs], [o.b, p.c, zs], [o.b, p.c, zh], [o.a, p.c, zh]] : [[p.c, o.a, zs], [p.c, o.b, zs], [p.c, o.b, zh], [p.c, o.a, zh]]; O.face(ga, GLASS, { a: .5, glow: null }); wb(p, -.05, .05, o.a - .05, o.b + .05, zs - .05, zs + .03, TRIM); wb(p, -.05, .05, o.a - .05, o.b + .05, zh - .03, zh + .05, TRIM); wb(p, -.05, .05, o.a - .05, o.a + .03, zs, zh, TRIM); wb(p, -.05, .05, o.b - .03, o.b + .05, zs, zh, TRIM); const mm = (o.a + o.b) / 2; wb(p, -.03, .03, mm - .02, mm + .02, zs, zh, TRIM); wb(p, -.03, .03, o.a, o.b, (zs + zh) / 2 - .02, (zs + zh) / 2 + .02, TRIM); solids.push([o.a, o.b]); }
+            else { const dh = o.type === 'gar' ? 2.5 : o.type === 'open' ? 2.35 : 2.15; if (o.type !== 'open' || o.b - o.a < 3) { above(o, zf + dh); } else above(o, zf + dh);
+              if (o.type === 'ext' || o.type === 'door') { wb(p, -.09, .09, o.a - .06, o.a + .02, zf, zf + dh, TRIM); wb(p, -.09, .09, o.b - .02, o.b + .06, zf, zf + dh, TRIM); wb(p, -.09, .09, o.a, o.b, zf + dh - .06, zf + dh + .04, TRIM); }
+              if (o.type === 'ext') { const sw = s > 0 ? -1 : 1; const lf = (o.b - o.a) * .92; if (p.ax === 'h') O.box(o.a + .03, o.a + .08, p.c - s * .05, p.c - s * .05 + sw * -lf * 0 + (-s) * lf, zf, zf + 2.05, '#7a5238'); else O.box(p.c - s * .05, p.c - s * .05 + (-s) * lf, o.a + .03, o.a + .08, zf, zf + 2.05, '#7a5238'); }
+              if (o.type === 'gar') { const pn = p.ax === 'h' ? [o.a, o.b, p.c - .06, p.c + .06] : [p.c - .06, p.c + .06, o.a, o.b]; O.box(pn[0], pn[1], pn[2], pn[3], 0, zf + 2.45, '#e8e4dc'); for (let z = zf + .6; z < zf + 2.4; z += .6) { if (p.ax === 'h') O.box(o.a, o.b, p.c - .08 * s, p.c - .08 * s + .02, z, z + .03, '#b8b4ac'); } solids.push([o.a, o.b]); } } });
+          slice(cur, p.a1); solids.push([cur, p.a1]);
+          solids.forEach(([a, b]) => { if (b - a > .02) R.sol[fi].push(p.ax === 'h' ? [a, b, p.c - .16, p.c + .16] : [p.c - .16, p.c + .16, a, b]); }); });
+        /* a railing round each stairwell, open where the stair comes up */
+        voids.forEach(v => { const [x0, y0, x1, y1] = v, st0 = P.stairs, ex = st0 && Math.abs(st0.x0 - x0) < .3 && Math.abs(st0.y0 - y0) < .3 || st0 && Math.abs(st0.y1 - y1) < .3 && Math.abs(st0.x0 - x0) < .3 ? (st0.up === '-y' ? 's' : 'n') : v[4], bar = (a, b, c, d, edge) => { if (edge === ex) return; O.box(a, b, c, d, zf, zf + 1.05, TRIM); R.sol[fi].push([Math.min(a, b) - .1, Math.max(a, b) + .1, Math.min(c, d) - .1, Math.max(c, d) + .1]); };
+          bar(x0, x1, y0 - .04, y0 + .04, 's'); bar(x0, x1, y1 - .04, y1 + .04, 'n'); bar(x0 - .04, x0 + .04, y0, y1, 'w'); bar(x1 - .04, x1 + .04, y0, y1, 'e'); });
+        R.zTop = Math.max(R.zTop || 0, zTop);
+      });
+      R.wallTop = hasUp ? ZU + P.fl[1].h : Z0 + WH0;
+      /* the stairs */
+      if (P.stairs) { const S = P.stairs, n = 16, up = S.up, hz = (ZU - Z0) / n; for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, z1 = Z0 + (i + 1) * hz;
+          const b = up === '+y' ? [S.x0, S.x1, S.y0 + (S.y1 - S.y0) * t0, S.y0 + (S.y1 - S.y0) * t1] : up === '-y' ? [S.x0, S.x1, S.y1 - (S.y1 - S.y0) * t1, S.y1 - (S.y1 - S.y0) * t0] : up === '+x' ? [S.x0 + (S.x1 - S.x0) * t0, S.x0 + (S.x1 - S.x0) * t1, S.y0, S.y1] : [S.x1 - (S.x1 - S.x0) * t1, S.x1 - (S.x1 - S.x0) * t0, S.y0, S.y1];
+          R.base.box(b[0], b[1], b[2], b[3], Z0, z1, '#a8845c', { top: '#c8a070' }); } }
+      /* furniture */
+      furnish(R, cu, fu, floC, wallC);
+      /* the exterior: roof, porches, chimney, dormers */
+      roofBuild(R, P, cu, roofC, sidC, hasUp);
+      return R;
+    }
+    window.houseBuild = houseBuild; window.FARMK = { SID, ROOFC, WALLC, FLOORC, FURN, Z0, ZU, sub, TRIM, GLASS, roofFacesRef: null };
+    /* the furniture, room by room (all in the house's own metres) */
+    function furnish(R, cu, fu, floC, wallC) {
+      const [, wood, soft, acc] = fu, P = R.P;
+      P.fl.forEach((F, fi) => { const O = fi ? R.upper : R.base, zf = fi ? ZU : Z0, bl = (a, b, c, d, z0, z1, col, o, solid) => { if (solid && (F.doors || []).some(dr => { const hz = dr[0] === 'h', w = dr[3] / 2 + .25, q = hz ? [dr[1] - w, dr[1] + w, dr[2] - .95, dr[2] + .95] : [dr[1] - .95, dr[1] + .95, dr[2] - w, dr[2] + w]; return a < q[1] && b > q[0] && c < q[3] && d > q[2]; })) return;   /* (no cabinet, bench or bed across a doorway) */  O.box(a, b, c, d, zf + z0, zf + z1, col, o); if (solid) R.sol[fi].push([a - .05, b + .05, c - .05, d + .05]); };
+        const rug = (a, b, c, d, col) => O.box(a, b, c, d, zf, zf + .02, col);
+        const doRoom = rm => { const [nm, k, x0, y0, x1, y1] = rm, w = x1 - x0, d = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; O.glowDot(cx, cy, zf + (fi ? F.h : (P.fl.length > 1 ? WH0 : WH0)) - .15, .12, '#ffe6a8');
+          const living = (ax0, ay0, ax1, ay1) => { const sw = Math.min(2.3, (ax1 - ax0) - 1), scx = (ax0 + ax1) / 2; rug(ax0 + .6, ax1 - .6, ay0 + .8, ay1 - .6, acc); bl(scx - sw / 2, scx + sw / 2, ay1 - 1.05, ay1 - .2, 0, .45, soft, null, 1); bl(scx - sw / 2, scx + sw / 2, ay1 - .35, ay1 - .15, .45, .95, soft); bl(scx - sw / 2 - .2, scx - sw / 2, ay1 - 1.05, ay1 - .2, 0, .65, soft); bl(scx + sw / 2, scx + sw / 2 + .2, ay1 - 1.05, ay1 - .2, 0, .65, soft); bl(scx - .6, scx + .6, ay1 - 2.5, ay1 - 1.8, 0, .4, wood, null, 1);
+            bl(ax0 + .15, ax0 + .65, (ay0 + ay1) / 2 - .9, (ay0 + ay1) / 2 + .9, 0, .55, wood, null, 1); bl(ax0 + .2, ax0 + .28, (ay0 + ay1) / 2 - .6, (ay0 + ay1) / 2 + .6, .85, 1.45, '#15171a'); bl(ax1 - .5, ax1 - .15, ay0 + .8, ay0 + 1.9, 0, 1.9, wood, null, 1); bl(ax1 - .8, ax1 - 0.1, ay1 - 2.6, ay1 - 1.9, 0, .7, soft, null, 1); };
+          const dining = (ax0, ay0, ax1, ay1) => { const tx = (ax0 + ax1) / 2, ty = (ay0 + ay1) / 2, tw = Math.min(2.2, (ax1 - ax0) - 1.8), td = Math.min(1.1, (ay1 - ay0) - 1.6); rug(tx - tw / 2 - .5, tx + tw / 2 + .5, ty - td / 2 - .5, ty + td / 2 + .5, acc); bl(tx - tw / 2, tx + tw / 2, ty - td / 2, ty + td / 2, .72, .78, wood); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => bl(tx + a * (tw / 2 - .08) - .04, tx + a * (tw / 2 - .08) + .04, ty + b * (td / 2 - .08) - .04, ty + b * (td / 2 - .08) + .04, 0, .72, wood));
+            R.sol[fi].push([tx - tw / 2, tx + tw / 2, ty - td / 2, ty + td / 2]); for (let i = 0; i < 3; i++) [-1, 1].forEach(sd => { const x = tx - tw / 2 + .45 + i * (tw - .9) / 2; bl(x - .2, x + .2, ty + sd * (td / 2 + .3) - .2, ty + sd * (td / 2 + .3) + .2, 0, .45, soft); bl(x - .2, x + .2, ty + sd * (td / 2 + .45) - .03, ty + sd * (td / 2 + .45) + .03, .45, .95, wood); }); bl(ax0 + .3, Math.min(ax1 - .3, ax0 + 2.2), ay1 - .55, ay1 - .15, 0, .9, wood, null, 1); O.glowDot(tx, ty, zf + 2.0, .14, '#ffe6a8'); };
+          const kitchen = () => { const L = w >= d ? 'x' : 'y'; const cab = (a, b, c, dd) => { bl(a, b, c, dd, 0, .9, '#e8e2d4', { top: '#6a6a6e' }, 1); }; const bk = y1 - .65;
+            cab(x0 + .15, x1 - .15, bk, y1 - .12); bl(x0 + .15, x1 - .15, y1 - .35, y1 - .12, 1.4, 2.2, '#e8e2d4'); const sx = x0 + .9 + (w - 1.8) * .5; bl(sx - .35, sx + .35, bk + .05, y1 - .2, .9, .95, '#15171a'); bl(sx - .35, sx + .35, y1 - .4, y1 - .12, 1.55, 2.2, '#9a9a9e'); bl(x1 - 1.3, x1 - .4, y1 - .8, y1 - .1, 0, 1.85, '#d9d9d6', null, 1); bl(x0 + .6, x0 + 1.4, bk + .06, y1 - .2, .88, .92, '#8a9aa6'); R.spots.push(['fridge', x1 - .85, y1 - 1.3, fi]);
+            if (w > 4 && d > 3) { bl(cx - 1.2, cx + 1.2, cy - .55, cy + .35, 0, .92, wood, { top: '#c8c4bc' }, 1); for (let i = -1; i <= 1; i += 2) bl(cx + i * .7 - .2, cx + i * .7 + .2, cy + .55, cy + .95, 0, .75, soft); } else { bl(cx - .6, cx + .6, cy - .35, cy + .35, .72, .78, wood, null, 1); } };
+          const bedroom = () => { const master = /Primary/.test(nm), bw = master ? 1.9 : 1.5, hy = d >= w ? y1 : y1, bx = Math.min(Math.max(cx, x0 + bw / 2 + .9), x1 - bw / 2 - .9); rug(bx - bw / 2 - .5, bx + bw / 2 + .5, y1 - 3.2, y1 - .5, acc); bl(bx - bw / 2, bx + bw / 2, y1 - 2.15, y1 - .08, 0, .5, wood, null, 1); bl(bx - bw / 2 + .05, bx + bw / 2 - .05, y1 - 2.1, y1 - .3, .5, .72, '#f4f1ea'); bl(bx - bw / 2, bx + bw / 2, y1 - .12, y1 - .06, .5, 1.25, wood); [[-.38, 1], [.38, 1]].forEach(([o]) => bl(bx + o * bw * .55 - .3, bx + o * bw * .55 + .3, y1 - .6, y1 - .3, .72, .8, '#fbfaf5')); bl(bx - bw / 2 + .05, bx + bw / 2 - .05, y1 - 1.3, y1 - 1.0, .72, .75, acc);
+            bl(bx - bw / 2 - .55, bx - bw / 2 - .1, y1 - .55, y1 - .12, 0, .55, wood, null, 1); bl(bx + bw / 2 + .1, bx + bw / 2 + .55, y1 - .55, y1 - .12, 0, .55, wood, null, 1); bl(x0 + .12, x0 + .75, cy - .9, cy + .3 + (master ? .4 : 0), 0, 2.0, wood, null, 1); if (!master && w > 3.5) { bl(x1 - .8, x1 - .15, y0 + .5, y0 + 1.9, 0, .75, wood, null, 1); bl(x1 - 1.4, x1 - .95, y0 + .9, y0 + 1.4, 0, .45, soft); } O.glowDot(bx, y1 - .3, zf + 1.1, .08, '#ffe6a8'); if (master && !R.spots.some(s => s[0] === 'bed')) R.spots.push(['bed', bx, y1 - 2.7, fi]); else if (!R.spots.some(s => s[0] === 'bed')) R.pendingBed = [bx, y1 - 2.7, fi]; };
+          const bath = () => { const t = w > 2.6 && d > 2.8; bl(x0 + .1, Math.min(x1 - .1, x0 + 1.8), y1 - .85, y1 - .1, 0, .55, '#f4f1ea', null, 1); bl(x0 + .15, Math.min(x1 - .15, x0 + 1.7), y1 - .8, y1 - .15, .5, .55, '#bcd6e8'); bl(x1 - .6, x1 - .15, cy - .2, cy + .2, 0, .45, '#f4f1ea', null, 1); bl(x1 - .35, x1 - .12, cy - .22, cy + .22, .45, .9, '#f4f1ea'); bl(x0 + .12, x0 + .55, y0 + .3, y0 + 1.1, 0, .85, wood, { top: '#e8e4dc' }, 1); bl(x0 + .08, x0 + .1, y0 + .4, y0 + 1.0, 1.1, 1.8, '#b8d0e0'); };
+          const office = () => { bl(x0 + .4, x0 + 1.9, y1 - .85, y1 - .15, .72, .78, wood, null, 1); bl(x0 + .4, x0 + .5, y1 - .8, y1 - .2, 0, .72, wood); bl(x0 + 1.7, x0 + 1.8, y1 - .8, y1 - .2, 0, .72, wood); bl(x0 + 1.0, x0 + 1.5, y1 - .78, y1 - .72, .78, 1.15, '#15171a'); bl(x0 + 1.0, x0 + 1.4, y1 - 1.5, y1 - 1.1, 0, .5, soft); bl(x1 - .45, x1 - .1, y0 + .4, y0 + 2.4, 0, 2.0, wood, null, 1); bl(x1 - .6, x1 - .15, y1 - .7, y1 - .15, 0, 1.2, '#8a8a8e', null, 1); rug(cx - 1, cx + 1, cy - .6, cy + .8, acc); };
+          const hall = () => { bl(x0 + .15, Math.min(x1 - .15, x0 + 1.4), y0 + .2, y0 + .55, 0, .8, wood, null, 1); rug(x0 + .3, x1 - .3, cy - 1.2, cy + 1.2, acc); if (nm === 'Foyer' || nm === 'Hall' || /Entry/.test(nm)) { if (!R.spots.some(s => s[0] === 'design')) { bl(x0 + .15, x0 + .6, cy - .5, cy + .7, 0, .9, wood, { top: '#e8e4dc' }, 1); [['#a8402e', 0], ['#9db39a', .13], ['#6f87a0', .26], ['#e6d08a', .39]].forEach(([c, o]) => bl(x0 + .2, x0 + .55, cy - .45 + o, cy - .35 + o, .9, 1.0, c)); R.spots.push(['design', x0 + 1.0, cy + .1, fi]); } } };
+          const mud = () => { bl(x0 + .12, x0 + .6, y0 + .3, Math.min(y1 - .3, y0 + 2.4), 0, .5, wood, null, 1); bl(x0 + .1, x0 + .2, y0 + .3, Math.min(y1 - .3, y0 + 2.4), 1.4, 1.6, wood); if (w > 3) { bl(x1 - .8, x1 - .15, y1 - .8, y1 - .15, 0, .95, '#f4f1ea', null, 1); bl(x1 - 1.7, x1 - 1.0, y1 - .8, y1 - .15, 0, .95, '#e6e6e2', null, 1); } };
+          const pantry = () => { bl(x0 + .1, x0 + .5, y0 + .2, y1 - .2, 0, 2.0, wood, null, 1); bl(x1 - .5, x1 - .1, y0 + .2, y1 - .2, 0, 2.0, wood, null, 1); };
+          const garage = () => { bl(x0 + 1, x0 + 3.0, y0 + 1.3, y0 + 4.9, 0, 1.3, '#8a2a2a', null, 1); bl(x0 + 1.15, x0 + 2.85, y0 + 2.0, y0 + 3.2, 1.3, 1.65, '#6a8aa0'); [[1.35, 1.35], [2.65, 1.35], [1.35, 4.8], [2.65, 4.8]].forEach(([a, b]) => bl(x0 + a - .15, x0 + a + .15, y0 + b - .15, y0 + b + .15, 0, .5, '#1a1a1e')); bl(x1 - .45, x1 - .1, y0 + .5, y1 - .5, 0, 1.9, '#8a8a8e', null, 1); };
+          const shop = () => { bl(x1 - .9, x1 - .2, y0 + .5, y0 + 8, 0, .95, '#7a7a80', { top: wood }, 1); bl(x0 + .5, x0 + .9, y0 + .4, y0 + 5, 0, 2.2, '#a82a2a', null, 1); bl(x0 + 2.6, x0 + 6.4, y0 + 2.5, y0 + 6.0, 0, .12, '#2a2a2e'); bl(x0 + 3.2, x0 + 5.8, y0 + 3.0, y0 + 5.4, .12, 1.0, '#c8a020', null, 1); bl(x0 + 3.5, x0 + 5.5, y0 + 3.3, y0 + 5.2, 1.0, 1.5, '#4a4a50'); bl(x1 - .15, x1 - .1, y0 + 2, y0 + 9, 1.3, 2.4, '#b8a070'); bl(x0 + .2, x0 + 2.4, y1 - .7, y1 - .15, 0, 1.0, '#8a8a8e', null, 1); };
+          const sun = () => { [[.6, .8], [2.2, 1.2], [.7, 3.4]].forEach(([a, b], i) => { bl(x0 + a, x0 + a + .7, y0 + b, y0 + b + .7, 0, .5, soft, null, 1); }); bl(x0 + 1.4, x0 + 2.2, y0 + 2.2, y0 + 3.0, 0, .45, wood, null, 1); [[.3, .3], [3.4, .3], [3.4, 4.2]].forEach(([a, b]) => { bl(x0 + a, x0 + a + .45, y0 + b, y0 + b + .45, 0, .45, '#7a5238'); O.ball(x0 + a + .22, y0 + b + .22, zf + 1.0, .45, '#3f7a36'); }); };
+          const loft = () => { living(x0, y0, x1, y1); };
+          const closet = () => { bl(x0 + .1, x1 - .1, y0 + .1, y0 + .25, 1.6, 1.65, '#8a8a8e'); for (let x = x0 + .4; x < x1 - .3; x += .45) bl(x, x + .04, y0 + .12, y0 + .24, .8, 1.6, soft); };
+          if (k === 'living') living(x0, y0, x1, y1); else if (k === 'dining') dining(x0, y0, x1, y1); else if (k === 'kitchen') kitchen(); else if (k === 'bed') bedroom(); else if (k === 'bath') bath(); else if (k === 'office') office(); else if (k === 'hall') hall(); else if (k === 'mud') mud(); else if (k === 'pantry') pantry(); else if (k === 'garage') garage(); else if (k === 'shop') shop(); else if (k === 'sun') sun(); else if (k === 'loft') loft(); else if (k === 'closet') closet();
+          else if (k === 'great') { const nk = !F.rooms.some(r => r[1] === 'kitchen'); living(x0, y0, x0 + w * (nk ? .5 : .55), y1); dining(x0 + w * (nk ? .5 : .55), y0, x1, nk ? y1 - 3.3 : y1); if (nk) doRoom(['Kitchen', 'kitchen', x0 + w * .5, y1 - 3.3, x1, y1]); if (P.loft || P.w > 20) { bl(x1 - 2.2, x1 - .2, y1 - .5, y1 - .15, 0, .9, wood, null, 1); } if (P.loft) { bl(x1 - .5, x1 - .1, y0 + .2, y0 + 1.5, 0, 1.0, '#7a7a80', null, 1); bl(x1 - .6, x1 - .2, y0 + .5, y0 + 1.1, 1.0, 2.8, '#6a6a68'); } }
+          }; F.rooms.forEach(doRoom);
+      });
+      if (R.pendingBed && !R.spots.some(s => s[0] === 'bed')) R.spots.push(['bed', R.pendingBed[0], R.pendingBed[1], R.pendingBed[2]]);
+      /* a design table where the plan has no hall: the first room */
+      if (!R.spots.some(s => s[0] === 'design')) { const r = P.fl[0].rooms[0]; R.spots.push(['design', (r[2] + r[4]) / 2, (r[3] + r[5]) / 2, 0]); }
+    }
+    /* the roof (hidden when you step inside), the porches, the chimney */
+    function roofBuild(R, P, cu, roofC, sidC, hasUp) {
+      const O = R.roof, zt = R.wallTop, ov = .6, dark = '#2a2a2e';
+      (P.roofs || []).forEach(r => roofFaces(O, r, zt + (r.z || 0), roofC, sidC, ov)); function roofFaces(O, r, z, roofC, sidC, ov) { const dark = '#2a2a2e', x0 = r.x0, x1 = r.x1, y0 = r.y0, y1 = r.y1, rs = r.rise, ym = (y0 + y1) / 2, xm = (x0 + x1) / 2;
+        if (r.t === 'gable' && r.ridge === 'x') { O.face([[x0 - ov, y0 - ov, z], [x1 + ov, y0 - ov, z], [x1 + ov, ym, z + rs], [x0 - ov, ym, z + rs]], roofC); O.face([[x0 - ov, y1 + ov, z], [x1 + ov, y1 + ov, z], [x1 + ov, ym, z + rs], [x0 - ov, ym, z + rs]], roofC); [[x0, -1], [x1, 1]].forEach(([x, s]) => O.face([[x, y0, z], [x, y1, z], [x, ym, z + rs]], sidC, { n: [s, 0] })); O.box(x0 - ov, x1 + ov, ym - .08, ym + .08, z + rs - .02, z + rs + .1, '#2a2a2e'); }
+        else if (r.t === 'gable') { O.face([[x0 - ov, y0 - ov, z], [x0 - ov, y1 + ov, z], [xm, y1 + ov, z + rs], [xm, y0 - ov, z + rs]], roofC); O.face([[x1 + ov, y0 - ov, z], [x1 + ov, y1 + ov, z], [xm, y1 + ov, z + rs], [xm, y0 - ov, z + rs]], roofC); [[y0, -1], [y1, 1]].forEach(([y, s]) => O.face([[x0, y, z], [x1, y, z], [xm, y, z + rs]], sidC, { n: [0, s] })); }
+        else if (r.t === 'gambrel') { const kn = (y1 - y0) * .2, kz = rs * .6, pr = [[y0 - ov, z], [y0 + kn, z + kz], [ym, z + rs]]; for (let i = 0; i < 2; i++) { O.face([[x0 - ov, pr[i][0], pr[i][1]], [x1 + ov, pr[i][0], pr[i][1]], [x1 + ov, pr[i + 1][0], pr[i + 1][1]], [x0 - ov, pr[i + 1][0], pr[i + 1][1]]], roofC); O.face([[x0 - ov, y1 + y0 - pr[i][0], pr[i][1]], [x1 + ov, y1 + y0 - pr[i][0], pr[i][1]], [x1 + ov, y1 + y0 - pr[i + 1][0], pr[i + 1][1]], [x0 - ov, y1 + y0 - pr[i + 1][0], pr[i + 1][1]]], roofC); }
+          [[x0, -1], [x1, 1]].forEach(([x, s]) => { O.face([[x, y0, z], [x, y0 + kn, z + kz], [x, ym, z + rs], [x, y1 - kn, z + kz], [x, y1, z]], sidC, { n: [s, 0] }); if (s > 0 || true) { const gx = x + s * .02; O.face([[gx, ym - .9, z + rs * .62], [gx, ym + .9, z + rs * .62], [gx, ym + .9, z + rs * .62 + 1.6], [gx, ym - .9, z + rs * .62 + 1.6]], GLASS, { n: [s, 0], a: .6 }); O.box(gx, gx + s * .05, ym - 1, ym + 1, z + rs * .62 - .08, z + rs * .62, TRIM); } }); O.box(x0 - ov, x1 + ov, ym - .08, ym + .08, z + rs - .02, z + rs + .1, dark); }
+        else if (r.t === 'hip') { const rr = Math.max(.01, (y1 - y0) / 2 - ((x1 - x0) / 2 > (y1 - y0) / 2 ? 0 : 0)), rx0 = x0 + (y1 - y0) / 2, rx1 = x1 - (y1 - y0) / 2; if (rx1 - rx0 < .2) { const m = [xm, ym, z + rs]; [[x0 - ov, y0 - ov, x1 + ov, y0 - ov], [x1 + ov, y0 - ov, x1 + ov, y1 + ov], [x1 + ov, y1 + ov, x0 - ov, y1 + ov], [x0 - ov, y1 + ov, x0 - ov, y0 - ov]].forEach(([a, b, c, d]) => O.face([[a, b, z], [c, d, z], m], roofC)); } else { O.face([[x0 - ov, y0 - ov, z], [x1 + ov, y0 - ov, z], [rx1, ym, z + rs], [rx0, ym, z + rs]], roofC); O.face([[x0 - ov, y1 + ov, z], [x1 + ov, y1 + ov, z], [rx1, ym, z + rs], [rx0, ym, z + rs]], roofC); O.face([[x0 - ov, y0 - ov, z], [x0 - ov, y1 + ov, z], [rx0, ym, z + rs]], roofC); O.face([[x1 + ov, y0 - ov, z], [x1 + ov, y1 + ov, z], [rx1, ym, z + rs]], roofC); } }
+        else if (r.t === 'shed') { O.face([[x0, y0 - ov, z], [x1 + ov, y0 - ov, z], [x1 + ov, y1 + ov, z + rs], [x0, y1 + ov, z + rs]], roofC); } window.FARMK.roofFaces = roofFaces; }
+      if (P.chimney) { const [cx, cy] = P.chimney; O.box(cx - .45, cx + .45, cy - .45, cy + .45, zt - 1, zt + 3.6, '#8a5a4a'); O.box(cx - .55, cx + .55, cy - .55, cy + .55, zt + 3.6, zt + 3.8, '#6a4a3a'); }
+      (P.dormers || []).forEach(dx => { const z = zt - .1 + 1.2; O.box(dx - .9, dx + .9, 1.0, 2.2, z, z + 1.7, sidC); O.face([[dx - 1.0, .9, z + 1.7], [dx + 1.0, .9, z + 1.7], [dx, 1.6, z + 2.9]], roofC); O.face([[dx - 1.0, 2.3, z + 1.7], [dx + 1.0, 2.3, z + 1.7], [dx, 1.6, z + 2.9]], roofC); O.face([[dx - 1.0, .9, z + 1.7], [dx - 1.0, 2.3, z + 1.7], [dx, 1.6, z + 2.9]], roofC); O.face([[dx + 1.0, .9, z + 1.7], [dx + 1.0, 2.3, z + 1.7], [dx, 1.6, z + 2.9]], roofC); O.face([[dx - .6, .98, z + .35], [dx + .6, .98, z + .35], [dx + .6, .98, z + 1.35], [dx - .6, .98, z + 1.35]], GLASS, { n: [0, -1], a: .6 }); });
+      /* the porches (these stay: they are the base's) */
+      const B = R.base; (P.porch || []).forEach(p => { const dz = .3; B.box(p.x0, p.x1, p.y0, p.y1, 0, dz, '#8a6a4a', { top: '#b08a5a' }); R.porch = R.porch || []; R.porch.push([p.x0, p.x1, p.y0, p.y1]);
+        const pz = Math.min(zt - .4, 3.0), rz = pz - .35; for (let x = p.x0 + .15; x <= p.x1 + .01; x += 2.6) B.box(x - .1, x + .1, p.y0 + .15, p.y0 + .35, dz, pz, TRIM); if (!p.front || true) { [[p.x0 + .15, p.y0 + .15], [p.x1 - .15, p.y0 + .15]].forEach(([x, y]) => B.box(x - .1, x + .1, y - .1, y + .1, dz, pz, TRIM)); }
+        B.face([[p.x0 - .3, p.y0 - .3, rz], [p.x1 + .3, p.y0 - .3, rz], [p.x1 + .3, p.y1, pz + .4], [p.x0 - .3, p.y1, pz + .4]], '#4a4a4e'); B.box(p.x0, p.x1, p.y0 + .1, p.y0 + .16, dz + .9, dz + .96, TRIM);
+        const gap = (p.front && P.fl[0].doors.length) ? (P.fl[0].doors.find(d => d[0] === 'h' && d[2] === 0 && d[4] === 'ext') || [0, (p.x0 + p.x1) / 2])[1] : null; if (gap != null) for (let i = 0; i < 3; i++) B.box(gap - 1.0, gap + 1.0, p.y0 - .3 - i * .3, p.y0 - i * .3, 0, dz - (i + 1) * .1, '#b08a5a'); if (p.side) B.box(p.x1 - .15, p.x1 - .1, p.y0, p.y1, dz + .9, dz + .96, TRIM);
+        B.box(p.x0 + (p.x1 - p.x0) * .25 - .5, p.x0 + (p.x1 - p.x0) * .25 + .5, p.y0 + .7, p.y0 + 1.5, dz, dz + .45, '#a88a60'); B.box(p.x0 + (p.x1 - p.x0) * .25 - .5, p.x0 + (p.x1 - p.x0) * .25 + .5, p.y0 + 1.4, p.y0 + 1.5, dz + .45, dz + 1.1, '#a88a60'); });
+    }
+  } catch (e) { console.warn('Farm estates (houses) failed to start; the game is unaffected', e); }
+})();
+
+/* ════════ WESTLAND FARM ESTATES, part two: the land, the barns, the animals, the work ════════ */
+;(function () {
+  try {
+    const K = window.FARMK, PLANS = window.FARMPLANS, houseBuild = window.houseBuild, { SID, ROOFC, WALLC, FLOORC, FURN, Z0, ZU, TRIM, GLASS } = K, roofFaces = (...a) => K.roofFaces(...a); try { houseBuild(PLANS.cape, { wall: 0, sid: 0, floor: 0, roof: 0, furn: 0 }); } catch (e) { }
+    const WOOD = '#6a5038', RAIL = '#8a6a4a', RED = '#a8402e', BARN = '#9a3a2c', GRASS = '#7aa84e';
+    const RNG = k => { let r = (k * 2654435761) % 2147483647 || 7; return () => (r = (r * 16807) % 2147483647) / 2147483647; };
+    const money0 = n => '$' + Math.round(n).toLocaleString();
+
+    /* ── the six farms ── */
+    const acreWD = a => { const A = a * 4047, W = Math.round(Math.sqrt(A * 1.2) / 2) * 2, D = Math.round(A / W / 2) * 2; return [W, D]; };
+    const EST = [
+      { id: 'hickory', name: 'Hickory Hollow Farm', plan: 'farmhouse', acres: 5, price: 95000, anchor: [-2500, 1100], tag: 'Classic two-storey farmhouse · wraparound porch', cu: { wall: 0, sid: 0, floor: 0, roof: 0, furn: 3 }, hy: 36,
+        groups: [{ k: 'chicken', n: 14, zone: 'coop' }, { k: 'goat', n: 3, zone: 'goat' }], crop: { k: 'veg', name: 'tomatoes & corn' }, hives: 4, stand: 1 },
+      { id: 'redmaple', name: 'Red Maple Barnhouse', plan: 'barnhouse', acres: 12, price: 145000, anchor: [-3000, -2400], tag: 'Gambrel barnhouse with a loft · stable and paddocks', cu: { wall: 5, sid: 2, floor: 4, roof: 5, furn: 0 }, hy: 40,
+        groups: [{ k: 'horse', n: 4, zone: 'paddock' }, { k: 'sheep', n: 6, zone: 'sheep' }], crop: { k: 'hay', name: 'hay' }, stand: 1 },
+      { id: 'prairie', name: 'Prairie Wind Ranch', plan: 'ranch', acres: 30, price: 232000, anchor: [-4500, 2300], tag: 'Long ranch house · cattle, wheat and a windmill', cu: { wall: 5, sid: 6, floor: 1, roof: 3, furn: 3 }, hy: 44,
+        groups: [{ k: 'cow', n: 12, zone: 'range' }], crop: { k: 'wheat', name: 'wheat' }, stand: 1 },
+      { id: 'willow', name: 'Willow Bend Dairy', plan: 'dairy', acres: 22, price: 255000, anchor: [-4300, -1500], tag: 'Foursquare farmhouse · dairy herd, silos and corn', cu: { wall: 3, sid: 4, floor: 2, roof: 1, furn: 3 }, hy: 40,
+        groups: [{ k: 'dairy', n: 10, zone: 'range' }, { k: 'pig', n: 7, zone: 'sty' }], crop: { k: 'corn', name: 'corn' }, stand: 1 },
+      { id: 'stonegate', name: 'Stonegate Barndominium', plan: 'barndo', acres: 8, price: 165000, anchor: [-2600, 3300], tag: 'Modern barndominium with a workshop · alpacas and a greenhouse', cu: { wall: 5, sid: 5, floor: 3, roof: 3, furn: 1 }, hy: 36,
+        groups: [{ k: 'alpaca', n: 6, zone: 'range' }, { k: 'chicken', n: 8, zone: 'coop' }], crop: { k: 'veg', name: 'greenhouse vegetables' }, stand: 1 },
+      { id: 'cedar', name: 'Cedar Ridge Orchard Farm', plan: 'cape', acres: 15, price: 208000, anchor: [-5800, -2600], tag: 'Cape Cod farmhouse with a sunroom · apple orchard, sheep and bees', cu: { wall: 1, sid: 1, floor: 2, roof: 5, furn: 2 }, hy: 36,
+        groups: [{ k: 'sheep', n: 8, zone: 'range' }, { k: 'pig', n: 6, zone: 'sty' }], crop: { k: 'apple', name: 'apples' }, hives: 6, stand: 1 }
+    ];
+    const ANI = { chicken: { n: 'chickens', prod: 'eggs', val: 1.0, cost: .5, sz: .35, spd: .5 }, goat: { n: 'goats', prod: 'goat milk', val: 3.5, cost: 2, sz: .7, spd: .9 }, horse: { n: 'horses', prod: 'boarding fees', val: 5.5, cost: 6, sz: 1.3, spd: 1.3 }, sheep: { n: 'sheep', prod: 'wool', val: 4, cost: 2, sz: .8, spd: .7 },
+      cow: { n: 'beef cattle', prod: 'beef sales', val: 7, cost: 4, sz: 1.2, spd: .6 }, dairy: { n: 'dairy cows', prod: 'milk', val: 9, cost: 4.5, sz: 1.2, spd: .55 }, pig: { n: 'pigs', prod: 'pork', val: 5, cost: 2.5, sz: .8, spd: .6 }, alpaca: { n: 'alpacas', prod: 'fibre', val: 6, cost: 3, sz: .95, spd: .8 } };
+    const CROPS = { veg: { seed: 300, val: 1500, col: '#4f9a3a', ripe: '#d8402a', h: .55 }, hay: { seed: 600, val: 3000, col: '#9ab85a', ripe: '#d8c060', h: .6 }, wheat: { seed: 1100, val: 5200, col: '#8ab85a', ripe: '#e0c060', h: .8 }, corn: { seed: 1000, val: 4600, col: '#5a9a3a', ripe: '#d8c868', h: 1.6 }, apple: { seed: 0, val: 2600, col: '#3f7a36', ripe: '#d8402a', h: 2.4 } };
+    EST.forEach(E => { const [W, D] = acreWD(E.acres); E.W = W; E.D = D; });
+    /* estate-local layouts: zones, buildings, fields (x across the front, y away from the road) */
+    function layout(E) { const W = E.W, D = E.D, hw = W / 2, L = { zones: {}, bld: [], fence: [], field: null, spots: [], water: [], feed: [], col: [], items: [] }, Z = L.zones, hy = E.hy, P = PLANS[E.plan], dx = (P.fl[0].doors.find(d => d[0] === 'h' && d[2] === 0 && d[4] === 'ext') || [0, P.w / 2])[1]; L.hx = -dx;
+      const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+      if (E.id === 'hickory') { Z.coop = [-62, 48, -38, 68]; Z.goat = [26, 80, 70, 118]; L.field = [-72, 84, -24, 120]; L.bld.push(['barn', 44, 56, 16, 12, 1], ['shed', -44, 80, 6, 5]); L.items.push(['coop', -50, 52], ['pond', 50, 104, 11, 7], ['hive', -20, 124], ['hive', -17, 124], ['hive', -14, 124], ['hive', -11, 124], ['stand', 16, 14], ['trees', -hw + 8, 30, 8]); L.fence.push([Z.coop, 's'], [Z.goat, 's'], [L.field, 'e']); }
+      if (E.id === 'redmaple') { Z.paddock = [34, 92, 130, 176]; Z.sheep = [-112, 60, -44, 100]; L.field = [-112, 112, -20, 192]; L.bld.push(['stable', 66, 60, 26, 10], ['shed', -60, 48, 8, 6]); L.items.push(['windmill', 12, 100], ['pond', 90, 190, 12, 8], ['tractor', -40, 64], ['hay', 20, 70], ['hay', 22.5, 70], ['stand', 18, 14], ['trees', -hw + 8, 30, 10]); L.fence.push([Z.paddock, 's'], [Z.sheep, 'e'], [L.field, 'e']); }
+      if (E.id === 'prairie') { Z.range = [-176, 160, 176, 310]; L.field = [24, 84, 170, 150]; L.bld.push(['barn', -84, 80, 30, 18, 1], ['silo', -50, 86, 4.2, 14], ['shed', 70, 70, 14, 8]); L.items.push(['windmill', 80, 170], ['pond', -120, 130, 16, 10], ['tractor', 56, 58], ['hay', -40, 112], ['hay', -37.5, 112], ['hay', -35, 112], ['stand', 18, 14], ['trees', -hw + 10, 30, 12]); L.fence.push([Z.range, 's'], [L.field, 'e']); }
+      if (E.id === 'willow') { Z.range = [-150, 150, 150, 262]; Z.sty = [-146, 50, -96, 90]; L.field = [34, 74, 150, 142]; L.bld.push(['barn', -70, 84, 36, 16, 1], ['silo', -40, 80, 3.6, 16], ['silo', -34, 80, 3.6, 16], ['shed', 70, 60, 12, 8]); L.items.push(['pond', 110, 190, 14, 9], ['hay', 60, 56], ['stand', 18, 14], ['trees', -hw + 8, 30, 10], ['trees', hw - 18, 30, 10]); L.fence.push([Z.range, 's'], [Z.sty, 's'], [L.field, 'e']); }
+      if (E.id === 'stonegate') { Z.range = [-88, 80, 12, 154]; Z.coop = [56, 62, 82, 84]; L.field = [-86, 40, -30, 62]; L.bld.push(['greenhouse', -58, 48, 24, 9], ['shed', 100, 40, 8, 6]); L.items.push(['coop', 66, 66], ['stand', 18, 14], ['trees', -hw + 8, 30, 8], ['pond', 70, 126, 10, 7]); L.fence.push([Z.range, 's'], [Z.coop, 'w']); }
+      if (E.id === 'cedar') { Z.range = [20, 92, 120, 200]; Z.sty = [34, 50, 76, 76]; L.field = [-124, 62, -14, 202]; L.bld.push(['barn', -70, 40, 18, 12, 1], ['shed', 100, 44, 8, 6]); L.items.push(['hive', 10, 100], ['hive', 12.5, 100], ['hive', 15, 100], ['hive', 10, 103], ['hive', 12.5, 103], ['hive', 15, 103], ['stand', 18, 14], ['pond', 90, 210, 12, 8], ['trees', -hw + 8, 24, 8]); L.fence.push([Z.range, 's'], [Z.sty, 'w']); }
+      /* the work points */
+      E.groups.forEach((g, i) => { const z = Z[g.zone], cx = (z[0] + z[2]) / 2, side = z[1] + 3; g.z = z; g.feed = [z[0] + 4, z[1] + 3]; g.water = [z[2] - 4, z[1] + 3]; g.col = [cx, z[1] + 3]; g.fenceTrough = 1; });
+      return L; }
+    EST.forEach(E => { E.L = layout(E); });
+
+    /* ── choosing the sites: along the county roads, clear of towns, roads and one another ── */
+    const townD = (x, y) => Math.min(...WEST.towns.map(T => Math.max(Math.abs(x - T.x), Math.abs(y - T.y))));
+    const roadD = (x, y) => { let d = 1e9; for (const r of WEST.R) { const t = Math.max(0, Math.min(r.L, (x - r.a[0]) * r.u[0] + (y - r.a[1]) * r.u[1])); d = Math.min(d, Math.hypot(r.a[0] + r.u[0] * t - x, r.a[1] + r.u[1] * t - y) - r.h); } if (typeof skyDist === 'function' && typeof RSKY !== 'undefined') d = Math.min(d, skyDist(x, y) - RSKY.lo); return d; };
+    const frame = (O, f) => { const a = Math.atan2(f[1], f[0]) + Math.PI / 2, c = Math.cos(a), s = Math.sin(a); return { O, a, c, s, w: (x, y) => [O[0] + x * c - y * s, O[1] + x * s + y * c], l: (X, Y) => { const dx = X - O[0], dy = Y - O[1]; return [dx * c + dy * s, -dx * s + dy * c]; } }; };
+    const siteOK = (E, fr, others) => { const W = E.W, D = E.D; for (let x = -W / 2 - 14; x <= W / 2 + 14; x += 18) for (let y = 4; y <= D + 14; y += 18) { const [wx, wy] = fr.w(x, y); if (wx > WEST.X1 - 120 || wx < WEST.X0 + 150 || wy > WEST.Y1 - 150 || wy < WEST.Y0 + 150) return false; if (townD(wx, wy) < 460) return false; if (westHub(wx, wy)) return false; if (y > 14 && roadD(wx, wy) < 8) return false; if (blockedAt(wx, wy)) return false; }
+      const c = fr.w(0, D / 2), rr = Math.hypot(W, D) / 2; return others.every(o => Math.hypot(o.c[0] - c[0], o.c[1] - c[1]) > o.rr + rr + 40); };
+    const placed = [];
+    EST.forEach(E => { let best = null;
+      WEST.R.forEach(r => { if (r.kind !== 'county') return; for (let t = 70; t < r.L - 70; t += 34) [-1, 1].forEach(sd => { const px = r.a[0] + r.u[0] * t, py = r.a[1] + r.u[1] * t, nx = -r.u[1] * sd, ny = r.u[0] * sd, Op = [px + nx * (r.h + 3), py + ny * (r.h + 3)], fr = frame(Op, [-nx, -ny]); const dd = Math.hypot(Op[0] - E.anchor[0], Op[1] - E.anchor[1]); if (best && dd >= best.dd) return; if (siteOK(E, fr, placed)) best = { dd, fr, r, sd, t }; }); });
+      if (!best) { console.warn('no site for', E.id); E.off = 1; return; } E.fr = best.fr; E.road = best.r; E.rc = [best.fr.O[0] + (-best.fr.c * 0) , 0]; const O = best.fr.O, f = [-Math.sin(best.fr.a - Math.PI / 2) * 0, 0]; E.O = O; E.a = best.fr.a; E.c = best.fr.w(0, E.D / 2); E.rr = Math.hypot(E.W, E.D) / 2; placed.push({ c: E.c, rr: E.rr });
+      /* the road's centre in front of the gate, and the gate */ const gt = best.fr.w(0, 6), fwd = best.fr.w(0, 0), back = best.fr.w(0, -(best.r.h + 3)); E.gate = gt; E.rcen = back; E.hxy = best.fr.w(0, E.hy - 12); });
+    window.FARMX = EST.filter(E => !E.off).map(E => [E.c[0], E.c[1], E.rr + 30]); window.FARMEST = EST;
+
+    /* ── pieces of land ── */
+    const TREEC = ['#3f7a36', '#4f8a3e', '#2f6a2e', '#5a8a3a'];
+    function fenceRect(O, blk, rect, gap, opt) { const [x0, y0, x1, y1] = rect, G = gap || 's', gw = 3.4; opt = opt || {};
+      const side = (ax, c, a0, a1, name) => { const gx = name === G ? (opt.gapAt != null ? opt.gapAt : (a0 + a1) / 2) : null, segs = gx == null ? [[a0, a1]] : [[a0, gx - gw / 2], [gx + gw / 2, a1]];
+        segs.forEach(([s0, s1]) => { if (s1 - s0 < .5) return; const n = Math.max(1, Math.round((s1 - s0) / 3.6));
+          for (let i = 0; i <= n; i++) { const p = s0 + (s1 - s0) * i / n; ax === 'h' ? O.box(p - .07, p + .07, c - .07, c + .07, 0, 1.3, WOOD) : O.box(c - .07, c + .07, p - .07, p + .07, 0, 1.3, WOOD); }
+          [.55, 1.05].forEach(z => ax === 'h' ? O.box(s0, s1, c - .035, c + .035, z, z + .1, RAIL) : O.box(c - .035, c + .035, s0, s1, z, z + .1, RAIL)); if (!opt.free) blk.push(ax === 'h' ? [s0, s1, c - .25, c + .25] : [c - .25, c + .25, s0, s1]); }); if (gx != null) { const L = ax === 'h' ? [gx - gw / 2, c] : [c, gx - gw / 2]; /* the gate, swung open */ if (ax === 'h') { O.box(gx - gw / 2 - .05, gx - gw / 2 + .05, c, c + 1.7, .2, 1.2, '#e8e4dc'); O.box(gx + gw / 2 - .05, gx + gw / 2 + .05, c, c + 1.7, .2, 1.2, '#e8e4dc'); } else { O.box(c, c + 1.7, gx - gw / 2 - .05, gx - gw / 2 + .05, .2, 1.2, '#e8e4dc'); } } };
+      side('h', y0, x0, x1, 's'); side('h', y1, x0, x1, 'n'); side('v', x0, y0, y1, 'w'); side('v', x1, y0, y1, 'e'); }
+    function barn(O, blk, x, y, w, d, red) { const col = red ? BARN : '#c8c0b0', H = 5.2, x0 = x - w / 2, x1 = x + w / 2, y0 = y, y1 = y + d, dw = Math.min(5.4, w * .3), dxm = x;
+      O.box(x0, x1, y0, y1, 0, .5, '#8c8a84'); O.box(x0, dxm - dw / 2, y0, y0 + .3, .5, H, col); O.box(dxm + dw / 2, x1, y0, y0 + .3, .5, H, col); O.box(dxm - dw / 2, dxm + dw / 2, y0, y0 + .3, 4.1, H, col); O.box(x0, x1, y1 - .3, y1, .5, H, col); O.box(x0, x0 + .3, y0, y1, .5, H, col); O.box(x1 - .3, x1, y0, y1, .5, H, col);
+      O.box(dxm - dw / 2 + .1, dxm + dw / 2 - .1, y0 + .3, y1 - .4, .5, 4.1, '#1c1814'); O.box(dxm - dw / 2 + .5, dxm + dw / 2 - .5, y1 - 3.5, y1 - .6, .5, 2.0, '#c8a860'); for (let i = 0; i < 3; i++) O.box(dxm - dw / 2 + .5, dxm + dw / 2 - .5, y1 - 3.5, y1 - .6, 2.0 + i * .5, 2.5 + i * .5, '#d8b868');
+      [[-1, 1]].forEach(() => { O.box(dxm - dw / 2 - .05, dxm - dw / 2 + .05, y0 - 2.6, y0, .5, 4.0, '#efeadf'); O.box(dxm + dw / 2 - .05, dxm + dw / 2 + .05, y0 - 2.6, y0, .5, 4.0, '#efeadf'); });
+      for (let i = 0; i < 2; i++) { O.box(dxm - dw / 2 - .05, dxm - dw / 2 + .05, y0 - 2.6, y0 - 2.5, .5 + i * 3.4, .6 + i * 3.4 + .1, '#efeadf'); }
+      O.box(x - .9, x + .9, y0 - .02, y0 + .02, 4.5, 4.9, '#efeadf'); O.box(x - .6, x + .6, y0 - .06, y0, 4.6, 4.8, '#3a2a1a');
+      roofFaces(O, { t: 'gambrel', ridge: 'x', x0, x1, y0, y1, rise: 3.6 }, H, '#4a4a4e', col, .5); O.cyl(x, (y0 + y1) / 2, .06, H + 3.6, H + 5.2, '#2a2a2e', { n: 6 }); O.box(x - .5, x + .5, (y0 + y1) / 2 - .03, (y0 + y1) / 2 + .03, H + 4.8, H + 5.1, '#2a2a2e');
+      blk.push([x0, x1, y0, y1]); }
+    function stable(O, blk, x, y, w, d) { const x0 = x - w / 2, x1 = x + w / 2, y0 = y, y1 = y + d, H = 3.2; O.box(x0, x1, y0, y1, 0, .4, '#8c8a84'); O.box(x0, x1, y1 - .25, y1, .4, H, '#a8402e'); O.box(x0, x0 + .25, y0, y1, .4, H, '#a8402e'); O.box(x1 - .25, x1, y0, y1, .4, H, '#a8402e');
+      const n = Math.round(w / 3.4); for (let i = 0; i <= n; i++) { const px = x0 + w * i / n; O.box(px - .12, px + .12, y0, y0 + .24, .4, H, '#efeadf'); if (i < n) { O.box(px + .12, px + w / n - .12, y0, y0 + .12, 2.1, H, '#a8402e'); O.box(px + .3, px + w / n - .3, y0 + .05, y0 + .15, .4, 1.1, '#efeadf'); O.box(px + .6, px + w / n - .6, y1 - .6, y1 - .3, .4, 1.0, '#d8c060'); } }
+      roofFaces(O, { t: 'gable', ridge: 'x', x0, x1, y0, y1, rise: 2.0 }, H, '#4a4a4e', '#a8402e', .5); blk.push([x0, x1, y0, y1]); }
+    function shed(O, blk, x, y, w, d) { const x0 = x - w / 2, x1 = x + w / 2, y0 = y, y1 = y + d, H = 2.8; O.box(x0, x1, y0, y1, 0, H, '#b89a70'); O.box(x - .9, x + .9, y0 - .03, y0 + .03, 0, 2.2, '#5a4030'); roofFaces(O, { t: 'gable', ridge: 'x', x0, x1, y0, y1, rise: 1.2 }, H, '#6c6c6a', '#b89a70', .4); blk.push([x0, x1, y0, y1]); }
+    function silo(O, blk, x, y, r, h) { O.cyl(x, y, r, 0, h, '#c8ccd0', { n: 16 }); for (let z = 1; z < h; z += 1.6) O.cyl(x, y, r + .05, z, z + .08, '#8a8e92', { n: 16 }); O.cyl(x, y, r * .8, h, h + 1.2, '#9aa0a6', { n: 12 }); O.cyl(x, y, r * .45, h + 1.2, h + 1.9, '#8a9096', { n: 10 }); O.box(x - .3, x + .3, y - r - .05, y - r + .05, 0.1, h - 1, '#8a8e92'); blk.push([x - r, x + r, y - r, y + r]); }
+    function windmill(O, blk, x, y) { const H = 12; [[-1.4, -1.4], [1.4, -1.4], [1.4, 1.4], [-1.4, 1.4]].forEach(([a, b]) => O.cyl(x + a * (1 - .0), y + b, .1, 0, H, '#7a8088', { n: 5 })); for (let z = 3; z < H; z += 3) O.box(x - 1.5, x + 1.5, y - 1.5, y + 1.5, z, z + .08, '#7a8088', { noTop: 0 }); O.box(x - .5, x + .5, y - 1.2, y + .6, H, H + .8, '#4a5058'); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; O.box(x - .15 + Math.cos(a) * 1.6 - .3, x + Math.cos(a) * 1.6 + .3, y - 1.4, y - 1.3, H + .4 + Math.sin(a) * 1.6 - .4, H + .4 + Math.sin(a) * 1.6 + .4, '#d8dce0'); } O.box(x - .06, x + .06, y - 1.5, y - 1.2, H + .3, H + .5, '#4a5058'); blk.push([x - 1.6, x + 1.6, y - 1.6, y + 1.6]); }
+    function greenhouse(O, blk, x, y, w, d) { const x0 = x - w / 2, x1 = x + w / 2, y0 = y, y1 = y + d, H = 2.4; O.box(x0, x1, y0, y1, 0, .4, '#8c8a84', { noTop: 1 }); [[y0, [0, -1]], [y1, [0, 1]]].forEach(([yy, n]) => O.face([[x0, yy, .4], [x1, yy, .4], [x1, yy, H], [x0, yy, H]], GLASS, { a: .45, n })); [[x0, [-1, 0]], [x1, [1, 0]]].forEach(([xx, n]) => O.face([[xx, y0, .4], [xx, y1, .4], [xx, y1, H], [xx, y0, H]], GLASS, { a: .45, n }));
+      const ym = (y0 + y1) / 2; O.face([[x0, y0, H], [x1, y0, H], [x1, ym, H + 1.3], [x0, ym, H + 1.3]], GLASS, { a: .5 }); O.face([[x0, y1, H], [x1, y1, H], [x1, ym, H + 1.3], [x0, ym, H + 1.3]], GLASS, { a: .5 }); for (let i = 0; i <= w / 2.4; i++) { const px = x0 + i * 2.4; O.box(px - .04, px + .04, y0 - .02, y0 + .04, .4, H, '#e8e4dc'); } for (let i = 0; i < 4; i++) O.box(x0 + 1, x1 - 1, y0 + 1.2 + i * (d - 2.4) / 3 - .3, y0 + 1.2 + i * (d - 2.4) / 3 + .3, .4, .8, '#4f9a3a');
+      blk.push([x0, x1, y0, y1]); }
+    function tractor(O, blk, x, y) { O.box(x - 1.1, x + 1.1, y, y + 3.4, .5, 1.1, '#2a7a3a'); O.box(x - .9, x + .9, y + 2.0, y + 3.4, 1.1, 1.6, '#2a7a3a'); O.box(x - 1.0, x + 1.0, y + .1, y + 1.7, 1.1, 2.7, '#2a7a3a'); O.box(x - .9, x + .9, y + .15, y + 1.65, 1.5, 2.5, GLASS, { a: .5 }); [[-1.25, .55], [1.25, .55]].forEach(([a, b]) => O.cyl(x + a, y + b + .2, .85, 0, .9, '#1a1a1e', { n: 10 })); [[-1.0, 2.8], [1.0, 2.8]].forEach(([a, b]) => O.cyl(x + a, y + b, .5, 0, .6, '#1a1a1e', { n: 8 })); blk.push([x - 1.5, x + 1.5, y - .2, y + 3.6]); }
+    function stand(O, blk, x, y) { O.box(x - 2.2, x + 2.2, y, y + 1.6, 0, 1.0, '#b89a70'); [[-2.1, .1], [2.1, .1], [-2.1, 1.5], [2.1, 1.5]].forEach(([a, b]) => O.box(x + a - .06, x + a + .06, y + b - .06, y + b + .06, 1.0, 2.4, WOOD)); O.face([[x - 2.6, y - .4, 2.2], [x + 2.6, y - .4, 2.2], [x + 2.6, y + 1.9, 2.7], [x - 2.6, y + 1.9, 2.7]], '#a8402e'); [[-1.3, '#d8402a'], [0, '#e0a020'], [1.3, '#4f9a3a']].forEach(([a, c]) => { O.box(x + a - .5, x + a + .5, y + .2, y + 1.0, 1.0, 1.25, '#c8a878'); O.ball(x + a, y + .6, 1.4, .3, c); }); O.text(x, y - .45, 2.45, 'FARM STAND', { size: .35, col: '#ffffff', face: 'y', n: [0, -1] }); blk.push([x - 2.4, x + 2.4, y - .3, y + 1.8]); }
+    function coop(O, blk, x, y) { O.box(x - 1.6, x + 1.6, y, y + 2.4, .6, 2.2, '#a8402e'); O.face([[x - 1.8, y - .1, 2.2], [x + 1.8, y - .1, 2.2], [x + 1.8, y + 1.2, 2.9], [x - 1.8, y + 1.2, 2.9]], '#4a4a4e'); O.face([[x - 1.8, y + 2.5, 2.2], [x + 1.8, y + 2.5, 2.2], [x + 1.8, y + 1.2, 2.9], [x - 1.8, y + 1.2, 2.9]], '#4a4a4e'); [[-1.4, 2], [1.4, 2], [-1.4, .2], [1.4, .2]].forEach(([a, b]) => O.box(x + a - .06, x + a + .06, y + b - .06, y + b + .06, 0, .6, WOOD)); O.box(x - .35, x + .35, y - .02, y + .02, .9, 1.5, '#1c1814'); O.box(x - .3, x + .3, y - 1.4, y, .5, .6, '#a88a60'); blk.push([x - 1.7, x + 1.7, y - .1, y + 2.5]); }
+    function trough(O, x, y, w) { O.box(x - w / 2, x + w / 2, y - .35, y + .35, 0, .6, '#7a8088'); O.box(x - w / 2 + .08, x + w / 2 - .08, y - .27, y + .27, .5, .62, '#6aa0d0'); }
+    function feeder(O, x, y, w) { O.box(x - w / 2, x + w / 2, y - .4, y + .4, 0, .7, '#8a6a4a'); O.box(x - w / 2 + .1, x + w / 2 - .1, y - .3, y + .3, .65, .8, '#d8b868'); O.box(x - w / 2, x - w / 2 + .1, y - .4, y + .4, .7, 1.1, '#8a6a4a'); O.box(x + w / 2 - .1, x + w / 2, y - .4, y + .4, .7, 1.1, '#8a6a4a'); }
+    function hive(O, x, y) { O.box(x - .35, x + .35, y - .3, y + .3, 0, .35, '#e8e4dc'); O.box(x - .33, x + .33, y - .28, y + .28, .35, .65, '#f2d060'); O.box(x - .33, x + .33, y - .28, y + .28, .65, .95, '#e8e4dc'); O.box(x - .4, x + .4, y - .34, y + .34, .95, 1.02, '#8a8e92'); }
+    function bale(O, blk, x, y) { O.box(x - 1.1, x + 1.1, y - .6, y + .6, 0, 1.2, '#d8c060'); O.box(x - 1.1, x + 1.1, y - .62, y - .6, .4, .45, '#8a7a40'); blk.push([x - 1.1, x + 1.1, y - .6, y + .6]); }
+    function mailbox(O, x, y) { O.box(x - .05, x + .05, y - .05, y + .05, 0, 1.0, WOOD); O.box(x - .22, x + .22, y - .13, y + .13, 1.0, 1.3, '#2a2a2e'); O.box(x + .22, x + .26, y + .13, y + .16, 1.15, 1.45, '#c8322a'); }
+    const polyOf = (cx, cy, rx, ry, n) => { const P = []; for (let i = 0; i < (n || 18); i++) { const a = i / (n || 18) * Math.PI * 2; P.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); } return P; };
+
+    /* ── one estate's ground and buildings: the static layer ── */
+    const FST = { e: {} }, FKEY = 'mvlab.farms.v1', DEFCU = E => Object.assign({}, E.cu);
+    function stOf(E) { let S = FST.e[E.id]; if (!S) FST.e[E.id] = S = { own: 0, cu: DEFCU(E), cond: 100, owed: 0, bill: 240, basket: 0, earned: 0, spent: 0, home: 0, grp: E.groups.map(g => ({ fed: 70, water: 70, stock: 0, hp: 100 })), crop: { st: 0, t: 0, wet: 0 } }; return S; }
+    try { const D = JSON.parse(localStorage.getItem(FKEY) || 'null'); if (D && D.v === 1) Object.assign(FST.e, D.e); } catch (e) { }
+    const fSave = () => { try { localStorage.setItem(FKEY, JSON.stringify({ v: 1, e: FST.e })); } catch (e) { } };
+    const flatTag = E => 'FE' + E.id;
+    function worldFlat(E, poly, col, z, tag) { FLAT.push({ P: poly.map(([x, y]) => { const q = E.fr.w(x, y); return [q[0], q[1], z]; }), col, fe: tag || flatTag(E) }); }
+    function cropObj(E, S) { const O = new Obj(), f = E.L.field; if (!f) return O; const C = CROPS[E.crop.k], [x0, y0, x1, y1] = f, st = S.crop.st; if (E.crop.k === 'apple') { for (let x = x0 + 8; x < x1 - 4; x += 12) for (let y = y0 + 8; y < y1 - 4; y += 12) { sbTree(O, x, y, 5.2, '#4f8a3e'); if (st >= 3) [[.9, .4], [-.8, .9], [.3, -1.0], [-.4, -.6]].forEach(([a, b]) => O.ball(x + a, y + b, 3.2 + b * .4, .22, '#d8402a')); } return O; }
+      const hh = [0, .12, C.h * .5, C.h][st] || 0, col = st === 3 ? C.ripe : C.col; if (st > 0) for (let x = x0 + 2; x < x1 - 1; x += 2.2) O.box(x - .5, x + .5, y0 + 1, y1 - 1, 0, Math.max(.08, hh), col, { top: col }); return O; }
+    function cropFlat(E, S) { const f = E.L.field; if (!f || E.crop.k === 'apple') return; worldFlat(E, [[f[0], f[1]], [f[2], f[1]], [f[2], f[3]], [f[0], f[3]]], S.crop.st ? '#7a5a3a' : '#8a6a46', .097, 'FC' + E.id); }
+    function signObj(E, S) { const O = new Obj(), own = S.own, SX = -7.5; [SX - 1.3, SX + 1.3].forEach(x => O.box(x - .07, x + .07, 6.2 - .07, 6.2 + .07, 0, 2.7, '#efeadf')); O.box(SX - 2.0, SX + 2.0, 6.2 - .05, 6.2 + .05, .9, 2.7, own ? '#1e4a8a' : '#1e6a3a');
+      O.text(SX, 6.13, 2.35, own ? 'YOUR FARM' : 'FARM FOR SALE', { size: .3, col: '#ffffff', face: 'y', n: [0, -1] }); O.text(SX, 6.13, 1.8, E.name.toUpperCase(), { size: .2, col: '#ffffff', face: 'y', n: [0, -1] }); O.text(SX, 6.13, 1.35, own ? 'WELCOME HOME' : `${E.acres} ACRES · ${money0(E.price)}`, { size: .17, col: '#f2e8c0', face: 'y', n: [0, -1] }); return O; }
+    function staticObj(E, S) { const O = new Obj(), blk = []; E.blk = blk; const L = E.L, hw = E.W / 2, D = E.D;
+      /* the boundary: the front fence with the gate, the sides and back */
+      fenceRect(O, blk, [-hw, 6, hw, D], 's', { gapAt: 0 });
+      L.bld.forEach(([t, x, y, w, d, red]) => { if (t === 'barn') barn(O, blk, x, y, w, d, red); else if (t === 'stable') stable(O, blk, x, y, w, d); else if (t === 'shed') shed(O, blk, x, y, w, d); else if (t === 'silo') silo(O, blk, x, y, w, d); else if (t === 'greenhouse') greenhouse(O, blk, x, y, w, d); });
+      L.items.forEach(([t, x, y, a, b]) => { if (t === 'windmill') windmill(O, blk, x, y); else if (t === 'tractor') tractor(O, blk, x, y); else if (t === 'hay') bale(O, blk, x, y); else if (t === 'coop') coop(O, blk, x, y); else if (t === 'hive') hive(O, x, y); else if (t === 'stand') stand(O, blk, x, y);
+        else if (t === 'trees') { const r = RNG(Math.round(x * 7 + y)); for (let i = 0; i < a; i++) sbTree(O, x + i * 9 + r() * 4, y + r() * 14, 6 + r() * 5, TREEC[i % 4]); } });
+      mailbox(O, 5.5, 1.5);
+      E.groups.forEach((g, gi) => { const z = g.z; fenceRect(O, blk, z, g.zone === 'sty' || g.zone === 'coop' ? 's' : 's', { gapAt: (z[0] + z[2]) / 2 }); trough(O, g.water[0], g.water[1], 2.6); feeder(O, g.feed[0], g.feed[1], 2.6); if (g.k === 'pig') { shed(O, [], (z[0] + z[2]) / 2, z[3] - 5, 6, 3.4); } if (g.k === 'chicken' && !L.items.some(i => i[0] === 'coop' && i[1] > z[0] - 6 && i[1] < z[2] + 6)) coop(O, [], (z[0] + z[2]) / 2, z[3] - 4); });
+      if (L.field && E.crop.k !== 'apple') fenceRect(O, [], L.field, 's', { free: 1, gapAt: (L.field[0] + L.field[2]) / 2 });
+      /* the water */ L.items.filter(i => i[0] === 'pond').forEach(([t, x, y, a, b]) => { for (let i = 0; i < 9; i++) { const aa = i / 9 * 6.28; O.box(x + Math.cos(aa) * (a + .6) - .07, x + Math.cos(aa) * (a + .6) + .07, y + Math.sin(aa) * (b + .6) - .5, y + Math.sin(aa) * (b + .6) + .5, 0, .8, '#6a8a4a'); } });
+      return O; }
+    function groundFlat(E) { const hw = E.W / 2, D = E.D, L = E.L, hx = L.hx, P = PLANS[E.plan], hy = E.hy, t = flatTag(E);
+      worldFlat(E, [[-hw + 3, 8], [hw - 3, 8], [hw - 3, D - 3], [-hw + 3, D - 3]], '#82b058', .094, t);   // the mown ground
+      worldFlat(E, [[hx - 8, hy - 5], [hx + P.w + 9, hy - 5], [hx + P.w + 9, hy + P.d + 6], [hx - 8, hy + P.d + 6]], '#6aa84a', .096, t);   // the lawn round the house
+      worldFlat(E, [[-2.4, -(E.road.h + .5)], [2.4, -(E.road.h + .5)], [2.4, hy - 15], [-2.4, hy - 15]], '#b3a78e', .103, t); worldFlat(E, [[-4.6, -(E.road.h + .5)], [4.6, -(E.road.h + .5)], [2.4, -(E.road.h - .6)], [-2.4, -(E.road.h - .6)]], '#b3a78e', .1035, t);   // the gravel drive and its apron
+      worldFlat(E, [[-7, hy - 16], [7, hy - 16], [7, hy - 5], [-7, hy - 5]], '#bfb39a', .1, t);   // the gravel pad before the porch
+      worldFlat(E, [[-1.4, hy - 5], [1.4, hy - 5], [1.4, hy - 3.4], [-1.4, hy - 3.4]], '#cfcbc2', .102, t);
+      E.groups.forEach(g => { const z = g.z; worldFlat(E, [[z[0], z[1]], [z[2], z[1]], [z[2], z[3]], [z[0], z[3]]], g.k === 'pig' ? '#7a6044' : g.k === 'chicken' ? '#a08a5a' : '#8cb862', .097, t); });
+      L.items.filter(i => i[0] === 'pond').forEach(([tt, x, y, a, b]) => worldFlat(E, polyOf(x, y, a, b, 20), '#4a86b8', .1, t)); L.bld.forEach(([tt, x, y, w, d]) => { if (tt === 'barn' || tt === 'stable') worldFlat(E, [[x - w / 2 - 3, y - 12], [x + w / 2 + 3, y - 12], [x + w / 2 + 3, y + d + 2], [x - w / 2 - 3, y + d + 2]], '#a89a7a', .098, t); }); }
+    /* ── the layers that change: ground and buildings; the house floors; the crop; the sign ── */
+    const LAY = {};   // per estate: { base:[places], roof, upper, crop, sign }
+    const putStatic = (E, key, O, extra) => { const W = sbPlaceRot(new Obj(), O, E.a, E.O[0], E.O[1]), n0 = PLACES.length; chunkPlaces(W, 0, 0, 60, () => 0, Object.assign({ fe: 'FE' + E.id + key }, extra || {})); (LAY[E.id] = LAY[E.id] || {})[key] = PLACES.slice(n0); };
+    const dropLayer = (E, key) => { const L = LAY[E.id] && LAY[E.id][key]; if (!L) return; L.forEach(p => { const k = PLACES.indexOf(p); if (k >= 0) PLACES.splice(k, 1); }); LAY[E.id][key] = null; };
+    const dirty = () => { if (typeof FLATC !== 'undefined') FLATC.length = 0; G3.pv = (G3.pv || 0) + 1; G3.coastDirty = true; };
+    function houseOf(E, S) { const P = PLANS[E.plan], R = houseBuild(P, S.cu); E.R = R; E.hq = [E.L.hx, E.hy]; return R; }
+    function placeHouse(E, S) { const R = houseOf(E, S), put = (key, Lr, dyn) => { const O = new Obj(); sbPlaceRot(O, Lr, 0, E.L.hx, E.hy); dropLayer(E, key); const Wd = sbPlaceRot(new Obj(), O, E.a, E.O[0], E.O[1]);
+        if (!dyn) { const n0 = PLACES.length; chunkPlaces(Wd, 0, 0, 40, () => 0, { fe: 'FE' + E.id + key }); LAY[E.id] = LAY[E.id] || {}; LAY[E.id][key] = PLACES.slice(n0); }
+        else { const c = E.fr.w(E.L.hx + R.P.w / 2, E.hy + R.P.d / 2), pl = { O: null, x: c[0], y: c[1], r: Math.hypot(R.P.w, R.P.d) / 2 + 8, fe: 'FE' + E.id + key, view: () => dynVis(E, key), fview: () => dynVis(E, key) }; const O2 = sbPlaceRot(new Obj(), Wd, 0, -c[0], -c[1]); O2.L = undefined; pl.O = O2; PLACES.push(pl); (LAY[E.id] = LAY[E.id] || {})[key] = [pl]; } };
+      put('hb', R.base, 0); if (R.upper.F.length) put('hu', R.upper, 1); put('hr', R.roof, 1); dirty(); }
+    /* where is the player, relative to this house? (inside?, which floor?) — the roof and the upper floor draw only when they should */
+    function wIn(E) { if (!WALK.on || WALK.inBus || !E.fr) return null; const [lx, ly] = E.fr.l(WALK.x, WALK.y), hx = lx - E.L.hx, hy = ly - E.hy; const R = E.R; if (!R) return null; const upper = WALK.z > 1.8; const rooms = R.rooms[upper ? 1 : 0] || []; const inside = rooms.some(r => hx > r[0] && hx < r[2] && hy > r[1] && hy < r[3]); return { hx, hy, upper, inside }; }
+    const FPVon = () => typeof FPV !== 'undefined' && FPV.on;
+    function dynVis(E, key) { const w = E._w; if (!w) return true; if (key === 'hr') return !(w.inside && !FPVon()); if (key === 'hu') return !(w.inside && !w.upper && !FPVon()); return true; }
+    function buildEstate(E) { const S = stOf(E); const O = staticObj(E, S); dropLayer(E, 'g'); putStatic(E, 'g', O); groundFlatOnce(E); placeHouse(E, S); rebuildCrop(E); rebuildSign(E); }
+    const GF = new Set(); const groundFlatOnce = E => { if (GF.has(E.id)) return; GF.add(E.id); groundFlat(E); };
+    function rebuildCrop(E) { const S = stOf(E); dropLayer(E, 'c'); { let j = 0; for (let i = 0; i < FLAT.length; i++) if (FLAT[i].fe !== 'FC' + E.id) FLAT[j++] = FLAT[i]; FLAT.length = j; } cropFlat(E, S); const O = cropObj(E, S); if (O.F.length) putStatic(E, 'c', O); dirty(); }
+    function rebuildSign(E) { const S = stOf(E); dropLayer(E, 's'); putStatic(E, 's', signObj(E, S)); dirty(); }
+    window.FARMFN = { rebuildCrop, rebuildSign, placeHouse, dirty };
+
+    /* ── the animals: built blocky, set wandering in their paddocks ── */
+    const ACOL = { chicken: ['#f2efe6', '#a8402e'], goat: ['#c8b898', '#6a5038'], horse: ['#8a5a32', '#2a1a10'], sheep: ['#f2efe6', '#3a3a3a'], cow: ['#f2efe6', '#2a2a2a'], dairy: ['#f2efe6', '#3a2a22'], pig: ['#e8a8a0', '#d88a84'], alpaca: ['#d8c098', '#a89070'] };
+    function animalObj(k, ph, moving, seed) { const O = new Obj(), [c1, c2] = ACOL[k], sw = moving ? Math.sin(ph) * .22 : 0, bob = moving ? Math.abs(Math.sin(ph)) * .03 : 0, leg = (x, y, h, w, col) => { O.box(x - w, x + w, y - w, y + w, 0, h + bob * 0, col); };
+      if (k === 'chicken') { O.box(-.18, .18, -.12, .12, .22, .45 + bob, c1); O.box(.12, .26, -.05, .05, .4 + bob, .62 + bob, c1); O.box(.26, .34, -.02, .02, .54 + bob, .6 + bob, '#e0a020'); O.box(.17, .21, -.02, .02, .6 + bob, .68 + bob, c2); O.box(-.26, -.14, -.05, .05, .32 + bob, .5 + bob, '#d8d0c0'); leg(-.04, -.05, .22, .01, '#e0a020'); leg(-.04, .05, .22, .01, '#e0a020'); return O; }
+      if (k === 'pig') { O.box(-.5, .5, -.28, .28, .3 + bob, .75 + bob, c1); O.box(.4, .72, -.2, .2, .4 + bob, .75 + bob, c1); O.box(.72, .78, -.1, .1, .45 + bob, .6 + bob, c2); [[-.32, -.18], [-.32, .18], [.32, -.18], [.32, .18]].forEach(([x, y], i) => leg(x + (i % 2 ? sw : -sw) * .3, y, .3, .06, c2)); O.box(.45, .55, -.22, -.16, .72 + bob, .85 + bob, c2); O.box(.45, .55, .16, .22, .72 + bob, .85 + bob, c2); return O; }
+      if (k === 'chicken') return O;
+      const big = k === 'horse' || k === 'cow' || k === 'dairy', len = big ? .95 : .62, h = big ? (k === 'horse' ? 1.25 : 1.05) : k === 'alpaca' ? .95 : .62, wd = big ? .36 : .26;
+      O.box(-len, len, -wd, wd, h * .55 + bob, h + bob, c1); if (k === 'cow' || k === 'dairy') { O.box(-.3, .15, -wd - .01, wd + .01, h * .6 + bob, h * .95 + bob, c2, { noTop: 0 }); O.box(.35, .6, -wd - .01, wd + .01, h * .65 + bob, h * .9 + bob, c2); }
+      const neckH = k === 'alpaca' ? .8 : k === 'horse' ? .7 : .3, hz = h + bob + neckH * .5; O.box(len - .1, len + .25, -.14, .14, h * .6 + bob, h + neckH + bob, c1); O.box(len + .1, len + .55, -.13, .13, h + neckH - .2 + bob, h + neckH + .1 + bob, k === 'horse' ? c1 : k === 'sheep' || k === 'alpaca' || k === 'goat' ? '#3a3028' : c1);
+      if (k === 'horse') { O.box(-len - .5, -len, -.04, .04, h * .6 + bob, h + .1 + bob, c2); O.box(len - .1, len + .2, -.04, .04, h + neckH + bob, h + neckH + .28 + bob, c2); } if (k === 'cow' || k === 'dairy') { O.box(len + .45, len + .55, -.2, -.14, h + .15 + bob, h + .3 + bob, '#efeadf'); O.box(len + .45, len + .55, .14, .2, h + .15 + bob, h + .3 + bob, '#efeadf'); } if (k === 'goat') { O.box(len + .35, len + .4, -.08, -.05, h + .2 + bob, h + .45 + bob, '#efeadf'); O.box(len + .35, len + .4, .05, .08, h + .2 + bob, h + .45 + bob, '#efeadf'); }
+      [[-len + .15, -wd + .06], [-len + .15, wd - .06], [len - .15, -wd + .06], [len - .15, wd - .06]].forEach(([x, y], i) => leg(x + (i % 2 ? sw : -sw), y, h * .6, big ? .07 : .05, k === 'sheep' || k === 'goat' || k === 'alpaca' ? '#3a3028' : c2)); return O; }
+    const ANIM = {};   // estate id -> { list, place, t }
+    function animSetup(E) { const S = stOf(E), A = { list: [], place: null, t: 0 }, r = RNG(E.W * 13 + E.D); E.groups.forEach((g, gi) => { const z = g.z; for (let i = 0; i < (S.grp[gi].n || g.n); i++) A.list.push({ gi, k: g.k, x: z[0] + 5 + r() * (z[2] - z[0] - 10), y: z[1] + 5 + r() * (z[3] - z[1] - 10), h: r() * 6.28, tx: 0, ty: 0, wait: r() * 4, ph: r() * 6, mv: 0 }); }); const prev = ANIM[E.id]; ANIM[E.id] = A; if (prev && prev.place) { A.place = prev.place; return; } A.place = { O: new Obj(), x: E.c[0], y: E.c[1], r: E.rr + 20, fe: 'FE' + E.id + 'a', view: () => true, fview: () => true }; PLACES.push(A.place); }
+    function animStep(E, dt) { const A = ANIM[E.id]; if (!A) return; const near = Math.hypot(WALK.x - E.c[0], WALK.y - E.c[1]) < E.rr + 260 || Math.hypot(DRV.x - E.c[0], DRV.y - E.c[1]) < E.rr + 260; if (!near) return; const S = stOf(E);
+      A.list.forEach(a => { const g = E.groups[a.gi], z = g.z, sp = ANI[a.k].spd, hungry = S.grp[a.gi].fed < 25; a.wait -= dt; if (a.wait <= 0 && !a.mv) { a.tx = z[0] + 3 + Math.random() * (z[2] - z[0] - 6); a.ty = z[1] + 3 + Math.random() * (z[3] - z[1] - 6); if (a.k === 'chicken') { a.tx = a.x + (Math.random() - .5) * 14; a.ty = a.y + (Math.random() - .5) * 14; a.tx = Math.max(z[0] + 2, Math.min(z[2] - 2, a.tx)); a.ty = Math.max(z[1] + 2, Math.min(z[3] - 2, a.ty)); } if (hungry && Math.random() < .5) { a.tx = g.feed[0] + (Math.random() - .5) * 3; a.ty = g.feed[1] + 1.2 + Math.random() * 2; } a.mv = 1; }
+        if (a.mv) { const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy); if (d < .6) { a.mv = 0; a.wait = 2 + Math.random() * 7; } else { const th = Math.atan2(dy, dx); let dh = th - a.h; while (dh > Math.PI) dh -= 6.283; while (dh < -Math.PI) dh += 6.283; a.h += Math.max(-dt * 2.4, Math.min(dt * 2.4, dh)); const s = Math.min(d, sp * dt * (a.k === 'chicken' ? 1.6 : 1)); a.x += Math.cos(a.h) * s; a.y += Math.sin(a.h) * s; a.ph += dt * (4 + sp * 4); } } });
+      A.t += dt; if (A.t < .2) return; A.t = 0; const O = new Obj(); A.list.forEach(a => { const o = animalObj(a.k, a.ph, a.mv, 0), w = E.fr.w(a.x, a.y); sbPlaceRot(O, o, a.h + E.a, w[0] - E.c[0], w[1] - E.c[1]); }); A.place.O = O; }
+    window.FARMANIM = { animStep, animalObj };
+    EST.forEach(E => { if (E.off) return; try { buildEstate(E); animSetup(E); } catch (e) { console.warn('estate failed', E.id, e); } });
+    dirty();
+    window.FARMEST = EST; window.FARMFN2 = { animSetup, ANIM, ACOL, polyOf, putStatic, stOf, fSave, FST, ANI, CROPS, money0, buildEstate, rebuildCrop, rebuildSign, placeHouse, animStep, FKEY };
+  } catch (e) { console.warn('Farm estates (land) failed to start; the game is unaffected', e); }
+})();
+
+/* ════════ WESTLAND FARM ESTATES, part three: buying, chores, the work, bills, walking in, and the roads ════════ */
+;(function () {
+  try {
+    const EST = window.FARMEST, F = window.FARMFN2, K = window.FARMK, PLANS = window.FARMPLANS;
+    if (!EST || !F) return;
+    const { stOf, fSave, FST, ANI, CROPS, money0, rebuildCrop, rebuildSign, placeHouse, animStep, animSetup } = F, Z0 = K.Z0, ZU = K.ZU;
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), live = () => EST.filter(E => !E.off);
+    /* rebalance the work so a farm pays its way, and only if it is looked after */
+    Object.assign(ANI.chicken, { val: 5 }); Object.assign(ANI.goat, { val: 18 }); Object.assign(ANI.horse, { val: 28 }); Object.assign(ANI.sheep, { val: 20 }); Object.assign(ANI.cow, { val: 36 }); Object.assign(ANI.dairy, { val: 45 }); Object.assign(ANI.pig, { val: 25 }); Object.assign(ANI.alpaca, { val: 30 });
+    Object.assign(CROPS.veg, { seed: 120, val: 600 }); Object.assign(CROPS.hay, { seed: 250, val: 1200 }); Object.assign(CROPS.wheat, { seed: 500, val: 2400 }); Object.assign(CROPS.corn, { seed: 450, val: 2200 }); Object.assign(CROPS.apple, { seed: 0, val: 1400 });
+    const GROW_S = 240, ICON = { chicken: '🐔', goat: '🐐', horse: '🐎', sheep: '🐑', cow: '🐄', dairy: '🐄', pig: '🐖', alpaca: '🦙' }, PICON = { chicken: '🥚', goat: '🥛', horse: '💵', sheep: '🧶', cow: '🥩', dairy: '🥛', pig: '🥓', alpaca: '🧶' };
+    const nGrp = (E, gi) => stOf(E).grp[gi].n || E.groups[gi].n, mine = () => live().filter(E => stOf(E).own);
+    const bill = E => Math.round(150 + E.acres * 8 + E.groups.length * 25), feedCost = (E, gi) => { const g = E.groups[gi], S = stOf(E).grp[gi]; return Math.round(nGrp(E, gi) * ANI[g.k].cost * 6 * (100 - S.fed) / 100); }, repairCost = E => Math.round((100 - stOf(E).cond) * (15 + E.acres * 3));
+    const lvlOf = z => z > 1.8 ? 1 : 0;
+
+    /* ── the sim: once a second ── */
+    let lastT = Date.now();
+    function simStep() { const now = Date.now(), dt = Math.min(6, (now - lastT) / 1000); lastT = now; let dirty = 0;
+      mine().forEach(E => { const S = stOf(E); S.cond = clamp(S.cond - dt * .03, 0, 100); S.bill -= dt; if (S.bill <= 0) { S.bill += 240; const b = bill(E); if (spend(b, `${E.name} upkeep`)) say(`🧾 ${E.name}: upkeep ${money0(b)} paid.`); else { S.owed += b; say(`🧾 ${E.name}: upkeep ${money0(b)} is DUE — the farm stops earning until it is paid (open the mailbox).`); } dirty = 1; }
+        const q0 = (S.cond < 30 ? .5 : 1) * (S.owed > 0 ? 0 : 1);
+        E.groups.forEach((g, gi) => { const G = S.grp[gi], n = nGrp(E, gi), a = ANI[g.k]; G.fed = clamp(G.fed - dt * 100 / 480, 0, 100); G.water = clamp(G.water - dt * 100 / 360, 0, 100); if (G.fed <= 0 || G.water <= 0) G.hp = clamp(G.hp - dt * .3, 0, 100); else G.hp = clamp(G.hp + dt * .2, 0, 100);
+          const q = clamp(Math.min(G.fed, G.water) / 60, 0, 1) * (G.hp / 100) * q0; G.stock = Math.min(n * a.val * 10, G.stock + n * a.val / 60 * q * dt + (gi === 0 && E.hives ? E.hives * 2.5 / 60 * q * dt : 0)); });
+        const C = S.crop; if (C.st >= 1 && C.st < 3) { C.t += dt; C.wet = clamp(C.wet - dt * 100 / 120, 0, 100); if (C.wet <= 0) C.dry = (C.dry || 0) + dt; const st = C.t > GROW_S ? 3 : C.t > GROW_S / 3 ? 2 : 1; if (st !== C.st) { C.st = st; rebuildCrop(E); } }
+        else if (C.st === 3) C.wet = clamp(C.wet - dt * 100 / 240, 0, 100); });
+      F.animSim && 0; fSaveT -= dt; if (fSaveT <= 0 || dirty) { fSaveT = 15; fSave(); } }
+    let fSaveT = 15; setInterval(() => { try { simStep(); if (panelE) renderPanel(false); } catch (e) { console.warn('farm sim', e); } }, 1000);
+    setInterval(() => { try { const dt = .25; live().forEach(E => animStep(E, dt)); } catch (e) { } }, 250);
+
+    /* ── where am I? ── */
+    const estAt = (x, y, m) => { for (const E of EST) { if (E.off) continue; if (Math.hypot(x - E.c[0], y - E.c[1]) < E.rr + (m || 0)) return E; } return null; };
+    const houseRect = E => { const P = E.R.P; return [E.L.hx, E.L.hx + P.w, E.hy, E.hy + P.d]; };
+    function wIn(E) { if (!E.R) return null; const [lx, ly] = E.fr.l(WALK.x, WALK.y), hx = lx - E.L.hx, hy = ly - E.hy, up = WALK.z > 1.8, rooms = E.R.rooms[up ? 1 : 0] || [], inside = rooms.some(r => hx > r[0] && hx < r[2] && hy > r[1] && hy < r[3]); return { hx, hy, upper: up, inside }; }
+    const blockedL = (E, lx, ly, lvl, ox, oy) => { const m = .3, R = E.R; for (const b of E.blk) if (lx > b[0] - m && lx < b[1] + m && ly > b[2] - m && ly < b[3] + m) return true;
+      const hx = lx - E.L.hx, hy = ly - E.hy, P = R.P; if (hx > -1 && hx < P.w + 1 && hy > -1 && hy < P.d + 1) { for (const b of R.sol[lvl] || []) if (hx > b[0] - m * .6 && hx < b[1] + m * .6 && hy > b[2] - m * .6 && hy < b[3] + m * .6) return true;
+        if (lvl === 1) { const st = P.stairs, inSt = st && hx > st.x0 && hx < st.x1 && hy > st.y0 && hy < st.y1; if (!inSt && !(R.rooms[1] || []).some(r => hx > r[0] - .1 && hx < r[2] + .1 && hy > r[1] - .1 && hy < r[3] + .1)) return true; } }
+      return false; };
+    function houseZ(E, lx, ly, oz) { const R = E.R, P = R.P, hx = lx - E.L.hx, hy = ly - E.hy, st = P.stairs;
+      if (st && hx > st.x0 && hx < st.x1 && hy > st.y0 && hy < st.y1) { const u = st.up, t = clamp(u === '-y' ? (st.y1 - hy) / (st.y1 - st.y0) : u === '+y' ? (hy - st.y0) / (st.y1 - st.y0) : u === '-x' ? (st.x1 - hx) / (st.x1 - st.x0) : (hx - st.x0) / (st.x1 - st.x0), 0, 1), run = Math.hypot(st.x1 - st.x0, st.y1 - st.y0) > 0 ? (u === '-y' || u === '+y' ? st.y1 - st.y0 : st.x1 - st.x0) : 4, e = .55 / run;
+        if (oz > Z0 + .06 && oz < ZU - .06) return Z0 + (ZU - Z0) * t;   // already on the flight
+        if (oz <= Z0 + .06) return t < e ? Z0 + (ZU - Z0) * t : Z0;       // on the ground floor: onto the flight only from its foot
+        return t > 1 - e ? Z0 + (ZU - Z0) * t : ZU; }                    // upstairs: down the flight only from its head
+      if (oz > 1.8) return ZU; if (hx >= -.1 && hx <= P.w + .1 && hy >= -.1 && hy <= P.d + .1) return Z0; if (R.porch && R.porch.some && R.porch.some(p => hx > p[0] && hx < p[1] && hy > p[2] && hy < p[3])) return .3; return null; }
+    { const ws0 = walkStep; walkStep = function (dt, vr) { const ox = WALK.x, oy = WALK.y, oz = WALK.z, was = WALK.on && !WALK.inBus && !WALK.ride; ws0.apply(this, arguments); if (!was || !WALK.on || WALK.inBus || WALK.ride || ACT.a) return; const E = estAt(WALK.x, WALK.y, 8) || estAt(ox, oy, 8); if (!E || !E.R) return;
+        try { const lvl = lvlOf(oz); if (WALK.x !== ox || WALK.y !== oy) { const [a0, b0] = E.fr.l(ox, oy); let [a1, b1] = E.fr.l(WALK.x, WALK.y); if (blockedL(E, a1, b1, lvl)) { if (!blockedL(E, a1, b0, lvl)) b1 = b0; else if (!blockedL(E, a0, b1, lvl)) a1 = a0; else { a1 = a0; b1 = b0; } const w = E.fr.w(a1, b1); WALK.x = w[0]; WALK.y = w[1]; } }
+          const [lx, ly] = E.fr.l(WALK.x, WALK.y), z = houseZ(E, lx, ly, oz); if (z != null) WALK.z = z; E._w = wIn(E); } catch (e) { } }; }
+
+    /* ── the work points ── */
+    const ownedBy = E => !!stOf(E).own;
+    function spotsOf(E) { const S = stOf(E), own = S.own, L = E.L, out = [], push = (id, x, y, r, extra) => out.push(Object.assign({ id, x, y, r, E }, extra));
+      push('sign', -7.5, 8, 4.2); push('mail', 5.5, 3, 2.6);
+      if (!own) return out;
+      E.groups.forEach((g, gi) => { push('feed' + gi, g.feed[0], g.feed[1] + .2, 3.4, { gi, k: 'feed' }); push('water' + gi, g.water[0], g.water[1] + .2, 3.4, { gi, k: 'water' }); push('col' + gi, g.col[0], g.col[1] + 1.5, 3.4, { gi, k: 'col' }); });
+      if (L.field) { const f = L.field; push('field', (f[0] + f[2]) / 2, f[1] - 1.6, 3.2); }
+      const st = L.items.find(i => i[0] === 'stand'); if (st) push('stand', st[1], st[2] - .5, 3.4);
+      (E.R ? E.R.spots : []).forEach(sp => { push('h_' + sp[0], L.hx + sp[1], E.hy + sp[2], 1.8, { floor: sp[3] || 0, k: sp[0] }); });
+      return out; }
+    let cur = null;
+    function nearF() { if (!WALK.on || WALK.inBus || WALK.ride) return cur = null; const E = estAt(WALK.x, WALK.y, 6); if (!E) return cur = null; const [lx, ly] = E.fr.l(WALK.x, WALK.y), lv = lvlOf(WALK.z); let best = null, bd = 1e9; spotsOf(E).forEach(s => { if (s.floor != null && s.floor !== lv) return; const d = Math.hypot(lx - s.x, ly - s.y); if (d < s.r && d / s.r < bd) { bd = d / s.r; best = s; } }); return cur = best; }
+    const grpName = (E, gi) => ANI[E.groups[gi].k].n;
+    function label(s) { const E = s.E, S = stOf(E); switch (s.id.replace(/\d+$/, '')) {
+      case 'sign': return S.own ? [`🏡 ${E.name} — yours`, '⏎ Farm office', 1] : [`🌾 ${E.name} — ${E.acres} acres · ${money0(E.price)}`, '⏎ See the listing', 1];
+      case 'mail': return S.own ? [`📬 ${E.name} mailbox${S.owed ? ' · ⚠ upkeep due' : ''}`, '⏎ Farm office', 1] : [`📬 ${E.name} — for sale`, '⏎ See the listing', 1];
+      case 'feed': { const G = S.grp[s.gi], c = feedCost(E, s.gi); return [`${ICON[E.groups[s.gi].k]} Feed bin — ${nGrp(E, s.gi)} ${grpName(E, s.gi)} · fed ${Math.round(G.fed)}%`, c < 1 ? '✔ Full' : `⏎ Feed ${money0(c)}`, c >= 1]; }
+      case 'water': { const G = S.grp[s.gi]; return [`💧 Trough — ${grpName(E, s.gi)} · water ${Math.round(G.water)}%`, G.water > 98 ? '✔ Full' : '⏎ Fill trough', G.water <= 98]; }
+      case 'col': { const G = S.grp[s.gi], v = Math.floor(G.stock); return [`${PICON[E.groups[s.gi].k]} ${ANI[E.groups[s.gi].k].prod} ready: ${money0(v)}`, v < 1 ? 'Nothing yet' : '⏎ Collect', v >= 1]; }
+      case 'field': { const C = S.crop, nm = E.crop.name; return C.st === 0 ? [`🌱 Field — ${nm} · fallow`, E.crop.k === 'apple' ? '⏎ Prune & start season' : `⏎ Plant ${nm} ${money0(CROPS[E.crop.k].seed)}`, 1] : C.st === 3 ? [`🌾 Field — ${nm} are ripe!`, '⏎ Harvest', 1] : [`🌱 Field — ${nm} growing ${Math.round(C.t / GROW_S * 100)}% · soil moisture ${Math.round(C.wet)}%`, C.wet > 90 ? '✔ Watered' : '⏎ Water the field', C.wet <= 90]; }
+      case 'stand': return [`🧺 Farm stand — basket ${money0(S.basket)}`, S.basket < 1 ? 'Basket empty' : '⏎ Sell the basket', S.basket >= 1];
+      case 'h_bed': return [`🛏 Your bed${S.home ? ' · home' : ''}`, '⏎ Sleep / make this home', 1];
+      case 'h_design': return ['🎨 Design table', '⏎ Customise the house', 1];
+      case 'h_fridge': return ['🍳 Fridge', '⏎ Make something to eat', 1];
+    } return ['', '', 0]; }
+    function act(s) { const E = s.E, S = stOf(E), id = s.id.replace(/\d+$/, '');
+      if (id === 'sign' || id === 'mail' || id === 'h_design') return openPanel(E);
+      if (id === 'feed') { const c = feedCost(E, s.gi); if (c < 1) return say('✔ The feed bin is full.'); if (!spend(c, `Feed for ${grpName(E, s.gi)}`)) return; S.grp[s.gi].fed = 100; fSave(); return say(`${ICON[E.groups[s.gi].k]} Fed the ${grpName(E, s.gi)} for ${money0(c)}.`); }
+      if (id === 'water') { S.grp[s.gi].water = 100; fSave(); return say(`💧 The ${grpName(E, s.gi)}' trough is full.`); }
+      if (id === 'col') { const G = S.grp[s.gi], v = Math.floor(G.stock); if (v < 1) return say('Nothing to collect yet.'); S.basket += v; G.stock -= v; fSave(); return say(`${PICON[E.groups[s.gi].k]} Collected ${ANI[E.groups[s.gi].k].prod}: ${money0(v)} in the basket — sell it at the farm stand.`); }
+      if (id === 'field') { const C = S.crop, CR = CROPS[E.crop.k]; if (C.st === 0) { if (CR.seed && !spend(CR.seed, 'Seed and sowing')) return; Object.assign(C, { st: 1, t: 0, wet: 100, dry: 0 }); rebuildCrop(E); fSave(); return say(`🌱 Planted ${E.crop.name}. Keep the soil wet; it ripens in about ${GROW_S / 60} minutes.`); }
+        if (C.st === 3) { const q = Math.max(.4, 1 - (C.dry || 0) / 120), v = Math.round(CR.val * q); S.basket += v; Object.assign(C, { st: 0, t: 0, wet: 0, dry: 0 }); rebuildCrop(E); fSave(); return say(`🌾 Harvest in: ${money0(v)}${q < .95 ? ' (dry spells cost some)' : ''}. Sell the basket at the farm stand.`); }
+        C.wet = 100; return say('💧 Watered the field.'); }
+      if (id === 'stand') { if (S.basket < 1) return say('The basket is empty.'); const v = Math.round(S.basket); S.basket = 0; S.earned += v; earn(v, `${E.name} farm stand`); fSave(); return say(`🧺 Sold the basket at the farm stand: ${money0(v)}.`); }
+      if (id === 'h_bed') { live().forEach(o => { stOf(o).home = 0; }); S.home = 1; fSave(); if (typeof SKY !== 'undefined' && SKY.dark) { const b = document.getElementById('day'); say(`🛏 ${E.name} is your home. Sleeping through the night…`); if (b) b.click(); } else say(`🛏 ${E.name} is now your home — the GPS lists it as 🏡 Home. You are not sleepy yet; the bed will wait for dark.`); return; }
+      if (id === 'h_fridge') return say(['🍳 Eggs, toast and coffee, farmhouse style.', '🥪 A thick sandwich from last night’s roast.', '🥛 A cold glass of milk and a slice of pie.'][Math.floor(Math.random() * 3)]); }
+    { const nw0 = nearWhat; nearWhat = function () { return nearF() ? 'farm' : nw0.apply(this, arguments); };
+      const wa0 = walkAct; walkAct = function () { const s = nearF(); if (s) { act(s); walkHud(); return; } return wa0.apply(this, arguments); };
+      const wh0 = walkHud; walkHud = function () { wh0.apply(this, arguments); try { const s = nearF(); if (!s) return; const [a, b, en] = label(s), g = id => document.getElementById(id); g('wnear').textContent = a; g('wact').disabled = !en; g('wact').textContent = b; } catch (e) { } }; }
+
+    /* ── the farm office panel (mailbox / sign / design table) ── */
+    let panelE = null, panel = null, sec = 'main', stayWas = false;
+    const css = document.createElement('style'); css.textContent = `#farmpanel{position:fixed;inset:0;z-index:60;background:rgba(8,14,10,.62);display:flex;align-items:center;justify-content:center;font:14px system-ui;color:#f1ecde}#farmpanel .c{width:min(620px,94vw);max-height:88vh;overflow:auto;background:#1b2a1d;border:2px solid #7fae5a;border-radius:14px;padding:14px 16px}#farmpanel h2{margin:0 0 2px;font-size:20px}#farmpanel .s{color:#b9cfa4;margin-bottom:8px}#farmpanel .r{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid #2f4a30}#farmpanel button,#farmpanel select{font:600 13px system-ui;border-radius:8px;border:1px solid #7fae5a;background:#2c4a2b;color:#fff;padding:6px 10px;cursor:pointer}#farmpanel button:disabled{opacity:.4;cursor:default}#farmpanel .tabs{display:flex;gap:6px;margin:8px 0}#farmpanel .tabs button.on{background:#7fae5a;color:#12200f}#farmpanel .bar{height:7px;border-radius:4px;background:#2f4a30;overflow:hidden;width:110px}#farmpanel .bar i{display:block;height:100%;background:#8fd45a}#farmpanel .bad i{background:#d86a4a}#farmpanel .k{font-size:12px;color:#b9cfa4}`; document.head.appendChild(css);
+    const bar = v => `<div class="bar ${v < 25 ? 'bad' : ''}"><i style="width:${Math.round(clamp(v, 0, 100))}%"></i></div>`;
+    const CUST = [['wall', 'Interior walls', K.WALLC, 900], ['floor', 'Floors', K.FLOORC, 2400], ['sid', 'Siding', K.SID, 3800], ['roof', 'Roof', K.ROOFC, 4500], ['furn', 'Furniture & rugs', K.FURN, 3200]];
+    function listing(E) { const P = PLANS[E.plan], rooms = P.fl.flatMap(f => f.rooms), beds = rooms.filter(r => r[1] === 'bed').length, baths = rooms.filter(r => r[1] === 'bath').length, area = Math.round(P.fl.reduce((s, f) => s + f.rooms.reduce((a, r) => a + (r[4] - r[2]) * (r[5] - r[3]), 0), 0) * 10.76);
+      return `<div class="r"><div><b>${P.name}</b><div class="k">${beds} bedrooms · ${baths} bath · ${area.toLocaleString()} sq ft · ${P.fl.length} storey${P.fl.length > 1 ? 's' : ''}</div></div></div><div class="r"><div><b>${E.acres} acres</b><div class="k">${E.groups.map(g => `${ICON[g.k]} ${g.n} ${ANI[g.k].n}`).join(' · ')}${E.hives ? ` · 🐝 ${E.hives} hives` : ''} · field of ${E.crop.name}${E.L.items.some(i => i[0] === 'stand') ? ' · farm stand' : ''}</div></div></div><div class="r"><div class="k">Running costs: upkeep ${money0(bill(E))} every 4 minutes, feed for the animals, seed for the field. A farm that is looked after pays its way; one that is not, does not.</div></div>`; }
+    function renderPanel(full) { if (!panelE) return; const E = panelE, S = stOf(E), own = S.own; if (!full && panel.dataset.sec !== sec) full = true; if (!full && sec !== 'main') return;
+      const rows = [];
+      if (!own) rows.push(listing(E), `<div class="r"><div><b>${money0(E.price)}</b><div class="k">You have ${money0(LIFE.cash)}</div></div><div><button data-a="buy">Buy the farm</button></div></div><div class="r"><div class="k">Walk the grounds and go inside — the house is open for viewing.</div></div>`);
+      else if (sec === 'main') { rows.push(`<div class="tabs"><button class="on" data-a="sec:main">Farm office</button><button data-a="sec:cust">Customise house</button><button data-a="sec:herd">Livestock</button></div>`);
+        rows.push(`<div class="r"><div>Condition of the buildings<div class="k">Below 30% the farm earns half as much</div></div><div style="display:flex;gap:8px;align-items:center">${bar(S.cond)}<button data-a="repair" ${S.cond > 98 ? 'disabled' : ''}>Repair ${money0(repairCost(E))}</button></div></div>`);
+        rows.push(`<div class="r"><div>Upkeep ${money0(bill(E))}<div class="k">next bill in ${Math.max(0, Math.round(S.bill))} s${S.owed ? ` · <b style="color:#ff9a7a">OWED ${money0(S.owed)} — the farm is not earning</b>` : ''}</div></div><button data-a="pay" ${S.owed ? '' : 'disabled'}>Pay ${money0(S.owed)}</button></div>`);
+        E.groups.forEach((g, gi) => { const G = S.grp[gi]; rows.push(`<div class="r"><div>${ICON[g.k]} ${nGrp(E, gi)} ${ANI[g.k].n}<div class="k">${PICON[g.k]} ready ${money0(G.stock)} · health ${Math.round(G.hp)}%</div></div><div class="k">feed ${bar(G.fed)}<br>water ${bar(G.water)}</div></div>`); });
+        rows.push(`<div class="r"><div>🌾 Field: ${E.crop.name}<div class="k">${['fallow', 'sown', 'growing', 'ripe'][S.crop.st]} · soil ${Math.round(S.crop.wet)}%</div></div><div class="k">${S.crop.st ? Math.round(Math.min(100, S.crop.t / GROW_S * 100)) + '%' : ''}</div></div>`);
+        rows.push(`<div class="r"><div>🧺 Basket ${money0(S.basket)}<div class="k">Sell at the farm stand for full price, or ship to market from here for 80%</div></div><button data-a="ship" ${S.basket >= 1 ? '' : 'disabled'}>Ship ${money0(S.basket * .8)}</button></div>`);
+        rows.push(`<div class="r"><div>🏡 ${S.home ? 'This is your home' : 'Make this your home'}<div class="k">Sleep in the bed after dark. Earned here so far ${money0(S.earned)}.</div></div><button data-a="home" ${S.home ? 'disabled' : ''}>Move in</button></div>`);
+        rows.push(`<div class="r"><div class="k">Sell the farm back for ${money0(E.price * .7)}</div><button data-a="sell">Sell</button></div>`); }
+      else if (sec === 'cust') { rows.push(`<div class="tabs"><button data-a="sec:main">Farm office</button><button class="on">Customise house</button><button data-a="sec:herd">Livestock</button></div>`);
+        CUST.forEach(([k, nm, pal, pr]) => rows.push(`<div class="r"><div>${nm}<div class="k">now: ${pal[S.cu[k]][0]} · ${money0(pr)} to change</div></div><div><select data-k="${k}">${pal.map((p, i) => `<option value="${i}" ${i === S.cu[k] ? 'selected' : ''}>${p[0]}</option>`).join('')}</select> <button data-a="cust:${k}">Apply</button></div></div>`)); }
+      else if (sec === 'herd') { rows.push(`<div class="tabs"><button data-a="sec:main">Farm office</button><button data-a="sec:cust">Customise house</button><button class="on">Livestock</button></div>`);
+        E.groups.forEach((g, gi) => { const n = nGrp(E, gi), mx = g.n * 2, pr = ANI[g.k].val * 30 * 2; rows.push(`<div class="r"><div>${ICON[g.k]} ${n} ${ANI[g.k].n}<div class="k">earns about ${money0(ANI[g.k].val)} a minute each when fed and watered · room for ${mx}</div></div><button data-a="more:${gi}" ${n + 2 > mx ? 'disabled' : ''}>+2 for ${money0(pr)}</button></div>`); }); }
+      panel.innerHTML = `<div class="c"><div style="display:flex;justify-content:space-between;align-items:start"><div><h2>${own ? '🏡' : '🌾'} ${E.name}</h2><div class="s">${E.tag}</div></div><button data-a="close">✕ Close</button></div>${rows.join('')}</div>`; panel.dataset.sec = sec; }
+    function openPanel(E) { panelE = E; sec = 'main'; if (!panel) { panel = document.createElement('div'); panel.id = 'farmpanel'; panel.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (b) panelAct(b.dataset.a, b); else if (ev.target === panel) closePanel(); }); document.body.appendChild(panel); } panel.style.display = 'flex'; stayWas = !!WALK.stay; WALK.stay = true; renderPanel(true); }
+    function closePanel() { if (panel) panel.style.display = 'none'; panelE = null; WALK.stay = stayWas; }
+    window.addEventListener('keydown', ev => { if (panelE && (ev.key === 'Escape')) { closePanel(); ev.stopPropagation(); } }, true);
+    function panelAct(a, btn) { const E = panelE, S = stOf(E); if (!E) return;
+      if (a === 'close') return closePanel(); if (a.startsWith('sec:')) { sec = a.slice(4); return renderPanel(true); }
+      if (a === 'buy') { if (!spend(E.price, `Bought ${E.name}`)) { say(`💵 ${E.name} costs ${money0(E.price)}.`); return; } S.own = 1; S.bill = 240; S.cond = 100; S.owed = 0; rebuildSign(E); fSave(); say(`🌾 ${E.name} is yours — ${E.acres} acres, the house, the barns and ${E.groups.map(g => g.n + ' ' + ANI[g.k].n).join(' and ')}. Feed and water them, collect, and sell at the farm stand.`); GPSN = null; return renderPanel(true); }
+      if (a === 'repair') { const c = repairCost(E); if (spend(c, `${E.name} repairs`)) { S.cond = 100; fSave(); say(`🔧 ${E.name} is repaired for ${money0(c)}.`); } return renderPanel(true); }
+      if (a === 'pay') { if (spend(S.owed, `${E.name} overdue upkeep`)) { S.owed = 0; fSave(); say('🧾 Paid up. The farm is earning again.'); } return renderPanel(true); }
+      if (a === 'ship') { const v = Math.round(S.basket * .8); S.basket = 0; S.earned += v; earn(v, `${E.name} shipped to market`); fSave(); return renderPanel(true); }
+      if (a === 'home') { live().forEach(o => { stOf(o).home = 0; }); S.home = 1; fSave(); say(`🏡 ${E.name} is home now.`); return renderPanel(true); }
+      if (a === 'sell') { if (!E._sellAsk || Date.now() - E._sellAsk > 6000) { E._sellAsk = Date.now(); btn.textContent = 'Press again to sell'; return; } earn(Math.round(E.price * .7), `Sold ${E.name}`); const fresh = { own: 0 }; Object.assign(S, { own: 0, cond: 100, owed: 0, bill: 240, basket: 0, home: 0, earned: 0, cu: Object.assign({}, E.cu), crop: { st: 0, t: 0, wet: 0 }, grp: E.groups.map(() => ({ fed: 70, water: 70, stock: 0, hp: 100 })) }); placeHouse(E, S); rebuildCrop(E); rebuildSign(E); animSetup(E); fSave(); return closePanel(); }
+      if (a.startsWith('cust:')) { const k = a.slice(5), sel = panel.querySelector(`select[data-k="${k}"]`), v = +sel.value, row = CUST.find(r => r[0] === k); if (v === S.cu[k]) return say('That is what it already is.'); if (!spend(row[3], `${E.name}: ${row[1]}`)) return; S.cu[k] = v; placeHouse(E, S); fSave(); say(`🎨 ${row[1]}: ${row[2][v][0]}.`); return renderPanel(true); }
+      if (a.startsWith('more:')) { const gi = +a.slice(5), g = E.groups[gi], n = nGrp(E, gi), pr = ANI[g.k].val * 60; if (n + 2 > g.n * 2) return; if (!spend(pr, `Two more ${ANI[g.k].n}`)) return; S.grp[gi].n = n + 2; animSetup(E); fSave(); say(`${ICON[g.k]} Two more ${ANI[g.k].n} arrive.`); return renderPanel(true); } }
+    window.addEventListener('keydown', () => { }, true);
+
+    /* ── the GPS: every farm is a place to go ── */
+    { const eg = window.estGps; window.estGps = () => [...(eg ? eg() : []), ...live().map(E => { const S = stOf(E); return [`${S.home ? '🏡 Home — ' : S.own ? '🏡 ' : '🌾 '}${E.name}${S.own ? ' (yours)' : ' · ' + E.acres + ' acres · ' + Math.round(E.price / 1000) + 'K for sale'}`, E.gate[0], E.gate[1]]; })]; }
+    GPSN = null;
+
+    /* ── the autopilot follows a road the crew has just opened ── */
+    const sigRoads = () => (typeof CREW !== 'undefined' && CREW.roads ? CREW.roads.length : 0) + ':' + (typeof GPSN !== 'undefined' && GPSN ? 1 : 0);
+    let seenRoads = typeof CREW !== 'undefined' && CREW.roads ? CREW.roads.length : 0;
+    function roadWatch(force) { try { const n = typeof CREW !== 'undefined' && CREW.roads ? CREW.roads.length : 0; if (n === seenRoads && !force) return false; seenRoads = n; const S = DRV, N = S.nav; if (!N) return false; GPSN = null; const r = gpsRoute(S.x, S.y, S.h, N.tx, N.ty); if (!r) return false; const left = N.end - N.s; if (r.end < left - 20) { Object.assign(N, r, { s: 0 }); if (S.auto) { S.auto.P = N.path; S.auto.s = 0; S.auto.off = 0; S.auto.lc = null; S.auto.ret = 0; } say(`🧭 A new road just opened — rerouting: ${(r.end / 1609).toFixed(1)} mi to ${N.name} (${Math.round(left - r.end)} m shorter).${S.auto ? ' The autopilot follows it.' : ''}`); return true; } return false; } catch (e) { return false; } }
+    setInterval(() => roadWatch(false), 2000);
+
+    window.FARM = { EST, spotsOf, nearF, act, openPanel, closePanel, roadWatch, simStep, bill, feedCost, repairCost, wIn, estAt, blockedL, houseZ };
+  } catch (e) { console.warn('Farm estates (play) failed to start; the game is unaffected', e); }
+})();
+
+/* ════════ BELTWAY FRONTAGE ROADS (the crew's next job) and the RMW Hill St lot works ════════ */
+;(function () {
+  try {
+    const RG = window.RGROW; if (!RG || !RG.PARC) return;
+    const PARC = RG.PARC, SN = RG.SNAME, EXCL = RG.EXCL, bigNear = RG.bigNear, open = (x, y) => canGrade(x, y) && !blockedAt(x, y);
+    const dirty = () => { if (typeof FLATC !== 'undefined' && FLATC.length != null) FLATC.length = 0; G3.pv = (G3.pv || 0) + 1; };
+
+    /* ── where each parcel stands along the loop, and which side of it ── */
+    const cum = [0]; for (let i = 1; i < BELT.length; i++) cum.push(cum[i - 1] + Math.hypot(BELT[i][0] - BELT[i - 1][0], BELT[i][1] - BELT[i - 1][1]));
+    const total = cum[cum.length - 1];
+    const at = s => { s = Math.max(0, Math.min(total, s)); let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const a = BELT[i - 1], b = BELT[i], t = (s - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (b[0] - a[0]) / L, (b[1] - a[1]) / L]; };
+    PARC.forEach(q => { let best = 1e9, bs = 0; for (let s = 0; s <= total; s += 4) { const a = at(s), d = Math.hypot(a[0] - q.x, a[1] - q.y); if (d < best) { best = d; bs = s; } } const a = at(bs); q.s = bs; q.sd = ((q.x - a[0]) * -a[3] + (q.y - a[1]) * a[2]) > 0 ? 1 : -1; });
+    const OFF = 47, valid = (x, y) => open(x, y) && !bigNear(x, y, 3) && beltDist(x, y) > 38 && !EXCL.some(e => Math.hypot(e[0] - x, e[1] - y) < e[2]);
+
+    /* ── the frontage line: the loop's own curve, 47 m out on each side, cut into sections between the roads it can join ── */
+    let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9; BELT.forEach(b => { bx0 = Math.min(bx0, b[0]); bx1 = Math.max(bx1, b[0]); by0 = Math.min(by0, b[1]); by1 = Math.max(by1, b[1]); });
+    const inRing = (x, y) => x > bx0 && x < bx1 && y > by0 && y < by1, JOBS = [], FJ = {}, STEP = 22;
+    let ANCH = null; const anchors = () => { if (ANCH) return ANCH; const { N, RD } = gpsNet(); ANCH = { in: [], out: [] };
+      N.forEach(v => { const r = RD[v.ri]; if (!r.two || r.fly || r.ramp || r.hw || Math.abs(v.z || 0) >= 1 || beltDist(v.x, v.y) < 46) return; (inRing(v.x, v.y) ? ANCH.in : ANCH.out).push(v); }); return ANCH; };
+    const linkOK = (E, v, ex) => { const d = Math.hypot(v[0] - E[0], v[1] - E[1]); for (let s = 8; s < d - 30; s += 6) { const x = E[0] + (v[0] - E[0]) * s / d, y = E[1] + (v[1] - E[1]) * s / d; if (blockedAt(x, y) || beltDist(x, y) < 38 || PARC.some(q => Math.hypot(q.x - x, q.y - y) < 36) || bigNear(x, y, 2)) return false; } return true; };
+    function anchorAt(p, inner, ex, far) { const A = anchors(), L = inner ? A.in : A.out; let best = null, bd = 1e9; L.forEach(v => { const d = Math.hypot(v.x - p[0], v.y - p[1]); if (d < bd && d > 8 && d < far) { if (linkOK(p, [v.x, v.y], ex)) { bd = d; best = [Math.round(v.x * 10) / 10, Math.round(v.y * 10) / 10]; } } }); return best; }
+    [1, -1].forEach(sd => { const sm = []; for (let s = 0; s <= total; s += STEP) { const a = at(s), p = [Math.round((a[0] - a[3] * sd * OFF) * 10) / 10, Math.round((a[1] + a[2] * sd * OFF) * 10) / 10]; sm.push({ p, s, ok: valid(p[0], p[1]) }); }
+      let seg = []; const done = () => { if (seg.length >= 3) { const s0 = seg[0].s, s1 = seg[seg.length - 1].s, ps = PARC.filter(q => q.sd === sd && q.s >= s0 - 25 && q.s <= s1 + 25); if (ps.length) JOBS.push({ pts0: seg.map(q => q.p), parcels: ps, sd, s0, s1, inner: inRing(seg[0].p[0], seg[0].p[1]) }); } seg = []; };
+      sm.forEach(q => { if (!q.ok) { done(); return; } if (seg.length > 2 && seg.slice(0, -2).some(o => Math.hypot(o.p[0] - q.p[0], o.p[1] - q.p[1]) < 16)) return; seg.push(q); if (seg.length >= 90) { const keep = q; done(); seg = [keep]; } }); done(); });
+    const compass = (x, y) => Math.abs(x - 540) > Math.abs(y) * 540 / 1240 ? (x > 540 ? 'East' : 'West') : (y > 0 ? 'South' : 'North');
+    const cnt = {}; JOBS.forEach(j => { const m = j.pts0[j.pts0.length >> 1], c = (j.inner ? 'Inner ' : '') + compass(m[0], m[1]); cnt[c] = (cnt[c] || 0) + 1; j.name = `Beltway Frontage Rd ${c}${cnt[c] > 1 ? ' ' + cnt[c] : ''}`; FJ[j.name] = j; SN.add(j.name); });
+    /* the links: a section runs on to a street at either end, or (if the ground between is closed) stops short */
+    function prep(j) { if (j.done != null) return j.pts; j.done = 1; j.pts = null;
+      try { const P = j.pts0; let a = anchorAt(P[0], j.inner, j.parcels, 190), b = anchorAt(P[P.length - 1], j.inner, j.parcels, 190); if (!a && !b) { a = anchorAt(P[0], j.inner, j.parcels, 760); b = anchorAt(P[P.length - 1], j.inner, j.parcels, 760); } if (!a && !b) return null; j.pts = [...(a ? [a] : []), ...P, ...(b ? [b] : [])]; } catch (e) { console.warn('frontage', e); } return j.pts; }
+
+    /* ── on the crew's list, ahead of the streets: the next job ── */
+    const at0 = CREWJOBS.findIndex(j => j.n === 'Meadow Ln'), jobs = JOBS.map(j => ({ n: j.name, pts: () => prep(j).map(p => p.slice()), need: () => !!prep(j), grow: 1 }));
+    CREWJOBS.splice(at0 + 1, 0, ...jobs);
+
+    /* ── when one is laid: every parcel on it gets its driveway ── */
+    function nearestOn(P, x, y) { let best = null, bd = 1e9; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L2)), px = a[0] + dx * t, py = a[1] + dy * t, d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; best = [px, py]; } } return [best, bd]; }
+    function fDone(R) { const j = FJ[R.name]; if (!j || R.__f) return; R.__f = 1; const pts = R.pts; let n = 0;
+      j.parcels.forEach(q => { const [pt, d] = nearestOn(pts, q.x, q.y); if (!pt || d > 60) return; const ux = (pt[0] - q.x) / d, uy = (pt[1] - q.y) / d, tx = q.tx, ty = q.ty, off = 11, A = [q.x + ux * 15 + tx * off, q.y + uy * 15 + ty * off], B = [pt[0] + tx * off - ux * 3.6, pt[1] + ty * off - uy * 3.6];
+        stripFaces([A, B], -2.2, 2.2, '#bdb8ac', .1105); stripFaces([A, B], -2.3, -2.1, '#cfcbc2', .111); stripFaces([A, B], 2.1, 2.3, '#cfcbc2', .111);
+        const apr = [B, [pt[0] + tx * off - ux * 1.6, pt[1] + ty * off - uy * 1.6]]; stripFaces(apr, -3.4, 3.4, '#bdb8ac', .1105); n++; });
+      dirty(); if (n) say(`🛣 ${R.name} is open — ${n} Beltway parcel${n > 1 ? 's' : ''} now have driveway access.`); }
+    { const h0 = window.__rdHook; window.__rdHook = R => { try { h0 && h0(R); } catch (e) { } try { if (FJ[R.name]) fDone(R); } catch (e) { console.warn('frontage', e); } };
+      CREW.roads.forEach(R => { if (FJ[R.name]) { try { RG.extras(R); fDone(R); } catch (e) { } } }); }
+    window.RFRONT = { JOBS, FJ, prep, fDone };
+
+    /* ════════ THE RMW HILL ST LOT: RMW pays for the pavement, the lights and the charging bays; the crew does the work ════════ */
+    const LKEY = 'mvlab.rmlot.v1', X0 = 2798, X1 = 2982, Y0 = 746, Y1 = 764, BAY = 4.5;
+    const PH = [
+      { id: 1, nm: 'Repave and restripe', cost: 95000, sec: 45, txt: 'fresh asphalt over the whole lot, new bay lines, wheel stops, accessible bays and a new kerb' },
+      { id: 2, nm: 'Lighting and landscaping', cost: 70000, sec: 40, txt: 'LED lamp posts, planters with trees, bollards at the walkway' },
+      { id: 3, nm: 'EV charging and solar canopy', cost: 140000, sec: 60, txt: 'twelve EV charging bays and a solar canopy over the display row' }];
+    let LS = { v: 1, built: 0, fund: 320000, work: null, t: 0, spent: 0 }; try { const D = JSON.parse(localStorage.getItem(LKEY) || 'null'); if (D && D.v === 1) LS = Object.assign(LS, D); } catch (e) { }
+    const lSave = () => { try { localStorage.setItem(LKEY, JSON.stringify(LS)); } catch (e) { } };
+    const fl = (poly, col, z, tag) => FLAT.push({ P: poly.map(p => [p[0], p[1], z]), col, lot: tag });
+    const rect = (x0, x1, y0, y1, col, z, tag) => fl([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], col, z, tag);
+    const put = (O, tag) => { const n0 = PLACES.length; chunkPlaces(O, 0, 0, 50, () => 0, { lot: tag }); return PLACES.length - n0; };
+    const drop = tag => { let j = 0; for (let i = 0; i < FLAT.length; i++) if (FLAT[i].lot !== tag) FLAT[j++] = FLAT[i]; FLAT.length = j; j = 0; for (let i = 0; i < PLACES.length; i++) if (PLACES[i].lot !== tag) PLACES[j++] = PLACES[i]; PLACES.length = j; };
+    const bays = []; for (let x = X0; x <= X1 + .01; x += BAY) bays.push(x);
+    function phase1() { const tag = 'p1', O = new Obj();
+      rect(X0 - 6, X1 + 6, Y0 - 2, Y1 + 2, '#2a2a2f', .1097, tag); rect(2774, 2788, 722, 772, '#2a2a2f', .1097, tag);    // new asphalt over the lot and its ramp
+      rect(2768, 2972, 716, 724, '#2c2c31', .1116, tag);                                                              // Hill St in front, relaid
+      bays.forEach(x => { rect(x - .08, x + .08, Y0 + 2, Y1 - 2, '#ffffff', .1106, tag); });
+      rect(X0 - 6, X1 + 6, Y0 + 2 - .08, Y0 + 2 + .08, '#ffffff', .1106, tag); rect(X0 - 6, X1 + 6, Y1 - 2 - .08, Y1 - 2 + .08, '#ffffff', .1106, tag);
+      for (let x = X0 + 9; x < X1 - 4; x += 36) { rect(x, x + 1.4, 754.2, 755.8, '#f2c230', .1108, tag); rect(x + 1.4, x + 2.4, 753.6, 756.4, '#f2c230', .1108, tag); }   // arrows
+      [0, 1].forEach(k => { const x = X1 - 3 * BAY + k * BAY; rect(x + .3, x + BAY - .3, Y0 + 2.4, Y1 - 2.4, '#1d5fa8', .1108, tag); rect(x + 1.5, x + BAY - 1.5, 753.6, 756.4, '#ffffff', .1112, tag); });   // accessible bays
+      bays.slice(0, -1).forEach(x => { O.box(x + 1, x + BAY - 1, Y0 + 2.3, Y0 + 2.7, 0, .13, '#b8b4a8'); O.box(x + 1, x + BAY - 1, Y1 - 2.7, Y1 - 2.3, 0, .13, '#b8b4a8'); });   // wheel stops
+      O.box(X0 - 6, X1 + 6, Y0 - 2.3, Y0 - 2, 0, .16, '#cfcbc2'); O.box(X0 - 6, X1 + 6, Y1 + 2, Y1 + 2.3, 0, .16, '#cfcbc2');
+      put(O, tag); }
+    function phase2() { const tag = 'p2', O = new Obj();
+      for (let x = X0 + 6; x <= X1 - 4; x += 30) { O.add && 0; [[Y0 - 3.2, 0], [Y1 + 3.2, Math.PI]].forEach(([y, a]) => { const L = sbPlaceRot(new Obj(), cityLampDesign(), a, x, y); L.F.forEach(f => O.F.push(f)); L.T.forEach(t => O.T.push(t)); L.G.forEach(g => O.G.push(g)); }); }
+      for (let x = X0 - 3; x <= X1 + 3; x += 46) { O.box(x - 1.2, x + 1.2, Y1 + 3.4, Y1 + 5.6, 0, .55, '#b8b4a8'); sbTree(O, x, Y1 + 4.5, 5.4, '#4f8a3e'); }
+      [[X0 - 8, 755], [X1 + 8, 755]].forEach(([x, y]) => { O.box(x - 1.4, x + 1.4, y - 5, y + 5, 0, .45, '#b8b4a8'); sbTree(O, x, y - 3, 6.2, '#4f8a3e'); sbTree(O, x, y + 3, 5.6, '#5a9a44'); });
+      for (let y = 747; y < 763; y += 4) { O.cyl(X0 - 10, y, .13, 0, .9, '#2a2a2e', { n: 6 }); O.cyl(X1 + 10, y, .13, 0, .9, '#2a2a2e', { n: 6 }); O.glowDot(X0 - 10, y, .95, .08, '#ffd24a'); O.glowDot(X1 + 10, y, .95, .08, '#ffd24a'); }
+      put(O, tag); }
+    function phase3() { const tag = 'p3', O = new Obj(), ev = []; for (let k = 0; k < 12; k++) ev.push(X0 + 2 * BAY + k * BAY);
+      ev.forEach(x => { rect(x + .3, x + BAY - .3, Y0 + 2.4, Y0 + 3.4, '#1f9a5a', .1109, tag); const cx = x + BAY / 2; O.box(cx - .22, cx + .22, Y0 + 2.5, Y0 + 3.0, 0, 1.5, '#e8ecef'); O.box(cx - .18, cx + .18, Y0 + 2.45, Y0 + 2.5, .9, 1.4, '#1f2a30'); O.glowDot(cx, Y0 + 2.43, 1.25, .07, '#3aff8a'); O.text(cx, Y0 + 2.44, 1.55, 'EV', { size: .18, col: '#3aff8a', face: 'y', n: [0, -1] }); });
+      const cx0 = X1 - 60, cx1 = X1 - 6, cy0 = Y0 + 1, cy1 = Y1 - 1, H = 3.9;
+      [cx0, (cx0 + cx1) / 2, cx1].forEach(x => [cy0, cy1].forEach(y => O.box(x - .18, x + .18, y - .18, y + .18, 0, H, '#7a8088')));
+      O.box(cx0 - 1, cx1 + 1, cy0 - 1.2, cy1 + 1.2, H, H + .22, '#2b3a55', { top: '#243a66' }); for (let x = cx0; x < cx1; x += 3) O.box(x, x + .06, cy0 - 1.2, cy1 + 1.2, H + .22, H + .26, '#8aa0c0');
+      O.text((cx0 + cx1) / 2, cy0 - 1.25, H + .05, 'RMW · SOLAR CANOPY', { size: .3, col: '#ffffff', face: 'y', n: [0, -1] });
+      put(O, tag); }
+    const BUILD = [null, phase1, phase2, phase3];
+    // the notice board by the sales desk
+    const BX = 2987, BY = 743.5;
+    function board() { drop('board'); const O = new Obj(); [-1.5, 1.5].forEach(x => O.box(BX + x - .07, BX + x + .07, BY - .07, BY + .07, 0, 2.6, '#2a2a2e')); O.box(BX - 1.9, BX + 1.9, BY - .06, BY + .06, 1.1, 2.7, '#12365e');
+      O.text(BX, BY - .1, 2.4, 'RMW FACILITIES', { size: .28, col: '#ffffff', face: 'y', n: [0, -1] }); const n = LS.built, nx = PH[n];
+      O.text(BX, BY - .1, 1.95, LS.work ? `WORKS: ${PH[LS.work - 1].nm.toUpperCase()}` : nx ? `NEXT: ${nx.nm.toUpperCase()}` : 'LOT UPGRADE COMPLETE', { size: .15, col: '#ffd24a', face: 'y', n: [0, -1] });
+      O.text(BX, BY - .1, 1.5, LS.work ? 'CREW ON SITE' : nx ? 'PRESS E · RMW PAYS' : `${n} OF 3 PHASES DONE`, { size: .17, col: '#ffffff', face: 'y', n: [0, -1] });
+      put(O, 'board'); }
+    function cones() { drop('cones'); const O = new Obj(); for (let x = X0 - 6; x <= X1 + 6; x += 9) { [Y0 - 3, Y1 + 3].forEach(y => { O.cyl(x, y, .22, 0, .7, '#f26a1a', { n: 8 }); O.cyl(x, y, .23, .38, .46, '#ffffff', { n: 8 }); }); } for (let y = Y0; y <= Y1; y += 6) { O.cyl(X0 - 7, y, .22, 0, .7, '#f26a1a', { n: 8 }); O.cyl(X1 + 7, y, .22, 0, .7, '#f26a1a', { n: 8 }); }
+      O.box(X0 - 6, X0 + 6, Y0 - 3.1, Y0 - 2.9, .4, 1.2, '#f2c230'); O.text(X0, Y0 - 3.2, .9, 'RMW LOT WORKS', { size: .22, col: '#12161a', face: 'y', n: [0, -1] }); put(O, 'cones'); }
+    function apply() { for (let i = 1; i <= LS.built; i++) BUILD[i](); board(); dirty(); }
+    apply();
+    function lotAct() { if (LS.work) return say(`🚧 The crew is on site: ${PH[LS.work - 1].nm} — ${Math.max(0, Math.round(LS.t))} s to go.`); const nx = PH[LS.built]; if (!nx) return say('🅿 The RMW Hill St lot is finished: new pavement, lights and landscaping, twelve EV bays and the solar canopy.');
+      if (LS.fund < nx.cost) return say(`🧾 RMW's facilities fund has ${money(LS.fund)}; ${nx.nm} needs ${money(nx.cost)}.`);
+      LS.fund -= nx.cost; LS.spent += nx.cost; LS.work = nx.id; LS.t = nx.sec; lSave(); cones(); board(); dirty(); say(`🚧 RMW approves phase ${nx.id} and pays ${money(nx.cost)} from its facilities fund: ${nx.txt}. The crew is on site for about ${nx.sec} seconds.`); }
+    setInterval(() => { try { if (!LS.work) return; LS.t -= 1; if (LS.t > 0) return; const id = LS.work; LS.work = null; LS.built = id; lSave(); drop('cones'); BUILD[id](); board(); dirty(); say(`✅ RMW Hill St lot — phase ${id} done: ${PH[id - 1].nm}. ${LS.built < 3 ? 'Press E at the notice board for the next phase.' : 'The lot upgrade is complete.'}`); } catch (e) { console.warn('lot works', e); } }, 1000);
+    if (LS.work) { cones(); }
+    const nearB = () => { if (!WALK.on || WALK.inBus) return false; return Math.hypot(WALK.x - BX, WALK.y - BY) < 4.2; };
+    { const nw0 = nearWhat; nearWhat = function () { return nearB() ? 'lotboard' : nw0.apply(this, arguments); };
+      const wa0 = walkAct; walkAct = function () { if (nearB()) { lotAct(); walkHud(); return; } return wa0.apply(this, arguments); };
+      const wh0 = walkHud; walkHud = function () { wh0.apply(this, arguments); try { if (!nearB()) return; const nx = PH[LS.built], g = id => document.getElementById(id); g('wnear').textContent = LS.work ? `🚧 RMW lot works: ${PH[LS.work - 1].nm} · ${Math.max(0, Math.round(LS.t))} s` : nx ? `📋 RMW Facilities — next: ${nx.nm} · RMW pays ${money(nx.cost)} (fund ${money(LS.fund)})` : '📋 RMW Facilities — the Hill St lot upgrade is complete'; g('wact').disabled = !!LS.work || !nx; g('wact').textContent = LS.work ? '🚧 Crew working' : nx ? '⏎ Approve phase ' + nx.id : '✔ Done'; } catch (e) { } }; }
+    window.RMLOTW = { LS, PH, lotAct, apply };
+  } catch (e) { console.warn('Frontage roads / lot works failed to start; the game is unaffected', e); }
+})();
+
+/*FARMEND*/
 </script>
 </body></html>
