@@ -14278,7 +14278,9 @@ const MANSTY = [
   { name: 'Summit Ridge Estate', kind: 'modern', wall: '#a4a7aa', roof: '#3c4048', trim: '#d8dadc', acc: '#202428', stone: '#6e7174' },
   { name: 'Laurel Court', kind: 'manor', wall: '#f4f1ea', roof: '#2f3238', trim: '#ffffff', acc: '#1f3a2a', stone: '#cfc8b8', shut: 1 },
   { name: "Eagle's Nest Lodge", kind: 'lodge', wall: '#8a6040', roof: '#3d5a40', trim: '#c9a878', acc: '#2c1e14', stone: '#8a8274' },
-  { name: "Claude's Copper Ridge", kind: 'rotunda', wall: '#e6d2bb', roof: '#2e5a62', trim: '#fffaf2', acc: '#c8742c', stone: '#a8957a', shut: 1 }];
+  { name: "Claude's Copper Ridge", kind: 'rotunda', wall: '#e6d2bb', roof: '#2e5a62', trim: '#fffaf2', acc: '#c8742c', stone: '#a8957a', shut: 1 },
+  { name: 'Villa Serena Courtyard Estate', kind: 'courtyard', wall: '#efdcb8', roof: '#b5532f', trim: '#fffaf0', acc: '#6a4a2a', stone: '#c8b896', shut: 1 },
+  { name: 'Timberline Craftsman Lodge', kind: 'craftsman', wall: '#8d7c69', roof: '#3a3e44', trim: '#dccaa4', acc: '#4a3426', stone: '#7e776c' }];
 const mansL = (m, u, v) => [m.x + u * Math.cos(m.a) - v * Math.sin(m.a), m.y + u * Math.sin(m.a) + v * Math.cos(m.a)];
 const MANS = (() => {
   const A = MTNA, cand = [], out = [], MB = .5;
@@ -14731,27 +14733,31 @@ function mansionDesign(m) {
       W(-15.3, 15.3, -1.5, 16.5, H2, H2 + .6, T.trim); W(-15, 15, -1.2, 16.2, H2 + .6, H2 + .75, T.stone); W(-28, -13, .9, 14.1, B + 4.4, B + 4.95, T.trim); W(13, 28, .9, 14.1, B + 4.4, B + 4.95, T.trim);
       for (let u = -14.6; u <= 14.7; u += 2.4) { W(u - .12, u + .12, -1.45, -1.25, H2 + .6, H2 + 1.5, T.trim); W(u - .12, u + .12, 16.25, 16.45, H2 + .6, H2 + 1.5, T.trim); } W(-15.3, 15.3, -1.5, -1.3, H2 + 1.5, H2 + 1.62, T.trim); W(-15.3, 15.3, 16.3, 16.5, H2 + 1.5, H2 + 1.62, T.trim);
       dome(0, 7.5, 8.2, H2 + .75, 1.3); dome(-20.5, 7.5, 4.6, B + 4.95, .8); roofDeck(); }
-    else { gable(-15, 15, -1.2, 16.2, H2, K === 'lodge' ? 6 : 4.2, T.roof, T.wall); gable(-27.8, -13.2, 1.2, 13.8, B + 4.4, 2.6, T.roof, T.wall); roofDeck(); }
+    else { gable(-15, 15, -1.2, 16.2, H2, K === 'lodge' ? 6 : K === 'craftsman' ? 5.4 : 4.2, T.roof, T.wall); gable(-27.8, -13.2, 1.2, 13.8, B + 4.4, 2.6, T.roof, T.wall); roofDeck(); }
     if (K !== 'rotunda') [-11, 11].forEach(u => { W(u - .9, u + .9, 6.4, 8.2, H2, H2 + 5.4, T.stone); W(u - 1.1, u + 1.1, 6.2, 8.4, H2 + 5.4, H2 + 5.7, T.trim); });
     [-11.5, -8, -4.5, 4.5, 8, 11.5].forEach(u => { win(u, 0, 0, 1.5); win(u, 1, 0, 1.5); }); win(0, 1, 0, 1.5);
     [-24, -20, -16.5].forEach(u => win(u, 0, 2, 1.6));
-    if (K === 'lodge') { [25.5, 20.5].forEach(u => { fr(u - 2.2, u + 2.2, B, B + 2.9, '#4a3422', 1.94); for (let z = B + .7; z < B + 2.9; z += .7) fr(u - 2.2, u + 2.2, z, z + .05, '#2c1e14', 1.9, { bias: .4 }); }); }
+    if (K === 'lodge' || K === 'courtyard') { [25.5, 20.5].forEach(u => { fr(u - 2.2, u + 2.2, B, B + 2.9, '#4a3422', 1.94); for (let z = B + .7; z < B + 2.9; z += .7) fr(u - 2.2, u + 2.2, z, z + .05, '#2c1e14', 1.9, { bias: .4 }); }); }
     else [25, 20.5, 16.5].forEach(u => win(u, 0, 2, 1.6));
     for (let z = B + .7; z < H2 && K === 'lodge'; z += .5) { fr(-14, 14, z, z + .07, '#4e321e', -.03, { bias: .15 }); if (z < B + 4.3) { fr(-27, -14, z, z + .07, '#4e321e', 1.97, { bias: .15 }); fr(14, 27, z, z + .07, '#4e321e', 1.97, { bias: .15 }); } }
     // the portico: columns to the roof, a pediment over the door; the villa gets a loggia roof, the lodge log posts
-    const post = K === 'lodge' ? T.acc : T.trim; W(-4.8, 4.8, -5.6, 0, B, B + .3, T.stone, { top: '#d8d0c0' });
+    const post = K === 'lodge' || K === 'craftsman' ? T.acc : T.trim; W(-4.8, 4.8, -5.6, 0, B, B + .3, T.stone, { top: '#d8d0c0' });
     [-3.6, -1.2, 1.2, 3.6].forEach(u => O.cyl(u, -4.8, K === 'lodge' ? .3 : .38, B + .3, B + 7.2, post, { n: 8 }));
     W(-5, 5, -5.9, .2, B + 7.2, B + 7.6, K === 'lodge' ? T.acc : T.trim);
-    if (K === 'villa') { gable(-5.4, 5.4, -6.2, .4, B + 7.6, 1.6, T.roof, T.wall); }
+    if (K === 'villa' || K === 'courtyard') { gable(-5.4, 5.4, -6.2, .4, B + 7.6, 1.6, T.roof, T.wall); }
     else { O.sideX([[-5, B + 7.6], [5, B + 7.6], [0, B + 9.6]], -5.9, .2, K === 'lodge' ? T.roof : T.trim); O.face([[-5, -5.9, B + 7.6], [5, -5.9, B + 7.6], [0, -5.9, B + 9.6]], K === 'lodge' ? T.wall : T.trim, { n: [0, -1] }); }
     W(-1.1, 1.1, -.14, .02, B + .7, B + 3.6, T.acc); fr(-1.1, 1.1, B + 3.6, B + 4.1, glass, -.16, { glow: '#ffe9a8' }); O.glowDot(0, -.3, B + 2, .18, '#ffe9a8'); [-2.2, 2.2].forEach(u => O.glowDot(u, -.3, B + 2.6, .22, '#ffe9a8'));
     W(-1.1, 1.1, -.2, 0, B, B + .7, T.stone);
-    if (K === 'villa') { const tu = -14.2, tv = 1.8; O.cyl(tu, tv, 3.4, B, H2 + 3, T.wall, { n: 14 }); [[3.9, 0], [3.2, .9], [2.4, 1.8], [1.5, 2.7], [.7, 3.6]].forEach(([r, dz]) => O.cyl(tu, tv, r, H2 + 3 + dz, H2 + 3.95 + dz, T.roof, { n: 14 }));
+    if (K === 'villa' || K === 'courtyard') { const tu = -14.2, tv = 1.8; O.cyl(tu, tv, 3.4, B, H2 + 3, T.wall, { n: 14 }); [[3.9, 0], [3.2, .9], [2.4, 1.8], [1.5, 2.7], [.7, 3.6]].forEach(([r, dz]) => O.cyl(tu, tv, r, H2 + 3 + dz, H2 + 3.95 + dz, T.roof, { n: 14 }));
       [0, 1, 2].forEach(k => { const z0 = B + k * 3 + .9; fr(tu - .6, tu + .6, z0, z0 + 1.6, glass, tv - 3.45, { glow: '#ffe9a8', bias: .6 }); }); }
     if (K === 'rotunda') { const tu = 14.2, tv = 1.8, tr = 2.5; O.cyl(tu, tv, tr, B, H2 + 2.6, T.wall, { n: 20 }); O.cyl(tu, tv, tr + .3, H2 + 2.6, H2 + 2.9, T.trim, { n: 20 }); [0, 1].forEach(k => O.cyl(tu, tv, tr + .06, B + k * S1 + .9, B + k * S1 + 2.8, glass, { n: 20, a: .55, glow: '#ffe9a8' }));
       for (let i = 0; i < 9; i++) { const a0 = i / 9 * Math.PI / 2, a1 = (i + 1) / 9 * Math.PI / 2; O.cyl(tu, tv, (tr + .3) * Math.cos(a0) * .98 + .02, H2 + 2.9 + 2.2 * Math.sin(a0), H2 + 2.9 + 2.2 * Math.sin(a1), i % 3 === 2 ? T.acc : T.roof, { n: 20 }); } O.cyl(tu, tv, .06, H2 + 5.0, H2 + 6.4, T.acc, { n: 5 }); O.glowDot(tu, tv, H2 + 5.2, .3, '#ffe9a8'); }
     if (K === 'manor' || K === 'rotunda') { W(-4.5, 4.5, -2.3, 0, B + S1, B + S1 + .2, T.trim); W(-4.5, 4.5, -2.35, -2.2, B + S1 + .2, B + S1 + 1.1, T.trim, { noTop: 1 }); }
-    if (K === 'lodge') { W(-30, -26, 4.5, 9.5, B, H2 + 6.8, T.stone); W(-30.3, -25.7, 4.2, 9.8, H2 + 6.8, H2 + 7.2, T.trim); }
+    if (K === 'craftsman') { for (let u = -13.6; u < 13.7; u += .9) fr(u, u + .07, B + .7, H2, T.trim, -.03, { bias: .15 });   // board-and-batten walls
+      W(-14, -5.5, -.3, 0, B + .7, B + 2.1, T.stone); W(5.5, 14, -.3, 0, B + .7, B + 2.1, T.stone); [-14.1, 13.3].forEach(u => W(u, u + .8, -.5, .2, B, B + 3.3, T.stone)); [-5.9, 5.1].forEach(u => W(u, u + .8, -.5, .2, B, B + 3.3, T.stone));   // the stone base and piers
+      for (let k = 0; k < 5; k++) { const a = -5 + k * 2; W(a, a + .14, -5.9, .2, B + 7.6, B + 7.6 + (k % 2 ? .3 : .45), T.acc); }   // exposed rafters under the porch gable
+      [-2.6, 2.6].forEach(u => W(u - .06, u + .06, -5.9, -5.8, B + 7.6, B + 9.2, T.acc)); }   // the porch truss
+    if (K === 'lodge' || K === 'craftsman') { W(-30, -26, 4.5, 9.5, B, H2 + 6.8, T.stone); W(-30.3, -25.7, 4.2, 9.8, H2 + 6.8, H2 + 7.2, T.trim); }
   }
   // the back of the house: windows over the terrace behind it
   [-10, -5, 5, 10].forEach(u => [0, 1].forEach(k => { const z0 = B + k * S1 + .9, hh = 1.96, bq = (a, b, za, zb, c, e) => O.face([[a, 15.07, za], [b, 15.07, za], [b, 15.07, zb], [a, 15.07, zb]], c, { n: [0, 1], bias: e || .5 }); WL.push({ pl: 15, u0: u - .75, u1: u + .75, z0, z1: z0 + hh }); O.face([[u - .75, 15.06, z0], [u + .75, 15.06, z0], [u + .75, 15.06, z0 + hh], [u - .75, 15.06, z0 + hh]], glass, { n: [0, 1], a: .22, bias: .4 }); bq(u - .87, u - .75, z0 - .12, z0 + hh + .12, T.trim); bq(u + .75, u + .87, z0 - .12, z0 + hh + .12, T.trim); bq(u - .75, u + .75, z0 - .12, z0, T.trim); bq(u - .75, u + .75, z0 + hh, z0 + hh + .12, T.trim); bq(u - .04, u + .04, z0, z0 + hh, T.trim); }));
@@ -14773,7 +14779,12 @@ function mansionDesign(m) {
   [[-13, -10], [13, -10], [-24, -14], [24, -14]].forEach(([u, v]) => { O.cyl(u, v, .3, B, B + 2.2, '#6a4a2a', { n: 5 }); O.ball(u, v, B + 3.6, 2, '#3f8a3e', { n: 8 }); });
   [[-8, -25], [8, -25], [-8, -6], [8, -6]].forEach(([u, v]) => { O.cyl(u, v, .1, B, B + 3.2, '#222', { n: 6 }); O.glowDot(u, v, B + 3.35, .3, '#ffe9a8'); });
   // behind: a pool and loungers — the lodge has a deck, a fire pit and a hot tub instead
-  if (K === 'lodge') { W(-14, 14, 15.2, 24, B, B + .3, '#8a6a46', { top: '#a07c52' }); for (let u = -14; u <= 14; u += 4) W(u - .1, u + .1, 23.8, 24, B + .3, B + 1.2, T.acc); W(-14, 14, 23.8, 24, B + 1.1, B + 1.25, T.acc);
+  if (K === 'craftsman') { W(-14.5, 14.5, 15.2, 24.6, B + 3.4, B + 3.65, T.roof); [-13.6, -6.8, 0, 6.8, 13.6].forEach(u => { W(u - .45, u + .45, 23.5, 24.5, B, B + 1.6, T.stone); W(u - .12, u + .12, 23.9, 24.1, B + 1.6, B + 3.4, T.acc); });   // the covered deck: stone piers, timber posts, a roof over it
+    for (let u = -14; u <= 14; u += 2) W(u - .05, u + .05, 15.3, 24.5, B + 3.3, B + 3.4, T.acc); }
+  if (K === 'courtyard') { W(-13, 13, 17.4, 31.6, B, B + .3, T.stone, { top: '#e8e2d4' }); O.cyl(0, 30.6, 2.1, B + .3, B + .75, T.stone, { n: 16 }); O.cyl(0, 30.6, 1.75, B + .75, B + .79, '#58c8d8', { n: 16, glow: '#98efff' });   // a wide travertine terrace round the pool, the round spa at its far end
+    [-6.5, 6.5].forEach(u => [16.2].forEach(v => { O.cyl(u, v, .28, B + .7, B + 3.4, T.trim, { n: 8 }); })); W(-7, 7, 15.4, 17, B + 3.4, B + 3.6, T.acc); for (let u = -6.8; u <= 6.8; u += .7) W(u, u + .12, 15.4, 17.2, B + 3.6, B + 3.7, T.acc);   // the loggia over the patio
+    [[-8, 18.4], [8, 18.4]].forEach(([u, v]) => { O.cyl(u, v, .6, B + .3, B + 1, '#3b6a35', { n: 8 }); O.ball(u, v, B + 1.7, .9, '#4a8a42', { n: 8 }); }); }
+  if (K === 'lodge' || K === 'craftsman') { W(-14, 14, 15.2, 24, B, B + .3, '#8a6a46', { top: '#a07c52' }); for (let u = -14; u <= 14; u += 4) W(u - .1, u + .1, 23.8, 24, B + .3, B + 1.2, T.acc); W(-14, 14, 23.8, 24, B + 1.1, B + 1.25, T.acc);
     O.cyl(-6, 28, 1.6, B, B + .35, T.stone, { n: 10 }); O.cyl(-6, 28, 1.1, B + .35, B + .4, '#3a2a20', { n: 10, glow: '#ff8a3a' }); O.glowDot(-6, 28, B + .7, .5, '#ff9a4a'); O.cyl(8, 19, 1.7, B + .3, B + 1, T.acc, { n: 10 }); O.cyl(8, 19, 1.4, B + 1, B + 1.04, '#6ac8d8', { n: 10, glow: '#98efff' }); }
   else { W(-11, 11, 18.5, 29.5, B, B + .35, T.stone, { top: '#e8e2d4' }); fl(-10.2, 10.2, 19.3, 28.7, B + .32, '#2a8aa0', { glow: '#58c8d8' }); [[-16, 20], [-16, 24], [16, 20], [16, 24]].forEach(([u, v]) => { W(u - .8, u + .8, v - 1.2, v + 1.2, B, B + .35, '#f0f0ea'); W(u - .8, u + .8, v - 1.2, v - .8, B + .35, B + .9, '#f0f0ea'); }); }
   // the back patio: a stone terrace outside the patio doors, level with the floor, with two steps down at each end
@@ -21074,7 +21085,7 @@ const NWH = [];
    they show in 📱 → 🏠 Homes, turn SOLD for everyone once bought, and pay rent like any other home you own ── */
 const MANSH = [];
 (() => {
-  const PR = [18000000, 36000000, 12000000, 42000000, 28000000];   // Hillcrest Manor, Summit Ridge Estate, Laurel Court, Eagle's Nest Lodge
+  const PR = [18000000, 36000000, 12000000, 42000000, 28000000, 32000000, 38000000];   // Hillcrest Manor, Summit Ridge Estate, Laurel Court, Eagle's Nest Lodge
   MANS.forEach((m, k) => {
     const gv = -28 - m.run - 2, hd = Math.atan2(-Math.cos(m.a), Math.sin(m.a)), walk = mansL(m, 0, gv - 2.2), porch = mansL(m, 0, -7), sp = mansL(m, 13.2, gv - 1.4), addr = m.name + ', Summit Hill Estates';
     const H = { id: 500 + k, b: { num: 1, street: 'Summit Hill Estates', addr, walk, porch, h: hd, x: porch[0], y: porch[1] }, addr, price: PR[k] || 100000, sign: sp, mans: m };
@@ -21544,8 +21555,8 @@ const mdZone = (m, u, v) => u >= -30 && u <= 30 && v >= -28 && v <= 32 ? 'T' : (
 function mdOutBlocked(m, u, v, owner) {
   const K = MANSTY[m.k].kind, pr = .15, gv = -28 - m.run - 2;
   for (let i = 0; i < 3; i++) { const r = MD_OUT[i]; if (u > r[0] - pr && u < r[1] + pr && v > r[2] - pr && v < r[3] + pr && !(i === 0 && owner && ((Math.abs(u) < .75 && v > -.55 && v < .5) || (Math.abs(u) < 2.8 && v > 14.5 && v < 15.9)))) return true; }
-  if ([[-3.6, -4.8], [-1.2, -4.8], [1.2, -4.8], [3.6, -4.8], [0, -15, 3.0], [-4.6, gv, .55], [4.6, gv, .55]].concat(K === 'villa' ? [[-14.2, 1.8, 3.4]] : K === 'rotunda' ? [[14.2, 1.8, 2.6]] : []).some(([x, y, r]) => Math.hypot(u - x, v - y) < (r || (K === 'lodge' ? .3 : .38)) + pr)) return true;
-  if (K === 'lodge' && u > -30.15 && u < -25.85 && v > 4.35 && v < 9.65) return true;
+  if ([[-3.6, -4.8], [-1.2, -4.8], [1.2, -4.8], [3.6, -4.8], [0, -15, 3.0], [-4.6, gv, .55], [4.6, gv, .55]].concat(K === 'villa' || K === 'courtyard' ? [[-14.2, 1.8, 3.4]] : K === 'rotunda' ? [[14.2, 1.8, 2.6]] : []).some(([x, y, r]) => Math.hypot(u - x, v - y) < (r || (K === 'lodge' ? .3 : .38)) + pr)) return true;
+  if ((K === 'lodge' || K === 'craftsman') && u > -30.15 && u < -25.85 && v > 4.35 && v < 9.65) return true;
   if ([[-27, -9], [9, 27]].some(([a, b]) => u > a - pr && u < b + pr && v > -4.55 && v < -2.85)) return true;   // the hedges
   if ([[-11, -4.05], [4.05, 11]].some(([a, b]) => u > a && u < b && v > gv - .45 && v < gv + .45)) return true;   // the gate walls
   return false;
@@ -21556,7 +21567,7 @@ function mdOutZ(m, u, v) {   // your height outside, where the house's own steps
   if (z !== 'T') return null;
   const K = MANSTY[m.k].kind; let h = MD_B;
   if (Math.abs(u) < 1.1 && v > -.2 && v < .55) h = MD_Z[0]; else if (Math.abs(u) < 4.8 && v > -5.6 && v < 0) h = MD_B + .3;
-  else if (K === 'lodge' ? (Math.abs(u) < 14 && v > 15.2 && v < 24) : (Math.abs(u) < 11 && v > 18.5 && v < 29.5)) h = MD_B + (K === 'lodge' ? .3 : .35);
+  else if (K === 'lodge' || K === 'craftsman' ? (Math.abs(u) < 14 && v > 15.2 && v < 24) : (Math.abs(u) < 11 && v > 18.5 && v < 29.5)) h = MD_B + (K === 'lodge' ? .3 : .35);
   if (Math.abs(u) <= 5 && v >= 15.3 && v <= 18.2) h = MD_Z[0]; else if (Math.abs(u) > 5 && Math.abs(u) <= 5.5 && v >= 15.3 && v <= 18.2) h = MD_Z[0] - .233; else if (Math.abs(u) > 5.5 && Math.abs(u) <= 6 && v >= 15.3 && v <= 18.2) h = MD_Z[0] - .467;
   return m.z + h;
 }
