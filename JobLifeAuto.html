@@ -26577,7 +26577,7 @@ window.jlaPause=pause;window.jlaResume=resume;
     const TREEC = ['#3f7a36', '#4f8a3e', '#2f6a2e', '#5a8a3a'];
     function fenceRect(O, blk, rect, gap, opt) { const [x0, y0, x1, y1] = rect, G = gap || 's', gw = 3.4; opt = opt || {};
       const side = (ax, c, a0, a1, name) => { const gx = name === G ? (opt.gapAt != null ? opt.gapAt : (a0 + a1) / 2) : null, segs = gx == null ? [[a0, a1]] : [[a0, gx - gw / 2], [gx + gw / 2, a1]];
-        segs.forEach(([s0, s1]) => { if (s1 - s0 < .5) return; const n = Math.max(1, Math.round((s1 - s0) / 3.6));
+        segs.flatMap(([a0x, a1x]) => clipRd(ax, c, a0x, a1x)).forEach(([s0, s1]) => { if (s1 - s0 < .5) return; const n = Math.max(1, Math.round((s1 - s0) / 3.6));
           for (let i = 0; i <= n; i++) { const p = s0 + (s1 - s0) * i / n; ax === 'h' ? O.box(p - .07, p + .07, c - .07, c + .07, 0, 1.3, WOOD) : O.box(c - .07, c + .07, p - .07, p + .07, 0, 1.3, WOOD); }
           [.55, 1.05].forEach(z => ax === 'h' ? O.box(s0, s1, c - .035, c + .035, z, z + .1, RAIL) : O.box(c - .035, c + .035, s0, s1, z, z + .1, RAIL)); if (!opt.free) blk.push(ax === 'h' ? [s0, s1, c - .25, c + .25] : [c - .25, c + .25, s0, s1]); }); if (gx != null) { const L = ax === 'h' ? [gx - gw / 2, c] : [c, gx - gw / 2]; /* the gate, swung open */ if (ax === 'h') { O.box(gx - gw / 2 - .05, gx - gw / 2 + .05, c, c + 1.7, .2, 1.2, '#e8e4dc'); O.box(gx + gw / 2 - .05, gx + gw / 2 + .05, c, c + 1.7, .2, 1.2, '#e8e4dc'); } else { O.box(c, c + 1.7, gx - gw / 2 - .05, gx - gw / 2 + .05, .2, 1.2, '#e8e4dc'); } } };
       side('h', y0, x0, x1, 's'); side('h', y1, x0, x1, 'n'); side('v', x0, y0, y1, 'w'); side('v', x1, y0, y1, 'e'); }
@@ -26620,7 +26620,12 @@ window.jlaPause=pause;window.jlaResume=resume;
     function cropFlat(E, S) { const f = E.L.field; if (!f || E.crop.k === 'apple') return; worldFlat(E, [[f[0], f[1]], [f[2], f[1]], [f[2], f[3]], [f[0], f[3]]], S.crop.st ? '#7a5a3a' : '#8a6a46', .097, 'FC' + E.id); }
     function signObj(E, S) { const O = new Obj(), own = S.own, SX = -7.5; [SX - 1.3, SX + 1.3].forEach(x => O.box(x - .07, x + .07, 6.2 - .07, 6.2 + .07, 0, 2.7, '#efeadf')); O.box(SX - 2.0, SX + 2.0, 6.2 - .05, 6.2 + .05, .9, 2.7, own ? '#1e4a8a' : '#1e6a3a');
       O.text(SX, 6.13, 2.35, own ? 'YOUR FARM' : 'FARM FOR SALE', { size: .3, col: '#ffffff', face: 'y', n: [0, -1] }); O.text(SX, 6.13, 1.8, E.name.toUpperCase(), { size: .2, col: '#ffffff', face: 'y', n: [0, -1] }); O.text(SX, 6.13, 1.35, own ? 'WELCOME HOME' : `${E.acres} ACRES · ${money0(E.price)}`, { size: .17, col: '#f2e8c0', face: 'y', n: [0, -1] }); return O; }
-    function staticObj(E, S) { const O = new Obj(), blk = []; E.blk = blk; const L = E.L, hw = E.W / 2, D = E.D;
+    let CURE = null;
+    /* is this point of the estate's own frame on a road? — fences stop short of it, so a fence never closes a county road */
+    function onRd(lx, ly) { const E = CURE; if (!E || !E.O || typeof WEST === 'undefined' || !WEST.R) return false; const c = Math.cos(E.a), sn = Math.sin(E.a), x = E.O[0] + lx * c - ly * sn, y = E.O[1] + lx * sn + ly * c;
+      return WEST.R.some(r => { const t = Math.max(0, Math.min(r.L, (x - r.a[0]) * r.u[0] + (y - r.a[1]) * r.u[1])); return Math.hypot(x - r.a[0] - r.u[0] * t, y - r.a[1] - r.u[1] * t) < (r.h || 6) + 3.2; }); }
+    function clipRd(ax, c, s0, s1) { const out = []; let a = null; const on = p => ax === 'h' ? onRd(p, c) : onRd(c, p), N = Math.max(1, Math.ceil((s1 - s0) / .5)); for (let i = 0; i <= N; i++) { const p = s0 + (s1 - s0) * i / N, r = on(p); if (!r && a == null) a = p; if (r && a != null) { out.push([a, s0 + (s1 - s0) * (i - 1) / N]); a = null; } } if (a != null) out.push([a, s1]); return out.filter(q => q[1] - q[0] > .4); }
+    function staticObj(E, S) { CURE = E; const O = new Obj(), blk = []; E.blk = blk; const L = E.L, hw = E.W / 2, D = E.D;
       /* the boundary: the front fence with the gate, the sides and back */
       fenceRect(O, blk, [-hw, 6, hw, D], 's', { gapAt: 0 });
       L.bld.forEach(([t, x, y, w, d, red]) => { if (t === 'barn') barn(O, blk, x, y, w, d, red); else if (t === 'stable') stable(O, blk, x, y, w, d); else if (t === 'shed') shed(O, blk, x, y, w, d); else if (t === 'silo') silo(O, blk, x, y, w, d); else if (t === 'greenhouse') greenhouse(O, blk, x, y, w, d); });
