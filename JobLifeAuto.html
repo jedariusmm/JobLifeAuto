@@ -9888,8 +9888,9 @@ function lineAdd(L, x, y, gap) { const n = L.pts.length, last = L.pts[n - 1]; if
 function groundTo(x, y) { const P = GROUND.P, m = 400; let [x0, y0] = P[0], [x1, y1] = P[2]; if (x - m < x0) x0 = Math.floor((x - m) / 500) * 500; if (x + m > x1) x1 = Math.ceil((x + m) / 500) * 500; if (y - m < y0) y0 = Math.floor((y - m) / 500) * 500; if (y + m > y1) y1 = Math.ceil((y + m) / 500) * 500; GROUND.P = [[x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0]]; }
 function lineNew(k, name) { const L = { k, name: name || '', pts: [] }; PAVE.lines.push(L); return L; }
 /* a finished road of the AI crew, drawn again lean: one shoulder, one mat, two edge lines per straight leg, the centre line dashed along it */
-function roadDraw(R) { const legs = R.pts, F0 = FLAT.length; for (let i = 0; i < legs.length - 1; i++) { const a = legs[i], b = legs[i + 1], P = [a, b]; stripFaces(P, -4.3, 4.3, '#8a7a62', .104); stripFaces(P, -3.7, 3.7, '#3e3e43', .112); stripFaces(P, -3.5, -3.32, '#f2f2ee', .118); stripFaces(P, 3.32, 3.5, '#f2f2ee', .118); if (BRLONG.has(R.name)) { stripFaces(P, -.28, -.12, '#f2c230', .118); stripFaces(P, .12, .28, '#f2c230', .118); } else dashFaces(P, 0, .18, '#f2c230', .118, 3, 3);
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 0; s <= L; s += 3) { const x = a[0] + (b[0] - a[0]) * s / L, y = a[1] + (b[1] - a[1]) * s / L; paveAdd(PAVE.road, x, y, [x, y, R.name, 4.1]); } PAVE.segs.push([a[0], a[1], b[0], b[1], 2]); groundTo(a[0], a[1]); groundTo(b[0], b[1]); } vdRoadLift(R, F0); }
+function roadDraw(R) { if (/^Widen: /.test(R.name)) { if (window.__rdHook) window.__rdHook(R); else (window.__growQ = window.__growQ || []).push(R); return; }   /* (a widening is paint and kerbs beside an existing road: the growth module lays it) */
+  const legs = R.pts, F0 = FLAT.length; for (let i = 0; i < legs.length - 1; i++) { const a = legs[i], b = legs[i + 1], P = [a, b]; stripFaces(P, -4.3, 4.3, '#8a7a62', .104); stripFaces(P, -3.7, 3.7, '#3e3e43', .112); stripFaces(P, -3.5, -3.32, '#f2f2ee', .118); stripFaces(P, 3.32, 3.5, '#f2f2ee', .118); if (BRLONG.has(R.name)) { stripFaces(P, -.28, -.12, '#f2c230', .118); stripFaces(P, .12, .28, '#f2c230', .118); } else dashFaces(P, 0, .18, '#f2c230', .118, 3, 3);
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 0; s <= L; s += 3) { const x = a[0] + (b[0] - a[0]) * s / L, y = a[1] + (b[1] - a[1]) * s / L; paveAdd(PAVE.road, x, y, [x, y, R.name, 4.1]); } PAVE.segs.push([a[0], a[1], b[0], b[1], 2]); groundTo(a[0], a[1]); groundTo(b[0], b[1]); } vdRoadLift(R, F0); if (window.__rdHook) window.__rdHook(R); else (window.__growQ = window.__growQ || []).push(R); }
 /* ── keeping it: everything built is written to this browser's storage as it goes, and laid again when the page opens ── */
 const SAVEKEY = 'mvlab.roads.v1';
 /* ── the crew's work list: no more roads to nowhere — the ramps where the Beltway meets Summit Highway; then Route 33's new Exit 20 (off, on, and the
@@ -11470,15 +11471,15 @@ function gpsFind(q) { const D = gpsDests(), S = DRV, a = WALK.on && !WALK.inBus 
 const GPSF = { chip: null, q: '' };
 function gpsList() { const el = document.getElementById('gpslist'); if (!el) return; const L = gpsFind(GPSF.q), D = gpsDests();
   el.innerHTML = (DRV.nav ? '<button data-gpi="x">✖ Cancel the route</button>' : '') + (L.length ? L.map(o => `<button data-gpi="${o.i}"><span>${esc(o.n)}</span><em>${(o.d / 1609).toFixed(1)} mi</em></button>`).join('') : '<small>Nothing by that name — try fewer letters, or a chip.</small>'); }
-function gpsMenu() { const r = document.getElementById('gpsrow'); if (r.style.display !== 'none') { r.style.display = 'none'; return; }
+function gpsMenu() { const r = document.getElementById('gpsrow'), pop = r.closest && r.closest('.org-pop'); if (r.style.display !== 'none' && r.getClientRects().length) { r.style.display = 'none'; if (pop) pop.classList.remove('open'); return; }
   if (!r._sm) { r._sm = 1; const sel = document.getElementById('gpssel'); if (sel) sel.style.display = 'none'; r.style.flexWrap = 'wrap';
     const st = document.createElement('style'); st.textContent = '#gpsbox{width:100%}#gpsbox input{width:100%;box-sizing:border-box;padding:6px 8px;border-radius:8px;border:1px solid #3a4a5a;background:#10181f;color:#e8eef4;font:inherit}#gpschips{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0}#gpschips button{font-size:11px;padding:2px 6px;border-radius:10px;border:1px solid #3a4a5a;background:#1c2630;color:#cfe}#gpschips button.on{background:#2a5a60;border-color:#2ad8c8}#gpslist{display:flex;flex-direction:column;gap:2px}#gpslist button{display:flex;justify-content:space-between;gap:8px;text-align:left;font-size:12px;padding:4px 7px;border-radius:7px;border:1px solid #2a3846;background:#141e27;color:#e8eef4}#gpslist em{font-style:normal;color:#7fb8b2;white-space:nowrap}';
     document.head.appendChild(st); const b = document.createElement('div'); b.id = 'gpsbox'; b.innerHTML = '<input id="gpsq" placeholder="🧭 Where to?  (try: gas, hotel, rmw, glide…)" autocomplete="off"><div id="gpschips"></div><div id="gpslist"></div>'; r.appendChild(b);
     const q = b.querySelector('#gpsq'), ch = b.querySelector('#gpschips'); ch.innerHTML = GPSCH.map((c, i) => `<button data-gpc="${i}">${c[0]}</button>`).join('');
     q.addEventListener('input', () => { GPSF.q = q.value; gpsList(); }); q.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { const L = gpsFind(GPSF.q); if (L[0]) gpsChoose(L[0].i); } else if (e.key === 'Escape') r.style.display = 'none'; }); q.addEventListener('keyup', e => e.stopPropagation());
     b.addEventListener('click', e => { const c = e.target.closest('button'); if (!c) return; if (c.dataset.gpc != null) { const k = +c.dataset.gpc; GPSF.chip = GPSF.chip === k ? null : k; ch.querySelectorAll('button').forEach((x, j) => x.classList.toggle('on', j === GPSF.chip)); gpsList(); q.focus(); } else if (c.dataset.gpi != null) gpsChoose(c.dataset.gpi); }); }
-  GPSF.q = ''; GPSF.chip = null; const q = document.getElementById('gpsq'); q.value = ''; document.querySelectorAll('#gpschips button').forEach(x => x.classList.remove('on')); r.style.display = ''; gpsList(); q.focus(); }
-function gpsChoose(v) { document.getElementById('gpsrow').style.display = 'none'; if (v === 'x') return gpsEnd('🧭 Route cancelled.'); gpsGo(+v); }
+  GPSF.q = ''; GPSF.chip = null; const q = document.getElementById('gpsq'); q.value = ''; document.querySelectorAll('#gpschips button').forEach(x => x.classList.remove('on')); r.style.display = ''; if (pop) pop.classList.add('open'); gpsList(); q.focus(); }
+function gpsChoose(v) { document.getElementById('gpsrow').style.display = 'none'; { const pp = document.getElementById('org-pop-sys'); if (pp) pp.classList.remove('open'); } if (v === 'x') return gpsEnd('🧭 Route cancelled.'); gpsGo(+v); }
 function gpsPick() { const v = document.getElementById('gpssel').value; document.getElementById('gpsrow').style.display = 'none'; if (v === 'x') return gpsEnd('🧭 Route cancelled.'); if (v !== '') gpsGo(+v); }
 function gpsStep(S, dt) { const N = S.nav; if (!N) return; if (!rmHas('gps') && !(typeof PHONE !== 'undefined' && PHONE.gps)) return gpsEnd(); const P = N.path; let bs = N.s, bd = 1e9;
   for (let ds = -10; ds <= 60; ds += 1) { const s = Math.max(0, Math.min(N.end, N.s + ds)), q = laneXY(P, s, 1, 0), d = Math.hypot(q[0] - S.x, q[1] - S.y); if (d < bd) { bd = d; bs = s; } } N.s = bs; N.off = bd;   // how far along she is
@@ -14205,7 +14206,7 @@ KEYSTOPS.forEach(p => { const f = keysStopFrame(p), nm = p.n + ' · MM ' + p.m +
    comes down the far side into Lakeport, at the corner of Lakeshore Ave and Hill St: the city, the mountain and the lake in one loop.
    The road is cut into the hillside: the land is carved level where the road runs and eased back to the natural slope beside it. Everything
    standing on the mountain stands on its slope; you climb it slowly in a heavy bus and come down it quick. The traffic uses it too. */
-var MTNG = null, MANSPAVE = [];   // the height grid (built below); until then the land is flat
+var MTNG = null, MANSPAVE = [], MTNSW = new Set();   // the height grid (built below); until then the land is flat
 const MTNPEAKS = [[780, 2700, 180, 900], [620, 2330, 125, 900], [1250, 2230, 115, 700], [1900, 2000, 95, 600], [150, 2150, 105, 650], [1000, 2900, 160, 800], [2350, 2350, 90, 650]];   // x, y, height, reach: each hill on its own, the land as high as the highest over it
 const mtnFade = (x, y) => { const yT = 1260 - Math.max(0, Math.min(1, (x - 1300) / 700)) * 420, t = Math.max(0, Math.min(1, (y - yT) / 340)); return t * t * (3 - 2 * t); };   // level ground along the Beltway and above Lakeport
 const mtnNat = (x, y) => { let h = 0; for (const [px, py, ph, r] of MTNPEAKS) { const t = 1 - Math.sqrt((x - px) ** 2 + (y - py) ** 2 + 3600) / r; if (t > 0) h = Math.max(h, ph * t * Math.sqrt(t)); } return h * mtnFade(x, y); };   // the natural land: each hill steep at the top and easing out at its foot, so from the top you see all the way down
@@ -14247,12 +14248,13 @@ const MTNBOX = { x0: -260, x1: 2880, y0: 1150, y1: 3900, c: 20 };
   for (const PD of MTNPADS) for (let r = 0; r <= PD.r + .5; r += 1.5) for (let k = 0; k < 96; k++) { const an = k / 96 * 6.2832; sink(PD.x + Math.cos(an) * r, PD.y + Math.sin(an) * r, PD.z + .108); }
   MTNG = { H, nx, ny }; }
 /* the height of the land (and on a road, of the road) anywhere on the mountain — 0 off it */
-function mtnZ(x, y) { if (!MTNG) return 0; const { x0, x1, y0, y1 } = MTNBOX; if (x <= x0 || x >= x1 || y <= y0 || y >= y1) return 0; if (MANSPAVE.length) { const q = mansPaveZ(x, y); if (q != null) return q; } const r = mtnNear(x, y); return r && r.d < (r.hw || MTNHW) + 1.6 ? r.z : mtnGround(x, y); }
+function mtnZ(x, y) { if (!MTNG) return 0; const { x0, x1, y0, y1 } = MTNBOX; if (x <= x0 || x >= x1 || y <= y0 || y >= y1) return 0; if (MANSPAVE.length) { const q = mansPaveZ(x, y); if (q != null) return q; } const r = mtnNear(x, y); return r && r.d < (r.hw || MTNHW) + 1.6 + (r.ri === 0 && (MTNSW.has(r.i * 2) || MTNSW.has(r.i * 2 + 1)) ? 1.9 : 0) ? r.z : mtnGround(x, y); }
 function mtnGround(x, y) { const { x0, y0, c } = MTNBOX, fx = (x - x0) / c, fy = (y - y0) / c, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, { H, nx } = MTNG, a = H[j * nx + i], b = H[j * nx + i + 1], d = H[(j + 1) * nx + i], e = H[(j + 1) * nx + i + 1]; return a * (1 - u) * (1 - v) + b * u * (1 - v) + d * (1 - u) * v + e * u * v; }
 /* the height of the land tile as it is drawn (each 20 m square is two triangles, fanned from its south-west corner), plus the .1 the land is laid at — the pavement is laid on THIS, so it never sinks into the grass */
 function mtnTile(x, y) { const { x0, y0, c } = MTNBOX, fx = (x - x0) / c, fy = (y - y0) / c, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, { H, nx } = MTNG, a = H[j * nx + i], b = H[j * nx + i + 1], d = H[(j + 1) * nx + i], e = H[(j + 1) * nx + i + 1]; return (u >= v ? a + (b - a) * u + (e - b) * v : a + (e - d) * u + (d - a) * v) + .1; }
 /* where a car stands on a mansion's drive: the land under it, plus the lift of the apron where the drive climbs up to the road */
-function mansPaveZ(x, y) { for (const m of MANS) { const d = m.DRV; if (!d) continue; const dx = x - d.a[0], dy = y - d.a[1]; if (dx * dx + dy * dy > (d.L + 12) * (d.L + 12)) continue; const s = dx * d.ux + dy * d.uy, l = dx * d.nx + dy * d.ny; if (s < d.S0 - .2 || s > d.L || Math.abs(l) > d.hwAt(s) + .4) continue; return mtnGround(x, y) + d.lift(s); } return null; }
+function mansPaveZ(x, y) { for (const m of MANS) { const d = m.DRV; if (!d) continue; const dx = x - m.x, dy = y - m.y; if (dx * dx + dy * dy < 4900) { const u = dx * m.ca + dy * m.sa, v = -dx * m.sa + dy * m.ca; if (u >= m.uLo && u <= m.uHi && v >= -28.4 && v <= 32) return m.z + .55; }
+    const ex = x - d.a[0], ey = y - d.a[1]; if (ex * ex + ey * ey > (d.Send + 12) * (d.Send + 12)) continue; const s = ex * d.ux + ey * d.uy, l = ex * d.nx + ey * d.ny; if (s < d.S0 - .2 || s > d.Send + .6 || Math.abs(l) > d.hwAt(s) + .4) continue; return d.zc(s); } return null; }
 const BARBIE_SITE = { x: 606, y: 1595 };
 BARBIE_SITE.z = mtnGround(BARBIE_SITE.x, BARBIE_SITE.y) + .12;
 const BARBIE_GATE_I = Math.round(BARBIE_DRIVE.P.length * .2);
@@ -14332,7 +14334,23 @@ const MANS = (() => {
   });
   return out;
 })();
-const mansClear = (x, y) => MANS.some(m => { if (Math.hypot(x - m.x, y - m.y) < 52) return true; const a = m.P, b = m.E, dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t) < 12; });
+/* ── SUMMIT HILL (improved): which side the garage stands on, the levelled platform under house, garage and drives, and the drive itself, graded all the way up from the road ── */
+MANS.forEach(m => {
+  m.ca = Math.cos(m.a); m.sa = Math.sin(m.a); const K = MANSTY[m.k].kind;
+  const hiOf = (u0, u1) => { let h = -1e9; for (let u = u0; u <= u1; u += 3) for (let v = -28; v <= 14; v += 3) h = Math.max(h, mtnGround(...mansL(m, u, v)) - m.z); return h; };
+  m.gs = hiOf(30, 56) <= hiOf(-56, -30) ? 1 : -1;   // +1: the garage stands on the east side, -1: the west
+  m.uLo = m.gs > 0 ? -42 : -54; m.uHi = m.gs > 0 ? 54 : 42; m.gu0 = K === 'lodge' || K === 'craftsman' ? 31 : 28.4; m.gu1 = m.gu0 + 19.2;
+  { const { x0, y0, c } = MTNBOX, { H, nx, ny } = MTNG;   // grade the land under the platform: the rock beside the house is cut away
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = x0 + i * c, y = y0 + j * c; if (Math.abs(x - m.x) > 110 || Math.abs(y - m.y) > 110) continue; const dx = x - m.x, dy = y - m.y, u = dx * m.ca + dy * m.sa, v = -dx * m.sa + dy * m.ca; if (u > m.uLo - 8 && u < m.uHi + 8 && v > -26 && v < 40) H[j * nx + i] = Math.min(H[j * nx + i], m.z - .4); } }
+  const a = m.P, L = Math.hypot(m.E[0] - a[0], m.E[1] - a[1]), ux = (m.E[0] - a[0]) / L, uy = (m.E[1] - a[1]) / L, nx = -uy, ny = ux, S0 = 4.05, HW = 3.4, FL = 3.2;
+  const iP = MTNA.indexOf(m.P), roadZ = (iP >= 0 ? MTNAZ[iP] : mtnGround(a[0], a[1])) + .108, Send = L + m.run + 2, Zp = m.z + .55, ss = t => t * t * (3 - 2 * t);
+  const tl3 = s => Math.max(mtnTile(a[0] + ux * s, a[1] + uy * s), mtnTile(a[0] + ux * s + nx * (HW + .5), a[1] + uy * s + ny * (HW + .5)), mtnTile(a[0] + ux * s - nx * (HW + .5), a[1] + uy * s - ny * (HW + .5)));
+  const n = Math.max(4, Math.ceil(Send - S0)), zs = [], fl = []; for (let i = 0; i <= n; i++) { const t = i / n, e = .5 * t + .5 * ss(t); zs.push(roadZ + (Zp - roadZ) * e); fl.push(tl3(S0 + (Send - S0) * t) + .14); }
+  for (let i = 0; i <= n; i++) zs[i] = Math.max(zs[i], fl[i]); for (let it = 0; it < 4; it++) for (let i = 1; i < n; i++) zs[i] = (zs[i - 1] + 2 * zs[i] + zs[i + 1]) / 4; for (let i = 1; i <= n; i++) zs[i] = Math.max(zs[i], fl[i]); zs[0] = roadZ; zs[n] = Zp;
+  const zc = s => { const t = Math.max(0, Math.min(1, (s - S0) / (Send - S0))) * n, i = Math.min(n - 1, Math.floor(t)); return zs[i] + (zs[i + 1] - zs[i]) * (t - i); };
+  m.DRV = { a, ux, uy, nx, ny, L, S0, Send, HW, zc, hwAt: s => HW + FL * Math.max(0, (S0 + 7 - s) / 7) }; MANSPAVE.push(m);
+});
+const mansClear = (x, y) => MANS.some(m => { if (Math.hypot(x - m.x, y - m.y) < 52) return true; if (m.ca != null) { const dx = x - m.x, dy = y - m.y, u = dx * m.ca + dy * m.sa, v = -dx * m.sa + dy * m.ca; if (u > m.uLo - 6 && u < m.uHi + 6 && v > -34 && v < 38) return true; } const a = m.P, b = m.E, dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t) < 12; });
 /* ── built once: the land, the roads, the rail, the trees, the signs, the overlook ── */
 /* where each Summit Hill drive leaves Summit Highway: the guard rail, the gravel bank and the white edge line stop for 20 m on the mansion's side of the road, so the drive joins it */
 const MANSGAP = new Map(); MANS.forEach(m => { const k = MTNA.indexOf(m.P); if (k < 1) return; const p = MTNA[k - 1], q = MTNA[Math.min(MTNA.length - 1, k + 1)], dx = q[0] - p[0], dy = q[1] - p[1], sd = ((m.x - m.P[0]) * dy - (m.y - m.P[1]) * dx) >= 0 ? 1 : -1; for (let d = -2; d <= 1; d++) MANSGAP.set(k + d, sd); });
@@ -14349,13 +14367,22 @@ const MANSGAP = new Map(); MANS.forEach(m => { const k = MTNA.indexOf(m.P); if (
     else { strip(R, -hw - 1.4, hw + 1.4, '#8a8478', .104); strip(R, -hw, hw, '#3e3e43', .108); [[-hw + .25, -hw + .4], [hw - .4, hw - .25]].forEach(([a, b]) => strip(R, a, b, '#f2f2ee', .12, a < 0 ? -1 : 1)); [[-.22, -.1], [.1, .22]].forEach(([a, b]) => strip(R, a, b, '#f2c230', .12)); } });
   { const N = 40; for (let k = 0; k < N; k++) { const a = k / N * 6.283, b = (k + 1) / N * 6.283, R = MTNPAD.r; land([[MTNPAD.x, MTNPAD.y, MTNTZ + .108], [MTNPAD.x + Math.cos(a) * R, MTNPAD.y + Math.sin(a) * R, MTNTZ + .108], [MTNPAD.x + Math.cos(b) * R, MTNPAD.y + Math.sin(b) * R, MTNTZ + .108]], '#3e3e43', .108); }   // the car park, its bays round the edge
     for (let k = 0; k < 18; k++) { const a = Math.PI * (.15 + k * .04), u = [Math.cos(a), Math.sin(a)], p = r => [MTNPAD.x + u[0] * r, MTNPAD.y + u[1] * r]; const A = p(MTNPAD.r - 6), B2 = p(MTNPAD.r - 1); land([[A[0], A[1], MTNTZ + .12], [B2[0], B2[1], MTNTZ + .12], [B2[0] + .12, B2[1], MTNTZ + .12], [A[0] + .12, A[1], MTNTZ + .12]], '#f2f2ee', .12); } }
-  // along each road, 40 m at a time: the gravel bank down from the shoulder, the guard rail where the hillside falls away, a reflector post every 40 m where it rises
-  MTNROADS.forEach(R => { if (R.driveway) return; for (let i0 = 0; i0 < R.P.length - 1; i0 += 8) { const O = new Obj(), i1 = Math.min(R.P.length - 1, i0 + 8), cx = R.P[i0][0], cy = R.P[i0][1];
-      [-1, 1].forEach(s => { const e = (i, d) => { const p = off(R.P, i, s * d); return [p[0] - cx, p[1] - cy]; }, clear = (i, d) => { const p = off(R.P, i, s * d), r = mtnNear(p[0], p[1]); return r && r.d > d - .5; },   /* on the inside of a hairpin the edge folds back over the road: nothing there */ low = mtnNat(...off(R.P, Math.floor((i0 + i1) / 2), s * 16)) < R.Z[Math.floor((i0 + i1) / 2)] - 1.5;
-        for (let i = i0; i < i1; i++) { if (!clear(i, MTNHW + 1.4) || !clear(i + 1, MTNHW + 1.4)) continue; const a = e(i, MTNHW + 1.4), b = e(i + 1, MTNHW + 1.4), foot = (q, z) => { const g = mtnGround(q[0] + cx, q[1] + cy); return Math.min(z - 1.6, isFinite(g) ? g - 1 : z - 1.6); }, fa = foot(a, R.Z[i]), fb = foot(b, R.Z[i + 1]); O.face([[a[0], a[1], R.Z[i] + .1], [b[0], b[1], R.Z[i + 1] + .1], [b[0], b[1], fb], [a[0], a[1], fa]], fa < R.Z[i] - 3 ? '#8a8478' : '#7a7468', {}); }   // the bank — and where a hairpin's upper road stands over the lower, its stone retaining wall
-        if (low && R.Z[Math.floor((i0 + i1) / 2)] > 3) { for (let i = i0; i < i1; i++) { if (R === MTNROADS[0] && MANSGAP.get(i) === s) continue; if (!clear(i, MTNHW + 1.1) || !clear(i + 1, MTNHW + 1.1)) continue; const a = e(i, MTNHW + 1.1), b = e(i + 1, MTNHW + 1.1); O.face([[a[0], a[1], R.Z[i] + .45], [b[0], b[1], R.Z[i + 1] + .45], [b[0], b[1], R.Z[i + 1] + .78], [a[0], a[1], R.Z[i] + .78]], '#b8bcc0', { bias: .3 }); if (i % 2 === 0) O.box(a[0] - .06, a[0] + .06, a[1] - .06, a[1] + .06, R.Z[i], R.Z[i] + .7, '#8a8e94', { top: '#8a8e94' }); } }   // the guard rail on its posts
-        else if (i0 % 16 === 0) { const a = e(i0, MTNHW + 1.6); O.box(a[0] - .06, a[0] + .06, a[1] - .06, a[1] + .06, R.Z[i0], R.Z[i0] + 1.1, '#f2f2ee'); O.glowDot(a[0], a[1], R.Z[i0] + 1.0, .05, '#ffffff'); } });
-      PLACES.push({ O, x: cx, y: cy, r: 50 }); } });
+  // the sidewalks (added): both sides of Summit Highway along the Summit Hill stretch, beyond the gravel shoulder, kerbed, broken where a drive joins and wherever the hillside will not allow
+  { const R = MTNROADS[0], swc = (i, s, d) => { const q = off(R.P, i, s * d), r = mtnNear(q[0], q[1]); return r && r.d > d - .5; }, gap = (i, s) => [-2, -1, 0, 1, 2, 3].some(k => MANSGAP.get(i + k) === s), I0 = Math.max(12, Math.min(...MANS.map(m => MTNA.indexOf(m.P))) - 24), I1 = Math.min(R.P.length - 3, Math.max(...MANS.map(m => MTNA.indexOf(m.P))) + 40);
+    for (let i = I0; i < I1; i++) [-1, 1].forEach(s => { if (gap(i, s) || !swc(i, s, MTNHW + 3.8) || !swc(i + 1, s, MTNHW + 3.8)) return; MTNSW.add(i * 2 + (s > 0 ? 1 : 0)); });
+    MTNSW.forEach(k => { const i = k >> 1, s = k & 1 ? 1 : -1, q = (d0, d1, col, lz) => { const a0 = off(R.P, i, s * d0), a1 = off(R.P, i, s * d1), b0 = off(R.P, i + 1, s * d0), b1 = off(R.P, i + 1, s * d1); land([[a0[0], a0[1], R.Z[i] + lz], [b0[0], b0[1], R.Z[i + 1] + lz], [b1[0], b1[1], R.Z[i + 1] + lz], [a1[0], a1[1], R.Z[i] + lz]], col, lz); };
+      q(MTNHW + 1.4, MTNHW + 3.0, i % 2 ? '#cbc8c0' : '#c4c1b9', .116); q(MTNHW + 1.4, MTNHW + 1.55, '#9a978f', .118); }); }
+  // along each road, 40 m at a time: the gravel bank down from the shoulder, the guard rail wherever the hillside falls away, a reflector post every 40 m where it rises
+  MTNROADS.forEach((R, ri) => { if (R.driveway) return; for (let i0 = 0; i0 < R.P.length - 1; i0 += 8) { const O = new Obj(), i1 = Math.min(R.P.length - 1, i0 + 8), cx = R.P[i0][0], cy = R.P[i0][1]; let anyRail = false;
+      [-1, 1].forEach(s => { const e = (i, d) => { const p = off(R.P, i, s * d); return [p[0] - cx, p[1] - cy]; }, clear = (i, d) => { const p = off(R.P, i, s * d), r = mtnNear(p[0], p[1]); return r && r.d > d - .5; },   /* on the inside of a hairpin the edge folds back over the road: nothing there */
+          sw = i => ri === 0 && MTNSW.has(i * 2 + (s > 0 ? 1 : 0)), lowAt = i => Math.min(mtnNat(...off(R.P, i, s * 14)), mtnNat(...off(R.P, i, s * 26))) < R.Z[i] - 1.2;
+        for (let i = i0; i < i1; i++) { const bo = sw(i) ? 3.4 : 1.4; if (!clear(i, MTNHW + bo) || !clear(i + 1, MTNHW + bo)) continue; const a = e(i, MTNHW + bo), b = e(i + 1, MTNHW + bo), foot = (q, z) => { const g = mtnGround(q[0] + cx, q[1] + cy); return Math.min(z - 1.6, isFinite(g) ? g - 1 : z - 1.6); }, fa = foot(a, R.Z[i]), fb = foot(b, R.Z[i + 1]); O.face([[a[0], a[1], R.Z[i] + .1], [b[0], b[1], R.Z[i + 1] + .1], [b[0], b[1], fb], [a[0], a[1], fa]], fa < R.Z[i] - 3 ? '#8a8478' : '#7a7468', {}); }   // the bank — and where a hairpin's upper road stands over the lower, its stone retaining wall
+        for (let i = i0; i < i1; i++) { if (R.Z[i] <= 3 || !lowAt(i)) continue; if (R === MTNROADS[0] && MANSGAP.get(i) === s) continue; const ro = sw(i) ? 3.15 : 1.1; if (!clear(i, MTNHW + ro) || !clear(i + 1, MTNHW + ro)) continue; const a = e(i, MTNHW + ro), b = e(i + 1, MTNHW + ro); anyRail = true;
+          O.face([[a[0], a[1], R.Z[i] + .2], [b[0], b[1], R.Z[i + 1] + .2], [b[0], b[1], R.Z[i + 1] + 1.1], [a[0], a[1], R.Z[i] + 1.1]], '#8d9298', { bias: .2 }); O.face([[a[0], a[1], R.Z[i] + 1.1], [b[0], b[1], R.Z[i + 1] + 1.1], [b[0], b[1], R.Z[i + 1] + .2], [a[0], a[1], R.Z[i] + .2]], '#8d9298', { bias: .2 });   // the barrier: a steel face a car cannot drive through
+          O.face([[a[0], a[1], R.Z[i] + .55], [b[0], b[1], R.Z[i + 1] + .55], [b[0], b[1], R.Z[i + 1] + .95], [a[0], a[1], R.Z[i] + .95]], '#d4d8dc', { bias: .4 }); O.face([[a[0], a[1], R.Z[i] + .95], [b[0], b[1], R.Z[i + 1] + .95], [b[0], b[1], R.Z[i + 1] + .55], [a[0], a[1], R.Z[i] + .55]], '#d4d8dc', { bias: .4 });   // its W-beam
+          if (i % 2 === 0) { O.box(a[0] - .07, a[0] + .07, a[1] - .07, a[1] + .07, R.Z[i], R.Z[i] + 1.15, '#6a6e74', { top: '#6a6e74' }); if (i % 6 === 0) O.glowDot(a[0], a[1], R.Z[i] + .78, .05, '#ffd24a'); } }   // on its posts, a reflector now and then
+        if (!anyRail && i0 % 16 === 0) { const a = e(i0, MTNHW + 1.6 + (sw(i0) ? 1.9 : 0)); O.box(a[0] - .06, a[0] + .06, a[1] - .06, a[1] + .06, R.Z[i0], R.Z[i0] + 1.1, '#f2f2ee'); O.glowDot(a[0], a[1], R.Z[i0] + 1.0, .05, '#ffffff'); } });
+      PLACES.push({ O, x: cx, y: cy, r: 50, rail: 1 }); } });
   // the signs: a sign a little way off the road's right side, facing the drivers it is for
   const sign = (R, i, lines, col, back) => { const P = R.P, a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], h = Math.atan2(b[1] - a[1], b[0] - a[0]) + (back ? Math.PI : 0), q = off(P, i, (back ? -1 : 1) * (MTNHW + 3)), S = new Obj(); sbPlaceRot(S, cstSign(lines, 1, col), h + Math.PI / 2, 0, 0); PLACES.push({ O: S, x: q[0], y: q[1], r: 6, z: R.Z[i] }); };
   const A = MTNROADS[0], Bd = MTNROADS[1]; sign(A, 6, ['SUMMIT HWY', 'RIVERTON OVERLOOK  3', 'RIDGE RD · LAKEPORT  6']); sign(A, 30, ['8% GRADES NEXT 2 MI', 'TRUCKS USE LOW GEAR'], '#f2c230'); sign(A, MTNJ - 14, ['RIDGE RD →', 'LAKEPORT  4']); sign(A, MTNA0.length - 50, ['RIVERTON OVERLOOK', 'PARKING · VIEWPOINT'], '#7a4a2a'); sign(A, MTNA0.length + 6, ['SKYLINE SUMMIT', 'ROAD CONTINUES ↑', 'NARROW · 3 HAIRPINS'], '#1e6a3a'); sign(A, A.P.length - 24, ['SKYLINE SUMMIT', 'PARKING · LOOKOUT TOWER'], '#7a4a2a');
@@ -14400,6 +14427,26 @@ const MANSGAP = new Map(); MANS.forEach(m => { const k = MTNA.indexOf(m.P); if (
       for (let r = 0; r < 4; r++) for (let q = 0; q < 6 - r; q++) O.cyl(cx - 3 + q * .34 + r * .17, cy + hd + .6, .15, z + .02 + r * .27, z + .02 + r * .27 + .26, '#9a6a3a', { n: 6 });   // a stack of firewood by the north wall
       O.text(cx + hw + .2, cy, zb + 2.4, 'SKYLINE CABIN', { size: .2, col: '#f2e8d0', face: 'x', n: [1, 0] }); }
     PLACES.push({ O, x: S.x, y: S.y, r: S.r + 10 }); } }
+/* ── ROUTE 30, SUMMIT HILL (added): a city bus up Summit Highway from the Beltway to the estates and back, stopping at a shelter on the sidewalk by each estate's gate, on both sides of the road ── */
+const SMB = { stops: [], buses: [], dests: [] };
+function smbShelter(label) { const O = new Obj(), steel = '#3a3e44';
+  O.box(-2.1, 2.1, -1.0, .9, 2.55, 2.7, steel, { top: '#5a5e64' }); [-2, 2].forEach(x => O.box(x - .05, x + .05, -.9, -.8, 0, 2.55, steel));
+  O.face([[-2, -.85, .1], [2, -.85, .1], [2, -.85, 2.5], [-2, -.85, 2.5]], '#9fb8c8', { n: [0, 1], a: .4 }); O.face([[2, -.85, .1], [-2, -.85, .1], [-2, -.85, 2.5], [2, -.85, 2.5]], '#9fb8c8', { n: [0, -1], a: .4 });
+  O.box(-1.6, 1.6, -.8, -.2, .45, .55, '#7a5a3a'); O.box(-1.6, 1.6, -.82, -.72, .55, .95, '#7a5a3a');
+  O.cyl(2.7, .5, .06, 0, 3.4, '#5a5e64', { n: 6 }); O.box(2.2, 3.2, .44, .56, 2.55, 3.65, '#1f6a5a'); [-1, 1].forEach(sg => { O.text(2.7, .5 + sg * .08, 3.35, 'ROUTE 30', { size: .26, col: '#ffffff', face: 'y', n: [0, sg] }); O.text(2.7, .5 + sg * .08, 3.0, 'SUMMIT HILL', { size: .18, col: '#ffe8a0', face: 'y', n: [0, sg] }); O.text(2.7, .5 + sg * .08, 2.75, label, { size: .13, col: '#ffffff', face: 'y', n: [0, sg] }); });
+  O.glowDot(0, .1, 2.45, .2, '#fff0c8'); return O; }
+{ const A = MTNA, n0 = 10, n1 = Math.min(A.length - 60, Math.max(...MANS.map(m => A.indexOf(m.P))) + 30), Pf = A.slice(n0, n1 + 1), folded = Pf.concat(Pf.slice(0, -1).reverse()), P = makePath(folded, true); P.lim = 11; const nf = Pf.length - 1;
+  MANS.slice().sort((p, q) => A.indexOf(p.P) - A.indexOf(q.P)).forEach(m => { const gi = A.indexOf(m.P) + 7, k = gi - n0, R = MTNROADS[0]; if (k < 2 || k > nf - 2) return;
+    const short = m.name.replace(/ (Courtyard Estate|Craftsman Lodge|Manor|Estate|Court|Lodge|Ridge)$/, ''); const h = Math.atan2(R.P[gi + 1][1] - R.P[gi - 1][1], R.P[gi + 1][0] - R.P[gi - 1][0]);
+    [[1, P[k][2]], [-1, P[2 * nf - k][2]]].forEach(([sd, sPos]) => { const q = (() => { const a = R.P[Math.max(0, gi - 1)], b = R.P[Math.min(R.P.length - 1, gi + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, d = sd * (MTNHW + 2.3); return [R.P[gi][0] + dy / l * d, R.P[gi][1] - dx / l * d]; })();
+      const O = sbPlaceRot(new Obj(), smbShelter(short.toUpperCase().slice(0, 22)), sd > 0 ? h : h + Math.PI, 0, 0); PLACES.push({ O, x: q[0], y: q[1], z: R.Z[gi] + .12, r: 10 });
+      const tx = Math.cos(h) * sd, ty = Math.sin(h) * sd; SMB.stops.push({ s: sPos, x: q[0], y: q[1], rx: ty, ry: -tx, n: short }); });
+    SMB.dests.push(['🚏 Summit Hill bus stop · ' + short, R.P[gi][0], R.P[gi][1]]); });
+  SMB.P = P; }
+function smbAI(c, dt, want) { const len = c.path.len, brake = d => Math.sqrt(2 * 1.3 * Math.max(0, d - .6));
+  if (c.at) { c.dw -= dt; if (c.dw <= 0) { c.last = c.at; c.at = null; } return 0; }
+  let best = null, bd = 1e9; SMB.stops.forEach(st => { if (st === c.last) return; const d = ((st.s - (c.fo - 1.7) - c.s) % len + len) % len; if (d < bd) { bd = d; best = st; } });
+  if (best && bd < 70 && bd < len - 2) { want = Math.min(want, brake(bd)); if (bd < 1.2 && Math.abs(c.v) < .5) { c.at = best; c.dw = 7; } } return want; }
 /* the traffic: cars up to the overlook and back down; cars along the ridge to Lakeport and back */
 const MTNTRAF = [];
 { const turn = P => P.concat(P.slice(0, -1).reverse()), loopA = turn(MTNA0.slice(4)), loopB = turn(MTNB.slice(0, -4));   /* each turns round just short of the city street, off the Beltway's lanes */ [[loopA, 6], [loopB, 6]].forEach(([L, n], j) => { const P = makePath(L, true); P.lim = 11; for (let i = 0; i < n; i++) { const k = ['sedan', 'suv', 'hatch', 'pickup', 'van', 'sedan'][(i + j) % 6], c = makeCar(k, CARCOL[(i * 3 + j * 5) % CARCOL.length], P, 1.8, 1, (i + .3) * P.len / n); CARS.push(c); MTNTRAF.push(c); carPose(c); } }); }
@@ -14408,6 +14455,7 @@ const mtnOn = (x, y) => { if (x <= MTNBOX.x0 || x >= MTNBOX.x1 || y <= MTNBOX.y0
 const mtnTight = r => { if (r.pad || r.ri < 0) return true; const P = MTNROADS[r.ri].P, i = r.i, a = P[Math.max(0, i - 4)], b = P[i], c = P[Math.min(P.length - 1, i + 4)], h0 = Math.atan2(b[1] - a[1], b[0] - a[0]), h1 = Math.atan2(c[1] - b[1], c[0] - b[0]); return Math.abs(Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0))) > .45; };
 { const lim0 = limitAt; limitAt = (x, y, h) => { const r = mtnOn(x, y); return r ? (mtnTight(r) ? 15 : 35) : lim0(x, y, h); }; }
 const MTNDESTS = [['⛰ Riverton Overlook (Summit Hwy)', MTNPAD.x, MTNPAD.y], ['🗼 Skyline Summit (Summit Hwy)', SUMPAD.x, SUMPAD.y], ['🌲 Ridge Road', MTNB[Math.floor(MTNB.length / 2)][0], MTNB[Math.floor(MTNB.length / 2)][1]], ['💗 Barbie Dreamhouse · Summit Hwy', BARBIE_SITE.x, BARBIE_SITE.y]];
+SMB.dests.forEach(d => MTNDESTS.push(d));
 function mtnName(x, y) { for (const m of MANS) if (Math.hypot(x - m.x, y - m.y) < 52) return m.name; if (Math.hypot(x - BAR2.x, y - BAR2.y) < 52) return "Claude's Barbie Dreamhouse"; if (Math.hypot(x - BARBIE_SITE.x, y - BARBIE_SITE.y) < 52) return 'Barbie Dreamhouse'; if (Math.hypot(x - MTNPAD.x, y - MTNPAD.y) < MTNPAD.r + 4) return 'Riverton Overlook'; if (Math.hypot(x - SUMPAD.x, y - SUMPAD.y) < SUMPAD.r + 4) return 'Skyline Summit'; const r = mtnOn(x, y); return r ? (r.pad ? (Math.hypot(x - SUMPAD.x, y - SUMPAD.y) < SUMPAD.r + 30 ? 'Skyline Summit' : 'Riverton Overlook') : MTNROADS[r.ri].n) : null; }
 /* on the little map: the two roads and the overlook */
 function mtnMap(line) { MTNROADS.forEach(R => line(R.P.filter((_, i) => i % 4 === 0).concat([R.P[R.P.length - 1]]), '#8a8a90', 2)); }
@@ -14735,7 +14783,7 @@ function mansionDesign(m) {
     fr(a, b, z0, z0 + hh, glass, v - .06, { a: .22, bias: .4 }); fr(u - .04, u + .04, z0, z0 + hh, T.trim, v - .08, { bias: .5 }); fr(a, b, z0 + hh / 2 - .03, z0 + hh / 2 + .03, T.trim, v - .08, { bias: .5 });
     if (T.shut) { fr(u - w / 2 - .95, u - w / 2 - .15, z0, z0 + 1.96, T.acc, v - .05, { bias: .3 }); fr(u + w / 2 + .15, u + w / 2 + .95, z0, z0 + 1.96, T.acc, v - .05, { bias: .3 }); } };
   // the terrace: stone footings under it, carried down to the rock, a green lawn on top
-  for (let u = -30; u < 30; u += 6) for (let v = -28; v < 32; v += 6) { const lo = Math.min(gz(u, v), gz(u + 6, v), gz(u, v + 6), gz(u + 6, v + 6), gz(u + 3, v + 3)); if (lo < B - .05) O.box(u, u + 6, v, v + 6, lo - .8, B, T.stone, { top: lawn }); }
+  for (let u = m.uLo; u < m.uHi; u += 6) for (let v = -28; v < 32; v += 6) { const lo = Math.min(gz(u, v), gz(u + 6, v), gz(u, v + 6), gz(u + 6, v + 6), gz(u + 3, v + 3)); if (lo < B - .05) O.box(u, u + 6, v, v + 6, lo - .8, B, T.stone, { top: lawn }); }
   O = HO;
   // the house: a main block of two floors and a wing each side
   W(-14.2, 14.2, -.2, 15.2, B, B + .7, T.stone); W(-14.1, 14.1, -.1, 15.1, B + S1 - .12, B + S1 + .12, K === 'lodge' ? T.acc : T.trim);
@@ -14794,11 +14842,28 @@ function mansionDesign(m) {
     [[-27, -14, -27, -26.7], [14, 27, 26.7, 27]].forEach(([ua, ub, s0, s1]) => { wallU(2, 2, 2.3, ua, ub, zw, zwT); W(ua, ub, 12.7, 13, zw, zwT, T.wall); W(s0, s1, 2, 13, zw, zwT, T.wall); }); }
   O = GO;
   // the forecourt: a gravel ring with a fountain in it, hedges along the front, ball trees, lamps
-  O.cyl(0, -15, 10, B, B + .05, gravel, { n: 22 }); fl(-3, 3, -28, -22, B + .06, gravel); fl(-3, 3, -9, -5.6, B + .06, gravel);
+  O.cyl(0, -15, 10, B, B + .05, gravel, { n: 22 }); fl(-3.4, 3.4, -28, -22, B + .06, gravel); fl(-3, 3, -9, -5.6, B + .06, gravel);
   O.cyl(0, -15, 3, B + .05, B + .65, T.stone, { n: 14 }); O.cyl(0, -15, 2.5, B + .65, B + .68, '#5aa8c8', { n: 14, glow: '#98efff' }); O.cyl(0, -15, .45, B + .65, B + 2.3, T.stone, { n: 8 }); O.glowDot(0, -15, B + 2.4, .3, '#bff1ff');
   [[-27, -9], [9, 27]].forEach(([a, b]) => W(a, b, -4.4, -3, B, B + 1.2, '#3b6a35', { top: '#4a8a42' }));
-  [[-13, -10], [13, -10], [-24, -14], [24, -14]].forEach(([u, v]) => { O.cyl(u, v, .3, B, B + 2.2, '#6a4a2a', { n: 5 }); O.ball(u, v, B + 3.6, 2, '#3f8a3e', { n: 8 }); });
+  [[-13, -10], [13, -10], [-24, -26], [24, -26]].forEach(([u, v]) => { O.cyl(u, v, .3, B, B + 2.2, '#6a4a2a', { n: 5 }); O.ball(u, v, B + 3.6, 2, '#3f8a3e', { n: 8 }); });
   [[-8, -25], [8, -25], [-8, -6], [8, -6]].forEach(([u, v]) => { O.cyl(u, v, .1, B, B + 3.2, '#222', { n: 6 }); O.glowDot(u, v, B + 3.35, .3, '#ffe9a8'); });
+  // ── the drives and the garage (added): a loop round the fountain, out to the garage apron on one side and to a guest pad on the other; three bays with their doors up; a low stone wall round the platform's edge ──
+  { const gs = m.gs, G = (a, b) => gs > 0 ? [a, b] : [-b, -a], Wg = (a, b, v0, v1, z0, z1, c, o) => { const [p, q] = G(a, b); W(p, q, v0, v1, z0, z1, c, o); }, Fg = (a, b, v0, v1, z, col, o) => { const [p, q] = G(a, b); fl(p, q, v0, v1, z, col, o); }, mu = a => gs * a;
+    const paved = '#a89c84', gu0 = m.gu0, gu1 = m.gu1, bw = 5.6, pw = .6, flat = K === 'modern' || K === 'rotunda';
+    Fg(7, gu0, -19.2, -12.8, B + .06, paved); Fg(gu0 - .4, 52.4, -19.2, 1.5, B + .06, paved);   // the lane to the garage, and the apron in front of its doors
+    Fg(-27, -7, -19.2, -12.8, B + .06, paved); Fg(-42, -26.6, -24, -8, B + .06, paved); for (let k = 0; k < 4; k++) Fg(-42 + k * 5 - .05, -42 + k * 5 + .05, -24, -14, B + .08, '#f2f2ee');   // the guest lane and its pad, the bays painted
+    [[-41, -9], [-27.5, -9], [-41, -23.4], [-27.5, -23.4]].forEach(([a, v]) => { const x = mu(a); O.cyl(x, v, .1, B, B + 3.2, '#222', { n: 6 }); O.glowDot(x, v, B + 3.35, .3, '#ffe9a8'); });
+    Fg(gu0, gu1, 1.5, 12.5, B + .05, '#8c8a85');   // the slab
+    Wg(gu0, gu1, 12.2, 12.5, B, B + 3.8, T.wall); Wg(gu0, gu0 + .3, 1.5, 12.5, B, B + 3.8, T.wall); Wg(gu1 - .3, gu1, 1.5, 12.5, B, B + 3.8, T.wall);   // back and side walls
+    for (let k = 0; k < 4; k++) { const a = gu0 + k * (bw + pw); Wg(a, a + pw, 1.5, 1.8, B, B + 3.8, T.trim); }   // the piers between the bays
+    Wg(gu0, gu1, 1.5, 1.8, B + 2.9, B + 3.8, T.trim);   // the lintel over the open doors
+    for (let k = 0; k < 3; k++) { const a = gu0 + pw + k * (bw + pw), mid = mu(a + bw / 2); Wg(a + .1, a + bw - .1, 1.55, 2.2, B + 2.55, B + 2.9, '#dcdcd8'); O.glowDot(mid, 7, B + 3.7, .35, '#fff0c8'); [a + .35, a + bw - .35].forEach(t => Wg(t - .05, t + .05, 1.5, 1.56, B, B + 2.55, '#6a6a68')); }   // each door rolled up into its coil; a light; the door tracks
+    [0, 2].forEach(k => { const a = gu0 + pw + k * (bw + pw), mid = mu(a + bw / 2), col = k ? '#2a5aa8' : '#c8322a'; W(mid - .95, mid + .95, 7.4, 11.7, B + .4, B + 1.0, col, { top: col }); W(mid - .85, mid + .85, 8.2, 10.9, B + 1.0, B + 1.55, '#26323c'); [[-1, 8], [1, 8], [-1, 11], [1, 11]].forEach(([sx, vv]) => W(mid + sx * .95 - .12, mid + sx * .95 + .12, vv - .45, vv + .45, B + .05, B + .5, '#111')); });   // two cars at the back, the middle bay free
+    [gu0 + pw / 2, gu1 - pw / 2].forEach(a => { O.glowDot(mu(a), 1.4, B + 2.4, .22, '#ffe9a8'); });
+    if (flat) { Wg(gu0 - .3, gu1 + .3, 1.0, 13.0, B + 3.8, B + 4.1, T.acc, { top: T.roof }); Wg(gu0 - .3, gu1 + .3, 1.0, 1.2, B + 4.1, B + 4.6, T.trim); }
+    else { const [p, q] = G(gu0 - .3, gu1 + .3); gable(p, q, 1.0, 13.0, B + 3.8, K === 'lodge' ? 2.8 : 2.3, T.roof, T.wall); }
+    const P0 = m.uLo + .35, P1 = m.uHi - .35, wl = (u0, u1, v0, v1) => W(u0, u1, v0, v1, B, B + 1.15, T.stone, { top: T.trim });   // the platform's edge: a low stone wall, the way up left open
+    wl(P0, -3.7, -28 + .05, -27.7); wl(3.7, P1, -28 + .05, -27.7); wl(P0, P1, 31.7, 32); wl(P0, P0 + .35, -28, 32); wl(P1 - .35, P1, -28, 32); }
   // behind: a pool and loungers — the lodge has a deck, a fire pit and a hot tub instead
   if (K === 'craftsman') { W(-14.5, 14.5, 15.2, 24.6, B + 3.4, B + 3.65, T.roof); [-13.6, -6.8, 0, 6.8, 13.6].forEach(u => { W(u - .45, u + .45, 23.5, 24.5, B, B + 1.6, T.stone); W(u - .12, u + .12, 23.9, 24.1, B + 1.6, B + 3.4, T.acc); });   // the covered deck: stone piers, timber posts, a roof over it
     for (let u = -14; u <= 14; u += 2) W(u - .05, u + .05, 15.3, 24.5, B + 3.3, B + 3.4, T.acc); }
@@ -14812,28 +14877,29 @@ function mansionDesign(m) {
   { const zp = B + .7; W(-5, 5, 15.3, 18.2, B, zp, T.stone, { top: '#e8e2d4' }); [-1, 1].forEach(sg => { const a = sg > 0 ? 5 : -5.5, b = sg > 0 ? 5.5 : -5, c = sg > 0 ? 5.5 : -6, d = sg > 0 ? 6 : -5.5; W(Math.min(a, b), Math.max(a, b), 15.3, 18.2, B, zp - .233, T.stone, { top: '#d8d0c0' }); W(Math.min(c, d), Math.max(c, d), 15.3, 18.2, B, zp - .467, T.stone, { top: '#cfc6b4' }); });
     [[-4.4, 16.4], [4.4, 16.4]].forEach(([u, v]) => { O.cyl(u, v, .45, zp, zp + .45, T.acc, { n: 8 }); O.cyl(u, v, .6, zp + .45, zp + .5, T.trim, { n: 8 }); }); }
   // the way in: steps from the end of the drive up to the forecourt, then the gate across the drive with the name on its wall
-  { const v0 = -28 - m.run, gE = gz(0, v0); for (let k = 0; k < m.N; k++) { const a = v0 + m.run * k / m.N, b = v0 + m.run * (k + 1) / m.N, top = gE + (B - gE) * (k + 1) / m.N; W(-3.6, 3.6, a, b, Math.min(gz(0, a) - .8, top - .5), top, T.stone, { top: k % 2 ? '#d8d0c0' : '#c8c0b0' }); } }
-  { const gv = -28 - m.run - 2; [-4.6, 4.6].forEach(u => { const g = gz(u, gv); W(u - .55, u + .55, gv - .55, gv + .55, g - .8, g + 2.7, T.stone, { top: T.trim }); O.glowDot(u, gv, g + 3, .3, '#ffe9a8'); });
-    [[-11, -5.15], [5.15, 11]].forEach(([a, b]) => { const g = Math.max(gz(a, gv), gz(b, gv)); W(a, b, gv - .3, gv + .3, Math.min(gz(a, gv), gz(b, gv)) - .8, g + 1.1, T.stone, { top: T.trim }); });
-    O.text(-8.07, gv - .34, Math.max(gz(-11, gv), gz(-5.15, gv)) + .55, T.name.toUpperCase(), { size: .26, col: '#f2e8d0', face: 'y', n: [0, -1] }); }
+  // (the steps are gone: the drive itself climbs, graded, up to the terrace)
+  { const gv = -28 - m.run - 2, zg = m.DRV.zc(m.DRV.L) - m.z; [-4.6, 4.6].forEach(u => { const g = Math.min(gz(u, gv), zg); W(u - .55, u + .55, gv - .55, gv + .55, g - .8, zg + 2.7, T.stone, { top: T.trim }); O.glowDot(u, gv, zg + 3, .3, '#ffe9a8'); });
+    [[-11, -5.15], [5.15, 11]].forEach(([a, b]) => { const g = Math.min(gz(a, gv), gz(b, gv), zg); W(a, b, gv - .3, gv + .3, g - .8, zg + 1.1, T.stone, { top: T.trim }); });
+    O.text(-8.07, gv - .34, zg + .55, T.name.toUpperCase(), { size: .26, col: '#f2e8d0', face: 'y', n: [0, -1] }); }
   GO.HO = HO; return GO;
 }
 MANS.forEach(m => {
   const T = MANSTY[m.k], MD0 = mansionDesign(m), O = sbPlaceRot(new Obj(), MD0, m.a, 0, 0); PLACES.push({ O, x: m.x, y: m.y, z: m.z, r: 80 });
   m.HOUSE = { O: sbPlaceRot(new Obj(), MD0.HO, m.a, 0, 0), x: m.x, y: m.y, z: m.z, r: 80, view: () => { try { return !mdInside(m); } catch (e) { return true; } }, fview: () => { try { return !mdInside(m); } catch (e) { return true; } } }; PLACES.push(m.HOUSE);   // the house: gone while you are inside it (see THE INSIDE)
   // the drive off Summit Highway: a formal junction — the mouth flares out to the road's edge, the surface climbs to the road's level, kerbs on both sides; laid as land faces (like the roads) so it always shows over the grass
-  try { const a = m.P, b = m.E, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, nx = -uy, ny = ux;
-    const iP = MTNA.indexOf(m.P), roadZ = (iP >= 0 ? MTNAZ[iP] : mtnGround(a[0], a[1])) + .108, HW = 3.4, FL = 3.2, S0 = 4.05;
-    const tl = (s, l) => mtnTile(a[0] + ux * s + nx * l, a[1] + uy * s + ny * l), ss = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-    const lift0 = Math.max(0, Math.min(3, roadZ - (tl(S0, 0) + .12))), RL = Math.max(5, Math.min(L - S0 - 1.5, Math.max(16, lift0 * 14))), lift = s => lift0 * (1 - ss((s - S0) / RL)), hwAt = s => HW + FL * Math.max(0, (S0 + 7 - s) / 7);
-    m.DRV = { a, ux, uy, nx, ny, L, S0, lift, hwAt }; MANSPAVE.push(m);
-    const mx = a[0] + ux * L / 2, my = a[1] + uy * L / 2, mz = roadZ, D = new Obj(), rel = p => [p[0] - mx, p[1] - my, p[2] - mz];
-    const pt = (s, l, dz) => [a[0] + ux * s + nx * l, a[1] + uy * s + ny * l, tl(s, l) + dz + lift(s)];
-    for (let s = S0; s < L - .01; s += 2.5) { const e = Math.min(L, s + 2.5), h0 = hwAt(s), h1 = hwAt(e);
+  try { const d = m.DRV, a = d.a, ux = d.ux, uy = d.uy, nx = d.nx, ny = d.ny, L = d.L, S0 = d.S0, Send = d.Send, hwAt = d.hwAt, roadZ = d.zc(S0);
+    const tl = (s, l) => mtnTile(a[0] + ux * s + nx * l, a[1] + uy * s + ny * l);
+    const mx = a[0] + ux * Send / 2, my = a[1] + uy * Send / 2, mz = roadZ, D = new Obj(), rel = p => [p[0] - mx, p[1] - my, p[2] - mz];
+    const pt = (s, l, dz) => [a[0] + ux * s + nx * l, a[1] + uy * s + ny * l, d.zc(s) + dz];
+    for (let s = S0; s < Send - .01; s += 2) { const e = Math.min(Send, s + 2), h0 = hwAt(s), h1 = hwAt(e);
       const lay = (la, lb, lc, ld, col, lz, dz) => FLAT.push({ P: [pt(s, la, dz), pt(e, lc, dz), pt(e, ld, dz), pt(s, lb, dz)], col, land: 1, lz });
-      lay(-h0, h0, -h1, h1, '#4a4650', .112, .12); lay(-h0 - .4, -h0, -h1 - .4, -h1, T.stone, .114, .125); lay(h0, h0 + .4, h1, h1 + .4, T.stone, .114, .125);
-      if (lift(s) > .03 || lift(e) > .03) [-1, 1].forEach(sg => { const l0 = sg * (h0 + .4), l1 = sg * (h1 + .4), A0 = pt(s, l0, .125), A1 = pt(e, l1, .125); D.face([rel(A0), rel(A1), rel([A1[0], A1[1], tl(e, l1) - .4]), rel([A0[0], A0[1], tl(s, l0) - .4])], '#7a7468', {}); }); }
-    PLACES.push({ O: D, x: mx, y: my, z: mz, r: L / 2 + 14 });
+      lay(-h0, h0, -h1, h1, '#4a4650', .112, 0); lay(-h0 - .4, -h0, -h1 - .4, -h1, T.stone, .114, .005); lay(h0, h0 + .4, h1, h1 + .4, T.stone, .114, .005);
+      [-1, 1].forEach(sg => { const l0 = sg * (h0 + .4), l1 = sg * (h1 + .4), A0 = pt(s, l0, .005), A1 = pt(e, l1, .005), g0 = tl(s, l0) - .4, g1 = tl(e, l1) - .4;
+        if (A0[2] - g0 > .6 || A1[2] - g1 > .6) { D.face([rel(A0), rel(A1), rel([A1[0], A1[1], g1]), rel([A0[0], A0[1], g0])], '#7a7468', {});   // the retaining wall under the drive's edge
+          if (s > S0 + 3 && Math.max(A0[2] - g0, A1[2] - g1) > 1.2) { const o = sg * .15, B0 = pt(s, l0 - o * 0, .2), B1 = pt(e, l1, .2), T0 = pt(s, l0, 1.1), T1 = pt(e, l1, 1.1);   // and a guard rail along the top of it: a barrier a car cannot drive through
+            D.face([rel(B0), rel(B1), rel(T1), rel(T0)], '#9aa0a6', {}); D.face([rel(T0), rel(T1), rel(B1), rel(B0)], '#9aa0a6', {});
+            const W0 = pt(s, l0, .62), W1 = pt(e, l1, .62), X0 = pt(s, l0, .96), X1 = pt(e, l1, .96); D.face([rel(W0), rel(W1), rel(X1), rel(X0)], '#d4d8dc', { bias: .3 }); D.face([rel(X0), rel(X1), rel(W1), rel(W0)], '#d4d8dc', { bias: .3 }); } } }); }
+    PLACES.push({ O: D, x: mx, y: my, z: mz, r: Send / 2 + 14, rail: 1 });
   } catch (err) { console.warn('summit estates: drive', err); }
   MTNDESTS.push(['🏛 ' + m.name + ' · Summit Hill Estates', m.E[0], m.E[1]]);
 });
@@ -15186,6 +15252,9 @@ function aiCityBus(c, dt, want) { if (c.btr) return btBusAI(c, dt, want); const 
   if (c.at) { const st = c.at; c.dw -= dt; if (c.dw <= 0 && !PPL.peds.some(p => p.bus === c)) { c.at = null; c.last = st; } return 0; }
   let best = null, bd = 1e9; PPL.stops.forEach(st => { if (st === c.last) return; const tgt = st.s - (c.fo - 1.7) * c.dir; let d = ((tgt - c.s) * c.dir) % len; if (d < -2) d += len; if (d < bd) { bd = d; best = st; } });
   if (best && bd < 70) { want = Math.min(want, Math.sqrt(2 * 1.3 * Math.max(0, bd - .6))); if (bd < 1.2 && Math.abs(c.v) < .5) { c.at = best; c.dw = 5; pplBoard(c, best); } } return want; }
+/* Route 30 up Summit Hill: its two buses are set running here, once the city bus exists */
+{ const acb = aiCityBus; aiCityBus = function (c, dt, want) { return c.smb ? smbAI(c, dt, want) : acb.call(this, c, dt, want); };
+  if (SMB.P) [0.08, 0.58].forEach((f, bi) => { const c = makeCar('citybus', '#1f8a70', SMB.P, 1.8, 1, f * SMB.P.len); c.smb = 1; c.vf = .8; c.v = 3; c.riders = 3 + bi * 5; CARS.push(c); SMB.buses.push(c); carPose(c); }); }
 /* at a stop: those waiting walk to the front door and get on; a few get off and walk away */
 function pplBoard(c, st) { const near = Math.hypot(st.x - PPL.eye[0], st.y - PPL.eye[1]) < 400; st.wait.forEach((p, i) => { p.bus = c; pplGo(p, [{ wait: i * 1.1, look: () => pplDoor(c) }, { go: () => pplDoor(c) }, { fn: p => { c.riders++; p.mode = 'gone'; } }]); }); st.wait = [];
   const off = Math.min(c.riders, Math.floor(Math.random() * 4)); for (let i = 0; i < off && near; i++) { c.riders--; const [x, y] = pplDoor(c), p = pplNew({ mode: 'script', x, y, bus: c }); pplGo(p, [{ wait: .4 + i * 1.2 }, { go: [st.x + st.ry * (i - 1) * .8, st.y - st.rx * (i - 1) * .8] }, { fn: p => { p.bus = null; pplJoin(p); } }]); } }
@@ -16772,7 +16841,7 @@ function segBox(B, ax, ay, bx, by) { const L = (x, y) => [(x - B.c[0]) * B.u[0] 
   for (let k = 0; k < 2; k++) { for (const [P, Q] of [[-d[k], p[k] + e[k]], [d[k], e[k] - p[k]]]) { if (Math.abs(P) < 1e-9) { if (Q < 0) return false; continue; } const t = Q / P; if (P < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; } } } return true; }
 function hitSet(S) { const B = obb(S), out = [], dz = (deckZ(S.x, S.y, S.h) || 0) + cstHZ(S.x, S.y); for (const p of camNear(S.x, S.y, 18)) { if (p.view || Math.abs(p.x - S.x) > p.r + 14 || Math.abs(p.y - S.y) > p.r + 14) continue; const pz = typeof p.z === 'number' ? p.z : 0;
   for (const w of busWalls(p.O)) { if (w[4] + pz > dz + .8 || w[5] + pz < dz + 1.0) continue; if (segBox(B, w[0] + p.x, w[1] + p.y, w[2] + p.x, w[3] + p.y)) { out.push(p); break; } } } return out; }   /* on a bridge or an overpass, the buildings below are not in the way */
-const hitName = p => p.bar ? 'the concrete barrier' : p.carP ? 'a parked car' : p.r < 6 ? 'a tree' : 'a building';
+const hitName = p => p.bar ? 'the concrete barrier' : p.rail ? 'the guard rail' : p.carP ? 'a parked car' : p.r < 6 ? 'a tree' : 'a building';
 function hitWhat(S) { const h = hitSet(S); return h.length ? hitName(h[0]) : null; }
 /* only a move that drives into something is stopped — never one that gets you out */
 function wallHit(S, px, py, ph) { if (TRAIN.player || PILOT.on || WALK.on && !WALK.inBus) return null; if (Math.abs(S.x - px) + Math.abs(S.y - py) < 1e-6 && S.h === ph) return null; const now = hitSet(S); if (!now.length) return null; const sv = [S.x, S.y, S.h]; S.x = px; S.y = py; S.h = ph; const before = hitSet(S); [S.x, S.y, S.h] = sv; const nw = now.find(p => !before.includes(p)); return nw ? hitName(nw) : null; }   /* (something new in the way: stopped; already touching it: free to back away) */
@@ -21716,19 +21785,20 @@ function mdRoofZ(m, u, v, cz) { let z = null;
   return z == null || Math.abs(z - cz) > .8 ? null : z; }
 /* outside: the house, the porch, the terrace and the way up to it */
 function mdTerr(m) { if (m.gE == null) m.gE = mtnGround(...mansL(m, 0, -28 - m.run)) - m.z; return m; }
-const mdZone = (m, u, v) => u >= -30 && u <= 30 && v >= -28 && v <= 32 ? 'T' : (Math.abs(u) <= 3.6 && v >= -28 - m.run && v < -28 ? 'R' : 'O');
+const mdZone = (m, u, v) => u >= m.uLo && u <= m.uHi && v >= -28 && v <= 32 ? 'T' : (Math.abs(u) <= 3.6 && v >= -28 - m.run && v < -28 ? 'R' : 'O');
 function mdOutBlocked(m, u, v, owner) {
   const K = MANSTY[m.k].kind, pr = .15, gv = -28 - m.run - 2;
   for (let i = 0; i < 3; i++) { const r = MD_OUT[i]; if (u > r[0] - pr && u < r[1] + pr && v > r[2] - pr && v < r[3] + pr && !(i === 0 && owner && ((Math.abs(u) < .75 && v > -.55 && v < .5) || (Math.abs(u) < 2.8 && v > 14.5 && v < 15.9)))) return true; }
   if ([[-3.6, -4.8], [-1.2, -4.8], [1.2, -4.8], [3.6, -4.8], [0, -15, 3.0], [-4.6, gv, .55], [4.6, gv, .55]].concat(K === 'villa' || K === 'courtyard' ? [[-14.2, 1.8, 3.4]] : K === 'rotunda' ? [[14.2, 1.8, 2.6]] : []).some(([x, y, r]) => Math.hypot(u - x, v - y) < (r || (K === 'lodge' ? .3 : .38)) + pr)) return true;
   if ((K === 'lodge' || K === 'craftsman') && u > -30.15 && u < -25.85 && v > 4.35 && v < 9.65) return true;
+  { const w = m.gs * u, a0 = m.gu0, a1 = m.gu1, inR = (a, b, c, d) => w > a - pr && w < b + pr && v > c - pr && v < d + pr; if (inR(a0, a1, 12.2, 12.5) || inR(a0, a0 + .3, 1.5, 12.5) || inR(a1 - .3, a1, 1.5, 12.5)) return true; for (let k = 0; k < 4; k++) { const a = a0 + k * 6.2; if (inR(a, a + .6, 1.5, 1.8)) return true; } }   // the garage walls and piers
   if ([[-27, -9], [9, 27]].some(([a, b]) => u > a - pr && u < b + pr && v > -4.55 && v < -2.85)) return true;   // the hedges
   if ([[-11, -4.05], [4.05, 11]].some(([a, b]) => u > a && u < b && v > gv - .45 && v < gv + .45)) return true;   // the gate walls
   return false;
 }
 function mdOutZ(m, u, v) {   // your height outside, where the house's own steps and terrace change it; null = leave it to the mountain
   const z = mdZone(m, u, v); mdTerr(m);
-  if (z === 'R') return m.z + m.gE + (MD_B - m.gE) * Math.max(0, Math.min(1, (v + 28 + m.run) / m.run));
+  if (z === 'R') return m.DRV ? m.DRV.zc(m.DRV.L + v + 30 + m.run) : m.z + m.gE + (MD_B - m.gE) * Math.max(0, Math.min(1, (v + 28 + m.run) / m.run));
   if (z !== 'T') return null;
   const K = MANSTY[m.k].kind; let h = MD_B;
   if (Math.abs(u) < 1.1 && v > -.2 && v < .55) h = MD_Z[0]; else if (Math.abs(u) < 4.8 && v > -5.6 && v < 0) h = MD_B + .3;
@@ -21743,7 +21813,7 @@ function mdStep(px, py, pz) {   // runs after every step the walker takes
   if (MDS.cur && !mdInside(MDS.cur) && MDS.lv >= 0) { MDS.cur = null; MDS.lv = -1; MDS.st = false; }
   if (!WALK.on || WALK.inBus) return;
   if (MDS.ed) { WALK.x = px; WALK.y = py; WALK.z = pz; return; }
-  const m = MDS.cur || MANS.find(q => Math.hypot(WALK.x - q.x, WALK.y - q.y) < 56); if (!m) return;
+  const m = MDS.cur || MANS.find(q => Math.hypot(WALK.x - q.x, WALK.y - q.y) < 72); if (!m) return;
   const [pu, pv] = mdLoc(m, px, py); let [u, v] = mdLoc(m, WALK.x, WALK.y);
   if (MDS.cur === m && MDS.lv >= 0) {
     const lv = MDS.lv, st = MDS.st; let r = mdInTry(m, lv, st, u, v, pu, pv);
@@ -21770,11 +21840,11 @@ function mdRoom(m) { const [u, v] = mdLoc(m, WALK.x, WALK.y); if (MDS.st) return
 function mdSpot() {
   if (!WALK.on || WALK.inBus || MDS.ed) return null;
   if (MDS.cur && mdInside(MDS.cur)) { const tv = mdTvNear(MDS.cur), st = tv && mdTvSt(MDS.cur, MDS.lv, tv); return { id: 'design', text: (tv ? '📺 Press T: ' + (tv.t === 'arcade' ? (st.ch ? 'switch the game off' : 'play the arcade game') : st.ch ? 'channel — now ' + MDCH[st.ch - 1] + ' (T changes it)' : 'turn the TV on') + '  ·  E to ' : 'Press E to ') + 'redesign this house — move furniture, draw walls, change the floors and walls.', action: '🎨 Design the interior' }; }
-  const m = MANS.find(q => Math.hypot(WALK.x - q.x, WALK.y - q.y) < 56); if (!m) return null; const [u, v] = mdLoc(m, WALK.x, WALK.y);
+  const m = MANS.find(q => Math.hypot(WALK.x - q.x, WALK.y - q.y) < 72); if (!m) return null; const [u, v] = mdLoc(m, WALK.x, WALK.y);
   if (Math.abs(u) < 3 && v > -3.4 && v < .6 && mdZone(m, u, v) === 'T') return mdOwn(m) ? { id: 'enter', text: 'Your front door — walk in, or press E.', action: '🚪 Go inside' } : { id: 'locked', text: m.name + ' — the front door is locked. Buy it at the FOR SALE sign by the gate to go in and decorate.', action: '🔒 Locked' };
   return null;
 }
-function mdActE(s) { const m = MDS.cur || MANS.find(q => Math.hypot(WALK.x - q.x, WALK.y - q.y) < 56); if (!m) return; if (s.id === 'design') mdEdOpen(m); else if (s.id === 'enter') { mdEnter(m, 0, .9); say('🏛 You step inside — press E anywhere in the house to redesign it.'); } else say('🔒 ' + m.name + ' is not yours. Buy it at the FOR SALE sign by the gate.'); }
+function mdActE(s) { const m = MDS.cur || MANS.find(q => Math.hypot(WALK.x - q.x, WALK.y - q.y) < 72); if (!m) return; if (s.id === 'design') mdEdOpen(m); else if (s.id === 'enter') { mdEnter(m, 0, .9); say('🏛 You step inside — press E anywhere in the house to redesign it.'); } else say('🔒 ' + m.name + ' is not yours. Buy it at the FOR SALE sign by the gate.'); }
 /* ── the interior designer: a plan of the floor, the catalogue, the walls, the finishes ── */
 const MDE = { el: null, cv: null, ctx: null, q: null, W: 0, H: 0, sc: 1, ox: 0, oy: 0 };
 function mdEdCSS() { const s = document.createElement('style'); s.textContent = `
@@ -26134,6 +26204,116 @@ window.jlaPause=pause;window.jlaResume=resume;
 
     RIDE.seatsOf = seatsOf; RIDE.seatWorld = seatWorld; RIDE.board = board; RIDE.exit = rideExit; RIDE.carNear = carNear; RIDE.claimsOn = claimsOn; RIDE.vehOf = vehOf;
   } catch (e) { console.warn('Ride Together failed to start; the game is unaffected', e); }
+})();
+/* ════════ RIVERTON GROWTH: the road crew's new streets and widenings in downtown, Maple Valley and Oak Hills (with sidewalks, lamps and signals);
+   and the Beltway Land Office — parcels for sale on the open land round Route 9 ════════ */
+;(function () {
+  try {
+    const open = (x, y) => canGrade(x, y) && !blockedAt(x, y);
+    const bigNear = (x, y, m) => { const cx = Math.floor(x / 20), cy = Math.floor(y / 20); for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const L = PGRID.get((cx + i) + ',' + (cy + j)); if (L) for (const p of L) { const d = Math.hypot(p.x - x, p.y - y); if (p.r >= 10 ? d < p.r + m : d < p.r * .5 + m) return true; } } return false; };
+    const lenOf = P => { let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return L; };
+    function validStreet(P) { for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        for (let s = 0; s <= L; s += 5) { const x = a[0] + (b[0] - a[0]) * s / L, y = a[1] + (b[1] - a[1]) * s / L, ends = (i === 0 && s < 30) || (i === P.length - 2 && s > L - 30);
+          if (blockedAt(x, y) || inRiver(x, y, 6)) return false; if (ends) continue; if (!open(x, y) || bigNear(x, y, 2)) return false; } } return true; }
+
+    /* ── the new streets (checked against the ground when the page opens; one that would run through anything is dropped) ── */
+    const CAND = [
+      ['5th St East', [[556, -1040], [1130, -1040]], 'D'], ['Mill Ave North', [[700, -800], [700, -1040]], 'D'], ['Linden Ave North', [[-110, -680], [-110, -1040]], 'D'], ['5th St West', [[-170, -1040], [-16, -1040]], 'D'],
+      ['Meridian Ave', [[1000, -1130], [1000, -1040]], 'D'], ['Tidewater Rd', [[700, -1100], [1200, -1100]], 'D'], ['Quay Ave', [[860, -1040], [860, -1100]], 'D'],
+      ['Main St East', [[780, -75], [1150, -75]], 'M'], ['Cedar St East', [[780, -150], [1150, -150]], 'M'], ['Sunrise Ave', [[950, -230], [950, -150]], 'M'], ['Meadow Dr', [[1100, -230], [1100, -150]], 'M'],
+      ['Harvest Rd', [[820, 60], [1240, 60]], 'M'], ['Orchard Lane', [[900, 240], [1200, 240]], 'M'], ['Westside Ave', [[-120, -230], [-120, 200]], 'M'], ['Valley View Ave', [[950, 60], [950, 240]], 'M'], ['Maple Loop', [[950, -75], [950, 60]], 'M'],
+      ['Acorn Way', [[480, 1110], [1190, 1110]], 'O'], ['Westgate Ave', [[0, 640], [0, 1100]], 'O'], ['Ridge Walk', [[-120, 800], [-120, 1100]], 'O'], ['Hawthorn West', [[-120, 1060], [100, 1060]], 'O'],
+      ['Hilltop Rd', [[1100, 420], [1190, 420]], 'O'], ['Oak Hills Pkwy', [[1190, 640], [1190, 1100]], 'O'], ['Chestnut Ct', [[300, 1160], [300, 1230]], 'O']];
+    const STREETS = CAND.filter(c => { try { return validStreet(c[1]); } catch (e) { return false; } });
+    const SNAME = new Set(STREETS.map(c => c[0]));
+
+    /* ── the widenings: an extra lane's width of asphalt each side, the sidewalk moved out beside it ── */
+    const WID = [['Widen: Main St (Maple Valley)', ['Main St'], 'M'], ['Widen: Cedar St and Mill St', ['Cedar St', 'Mill St'], 'M'], ['Widen: Maple Valley side streets', ['Ash St', 'Pine St', 'Walnut St', 'East St'], 'M'], ['Widen: Fairview Ave', ['Fairview Ave'], 'M'],
+      ['Widen: Beltside Ave', ['Beltside Ave'], 'O'], ['Widen: Oak Hills streets', ['Orchard Ave', 'Grove St', 'Briar Ave', 'Sycamore St', 'Hawthorn St', 'Southgate Rd'], 'O'], ['Widen: Uptown avenues', ['Highland Ave', 'Ridgeway Ave', 'Birch Ave', 'Eastgate Ave'], 'O'],
+      ['Widen: Summit, Crown and Union St', ['Summit St', 'Crown St', 'Union St'], 'O'], ['Widen: Linden Ave and Garden St', ['Linden Ave', 'Garden St', '2nd St', 'Westland Pkwy'], 'D'], ['Widen: Bridge Ave and Center Ave north', ['Bridge Ave', 'Center Ave'], 'D']];
+    const WJ = {}; WID.forEach(w => { WJ[w[0]] = w[1]; });
+    const WX = 3.3;
+    const roadsOf = names => CITY.R.filter(r => names.includes(r.n) && r.h < 9);
+
+    function growWiden(R) { const names = WJ[R.name]; if (!names || R.__w) return; R.__w = 1; let n = 0;
+      roadsOf(names).forEach(r => { const [a, b] = r.P, vert = a[0] === b[0], u0 = Math.min(vert ? a[1] : a[0], vert ? b[1] : b[0]), u1 = Math.max(vert ? a[1] : a[0], vert ? b[1] : b[0]), c = vert ? a[0] : a[1];
+        const inBox = (x, y) => CITY.X.some(X => Math.abs(X.x - x) < X.hx + 3 && Math.abs(X.y - y) < X.hy + 3);
+        [-1, 1].forEach(sd => { const p0 = c + sd * r.h, p1 = c + sd * (r.h + WX), p2 = c + sd * (r.h + WX + r.sw), lo = (p, q) => [Math.min(p, q), Math.max(p, q)];
+          for (let u = u0; u < u1; u += 6) { const uu = Math.min(u + 6, u1), um = (u + uu) / 2, x = vert ? c + sd * (r.h + 2) : um, y = vert ? um : c + sd * (r.h + 2);
+            if (inBox(vert ? x : um, vert ? um : y) || inBox(vert ? c : u, vert ? u : c) || inBox(vert ? c : uu, vert ? uu : c)) continue; if (inRiver(x, y, 14) || blockedAt(x, y) || blockedAt(vert ? c + sd * (r.h + WX + r.sw) : um, vert ? um : c + sd * (r.h + WX + r.sw))) continue;
+            const [a0, a1] = lo(p0, p1), [s0, s1] = lo(p1, p2), [e0, e1] = lo(p1 - sd * .22, p1 - sd * .07);
+            if (vert) { flatRect(a0, a1, u, uu, '#46464b', .112); flatRect(s0, s1, u, uu, '#cfcbc2', .109); flatRect(e0, e1, u, uu, '#f2f2ee', .118); } else { flatRect(u, uu, a0, a1, '#46464b', .112); flatRect(u, uu, s0, s1, '#cfcbc2', .109); flatRect(u, uu, e0, e1, '#f2f2ee', .118); } n++; }
+          /* the street lamps and trees that stood at the old sidewalk's edge move out with it */
+          const off = r.h + r.sw - 1.1; PLACES.forEach(p => { if (p.gw || !(p.r === 4 || p.r === 5)) return; const lat = vert ? (p.x - c) * sd : (p.y - c) * sd, al = vert ? p.y : p.x; if (Math.abs(lat - off) < .9 && al > u0 && al < u1 && !inBox(p.x, p.y)) { if (vert) p.x += sd * WX; else p.y += sd * WX; p.gw = 1; } }); }); }); }
+
+    /* ── sidewalks, lamps, trees and signals on the crew's new streets ── */
+    const SIGD = new Set();
+    function sigObj(through) { const O = new Obj(), g = '#3a3a40'; O.box(-.1, .1, -.1, .1, 0, 5.4, g); O.box(-.06, .06, 0, 6.4, 5.2, 5.36, g);
+      [2.2, 4.6].forEach(y => { O.box(-.2, .2, y - .18, y + .18, 4.3, 5.2, '#1c1c20'); O.glowDot(0, y - .2, 4.95, .09, through ? '#3aff6a' : '#ff3a2a'); O.glowDot(0, y - .2, 4.7, .06, '#6a5a1a'); O.glowDot(0, y - .2, 4.5, .06, through ? '#14401e' : '#401410'); }); return O; }
+    function signalAt(x, y, ax, ay, through) { const k = Math.round(x) + ',' + Math.round(y) + ',' + Math.round(ax) + ',' + Math.round(ay); if (SIGD.has(k)) return; SIGD.add(k); const O = sbPlaceRot(new Obj(), sigObj(through), Math.atan2(ay, ax) - Math.PI / 2, 0, 0); PLACES.push({ O, x, y, r: 6 }); }
+    function crossing(X, ua, ub) { [[1, 1, 0], [-1, -1, 0], [1, -1, 1], [-1, 1, 1]].forEach(([sa, sb, t]) => { const x = X[0] + sa * ua[0] * 8 + sb * ub[0] * 6.6, y = X[1] + sa * ua[1] * 8 + sb * ub[1] * 6.6; if (t === 0) signalAt(x, y, -sb * ub[0], -sb * ub[1], true); else signalAt(x, y, -sa * ua[0], -sa * ua[1], false); }); }
+    const segX = (p, q, r, s) => { const d = (q[0] - p[0]) * (s[1] - r[1]) - (q[1] - p[1]) * (s[0] - r[0]); if (Math.abs(d) < 1e-6) return null; const t = ((r[0] - p[0]) * (s[1] - r[1]) - (r[1] - p[1]) * (s[0] - r[0])) / d, u = ((r[0] - p[0]) * (q[1] - p[1]) - (r[1] - p[1]) * (q[0] - p[0])) / d; return t > -.02 && t < 1.02 && u > -.02 && u < 1.02 ? [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t] : null; };
+    function growExtras(R) { if (!SNAME.has(R.name) || R.__x) return; R.__x = 1; const P = R.pts, O = new Obj();
+      for (let i = 0; i < P.length - 1; i++) { const A = [P[i], P[i + 1]]; [[4.3, 6.1], [-6.1, -4.3]].forEach(([d0, d1]) => stripFaces(A, d0, d1, '#cfcbc2', .109)); [[4.22, 4.36], [-4.36, -4.22]].forEach(([d0, d1]) => stripFaces(A, d0, d1, '#a8a49c', .110)); }
+      let s = 0, k = 0; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, nx = -uy, ny = ux;
+        for (let t = 22 - s; t < L - 14; t += 38) { const sd = (k++ % 2) ? 1 : -1, x = a[0] + ux * t + nx * sd * 6.7, y = a[1] + uy * t + ny * sd * 6.7; if (bigNear(x, y, 1.5) || blockedAt(x, y)) continue;
+          const arm = Math.atan2(-sd * ny, -sd * nx) - Math.PI / 2; PLACES.push({ O: sbPlaceRot(new Obj(), cityLampDesign(), arm, 0, 0), x, y, r: 4 });
+          const tx = a[0] + ux * (t + 19) - nx * sd * 7.6, ty = a[1] + uy * (t + 19) - ny * sd * 7.6; if (t + 19 < L - 14 && !bigNear(tx, ty, 3) && !blockedAt(tx, ty)) { const T = new Obj(); sbTree(T, 0, 0, 6.2, '#4f8a3e'); PLACES.push({ O: T, x: tx, y: ty, r: 5 }); } }
+        s = (s + L) % 38; }
+      /* signals where it crosses another of the crew's streets, and where it meets an older road */
+      CREW.roads.forEach(Q => { if (Q === R || !SNAME.has(Q.name)) return; for (let i = 0; i < P.length - 1; i++) for (let j = 0; j < Q.pts.length - 1; j++) { const X = segX(P[i], P[i + 1], Q.pts[j], Q.pts[j + 1]); if (!X) continue; const la = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]), lb = Math.hypot(Q.pts[j + 1][0] - Q.pts[j][0], Q.pts[j + 1][1] - Q.pts[j][1]);
+          crossing(X, [(P[i + 1][0] - P[i][0]) / la, (P[i + 1][1] - P[i][1]) / la], [(Q.pts[j + 1][0] - Q.pts[j][0]) / lb, (Q.pts[j + 1][1] - Q.pts[j][1]) / lb]); } });
+      [[P[0], P[1]], [P[P.length - 1], P[P.length - 2]]].forEach(([e, f]) => { const L = Math.hypot(f[0] - e[0], f[1] - e[1]), ux = (f[0] - e[0]) / L, uy = (f[1] - e[1]) / L, px = e[0] - ux * 12, py = e[1] - uy * 12;
+        if (!open(px, py) && !newRoadAt(px, py) && !blockedAt(px, py)) signalAt(e[0] + ux * 9 - uy * 6.6, e[1] + uy * 9 + ux * 6.6, uy, -ux, false); });   /* (a T onto an older road: the signal over the crew's street) */ }
+
+    /* ── the job list: one street or widening at a time, the three districts taking turns ── */
+    const J = { D: [], M: [], O: [] };
+    STREETS.forEach(c => J[c[2]].push({ n: c[0], pts: () => c[1].map(p => p.slice()), grow: 1 }));
+    WID.forEach(w => { const r = roadsOf(w[1])[0]; if (!r) return; const line = [r.P[0].slice(), r.P[1].slice()]; J[w[2]].push({ n: w[0], pts: () => line.map(p => p.slice()), grow: 1 }); });
+    const ORD = [], mixd = d => { const st = J[d].filter(j => !/^Widen/.test(j.n)), wd = J[d].filter(j => /^Widen/.test(j.n)), o = []; for (let k = 0; k < Math.max(st.length, wd.length); k++) { if (wd[k]) o.push(wd[k]); if (st[k]) o.push(st[k]); } return o; }, MX = { D: mixd('D'), M: mixd('M'), O: mixd('O') }; for (let k = 0; k < 40; k++) ['D', 'M', 'O'].forEach(d => { if (MX[d][k]) ORD.push(MX[d][k]); });
+    const at = CREWJOBS.findIndex(j => j.n === 'Meadow Ln'); CREWJOBS.splice(at + 1, 0, ...ORD);
+    window.__rdHook = R => { try { if (WJ[R.name]) growWiden(R); else growExtras(R); G3.pv = (G3.pv || 0) + 1; } catch (e) { console.warn('growth', e); } };
+    (window.__growQ || []).forEach(R => window.__rdHook(R)); window.__growQ = [];
+
+    /* ════════ THE BELTWAY LAND OFFICE ════════ */
+    const PW = 56, PD = 40, GKEY = 'mvlab.parcels.v1', PNAMES = ['the Alvarezes', 'the Brightons', 'the Cohens', 'the Dubois', 'the Eriksens', 'the Fofanas', 'the Grants', 'the Hoshinos', 'the Ibarras', 'the Joneses'];
+    const EXCL = [[-220, WEST.py, 150], [1300, R40.y, 170], [540, 1250, 150], [1000, 1250, 120]];   /* (the overpasses and the Summit Hwy ramps keep their ground) */
+    const gRedraw = () => { G3.pv = (G3.pv || 0) + 1; };
+    const PARC = []; { const cum = [0]; for (let i = 1; i < BELT.length; i++) cum.push(cum[i - 1] + Math.hypot(BELT[i][0] - BELT[i - 1][0], BELT[i][1] - BELT[i - 1][1])); const total = cum[cum.length - 1], cand = [];
+      const at = s => { s = ((s % total) + total) % total; let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const a = BELT[i - 1], b = BELT[i], t = (s - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (b[0] - a[0]) / L, (b[1] - a[1]) / L]; };
+      for (let s = 0; s < total; s += 25) { const [x, y, tx, ty] = at(s), nx = -ty, ny = tx; [-1, 1].forEach(sd => { const dd = 78, cx = x + nx * sd * dd, cy = y + ny * sd * dd, ok = [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => { const qx = cx + tx * a * PW / 2 + nx * b * PD / 2, qy = cy + ty * a * PW / 2 + ny * b * PD / 2; return open(qx, qy) && !EXCL.some(e => Math.hypot(e[0] - qx, e[1] - qy) < e[2]) && beltDist(qx, qy) > 34 && !bigNear(qx, qy, 3) && !nearRoad(qx, qy, 14); });
+          if (ok) cand.push({ s, x: cx, y: cy, f: [-nx * sd, -ny * sd], tx, ty, side: sd }); }); }
+      const picked = []; cand.forEach(c => { if (picked.every(p => Math.hypot(p.x - c.x, p.y - c.y) > 76)) picked.push(c); });
+      const step = Math.max(1, Math.floor(picked.length / 34)); picked.filter((_, i) => i % step === 0).slice(0, 34).forEach((c, i) => { const inside = c.x > -200 && c.x < 1300 && c.y > -1180 && c.y < 1180 && Math.abs(c.x + 220) > 0; PARC.push({ i, x: c.x, y: c.y, f: c.f, tx: c.tx, ty: c.ty, price: 52000 + ((i * 37) % 11) * 4000 + (c.side < 0 ? 0 : 6000), st: 0, t: 0, by: '' }); }); }
+    let G = null; try { G = JSON.parse(localStorage.getItem(GKEY) || 'null'); } catch (e) { G = null; }
+    const GS = { next: 70, rent: 60 }; if (G && G.v === 1 && G.n === PARC.length) G.p.forEach((q, i) => Object.assign(PARC[i], q)); const gSave = () => { try { localStorage.setItem(GKEY, JSON.stringify({ v: 1, n: PARC.length, p: PARC.map(P => ({ st: P.st, t: P.t, by: P.by })) })); } catch (e) { } };
+    const gLabel = P => P.st === 0 ? 'for sale' : P.st === 1 ? 'sold — nothing built yet' : P.st === 2 ? 'slab poured' : P.st === 3 ? 'framed' : 'home';
+    function parcelObj(P) { const O = new Obj(), hw = PW / 2, hd = PD / 2, mark = (x, y) => { O.box(x - .05, x + .05, y - .05, y + .05, 0, .6, '#c8a878'); O.box(x - .06, x + .06, y - .06, y + .06, .55, .62, '#f26a1a'); };
+      [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].forEach(([x, y]) => mark(x, y)); for (let x = -hw + 4; x < hw; x += 8) { O.box(x - .03, x + .03, -hd, -hd + .06, 0, .05, '#f26a1a'); }
+      const sign = (sold) => { [-1.6, 1.6].forEach(x => O.box(x - .07, x + .07, -hd + 2 - .07, -hd + 2 + .07, 0, 2.6, '#f2f2ee')); O.box(-2.1, 2.1, -hd + 2 - .05, -hd + 2 + .05, 1.0, 2.6, sold ? '#c8322a' : '#1e6a3a');
+        O.text(0, -hd + 2 - .07, 2.2, sold ? (P.st === 1 ? 'SOLD' : P.by === 'you' ? 'YOUR LOT' : 'COMING SOON') : 'LOT FOR SALE', { size: .3, col: '#ffffff', face: 'y', n: [0, -1] });
+        O.text(0, -hd + 2 - .07, 1.55, sold ? (P.by === 'you' ? 'BELTWAY PARCEL ' + (P.i + 1) : (P.nm || '').toUpperCase()) : '$' + Math.round(P.price / 1000) + 'K · BELTWAY PARCEL ' + (P.i + 1), { size: .17, col: '#ffffff', face: 'y', n: [0, -1] }); };
+      if (P.st <= 1) sign(P.st === 1); else sign(true);
+      if (P.st >= 2) { const src = P.st === 2 ? ntSlab() : P.st === 3 ? ntFrame() : sbPlaceRot(new Obj(), HOUSES[(P.i * 3) % HOUSES.length], 0, -7, -7); const M = sbPlaceRot(new Obj(), src, 0, 0, 4); [M].forEach(m => { m.F.forEach(f => O.F.push(f)); m.T.forEach(t => O.T.push(t)); m.G.forEach(g => O.G.push(g)); }); }
+      if (P.st >= 2) { sbTree(O, -hw + 6, hd - 5, 6.5, '#4f8a3e'); sbTree(O, hw - 6, hd - 6, 5.8, '#4f8a3e'); } return O; }
+    const PL = {}; function parcelRefresh(P) { if (PL[P.i]) { const k = PLACES.indexOf(PL[P.i]); if (k >= 0) PLACES.splice(k, 1); } const a = Math.atan2(P.f[1], P.f[0]) + Math.PI / 2; PL[P.i] = { O: sbPlaceRot(new Obj(), parcelObj(P), a, 0, 0), x: P.x, y: P.y, r: 6, gp: P.i }; PLACES.push(PL[P.i]); gRedraw(); }
+    PARC.forEach(parcelRefresh);
+    function parcelStep() { let ch = false; GS.next -= 1; GS.rent -= 1;
+      PARC.forEach(P => { if (P.st < 1 || P.st > 3 || (P.st === 1 && P.by !== 'npc' && P.by !== 'crew')) return; P.t += 1; const need = [0, 20, 40, 60][P.st]; if (P.t >= need) { P.st++; P.t = 0; ch = true; parcelRefresh(P); if (P.st === 4 && P.by === 'you') say(`🏡 Your Beltway parcel ${P.i + 1} is finished — the home is yours; it rents out for $350 a minute.`); } });
+      if (GS.next <= 0) { GS.next = 70 + Math.random() * 60; const free = PARC.filter(P => P.st === 0); if (free.length > PARC.length * .4) { const P = free[Math.floor(Math.random() * free.length)]; P.st = 1; P.by = 'npc'; P.nm = PNAMES[Math.floor(Math.random() * PNAMES.length)]; P.t = 0; ch = true; parcelRefresh(P); say(`🏷 Beltway Land Office: parcel ${P.i + 1} sold to ${P.nm} — ${PARC.filter(q => q.st).length} of ${PARC.length} parcels gone.`); } }
+      if (GS.rent <= 0) { GS.rent = 60; const n = PARC.filter(P => P.st === 4 && P.by === 'you').length; if (n) earn(350 * n, `Beltway rent (${n} home${n > 1 ? 's' : ''})`); }
+      if (ch) gSave(); }
+    setInterval(() => { try { parcelStep(); } catch (e) { } }, 1000);
+    const nearP = () => { if (!WALK.on || WALK.inBus) return null; let best = null, bd = 1e9; PARC.forEach(P => { const d = Math.hypot(P.x - WALK.x, P.y - WALK.y); if (d < 30 && d < bd) { bd = d; best = P; } }); return best; };
+    function parcelAct(P) { if (P.st === 0) { if (!spend(P.price, `Beltway parcel ${P.i + 1}`)) return; P.st = 1; P.by = 'you'; P.t = 0; gSave(); parcelRefresh(P); say(`🏷 Parcel ${P.i + 1} is yours — ${PW}×${PD} m on the Beltway. Press E here again to hire the crew and build.`); return; }
+      if (P.st === 1 && P.by === 'you') { if (!spend(60000, `Building on parcel ${P.i + 1}`)) return; P.by = 'you'; P.st = 2; P.t = 0; gSave(); parcelRefresh(P); say('🏗 The slab goes down now; framing, then the finished home.'); return; }
+      say(`🏷 Parcel ${P.i + 1}: ${gLabel(P)}${P.by === 'you' ? ' (yours)' : P.nm ? ' (' + P.nm + ')' : ''}.`); }
+    { const nw0 = nearWhat; nearWhat = function () { return nearP() ? 'gparcel' : nw0.apply(this, arguments); };
+      const wa0 = walkAct; walkAct = function () { const P = nearP(); if (P) { parcelAct(P); walkHud(); return; } return wa0.apply(this, arguments); };
+      const wh0 = walkHud; walkHud = function () { wh0.apply(this, arguments); try { const P = nearP(), g = id => document.getElementById(id); if (!P) return; g('wnear').textContent = `🏷 Beltway parcel ${P.i + 1} — ${gLabel(P)}${P.st === 0 ? ' · $' + P.price.toLocaleString() : P.by === 'you' ? ' · yours' : ''}`; g('wact').disabled = !(P.st === 0 || (P.st === 1 && P.by === 'you')); g('wact').textContent = P.st === 0 ? '⏎ Buy $' + Math.round(P.price / 1000) + 'K' : P.st === 1 && P.by === 'you' ? '⏎ Build $60K' : '⏎ ' + gLabel(P); } catch (e) { } }; }
+    const eg = window.estGps; window.estGps = () => [...(eg ? eg() : []), ...PARC.filter(P => P.st === 0 || P.by === 'you').map(P => ['🏷 Beltway parcel ' + (P.i + 1) + (P.st ? ' (yours)' : ' · $' + Math.round(P.price / 1000) + 'K for sale'), P.x, P.y])];
+    window.RGROW = { STREETS: STREETS.map(c => c[0]), WID: WID.map(w => w[0]), PARC, parcelAct, parcelRefresh, growWiden, growExtras, jobs: ORD.map(j => j.n) };
+  } catch (e) { console.warn('Riverton growth failed to start; the game is unaffected', e); }
 })();
 </script>
 </body></html>
