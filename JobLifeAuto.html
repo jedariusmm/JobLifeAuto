@@ -6175,6 +6175,7 @@ function carsStep(dt) { const dt0 = dt, EYE = WALK.on && !WALK.inBus ? WALK : DR
       if (!c.ovt && (c.ovC = (c.ovC || 0) - dt) <= 0) { c.ovC = 1.5; if (lg < 40 && L.v < v0 - 2.2 && c.v > 6 && lg - L.ro - c.fo > 4 && clear(400)) { c.ovt = 1; c.ovL = L; } }
       else if (c.ovt) { const g2 = modS2((c.s - c.ovL.s) * c.dir, P.len); if (g2 < P.len / 2 && g2 > c.ovL.fo + c.ro + 12) c.ovt = 0; else if (c.ovO < .7 && !clear(160)) c.ovt = 0; } } else c.ovt = 0;
     c.ovO = (c.ovO || 0) + ((c.ovt ? 1 : 0) - (c.ovO || 0)) * Math.min(1, dt * .9);
+    if (P.mrE && !P.conn && c.nx && c.nx.conn) want = Math.min(want, mrBoxWant(c, G));   /* (keep the box clear: not over the line into a junction unless there is room to come out the far side) */
     let gap = 1e9, lv = v0; if (L && !(c.ovt && c.ovO > .55)) { gap = modS2((L.s - c.s) * c.dir, P.len) - L.ro - c.fo; lv = L.v; } if (P.open && !L) { const q = mrAhead(G, c); if (q && q[0] < gap) { gap = q[0]; lv = q[1]; } } if (cg < gap) { gap = cg; lv = clv; }
     if (c.mtc && lv < 1.5 && gap < 80) want = Math.min(want, mtBoxWant(c.x + dx * (c.fo - 2.3), c.y + dy * (c.fo - 2.3), dx, dy, gap, c.fo + c.ro));
     const ss = 2.5 + Math.max(0, c.v * c.hw + c.v * (c.v - lv) / (2 * Math.sqrt(c.amax * 2.5)));
@@ -13343,6 +13344,10 @@ function mrConn(P, f, kind) { const k = f.id + kind; if (P.cx[k]) return P.cx[k]
   else if (kind === 'U') { const k2 = Math.max(4, d * .75); bez(A, [A[0] + e.du * k2, A[1] + e.dv * k2], [B[0] + e.du * k2, B[1] + e.dv * k2], B, 12); }
   else { const t = e.du ? (B[0] - A[0]) / e.du : (B[1] - A[1]) / e.dv, Cx = A[0] + e.du * t, Cy = A[1] + e.dv * t; for (let i = 1; i <= 10; i++) { const s = i / 10, u = 1 - s; pts.push([u * u * A[0] + 2 * u * s * Cx + s * s * B[0], u * u * A[1] + 2 * u * s * Cy + s * s * B[1]]); } }
   const K = makePath(pts); K.open = 1; K.conn = 1; K.to = Q; K.lim = Q.lim; return P.cx[k] = K; }
+/* the junction's box: a car at the end of its lane goes in only when its way across is empty and the lane it joins has room for it past the line; else it waits at the line (a queue beyond a junction no longer fills it) */
+function mrBoxWant(c, G) { const P = c.path, rem = P.len - c.s; if (rem > 45 || rem < c.fo + .3) return 1e9; const K = c.nx; let g = G.get(K), A = g && g[1], hold = false;
+  if (A && A.length) hold = true; else { g = G.get(K.to); A = g && g[1]; if (A && A.length && A[0].s - A[0].ro < c.fo + c.ro + 1.5) hold = true; }
+  if (!hold) { c.boxT = 0; return 1e9; } c.boxT = (c.boxT || 0) + .016; return Math.sqrt(2 * 1.8 * Math.max(0, rem - c.fo - .8)); }
 /* where it goes next: on twice as often as either turn; back round only where there is nothing else */
 function mrPlan(c) { const e = c.path.mrE; let O = e.to.out.filter(f => f !== e.rev); if (!O.length) O = e.rev ? [e.rev] : e.to.out; if (!O.length) { c.mv = null; return; }
   const w = O.map(f => mrKind(e, f) === 'S' ? 2 : 1), tot = w.reduce((a, b) => a + b, 0); let r = Math.random() * tot, i = 0; while (i < O.length - 1 && (r -= w[i]) > 0) i++; const f = O[i], kind = mrKind(e, f);
@@ -13370,12 +13375,50 @@ function mrFleet(n, n22, kinds, cols, out) { const all = mrNet().E.flatMap(e => 
 /* ── downtown Riverton's traffic on the same terms: a map of its widened streets (and Bridge Ave and Center Ave on over the river as they were), each driver
    going where it likes, a lane each way on the old avenues, three on the new, into the pockets and the turn lanes to turn ── */
 let RVN = null;
-function rvNet() { if (RVN) return RVN; const L = []; CITY.R.forEach(r => { if (!r.nc) return; const [a, b] = r.P, vert = a[0] === b[0], ax = vert ? 'v' : 'u', c = vert ? a[0] : a[1], a0 = Math.min(vert ? a[1] : a[0], vert ? b[1] : b[0]), a1 = Math.max(vert ? a[1] : a[0], vert ? b[1] : b[0]);
-    const R = L.find(R => R.ax === ax && R.c === c && R.C === r.nc && a0 <= R.a1 + 1 && a1 >= R.a0 - 1); if (R) { R.a0 = Math.min(R.a0, a0); R.a1 = Math.max(R.a1, a1); } else L.push({ ax, c, a0, a1, C: r.nc, n: r.n, lim: r.lim / 2.237 }); });   // (a street drawn in pieces, one line)
+/* the traffic's classes for Riverton's streets beyond downtown (one lane each way on a street 4.4 m out from its middle, two on 7.6), one more lane each way on any street the road crew has widened (3.3 m each side); the crew's own new streets one each way */
+const RVCL = new Map(), rvCl = n => { let C = RVCL.get(n); if (!C) RVCL.set(n, C = { n }); return C; }, rvWide = B => { let C = RVCL.get(B); if (!C) RVCL.set(B, C = Object.assign({}, B, { n: B.n + 1 })); return C; };
+function rvNc(r) { if (r.P.length !== 2 || (Math.abs(r.P[0][0] - r.P[1][0]) > .01 && Math.abs(r.P[0][1] - r.P[1][1]) > .01)) return null; let B = r.nc; if (!B) { if (r.h >= 9 || r.n === 'Route 40') return null; B = rvCl(Math.max(1, Math.floor((r.h - .1) / 3.4))); } return r.wd ? rvWide(B) : B; }
+function rvNet() { if (RVN) return RVN; const L = []; CITY.R.forEach(r => { const nc = rvNc(r); if (!nc) return; const [a, b] = r.P, vert = a[0] === b[0], ax = vert ? 'v' : 'u', c = vert ? a[0] : a[1], a0 = Math.min(vert ? a[1] : a[0], vert ? b[1] : b[0]), a1 = Math.max(vert ? a[1] : a[0], vert ? b[1] : b[0]);
+    const R = L.find(R => R.ax === ax && R.c === c && R.C === nc && a0 <= R.a1 + 1 && a1 >= R.a0 - 1); if (R) { R.a0 = Math.min(R.a0, a0); R.a1 = Math.max(R.a1, a1); } else L.push({ ax, c, a0, a1, C: nc, n: r.n, lim: r.lim / 2.237, dt: r.nc ? 1 : 0 }); });   // (a street drawn in pieces, one line)
+  { const SN = window.RGROW ? new Set(RGROW.STREETS) : null; if (SN) CREW.roads.forEach(R => { if (!SN.has(R.name) || !R.pts || R.pts.length !== 2) return; const [a, b] = R.pts, vert = Math.abs(a[0] - b[0]) < .01; if (!vert && Math.abs(a[1] - b[1]) > .01) return;
+      L.push({ ax: vert ? 'v' : 'u', c: vert ? a[0] : a[1], a0: Math.min(vert ? a[1] : a[0], vert ? b[1] : b[0]), a1: Math.max(vert ? a[1] : a[0], vert ? b[1] : b[0]), C: rvCl(1), n: R.name, lim: 25 / 2.237, dt: 0 }); }); }   // (the crew's new streets, once built)
   L.forEach(R => L.forEach(Q => { if (Q.ax === R.ax || R.c < Q.a0 - .5 || R.c > Q.a1 + .5) return; if (Math.abs(R.a0 - Q.c) < 20) R.a0 = Q.c; if (Math.abs(R.a1 - Q.c) < 20) R.a1 = Q.c; }));   // (one that stops at the kerb of the avenue it meets, or just over it: ended at its middle, the junction)
-  return RVN = rnBuild(L, (u, v) => [u, v], R => R.lim); }
-function rvFleet() { const o = []; rnFleet(rvNet().E.flatMap(e => e.lanes), 130, ['sedan', 'taxi', 'suv', 'van', 'hatch', 'sedan', 'box', 'taxi', 'pickup', 'suv'], CARCOL, o, 0); o.forEach(c => { CARS.push(c); carPose(c); }); }
+  RVN = rnBuild(L, (u, v) => [u, v], R => R.lim); try { rvSignals(RVN); } catch (e) { console.warn('rvSignals', e); } return RVN; }
+/* a junction of two of these streets that has no signal of its own gets one: a crossing for the city's clock, four heads, so the cars on the new lanes stop for each other */
+function rvSignals(net) { net.N.forEach(n => { const U = n.st.filter(R => R.ax === 'u'), V = n.st.filter(R => R.ax === 'v'); if (!U.length || !V.length) return; if (CITY.X.some(X => Math.abs(X.x - n.u) < 14 && Math.abs(X.y - n.v) < 14)) return;
+    const hu = Math.max(...U.map(R => mrHalf(R.C))), hv = Math.max(...V.map(R => mrHalf(R.C))), SW = 3, x = n.u, y = n.v;
+    const loU = U.some(R => R.a0 < x - 1), hiU = U.some(R => R.a1 > x + 1), loV = V.some(R => R.a0 < y - 1), hiV = V.some(R => R.a1 > y + 1);
+    const X = { x, y, hx: hv + SW, hy: hu + SW, wx: hv, wy: hu, n: V[0].n + ' & ' + U[0].n, rv: 1, i: CITY.X.length }; CITY.X.push(X);
+    [[0, 1, x + hv + 1.4, y - X.hy + 1.0, 'ns', loV], [0, -1, x - hv - 1.4, y + X.hy - 1.0, 'ns', hiV], [1, 0, x - X.hx + 1.0, y - hu - 1.4, 'ew', loU], [-1, 0, x + X.hx - 1.0, y + hu + 1.4, 'ew', hiU]].forEach(([dx, dy, px, py, ax, has]) => { if (!has) return;
+      const L = ax === 'ns' ? Math.min(11, hv - 1.5) : Math.min(11, hu - .6), O = sbPlaceRot(new Obj(), signalDesign(Math.max(2, L)), Math.atan2(-dx, dy), 0, 0); O.L = { sig: O.F.filter(f => f.sig) }; PLACES.push({ O, x: px, y: py, r: 9 }); CITY.SIG.push({ ax, F: O.L.sig, X }); }); }); }
+const RVK = ['sedan', 'taxi', 'suv', 'van', 'hatch', 'sedan', 'box', 'taxi', 'pickup', 'suv'];
+function rvFleet() { const E = rvNet().E, o = [], dt = E.filter(e => e.R.dt).flatMap(e => e.lanes), rest = E.filter(e => !e.R.dt).flatMap(e => e.lanes), len = rest.reduce((a, P) => a + P.len, 0);
+  const k = rnFleet(dt, 130, RVK, CARCOL, o, 0); rnFleet(rest, Math.min(200, Math.round(len / 110)), RVK, CARCOL, o, k); o.forEach(c => { CARS.push(c); carPose(c); }); }
 rvFleet();
+/* the traffic crew: a car that has sat stuck inside a junction (or at the head of a dead queue) is lifted out by a tow and set down on a clear stretch of road well away from anyone watching, so a gridlock never lasts: the ones that block a junction go first */
+const RVCLR = { t: 0, n: 0 };
+{ const cs1 = carsStep; carsStep = function (dt) { const r = cs1.apply(this, arguments); RVCLR.t -= dt; if (RVCLR.t <= 0) { RVCLR.t = 1; try { rvClear(); } catch (e) { } } return r; }; }
+function rvClear() { const net = RVN; if (!net) return; const lanes = net.E.flatMap(e => e.lanes), me = WALK.on && !WALK.inBus ? WALK : DRV; let n = 0;
+  for (const c of CARS) { if (n >= 4) break; if (!(c.stT > 22) || c.pkd || c.crash || c.job || c.gr || c.mvp || c.caught || c.nwStop || c.kind === 'garbage' || c.kind === 'mail' || c.kind === 'citybus' || !c.path || !(c.path.mrE || c.path.conn)) continue;
+    const E = c.path.mrE || (c.path.to && c.path.to.mrE); if (!E || !net.E.includes(E)) continue; if (!(c.path.conn ? c.stT > 22 : c.stT > 75)) continue;
+    const near = Math.hypot(c.x - me.x, c.y - me.y) < 70; if (near && c.stT < 110) continue;   // (right in front of you it waits a little longer, then goes)
+    for (let k = 0; k < 14; k++) { const P = lanes[Math.floor(Math.random() * lanes.length)]; if (P.len < 40) continue; const s = 8 + Math.random() * (P.len - 16); let ok = true;
+      for (const o of CARS) if (o !== c && o.path === P && Math.abs(o.s - s) < 14) { ok = false; break; }
+      if (!ok) continue; const q = pathPoseQ(P, s); if (Math.hypot(q.x - me.x, q.y - me.y) < 90) continue;
+      c.path = P; c.s = s; c.v = 0; c.stT = 0; c.mv = null; c.nx = null; c.mrP = null; c.pv = null; c.lead = null; c.sep = 0; c.unstick = 0; c.wave = 0; mrPlan(c); mrConnect(c); carPose(c); n++; RVCLR.n++; break; } } }
+/* when the road crew widens a street or lays a new one, the traffic's map is drawn again: every car on the old map is set down on the nearest lane of the same way on the new (the wider road's extra lane, its new neighbours), and the new streets get their cars */
+const rvEdgeOf = c => c.path && (c.path.mrE || (c.path.conn && c.path.to && c.path.to.mrE)) || null;
+function rvRefresh() { clearTimeout(rvRefresh.t); rvRefresh.t = setTimeout(function go() { if (typeof GR !== 'undefined' && GR.st !== 'idle') { rvRefresh.t = setTimeout(go, 4000); return; } try { rvRefreshNow(); } catch (e) { console.warn('rvRefresh', e); } }, 500); }
+function rvRefreshNow() { const old = RVN; if (!old) return; const oldE = new Set(old.E), key = e => e.R.ax + e.R.c + ':' + Math.round(e.R.a0) + ':' + Math.round(e.R.a1) + ':' + e.C.n + ':' + e.du + e.dv, oldK = new Set(old.E.map(key)); RVN = null; const nw = rvNet(); GR.P = null; GRPR = null; GR.dest = null; RMCH = null;
+  let moved = 0, lost = 0;
+  for (let i = CARS.length - 1; i >= 0; i--) { const c = CARS[i], e = rvEdgeOf(c); if (!e || !oldE.has(e) || c.gr) continue;
+    const onC = !c.path.mrE, x = onC ? c.path.to[0][0] : c.x, y = onC ? c.path.to[0][1] : c.y, li = onC ? c.path.to.li || 0 : c.path.li || 0; let best = null, bd = 12;
+    for (const f of nw.E) { if (f.du * e.du + f.dv * e.dv < .5) continue; for (const Q of f.lanes) { const A = Q[0], B = Q[Q.length - 1], dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - A[0]) * dx + (y - A[1]) * dy) / L2)), d = Math.hypot(A[0] + dx * t - x, A[1] + dy * t - y) + Math.abs(Q.li - li) * .4; if (d < bd) { bd = d; best = [Q, t * Q.len]; } } }
+    if (!best) { CARS.splice(i, 1); lost++; continue; }
+    c.path = best[0]; c.s = Math.min(best[0].len - .5, best[1]); c.nx = null; c.mv = null; c.mrP = null; c.pv = null; c.lc = 0; c.from = null; mrPlan(c); mrConnect(c); moved++; }
+  const have = new Set(CARS.map(rvEdgeOf).filter(Boolean)), fresh = nw.E.filter(e => !oldK.has(key(e)) && !have.has(e) && !(e.rev && have.has(e.rev))), lanes = fresh.flatMap(e => e.lanes), o = [];
+  if (lanes.length) { rnFleet(lanes, Math.round(lanes.reduce((a, P) => a + P.len, 0) / 110), RVK, CARCOL, o, CARS.length); o.forEach(c => { CARS.push(c); carPose(c); }); }
+  rvRefresh.last = { moved, lost, fresh: fresh.length, added: o.length, edges: nw.E.length }; }
 /* the lights: at every junction of two streets that both carry traffic, on the city's clock (north–south, then east–west) */
 let MRX = null;
 const mrJunctions = () => MRX || (MRX = (() => { const J = []; mrAll().forEach(R => { if (R.ax !== 'u' || R.C.wide) return; mrCross(R).forEach(x => { if (x.Q.C.wide || J.some(j => j.u === x.a && j.v === R.c)) return; const [px, py] = miaT(x.a, R.c); J.push({ u: x.a, v: R.c, x: px, y: py, hu: mrHalf(x.Q.C), hv: mrHalf(R.C) }); }); }); return J; })());
@@ -15334,7 +15377,7 @@ function aiRobo(c, dt, want) { const fx = Math.cos(c.h), fy = Math.sin(c.h), rx 
   else if ((c.vT = (c.vT == null ? 15 + Math.random() * 50 : c.vT) - dt) <= 0) { c.vT = null; roboBoard(c, Math.floor(Math.random() * 64), PPLNAMES[Math.floor(Math.random() * PPLNAMES.length)]); c.load = 7; }   // out of your sight: a ride of its own
   return want; }
 /* the fleet: six on the downtown streets, spread out, each driving a little under the limit */
-(function glideFleet() { const LS = rvNet().E.filter(e => e.R.C !== CITY.RC.old).map(e => e.lanes[e.lanes.length - 1]);   /* on downtown's streets, each in a kerb lane */
+(function glideFleet() { const LS = rvNet().E.filter(e => e.R.dt && e.R.C !== CITY.RC.old).map(e => e.lanes[e.lanes.length - 1]);   /* on downtown's streets, each in a kerb lane */
   for (let i = 0; i < 6; i++) { const P = LS[(i * 7 + 3) % LS.length], dir = 1; let s = (i * .37 + .11) % 1 * P.len; for (let t = 0; t < 30 && CARS.some(c => c.path === P && Math.abs(c.s - s) < 22); t++) s = (s + 17) % P.len;
     const car = makeCar('robotaxi', '#f4f5f3', P, 0, dir, s); mrPlan(car); mrConnect(car); car.vf = .96; CARS.push(car); carPose(car); GLIDE.V.push(car); } })();
 /* who is riding: sitting in the back, behind the empty driver's seat */
@@ -26392,7 +26435,7 @@ window.jlaPause=pause;window.jlaResume=resume;
     const roadsOf = names => CITY.R.filter(r => names.includes(r.n) && r.h < 9);
 
     function growWiden(R) { const names = WJ[R.name]; if (!names || R.__w) return; R.__w = 1; let n = 0;
-      roadsOf(names).forEach(r => { const [a, b] = r.P, vert = a[0] === b[0], u0 = Math.min(vert ? a[1] : a[0], vert ? b[1] : b[0]), u1 = Math.max(vert ? a[1] : a[0], vert ? b[1] : b[0]), c = vert ? a[0] : a[1];
+      roadsOf(names).forEach(r => { r.wd = 1; const [a, b] = r.P, vert = a[0] === b[0], u0 = Math.min(vert ? a[1] : a[0], vert ? b[1] : b[0]), u1 = Math.max(vert ? a[1] : a[0], vert ? b[1] : b[0]), c = vert ? a[0] : a[1];
         const inBox = (x, y) => CITY.X.some(X => Math.abs(X.x - x) < X.hx + 3 && Math.abs(X.y - y) < X.hy + 3);
         [-1, 1].forEach(sd => { const p0 = c + sd * r.h, p1 = c + sd * (r.h + WX), p2 = c + sd * (r.h + WX + r.sw), lo = (p, q) => [Math.min(p, q), Math.max(p, q)];
           for (let u = u0; u < u1; u += 6) { const uu = Math.min(u + 6, u1), um = (u + uu) / 2, x = vert ? c + sd * (r.h + 2) : um, y = vert ? um : c + sd * (r.h + 2);
@@ -26428,7 +26471,7 @@ window.jlaPause=pause;window.jlaResume=resume;
     WID.forEach(w => { const r = roadsOf(w[1])[0]; if (!r) return; const line = [r.P[0].slice(), r.P[1].slice()]; J[w[2]].push({ n: w[0], pts: () => line.map(p => p.slice()), grow: 1 }); });
     const ORD = [], mixd = d => { const st = J[d].filter(j => !/^Widen/.test(j.n)), wd = J[d].filter(j => /^Widen/.test(j.n)), o = []; for (let k = 0; k < Math.max(st.length, wd.length); k++) { if (wd[k]) o.push(wd[k]); if (st[k]) o.push(st[k]); } return o; }, MX = { D: mixd('D'), M: mixd('M'), O: mixd('O') }; for (let k = 0; k < 40; k++) ['D', 'M', 'O'].forEach(d => { if (MX[d][k]) ORD.push(MX[d][k]); });
     const at = CREWJOBS.findIndex(j => j.n === 'Meadow Ln'); CREWJOBS.splice(at + 1, 0, ...ORD);
-    window.__rdHook = R => { try { if (WJ[R.name]) growWiden(R); else growExtras(R); G3.pv = (G3.pv || 0) + 1; } catch (e) { console.warn('growth', e); } };
+    window.__rdHook = R => { try { if (WJ[R.name]) growWiden(R); else growExtras(R); G3.pv = (G3.pv || 0) + 1; if (window.rvRefresh) rvRefresh(); } catch (e) { console.warn('growth', e); } };
     (window.__growQ || []).forEach(R => window.__rdHook(R)); window.__growQ = [];
 
     /* ════════ THE BELTWAY LAND OFFICE ════════ */
@@ -26518,6 +26561,7 @@ window.jlaPause=pause;window.jlaResume=resume;
       const wh0 = walkHud; walkHud = function () { wh0.apply(this, arguments); try { const P = nearP(), g = id => document.getElementById(id); if (!P) return; g('wnear').textContent = `🏷 Beltway parcel ${P.i + 1} — ${gLabel(P)}${P.st === 0 ? ' · $' + P.price.toLocaleString() : P.by === 'you' ? ' · yours' : ''}`; g('wact').disabled = !(P.st === 0 || (P.st === 1 && P.by === 'you')); g('wact').textContent = P.st === 0 ? '⏎ Buy $' + Math.round(P.price / 1000) + 'K' : P.st === 1 && P.by === 'you' ? '⏎ Build $' + Math.round(PBUILD / 1000) + 'K' : '⏎ ' + gLabel(P); } catch (e) { } }; }
     const eg = window.estGps; window.estGps = () => [...(eg ? eg() : []), ...PARC.filter(P => P.st === 0 || P.by === 'you').map(P => ['🏷 Beltway parcel ' + (P.i + 1) + (P.st ? ' (yours)' : ' · $' + Math.round(P.price / 1000) + 'K for sale'), P.x, P.y])];
     window.RGROW = { STREETS: STREETS.map(c => c[0]), WID: WID.map(w => w[0]), PARC, parcelAct, parcelRefresh, growWiden, growExtras, extras: growExtras, SNAME, EXCL, bigNear, jobs: ORD.map(j => j.n) };
+    setTimeout(() => { if (window.rvRefresh) rvRefresh(); }, 1500);   /* (the traffic's map takes in the widened streets and the crew's new ones) */
   } catch (e) { console.warn('Riverton growth failed to start; the game is unaffected', e); }
 })();
 
@@ -27879,6 +27923,226 @@ window.jlaPause=pause;window.jlaResume=resume;
   const H = document.createElement('div'); H.style.cssText = 'position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:rgba(20,28,40,.88);color:#ffd24a;font:700 14px system-ui;padding:8px 14px;border-radius:12px;z-index:60;display:none;pointer-events:none'; document.body.appendChild(H);
   setInterval(() => { try { let m = ''; if (BR.on && BR.c) m = stopped(BR.c) && BR.c.at ? '🚌 At a stop — press E to get off' : '🚌 Riding — the bus will open its doors at the next stop'; else { const c = nearBus(); if (c) m = '🚌 Press E to board the ' + (c.smb ? 'Route 30 bus' : 'city bus'); }
     if (m !== BR.lastH) { BR.lastH = m; H.textContent = m; H.style.display = m ? 'block' : 'none'; } } catch (e) { } }, 250);
+})();
+
+/* ════════ GLIDE EVERYWHERE — the ride-share app in New Willow and Atlanta ════════
+   Glide used to run only on downtown Riverton's streets. Now the same app works in New Willow (its avenue-and-street grid) and in Atlanta (its real
+   street map): wherever you stand on foot, open 📱 → Glide, pick a place from that city's list, tap Request. A driverless Glide is brought out of the traffic
+   a few blocks off, finds its own way along the city's own roads (to the same signals and lanes as everyone), stops at the kerb nearest you with its hazards
+   on and the back door open; press E to get in; it takes the way to your stop and sets you down; the fare is charged to your Wallet.
+   Riverton keeps its own engine (the grXxx functions in the main script); this file adds a second engine, "gx", for the two cities, and plugs it in:
+   grSnap / grPlaces / grEst / grRequest / grBoard / grAI / grRemain. window.GX exposes it for tests. */
+;(function () {
+  try {
+    if (typeof grSnap !== 'function' || typeof grPlaces !== 'function' || typeof GR === 'undefined') return;
+    const R = Math.random, hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), eqN = (p, q) => p[0] === q[0] && p[1] === q[1];
+    const GX = window.GX = { n: 0, log: [], cars: [] };
+    const inNW = (x, y) => typeof MT !== 'undefined' && MT.on && typeof mtOnLand === 'function' && mtOnLand(x, y, 0);
+    const inAT = (x, y) => typeof ATLD !== 'undefined' && y < -160000 && y > -230000 && atlInBox(x, y, 1200);
+    const cityOf = (x, y) => inNW(x, y) ? 'nw' : inAT(x, y) ? 'atl' : null;
+    GX.cityOf = cityOf;
+    const here = () => (WALK.on && !WALK.inBus) ? [WALK.x, WALK.y] : [DRV.x, DRV.y];
+
+    /* ───────────── NEW WILLOW: the grid ───────────── */
+    const nwRmax = () => MTPH[Math.max(0, MT.ph)].r[1];
+    const nwNode = n => mW(mAv(n[0]), mSt(n[1]));
+    /* the street piece nearest a point that a car can drive (in the direction that puts the point on its right where it can): {a, b, t, d, x, y} (t: how far along a→b) */
+    function nwEdgeNear(x, y, rmax, maxD) {
+      const [u, v] = mUV(x, y); let best = null;
+      const consider = (a, b, perp, t0) => {
+        const fw = nwEdge(a, b, rmax), bw = nwEdge(b, a, rmax); if (!fw && !bw) return; if (best && perp >= best.d) return;
+        let A = a, B = b, t = t0, flip = false;
+        if (fw && bw) { const pa = nwNode(a), pb = nwNode(b), dx = pb[0] - pa[0], dy = pb[1] - pa[1]; if (((x - pa[0]) * dy - (y - pa[1]) * dx) < 0) flip = true; }
+        else if (!fw) flip = true;
+        if (flip) { A = b; B = a; t = 1 - t0; }
+        const pa = nwNode(A), pb = nwNode(B); best = { a: A, b: B, t, d: perp, x: pa[0] + (pb[0] - pa[0]) * t, y: pa[1] + (pb[1] - pa[1]) * t };
+      };
+      const i0 = Math.round((u - MG.A0) / MG.AS), j0 = Math.round((v - MG.S0) / MG.SS);
+      for (let i = Math.max(0, i0 - 1); i <= Math.min(18, i0 + 1); i++) { const j = clamp(Math.floor((v - MG.S0) / MG.SS), 0, rmax); consider([i, j], [i, j + 1], Math.abs(u - mAv(i)), clamp((v - mSt(j)) / MG.SS, 0, 1)); }
+      for (let j = Math.max(0, j0 - 1); j <= Math.min(rmax + 1, j0 + 1); j++) { const i = clamp(Math.floor((u - MG.A0) / MG.AS), 0, 17); consider([i, j], [i + 1, j], Math.abs(v - mSt(j)), clamp((u - mAv(i)) / MG.AS, 0, 1)); }
+      return best && best.d <= (maxD || 60) ? best : null;
+    }
+    /* a route (junctions) from a start junction to the piece E = {a, b}: …, E.a, E.b — never turning straight back */
+    function nwRouteTo(S, prev, E, rmax) {
+      const T = nwBfs(prev, S, rmax, q => eqN(q, E.a)); if (!T) return null;
+      if (T.length >= 2 && eqN(T[T.length - 2], E.b)) return null;
+      return T.concat([E.b]);
+    }
+    const nwStopS = (P, N, t) => { const k = N.length - 2, L = P.cum[k + 1] - P.cum[k]; return P.cum[k] + clamp(t * L, Math.min(16, L / 2), Math.max(L - 16, L / 2)); };
+    /* a Glide put on the road a few blocks before the pickup piece */
+    function nwSpawn(E, rmax, minDist) {
+      const [ex, ey] = here();
+      for (let t = 0; t < 60; t++) {
+        const S = [E.a[0] + Math.floor(R() * 5) - 2, E.a[1] + Math.floor(R() * 13) - 6]; if (S[0] < 0 || S[0] > 18 || S[1] < 0 || S[1] > rmax + 1) continue;
+        const pS = nwNode(S); if (hyp(pS[0] - ex, pS[1] - ey) < (minDist || 170)) continue;
+        let prev = null; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = [S[0] + di, S[1] + dj]; if (nwEdge(q, S, rmax)) { prev = q; break; } } if (!prev) continue;
+        const N = nwRouteTo(S, prev, E, rmax); if (!N || N.length < 3 || N.length > 16) continue;
+        const P = nwPathX(N); return { N, P, s: 4 };
+      }
+      return null;
+    }
+
+    /* ───────────── ATLANTA: the street map ───────────── */
+    const projQ = (Q, x, y, bd0) => { let bd = bd0 == null ? 1e9 : bd0, b = null; for (let i = 0; i < Q.length - 1; i++) { const a = Q[i], c = Q[i + 1], dx = c[0] - a[0], dy = c[1] - a[1], L2 = dx * dx + dy * dy || 1; let t = ((x - a[0]) * dx + (y - a[1]) * dy) / L2; t = clamp(t, 0, 1); const px = a[0] + dx * t, py = a[1] + dy * t, d = hyp(px - x, py - y); if (d < bd) { bd = d; b = { Q, s: a[2] + Math.sqrt(L2) * t, x: px, y: py, d }; } } return b; };
+    function atlLaneNear(x, y, maxD) {
+      const N = atlNet(); let best = null, bd = maxD || 60;
+      for (const Q of N.lanes) {
+        if (!Q.st) continue; let bb = Q.gxb; if (!bb) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of Q) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; } bb = Q.gxb = [x0, x1, y0, y1]; }
+        if (x < bb[0] - bd || x > bb[1] + bd || y < bb[2] - bd || y > bb[3] + bd) continue;
+        const r = projQ(Q, x, y, bd); if (r) { bd = r.d; best = r; }
+      }
+      if (!best) return null;
+      const D = best.Q.D, K = D.lanes[D.lanes.length - 1], k = K === best.Q ? best : projQ(K, x, y); const q = k || best; q.D = D; q.d = best.d; return q;   /* the kerb lane of that carriageway */
+    }
+    let PRE = null;
+    const atlPreds = () => { if (PRE && PRE.n === ATLTR.net) return PRE.m; const m = new Map(); atlNet().Ds.forEach(D => m.set(D, [])); atlNet().Ds.forEach(D => (D.next || []).forEach(S => { if (m.has(S)) m.get(S).push(D); })); PRE = { n: ATLTR.net, m }; return m; };
+    /* shortest way (by length) along the carriageways from D0 to D1: [D0 … D1] or null */
+    function atlRouteD(D0, D1) {
+      if (D0 === D1) return [D0];
+      const dist = new Map([[D0, 0]]), prev = new Map(), H = [[0, D0]], push = e => { H.push(e); let i = H.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } },
+        pop = () => { const top = H[0], last = H.pop(); if (H.length) { H[0] = last; let i = 0; for (;;) { let l = 2 * i + 1, r = l + 1, m = i; if (l < H.length && H[l][0] < H[m][0]) m = l; if (r < H.length && H[r][0] < H[m][0]) m = r; if (m === i) break; [H[m], H[i]] = [H[i], H[m]]; i = m; } } return top; };
+      let n = 0;
+      while (H.length && n++ < 80000) {
+        const [d, D] = pop(); if (d > dist.get(D)) continue; if (D === D1) { const out = [D]; let c = D; while (prev.has(c)) { c = prev.get(c); out.unshift(c); } return out; }
+        for (const S of (D.next || [])) { const nd = d + (S.lanes[0] ? S.lanes[0].len : 50) + (S.lanes[0] && S.lanes[0].st ? 0 : 40); if (nd < (dist.has(S) ? dist.get(S) : Infinity)) { dist.set(S, nd); prev.set(S, D); push([nd, S]); } }
+      }
+      return null;
+    }
+    const atlStopS = (Q, s) => Q.len < 28 ? Q.len / 2 : clamp(s, 12, Q.len - 12);
+    /* a Glide put on a street a few hundred metres behind the pickup lane: {Q, s, chain} (the carriageways from where it starts to the pickup's) */
+    function atlSpawn(pkD, pkS, minAcc) {
+      const preds = atlPreds(), [ex, ey] = here();
+      for (let t = 0; t < 12; t++) {
+        const chain = [pkD]; let acc = pkS, cur = pkD, g = 0;
+        while (acc < (minAcc || 260) && g++ < 30) { const P = (preds.get(cur) || []).filter(p => p !== cur.pair && p.lanes[0] && p.lanes[0].st); if (!P.length) break; cur = P[Math.floor(R() * P.length)]; chain.unshift(cur); acc += cur.lanes[0].len; }
+        const D0 = chain[0], Q = D0.lanes[D0.lanes.length - 1], s = chain.length > 1 ? Math.min(8, Q.len * .3) : Math.max(5, pkS - 200);
+        const p = pathPose ? pathPose(Q, s) : null; if (p && hyp(p.x - ex, p.y - ey) < 100) continue;
+        return { Q, s, chain };
+      }
+      return null;
+    }
+
+    /* ───────────── the places each city offers ───────────── */
+    const NWX = [['Central Park · West Side', '🌳', -560, 1990], ['Central Park · East Side', '🌳', 560, 1990], ['Willow Heights', '🏘️', 0, 1000], ['Midtown', '🏙️', 0, 3300], ['The Village', '🥐', 0, 3830], ['Downtown & the Harbor', '⚓', 0, 4300]];
+    function nwPlaces() {
+      const rmax = nwRmax(), key = 'nw' + MT.ph; if (GX.pl && GX.pl.key === key) return GX.pl.P;
+      const P = [], seen = new Set(), add = (n, ico, x, y, road) => { const e = nwEdgeNear(x, y, rmax, 70); if (!e) return; const k = n; if (seen.has(k)) return; seen.add(k); P.push({ n, ico, road: road || ROADNAME(e.x, e.y, 0) || 'New Willow', sn: { x: e.x, y: e.y }, gx: 'nw', E: e }); };
+      MTLM.forEach(L => { const [u, v] = mBC(L.k), [x, y] = mW(u + (L.x || 0), v); add(L.n, '🏛️', x, y); });
+      NWX.forEach(([n, ico, u, v]) => { const [x, y] = mW(u, v); add(n, ico, x, y); });
+      try { HOMES4S.filter(H => H.id >= 400 && H.id < 500 && (!H.ok || H.ok())).forEach(H => { const p = H.sign || (H.b && H.b.walk); if (p) add(String(H.addr).split(',')[0], '🏡', p[0], p[1], 'Housely home'); }); } catch (e) { }
+      GX.pl = { key, P }; return P;
+    }
+    const ATLN = { stadium: 'Mercedes-Benz Stadium', arena: 'State Farm Arena', congress: 'World Congress Center', park: 'Centennial Olympic Park', aquarium: 'Georgia Aquarium', capitol: 'Georgia State Capitol', theatre: 'Fox Theatre', techstad: 'Bobby Dodd Stadium' };
+    const ATLX = [['Piedmont Park', '🌳', 33.785, -84.3735], ['Grant Park', '🌳', 33.7385, -84.3705], ['Oakland Cemetery', '🌿', 33.7485, -84.372], ['Historic Fourth Ward Park', '🌳', 33.766, -84.364], ['Midtown', '🏙️', 33.781, -84.383], ['Downtown', '🏢', 33.7545, -84.3895]];
+    function atlPlaces() {
+      if (GX.apl) return GX.apl; const P = [], seen = new Set(), add = (n, ico, x, y, road) => { const k = atlLaneNear(x, y, 120); if (!k || seen.has(n)) return; seen.add(n); P.push({ n, ico, road: road || ROADNAME(k.x, k.y, 0) || 'Atlanta', sn: { x: k.x, y: k.y }, gx: 'atl', K: k }); };
+      ATLLM.forEach(([la, lo, k]) => { const [x, y] = atlLL(la, lo); add(ATLN[k] || k, '🏟️', x, y); });
+      ATLX.forEach(([n, ico, la, lo]) => { const [x, y] = atlLL(la, lo); add(n, ico, x, y); });
+      try { HOMES4S.filter(H => H.id >= 100 && H.id < 200 && (!H.ok || H.ok())).forEach(H => { const p = H.sign || (H.b && H.b.walk); if (p) add(String(H.addr).split(',')[0], '🏡', p[0], p[1], 'Housely home'); }); } catch (e) { }
+      return GX.apl = P;
+    }
+
+    /* ───────────── plugging in ───────────── */
+    const snap0 = grSnap; grSnap = function (x, y, maxD) {
+      const p = snap0.apply(this, arguments); if (p) return p; const c = cityOf(x, y); if (!c) return null;
+      try { if (c === 'nw') { const e = nwEdgeNear(x, y, nwRmax(), maxD || 60); return e ? { d: e.d, x: e.x, y: e.y, gx: 'nw', E: e } : null; }
+        const k = atlLaneNear(x, y, maxD || 60); return k ? { d: k.d, x: k.x, y: k.y, gx: 'atl', K: k } : null; } catch (e) { GX.err = e; return null; } };
+    const pl0 = grPlaces; grPlaces = function () { const [x, y] = here(), c = cityOf(x, y); if (!c) return pl0.apply(this, arguments); try { return c === 'nw' ? nwPlaces() : atlPlaces(); } catch (e) { GX.err = e; return []; } };
+    const est0 = grEst; grEst = function (D, pk) { if ((D && D.gx) || (pk && pk.gx)) { if (!D || !pk || D.gx !== pk.gx) return null; const km = Math.max(.15, hyp(D.sn.x - pk.x, D.sn.y - pk.y) * 1.3 / 1000); return { km, fare: Math.max(4.5, 3 + km * 2.1) }; } return est0.apply(this, arguments); };
+    const rem0 = grRemain; grRemain = function (c) { return c.gr && c.gr.gx ? gxRemain(c) : rem0.apply(this, arguments); };
+    const ai0 = grAI; grAI = function (c, dt, want) { return c.gr && c.gr.gx ? gxAI(c, dt, want) : ai0.apply(this, arguments); };
+    const bd0 = grBoard; grBoard = function () { const c = GR.car; if (c && c.gr && c.gr.gx) return gxBoard(); return bd0.apply(this, arguments); };
+    const rq0 = grRequest; grRequest = function () {
+      if (GR.st !== 'idle' || !GR.dest) return rq0.apply(this, arguments);
+      { const [hx, hy] = here(); if (!GR.dest.gx && !cityOf(hx, hy)) return rq0.apply(this, arguments); }
+      if (!grOnFoot()) { say('🚕 Glide picks up people on foot — park up and step out of the car first.'); return; }
+      const pk = grSnap(WALK.x, WALK.y, 60); if (!pk || !pk.gx) { say('🚕 Glide cannot reach you here — walk to a street and try again.'); return; }
+      if (pk.gx !== GR.dest.gx) { say('🚕 That stop is in another city — pick a place from this city\'s list.'); GR.dest = null; grPanel(); return; }
+      const est = grEst(GR.dest, pk); if (est && LIFE.cash < est.fare) { say(`🚕 That ride is about $${est.fare.toFixed(2)} and your Wallet has ${money(LIFE.cash)}. Work a job to earn more (📱 Jobs).`); return; }
+      const c = gxDispatch(pk, GR.dest); if (!c) { say('🚕 Glide cannot find a way between here and there right now — try another stop.'); return; }
+      GR.car = c; GR.st = 'come'; say(`🚕 Glide G-${c.gid} is on its way to ${ROADNAME(pk.x, pk.y, 0) || 'you'} — nobody at the wheel. It will stop at the kerb near you.`); grPanel(); };
+    /* the panel's wording where Riverton is not the city */
+    const gp0 = grPanel; grPanel = function () { gp0.apply(this, arguments); try { const P = grEl(); if (!P || P.hidden || GR.st !== 'idle') return; const [x, y] = here(), c = cityOf(x, y); if (!c) return;
+        const ps = P.querySelector('.gr-p small'); if (ps && /downtown Riverton/.test(ps.textContent)) ps.textContent = 'walk to a street in ' + (c === 'nw' ? 'New Willow' : 'Atlanta'); const q = P.querySelector('#gr-q'); if (q) q.placeholder = c === 'nw' ? 'Where to?  (a landmark, a park, a home…)' : 'Where to?  (a stadium, a park, a home…)'; } catch (e) { } };
+
+    /* ───────────── the car ───────────── */
+    GX.seq = { nw: 100, atl: 200 };
+    function gxMake(city, P, s, G, extra) {
+      const c = makeCar('robotaxi', '#f4f5f3', P, city === 'nw' ? 1.8 : 0, 1, s); c.vf = .96; c.gid = ++GX.seq[city]; c.gxTaxi = 1; c.robo = 2; c.v = Math.min(8, (P.lim || 10) * .6);
+      c.gr = G; if (city === 'nw') { c.mtc = 1; c.xt = 0; c.mtl = R() < .5 ? 2 : 1; c.rw = { n: G.N, P }; c.job = { k: 'glide', t: 0 }; c.odo = 0; } else { c.atl = 1; }
+      CARS.push(c); if (city === 'nw') MT.cars.push(c); if (city === 'atl') mrConnect(c); carPose(c); GX.cars.push(c); return c; }
+    /* the car that comes: from a few blocks off, by the city's own roads */
+    function gxDispatch(pk, dest) {
+      const city = pk.gx;
+      if (city === 'nw') {
+        const rmax = nwRmax(), E = pk.E, ok = dest && dest.E && nwBfs(E.a, E.b, rmax, q => eqN(q, dest.E.a)); if (!ok) return null;
+        const sp = nwSpawn(E, rmax); if (!sp) return null;
+        const G = { gx: 'nw', ph: 'come', N: sp.N, P: sp.P, pickE: E, t: E.t, stopS: nwStopS(sp.P, sp.N, E.t), t0: DRV.tSim, km: 0 };
+        return gxMake('nw', sp.P, sp.s, G);
+      }
+      const K = pk.K, D = K.D, Dd = dest && dest.K && dest.K.D; if (!Dd) return null;
+      if (!atlRouteD(D, Dd)) return null;
+      const sp = atlSpawn(D, K.s); if (!sp) return null;
+      const chain = sp.chain, G = { gx: 'atl', ph: 'come', routeAll: chain, idx: new Map(chain.map((d, i) => [d, i])), stopS: atlStopS(K.Q, K.s), pickD: D, t0: DRV.tSim, km: 0 };
+      return gxMake('atl', sp.Q, sp.s, G);
+    }
+    function gxRemain(c) {
+      const G = c.gr; if (!G) return 0;
+      if (G.gx === 'nw') return c.path === G.P ? Math.max(0, G.stopS - c.s) : 1e4;
+      const i = G.idx.get(c.path.D); if (i == null) return 1e4; const n = G.routeAll.length;
+      if (i === n - 1) return Math.max(0, G.stopS - c.s);
+      let r = c.path.len - c.s; for (let k = i + 1; k < n - 1; k++) r += G.routeAll[k].lanes[0].len; return r + G.stopS; }
+    /* it is yours: drive to the stop and halt there */
+    function gxAI(c, dt, want) {
+      const G = c.gr; c.robo = 2; c.sigO = ''; c.pullMe = 0;
+      if (G.ph === 'wait') { c.load = 2; c.sigO = 'H'; c.pullMe = 1; if (DRV.tSim - G.tw > 150 && GR.car === c) grCancel('⏱ Your Glide waited a couple of minutes and has gone on to its next ride.'); return 0; }
+      if (G.ph === 'trip' && DRV.tSim < G.tb) { c.sigO = 'H'; return 0; }
+      if (Math.abs(c.v) < .15) G.st = (G.st || DRV.tSim); else G.st = 0;
+      if (G.st && DRV.tSim - G.st > 70 && G.ph !== 'halt' && GR.car === c) { if (G.ph === 'come') { gxRedo(c); return 0; } if (G.ph === 'trip') { grHeldUp(c); return 0; } }
+      const away = hyp(c.x - PPL.eye[0], c.y - PPL.eye[1]);
+      if (DRV.tSim - G.t0 > (G.ph === 'come' ? 160 : 300) && away > 90 && !G.tp && GR.car === c) { G.tp = 1; gxJump(c); return 0; }
+      if (G.ph === 'halt') { c.sigO = 'H'; c.pullMe = 1; want = Math.min(want, Math.max(0, Math.abs(c.v) - 3.2 * dt)); if (Math.abs(c.v) < .3) grArrive(c); return want; }
+      G.km += Math.abs(c.v) * dt / 1000;
+      const d = gxRemain(c); if (d < 1e3) { if (d < 60) { c.sigO = 'R'; c.pullMe = 1; } want = Math.min(want, Math.sqrt(2 * 1.8 * Math.max(0, d - .4))); if (d < 1.6 && Math.abs(c.v) < .4) grArrive(c); }
+      return want; }
+    /* a car that cannot get to you: a fresh one is sent */
+    function gxRedo(c) { const G = c.gr, pk = G.pk; if (!pk) return; gxRelease(c, true); const n = gxDispatch(pk, GR.dest); if (n) { GR.car = n; say(`🚕 Glide G-${c.gid} was held up in traffic — G-${n.gid} is coming instead.`); } else grCancel('🚕 Glide could not get to you — ride cancelled.'); grPanel(); }
+    /* taking too long, out of sight: a nearer start, or (on the ride) a hop to near the stop */
+    function gxJump(c) {
+      const G = c.gr;
+      if (G.gx === 'nw') { if (c.path === G.P) { c.s = Math.max(4, G.stopS - 70); c.v = 0; carPose(c); } return; }
+      const i = G.routeAll.length - 1, D = G.routeAll[i], Q = D.lanes[D.lanes.length - 1]; c.path = Q; c.s = Math.max(5, G.stopS - 70); c.v = 0; c.off = 0; c.pv = null; c.lc = 0; c.from = null; c.atlOn = null; c.nx = null; c.mrP = null; mrConnect(c); carPose(c); }
+    const gxDrop = c => { let i = CARS.indexOf(c); if (i >= 0) CARS.splice(i, 1); if (typeof MT !== 'undefined') { i = MT.cars.indexOf(c); if (i >= 0) MT.cars.splice(i, 1); } };
+    function gxRelease(c, remove) { if (!c) return; c.gr = null; c.gxDone = DRV.tSim; if (remove) gxDrop(c); }
+    /* in, and the way to the stop */
+    function gxBoard() {
+      const c = GR.car, D = GR.dest, G = c.gr; if (!c || !G || G.ph !== 'wait' || !grOnFoot()) return;
+      if (G.gx === 'nw') {
+        const rmax = nwRmax(), N0 = G.N, P0 = G.P, k = N0.length - 2, a = N0[k], b = N0[k + 1], E = D.E; let N2;
+        if (eqN(E.a, a) && eqN(E.b, b) && E.t > G.t) N2 = [a, b];
+        else { const T = nwBfs(a, b, rmax, q => eqN(q, E.a)); if (!T || (T.length >= 2 && eqN(T[T.length - 2], E.b))) { say('🚕 Glide cannot find the way from here — ride cancelled.'); grCancel(); return; } N2 = [a].concat(T, [E.b]); }
+        const P2 = nwPathX(N2); c.s -= P0.cum[k]; c.path = P2; c.rw = { n: N2, P: P2 }; G.N = N2; G.P = P2; G.stopS = nwStopS(P2, N2, E.t); c.lc = 0; }
+      else {
+        const K = D.K, from = c.path.D, route = atlRouteD(from, K.D); if (!route) { say('🚕 Glide cannot find the way from here — ride cancelled.'); grCancel(); return; }
+        G.routeAll = route; G.idx = new Map(route.map((d, i) => [d, i])); G.stopS = atlStopS(K.Q, K.s); c.mv = null; c.nx = null; c.mrP = null; mrConnect(c); }
+      G.ph = 'trip'; G.km = 0; G.t0 = DRV.tSim; G.tb = DRV.tSim + 1.6; G.tp = 0; G.st = 0; c.load = 0;
+      GR.st = 'ride'; GR.tok = WALK.ride = { fly: 1, car: 1, robo: 1, to: 'Glide' }; GR.cam = FPV.on ? FPV.mode : 'over'; if (FPV.on) { FPV.mode = 'fp'; setFPV(true); } FPV.look = c.h; FPV.pitch = -.05; GR.h = null; grPin();
+      say(`🚕 You got in. "Hello — we're going to ${D.n}. Please fasten your seat belt." The doors lock. ⛔ Pull over now (in the Glide app) stops the car.`); try { walkHud(); } catch (e) { } grPanel(); }
+    /* remember who asked, so a replacement can be sent; tidy the cars that are done */
+    const dis0 = gxDispatch; gxDispatch = function (pk, dest) { const c = dis0(pk, dest); if (c && c.gr) c.gr.pk = pk; return c; };
+    /* Atlanta: at the end of each carriageway the way on is the route's */
+    const an0 = atlNext; atlNext = function (c) {
+      const G = c.gr; if (G && G.gx === 'atl' && G.idx) { const i = G.idx.get(c.path.D); if (i != null && i < G.routeAll.length - 1) { const S = G.routeAll[i + 1], E = c.path[c.path.length - 1]; let best = S.lanes[0], bd = 1e9; S.lanes.forEach(Rr => { const d = hyp(Rr[0][0] - E[0], Rr[0][1] - E[1]); if (d < bd) { bd = d; best = Rr; } }); return best; } }
+      return an0.apply(this, arguments); };
+    /* a Glide that has set someone down drives off; one that nobody wants is removed once out of sight */
+    setInterval(() => { try { const [ex, ey] = PPL.eye || here();
+      for (let i = GX.cars.length - 1; i >= 0; i--) { const c = GX.cars[i]; if (!CARS.includes(c)) { gxDrop(c); GX.cars.splice(i, 1); continue; }
+        if (c.gr) { if (hyp(c.x - ex, c.y - ey) > 3000) { if (GR.car === c) grCancel('🚕 The Glide lost you and has gone back — ride cancelled.'); } continue; }
+        const idle = DRV.tSim - (c.gxDone || DRV.tSim), far = hyp(c.x - ex, c.y - ey);
+        if ((idle > 20 && far > 140) || idle > 90 || far > 1500) { gxDrop(c); GX.cars.splice(i, 1); } }
+    } catch (e) { GX.err = e; } }, 1000);
+    GX.nwEdgeNear = nwEdgeNear; GX.atlLaneNear = atlLaneNear; GX.atlRouteD = atlRouteD; GX.dispatch = (...a) => gxDispatch(...a); GX.places = () => grPlaces();
+  } catch (e) { console.error('glidex', e); }
 })();
 
 /* ── Summit Hill mansions: the front doors swing open, the rear patio doors slide open ──────────────────────
