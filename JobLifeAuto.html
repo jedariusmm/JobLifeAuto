@@ -11415,7 +11415,7 @@ function rmCompare(D) { const m2 = RM.t2 != null && RM.models.find(q => q.D.id =
   return `<div style="margin:6px 0;border:1px solid #2c3a48;border-radius:8px;padding:4px 6px"><div style="display:flex;justify-content:space-between;color:#e8b830"><span>Compare</span><span>${D.name} · ${m2.D.name} (turntable 2)</span></div>${rows.map(([n, a, b, sg, f]) => `<div style="display:flex;justify-content:space-between"><span style="color:#9aa8b8">${n}</span><span><b style="color:${c(a, b, sg)}">${f(a)}</b> · <span style="color:${c(b, a, sg)}">${f(b)}</span></span></div>`).join('')}</div>`; }
 
 /* ── GPS navigation: pick a place, she works out the way over every road — the streets, the county roads, the highways' lanes and their ramps — shows it on the map with the turns on a banner, and the autopilot drives it to the door ── */
-const gpsDests = () => { const D = [...(window.estGps ? window.estGps() : []), ['🏠 Your house', HOMEP.x, HOMEP.y], ['🤖 Glide HQ · Main St', 870, -75], ['🏭 RMW Car Lab · Hill St', 2900, 724], ['🏛️ RMW Collection (every design you made)', 2852, 1000], ['🏙️ RMW Downtown · 2nd St', 450, -684], ...RMDEALERS.map(L => [`${L.ic} RMW ${L.n} · ${L.street}`, ...L.L(4, -L.road)]), ['🏥 Riverton General Hospital', ...HOSP.P], ['🚒 Fire Station 1', ...FST.P], ['🚓 Police station', ...PSTN.P], ['📮 Post Office', ...PO.P], ['🚌 Bus depot', ...DEPOTP.P], ['🚋 Transit garage', ...TGAR.P], ['🚛 Tow yard', TYARD.x, TYARD.y], ['🚧 Public Works yard', WYARD.x, WYARD.y], ['♻️ Sanitation yard', ...GYARD.P], ['✈️ Airport terminal', 925, -763]];
+const gpsDests0 = () => { const D = [...(window.estGps ? window.estGps() : []), ['🏠 Your house', HOMEP.x, HOMEP.y], ['🤖 Glide HQ · Main St', 870, -75], ['🏭 RMW Car Lab · Hill St', 2900, 724], ['🏛️ RMW Collection (every design you made)', 2852, 1000], ['🏙️ RMW Downtown · 2nd St', 450, -684], ...RMDEALERS.map(L => [`${L.ic} RMW ${L.n} · ${L.street}`, ...L.L(4, -L.road)]), ['🏥 Riverton General Hospital', ...HOSP.P], ['🚒 Fire Station 1', ...FST.P], ['🚓 Police station', ...PSTN.P], ['📮 Post Office', ...PO.P], ['🚌 Bus depot', ...DEPOTP.P], ['🚋 Transit garage', ...TGAR.P], ['🚛 Tow yard', TYARD.x, TYARD.y], ['🚧 Public Works yard', WYARD.x, WYARD.y], ['♻️ Sanitation yard', ...GYARD.P], ['✈️ Airport terminal', 925, -763]];
   SCHOOLS.forEach(s => D.push(['🏫 ' + s.name, ...s.P])); CSTORE.forEach(S => D.push(['👕 ' + S.n + ' (clothing)', ...S.door])); SKYT.forEach(T => D.push(['🏙️ ' + T.n + ' (your penthouse)', ...T.door])); WEST.towns.forEach(T => D.push(['🌾 ' + T.n + ' (Westland County)', T.x + 20, T.y + 20])); FUELS.forEach(f => { if (f.n) D.push([f.n, ...f.gps]); }); BLUE.S.forEach(S => D.push(['🔵 Blue Line · ' + S.n + ' station', ...S.door])); D.push(['🌆 Uptown Square', 740, 850], ['🌆 Riverton South End · 5th St', 270, -1040], ['🌳 Downtown Maple Valley · Main St', 400, -75], ['🌳 Maple Valley Square', 580, -50]); ROUTE.forEach(r => D.push(['🚸 Route 42 stop ' + r.id + ' · ' + r.name, ...r.P])); CSTN.forEach(s => D.push(['🚍 Coach stop · ' + s.name, ...s.P])); CSTDESTS.forEach(q => D.push(q)); MTNDESTS.forEach(q => D.push(q)); return D; };
 let GPSN = null;
 /* the roads as a graph: each road's centre line cut into points ≤ 10 m apart, joined along it (both ways on a two-way road, one way on a highway lane or a ramp); streets join where they cross; a highway only by its ramps' ends */
@@ -11471,6 +11471,9 @@ function gpsEnd(msg) { DRV.nav = null; const b = document.getElementById('gpsban
 /* the GPS search: type a few letters (or tap a chip) and only the best matches show, nearest first — not the whole map's list */
 const GPSCH = [['⛽ Fuel & charging', /⛽|⚡|charg|fuel|gas/i], ['🏨 Hotels', /🏨|hotel|inn\b|resort|suites/i], ['🏫 Schools', /🏫|school|elementary/i], ['🏠 Homes', /🏡|🏠|for sale|house/i], ['🛍️ Shops', /🛍|👕|clothing|mall|store/i], ['✈️ Airports', /✈|airport/i], ['🏭 RMW', /RMW|🏭/], ['🤖 Glide', /glide|🤖/i]];
 const GPSAL = { gas: 'fuel', petrol: 'fuel', ev: 'charg', charger: 'charg', hospital: 'hospital', doctor: 'hospital', cops: 'police', food: 'diner', eat: 'diner', bank: 'bank', home: 'house', flight: 'airport', plane: 'airport' };
+/* Riverton East's new buildings (the auto shop, the pool, the cinema, the courts…) are destinations the moment they are finished */
+const gpsDests = function () { const D = gpsDests0(); try { const IC = { auto: '🔧', pool: '🏊', hoop: '🏀', court: '🏀', trucks: '🚚', wash: '🧽', bowling: '🎳', chapel: '⛪', pizza: '🍕', laundry: '🧺', barber: '💈', coffee: '☕', cinema: '🎬', daycare: '🧒', hotel: '🏨', office: '🏢', park: '🌳', shops: '🛍️', town: '🏘️', apt: '🏢', house: '🏡' };
+    (window.AUTOSHOPS || []).forEach(a => D.push([a.n, a.x, a.y])); for (const J of GROW.done) { const T = GTYPES[J.type]; if (!T || J.type === 'house') continue; const L = gLot(J), st = GSTREETS[GFRONT[J.fi].si]; D.push([`${IC[J.type] || '🏗️'} ${J.name || T.n}${st ? ' · ' + st.n : ''}`, L.P[0], L.P[1]]); } } catch (e) { console.error('gps grow', e); } return D; };
 function gpsFind(q) { const D = gpsDests(), S = DRV, a = WALK.on && !WALK.inBus ? [WALK.x, WALK.y] : [S.x, S.y], seen = new Set(); let L = D.map((d, i) => ({ i, n: String(d[0]), d: Math.hypot(d[1] - a[0], d[2] - a[1]) })).filter(o => { const k = o.n + Math.round(D[o.i][1] / 30) + Math.round(D[o.i][2] / 30); if (seen.has(k)) return false; seen.add(k); return true; });
   if (GPSF.chip != null) { const re = GPSCH[GPSF.chip][1]; L = L.filter(o => re.test(o.n)); }
   const toks = q.toLowerCase().split(/\s+/).filter(Boolean).map(t => GPSAL[t] || t);
@@ -14422,7 +14425,7 @@ const BLTSITE = (() => { const px = SUMPAD.x, py = SUMPAD.y, cx = 985, cy = 2890
     S.z = n ? sum / n : 140; cells.forEach(([k, dm]) => { const t = dm < 12 ? 0 : Math.min(1, (dm - 12) / 70), e = t * t * (3 - 2 * t); H[k] = S.z + (H[k] - S.z) * e; }); }
   return S; })();
 const bltClear = (x, y) => BLTSITE.dist(x, y) < 20 || BLTSITE.route.some((a, i, R) => { if (!i) return false; const b = R[i - 1], dx = a[0] - b[0], dy = a[1] - b[1], t = Math.max(0, Math.min(1, ((x - b[0]) * dx + (y - b[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - b[0] - dx * t, y - b[1] - dy * t) < 14; });
-const MANSGAP = new Map(); { const q = BLTSITE.cp, a = MTNA[q.i - 1], b = MTNA[q.i + 1], sd = ((BLTSITE.cx - q.c[0]) * (b[1] - a[1]) - (BLTSITE.cy - q.c[1]) * (b[0] - a[0])) >= 0 ? 1 : -1; for (let d = -2; d <= 2; d++) MANSGAP.set(q.i + d, sd); }   /* (the Biltmore's drive joins Summit Highway here) */
+const MANSGAP = new Map(); { const q = BLTSITE.cp, a = MTNA[q.i - 1], b = MTNA[q.i + 1], sd = ((BLTSITE.cx - q.c[0]) * (b[1] - a[1]) - (BLTSITE.cy - q.c[1]) * (b[0] - a[0])) >= 0 ? 1 : -1; for (let d = -16; d <= 16; d++) MANSGAP.set(q.i + d, sd); }   /* (the Biltmore's drive and its visitor lane joins Summit Highway here) */
 MANS.forEach(m => { const k = MTNA.indexOf(m.P); if (k < 1) return; const p = MTNA[k - 1], q = MTNA[Math.min(MTNA.length - 1, k + 1)], dx = q[0] - p[0], dy = q[1] - p[1], sd = ((m.x - m.P[0]) * dy - (m.y - m.P[1]) * dx) >= 0 ? 1 : -1; for (let d = -2; d <= 1; d++) MANSGAP.set(k + d, sd); });
 { const { x0, y0, c } = MTNBOX, { H, nx, ny } = MTNG, land = (P, col, lz) => { FLAT.push({ P, col, land: 1, lz }); };
   // the land, coloured by its height and how steep it is: meadow low down, forest green up the slopes, rock and scrub at the top
@@ -14455,7 +14458,7 @@ MANS.forEach(m => { const k = MTNA.indexOf(m.P); if (k < 1) return; const p = MT
       PLACES.push({ O, x: cx, y: cy, r: 50, rail: 1 }); } });
   // the signs: a sign a little way off the road's right side, facing the drivers it is for
   const sign = (R, i, lines, col, back) => { const P = R.P, a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], h = Math.atan2(b[1] - a[1], b[0] - a[0]) + (back ? Math.PI : 0), q = off(P, i, (back ? -1 : 1) * (MTNHW + 3)), S = new Obj(); sbPlaceRot(S, cstSign(lines, 1, col), h + Math.PI / 2, 0, 0); PLACES.push({ O: S, x: q[0], y: q[1], r: 6, z: R.Z[i] }); };
-  const A = MTNROADS[0], Bd = MTNROADS[1]; sign(A, 6, ['SUMMIT HWY', 'RIVERTON OVERLOOK  3', 'RIDGE RD · LAKEPORT  6']); sign(A, 30, ['8% GRADES NEXT 2 MI', 'TRUCKS USE LOW GEAR'], '#f2c230'); sign(A, MTNJ - 14, ['RIDGE RD →', 'LAKEPORT  4']); sign(A, MTNA0.length - 50, ['RIVERTON OVERLOOK', 'PARKING · VIEWPOINT'], '#7a4a2a'); sign(A, MTNA0.length + 6, ['SKYLINE SUMMIT', 'ROAD CONTINUES ↑', 'NARROW · 3 HAIRPINS'], '#1e6a3a'); sign(A, A.P.length - 24, ['SKYLINE SUMMIT', 'PARKING · LOOKOUT TOWER'], '#7a4a2a');
+  const A = MTNROADS[0], Bd = MTNROADS[1]; sign(A, 6, ['SUMMIT HWY', 'RIVERTON OVERLOOK  3', 'RIDGE RD · LAKEPORT  6']); sign(A, 30, ['8% GRADES NEXT 2 MI', 'TRUCKS USE LOW GEAR'], '#f2c230'); sign(A, MTNJ - 14, ['RIDGE RD →', 'LAKEPORT  4']); sign(A, MTNA0.length - 50, ['RIVERTON OVERLOOK', 'PARKING · VIEWPOINT'], '#7a4a2a'); sign(A, MTNA0.length + 6, ['SKYLINE SUMMIT', 'ROAD CONTINUES ↑', 'NARROW · 3 HAIRPINS'], '#1e6a3a'); sign(A, A.P.length - 3, ['SKYLINE SUMMIT', 'PARKING · LOOKOUT TOWER'], '#7a4a2a');
   sign(Bd, 4, ['RIDGE ROAD', 'LAKEPORT  4']); sign(Bd, Bd.P.length - 10, ['SUMMIT HWY · OVERLOOK  4', '8% GRADES · LOW GEAR'], '#1e6a3a', true);
   for (let i = 20; i < A.P.length - 20; i += 4) { const h0 = Math.atan2(A.P[i][1] - A.P[i - 4][1], A.P[i][0] - A.P[i - 4][0]), h1 = Math.atan2(A.P[i + 16][1] - A.P[i + 12][1], A.P[i + 16][0] - A.P[i + 12][0]); if (Math.abs(Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0))) > 1.6) { sign(A, i, ['↰ HAIRPIN', '15 MPH'], '#f2c230'); i += 30; } }   // a warning before each hairpin
   // the trees: pines thick on the slopes, thinning to the top, none on the roads or the car park
@@ -22889,7 +22892,7 @@ night = false; document.getElementById("snd").onclick = sndToggle; renderList();
    Polled every frame and turned into the same key presses the keyboard makes, so every mode (lab, driving, walking, the train, the jet) works with no other changes.
    Drive:  left stick steer · RT gas · LT brake/reverse · A door · B horn · X action (G) · Y exit vehicle · Capture button camera · LB/RB gear down/up · D-pad ◀ ▶ indicators, ▲ engine, ▼ siren/party
            L3 headlights · R3 chase cam · Back hazards · Start follow cam · right stick turns the view
-   Walk:   left stick walk · LB or L3 run · A or X use (E) · Y first person · B crew cam · Start back to the lab · right stick turns the view
+   Walk:   left stick turns and walks · right stick orbits the chase camera (R3 re-centres) · LB or L3 run · A or X use (E) · Y first person · B crew cam · Start back to the lab · right stick turns the view
    Jet:    left stick pitch/roll · right stick X rudder · RT/LT thrust up/down · B wheel brakes · A parking brake · X gear · Y view · LB/RB flaps
            D-pad ▲ speedbrake ▼ autobrake ◀ ▶ heading · Back autopilot · Start TOGA · L3 reversers
    Wheel:  PXN etc.: click the 🎡 badge once to teach it your wheel, pedals and buttons (saved). Steering is then analog.
@@ -23090,7 +23093,8 @@ night = false; document.getElementById("snd").onclick = sndToggle; renderList();
     const lx = dz(gp.axes[0], gp._wheel ? .03 : .18), ly = dz(gp.axes[1]), rx = dz(gp.axes[2]);
     const m = mode(); if (m !== P.mode) { releaseAll(); P.mode = m; }
     if (uiStep({ down, edge, val, lx, ly, rx, ry: dz(gp.axes[3]), dt, now })) { P.prev = Array.from(b, x => !!x.pressed); return; }
-    if (rx && m !== 'pilot') { if (FPV.on && (driving || WALK.on)) (FPV.look -= rx * dt * 2.5, FPV.lookT = performance.now() / 1000); else turnBy(rx * dt * 2.5); }
+    if (m === 'walk' && footTP()) { const ry = dz(gp.axes[3]); if (rx) { FPV.orb = (FPV.orb || 0) - rx * dt * 2.8; FPV.lookT = performance.now() / 1000; } if (ry) { FPV.pitch = Math.max(-1.1, Math.min(.6, FPV.pitch - ry * dt * 1.6)); FPV.lookT = performance.now() / 1000; } if (edge(11)) { FPV.orb = 0; FPV.pitch = -.08; } }   /* chase cam on foot: the right stick orbits the camera on its own, R3 puts it back behind you; the left stick turns and walks the body */
+    else if (rx && m !== 'pilot') { if (FPV.on && (driving || WALK.on)) (FPV.look -= rx * dt * 2.5, FPV.lookT = performance.now() / 1000); else turnBy(rx * dt * 2.5); }
     if (m === 'drive') { if (gp._wheel && P.cal && P.cal.steer) { DRV.steer = -lx * 38; DRV.holdSteer = lx !== 0; } else axisKeys(lx, 'a', 'd'); hold('w', val(7) > .12); hold('s', val(6) > .12); }
     else if (m === 'walk') { axisKeys(lx, 'a', 'd'); axisKeys(ly, 'w', 's'); hold('shift', down(4) || down(10)); if (edge(9)) click('wback'); }
     else if (m === 'pilot') { axisKeys(lx, 'a', 'd'); axisKeys(ly, 'w', 's'); axisKeys(rx, 'q', 'e'); hold('r', val(7) > .12); hold('f', val(6) > .12); hold('b', down(1)); hold('c', down(10)); }
@@ -27515,6 +27519,31 @@ window.jlaPause=pause;window.jlaResume=resume;
       /* the road out: from the gate over the hill to the turnaround on top of Summit Highway, in a long easy curve */
       { const pts = SITE.route.map(w => [w[0] - CX, w[1] - CY]); ribbon(pts, 3.6, '#4a4650', .16);   /* (over the low ground to a T-junction on Summit Highway, before the peak) */
         const e = pts[pts.length - 1], q = SITE.cp, nn = q.n, tt = [-nn[1], nn[0]], f = (u, v) => [e[0] + nn[0] * u + tt[0] * v, e[1] + nn[1] * u + tt[1] * v]; ribbon([f(-1.4, -7), f(-.4, -2.4), f(0, 0), f(-.4, 2.4), f(-1.4, 7)], 2.0, '#4a4650', .16);   /* (a little flare at the mouth, so the corner is not square) */ }
+      /* ── Summit Highway at the Biltmore: a parallel visitor-parking lane along the highway's site-side edge (stalls, two cars), a stone kerb, a smooth skirt down to the hill,
+         a continuous guard rail, boxwood and flower beds below it; the drive crosses the lane to the road ── */
+      { const q = SITE.cp, i0 = q.i, R = []; const hh = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+        for (let i = i0 - 14; i <= i0 + 14; i++) { const a = MTNA[i - 1], b = MTNA[i + 1], c = MTNA[i]; let tx = b[0] - a[0], ty = b[1] - a[1]; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl; let nx = -ty, ny = tx; if (nx * q.n[0] + ny * q.n[1] < 0) { nx = -nx; ny = -ny; } R.push({ x: c[0] - CX, y: c[1] - CY, nx, ny, tx, ty, z: MTNAZ[i], d: Math.hypot(c[0] - q.c[0], c[1] - q.c[1]) }); }
+        const P = (r, o, dz) => [r.x + r.nx * o, r.y + r.ny * o, r.z + (dz || 0)], O0 = MTNHW + .05, O1 = MTNHW + 2.85, O2 = O1 + .3, ORL = O2 + .3, X = r => r.d < 11;
+        const ob = (cx, cy, z0, tx, ty, L, W, h0, h1, col) => { const nx = -ty, ny = tx, Q = (u, v, h) => [cx + tx * u + nx * v, cy + ty * u + ny * v, z0 + h]; const A = [[-L / 2, -W / 2], [L / 2, -W / 2], [L / 2, W / 2], [-L / 2, W / 2]];
+          O.face(A.map(([u, v]) => Q(u, v, h1)), col); for (let k = 0; k < 4; k++) { const [u0, v0] = A[k], [u1, v1] = A[(k + 1) % 4]; O.face([Q(u0, v0, h0), Q(u1, v1, h0), Q(u1, v1, h1), Q(u0, v0, h1)], col); } };
+        const carAt = (cx, cy, z, tx, ty, col) => { ob(cx, cy, z, tx, ty, 4.5, 1.85, .3, .85, col); ob(cx - tx * .2, cy - ty * .2, z, tx, ty, 2.4, 1.65, .85, 1.38, '#2a323c'); for (const u of [-1.4, 1.4]) for (const v of [-.8, .8]) ob(cx + tx * u - ty * v, cy + ty * u + tx * v, z, tx, ty, .75, .26, .02, .66, '#1a1a1c'); ob(cx + tx * 2.2, cy + ty * 2.2, z, tx, ty, .06, 1.4, .45, .6, '#fff2c0'); ob(cx - tx * 2.2, cy - ty * 2.2, z, tx, ty, .06, 1.4, .45, .6, '#c8322a'); };
+        let arc = 0, stall = 0; const bush = (x, y, rr, col) => { const z = g(x, y); O.ball(x, y, z + rr * .7, rr, col, { n: 6 }); O.ball(x + rr * .5, y + rr * .3, z + rr * .55, rr * .75, col, { n: 6 }); };
+        for (let k = 0; k < R.length - 1; k++) { const a = R[k], b = R[k + 1], cross = X(a) || X(b), L = Math.hypot(b.x - a.x, b.y - a.y);
+          two([P(a, O0, .04), P(b, O0, .04), P(b, O1, .04), P(a, O1, .04)], '#4a4650', { bias: 2 });                                   /* the lane */
+          two([P(a, O0, .06), P(b, O0, .06), P(b, O0 + .12, .06), P(a, O0 + .12, .06)], '#e8e8e2', { bias: 3 });                      /* the edge line */
+          if (cross) { arc += L; continue; }
+          two([P(a, O1, .04), P(b, O1, .04), P(b, O2, .2), P(a, O2, .2)], '#d9d0b8', { bias: 2 });                                    /* the kerb stone, top */
+          const ga = g(a.x + a.nx * O2, a.y + a.ny * O2) - .4, gb = g(b.x + b.nx * O2, b.y + b.ny * O2) - .4;
+          two([[a.x + a.nx * O2, a.y + a.ny * O2, a.z + .2], [b.x + b.nx * O2, b.y + b.ny * O2, b.z + .2], [b.x + b.nx * O2, b.y + b.ny * O2, Math.min(gb, b.z)], [a.x + a.nx * O2, a.y + a.ny * O2, Math.min(ga, a.z)]], '#8f8672');   /* the skirt down to the hill */
+          two([P(a, ORL, .58), P(b, ORL, .58), P(b, ORL, .9), P(a, ORL, .9)], '#c4c8cc');                                             /* the guard rail's beam */
+          two([P(a, ORL, .62), P(b, ORL, .62), P(b, ORL + .1, .62), P(a, ORL + .1, .62)], '#9a9ea2');
+          if (k % 2 === 0) ob(a.x + a.nx * (ORL + .08), a.y + a.ny * (ORL + .08), a.z, a.tx, a.ty, .14, .14, 0, .95, '#7a7e84');
+          arc += L; }
+        /* stall marks (a short white bar at each stall's end) and two visitors' cars */
+        let acc = 0, n = 0; for (let k = 0; k < R.length - 1; k++) { const a = R[k], b = R[k + 1], L = Math.hypot(b.x - a.x, b.y - a.y); for (let u = 0; u < L; u += 1) { if ((acc + u) % 6.5 < 1 && (acc + u) > 0) { const t = u / L, r = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, nx: a.nx, ny: a.ny, tx: a.tx, ty: a.ty, z: a.z + (b.z - a.z) * t, d: a.d }; if (!X(r)) { const c0 = P(r, O0 + .15, .07), c1 = P(r, O1 - .05, .07), w = .1; two([c0, c1, [c1[0] + r.tx * w, c1[1] + r.ty * w, c1[2]], [c0[0] + r.tx * w, c0[1] + r.ty * w, c0[2]]], '#f2f2ee', { bias: 4 }); n++; if (n % 3 === 1 && !X(r)) { const m = P(r, (O0 + O1) / 2, 0), cols = ['#2a6aa8', '#e8e8ea', '#8a2a2a', '#2a2a30']; carAt(m[0] + r.tx * 3.25, m[1] + r.ty * 3.25, m[2] + .04, r.tx, r.ty, cols[(n / 3 | 0) % 4]); } } break; } } acc += L; }
+        /* boxwood and flower beds in a band below the rail */
+        for (let k = 0; k < R.length; k++) { const a = R[k]; if (X(a)) continue; for (let j = 0; j < 2; j++) { const o = ORL + 1.6 + j * 1.5 + hh(k, j) * .8, x = a.x + a.nx * o, y = a.y + a.ny * o; if (j === 0) bush(x, y, .75 + hh(k, 9) * .35, ['#2f6a38', '#3a7a44', '#2a5a30'][k % 3]);
+            else { const z = g(x, y); for (let f = 0; f < 7; f++) { const fx = x + (hh(k, f) - .5) * 2.2, fy = y + (hh(f, k) - .5) * 2.2, fz = g(fx, fy), col = ['#e8508a', '#f2c230', '#f2f2ee', '#e8402a', '#a050d8'][(k + f) % 5]; O.cyl(fx, fy, .015, fz, fz + .35, '#3a7a3a', { n: 4 }); O.ball(fx, fy, fz + .4, .1, col, { n: 5 }); } O.ball(x, y, z + .2, .45, '#3a7a44', { n: 5 }); } } } }
       /* stone cheeks under the ramp's two edges, down to the ground, so it reads as a built approach up the fill */
       { const pts = SITE.route.map(w => [w[0] - CX, w[1] - CY]), N = []; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 2)); for (let k = 0; k < n; k++) N.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } N.push(pts[pts.length - 1]);
         const zz = N.map(p => Math.max(mtnTile(p[0] + CX, p[1] + CY), g(p[0], p[1])) + .16 + RAMP(p[0], p[1])), gg = N.map(p => g(p[0], p[1]));
@@ -28536,6 +28565,207 @@ window.HSL_PHOTOS={"0": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     { const ws = walkStep; walkStep = function (dt, vr) { const px = WALK.x, py = WALK.y; ws.apply(this, arguments); try { pcStep(px, py); } catch (e) { console.error('[parcel homes]', e); } }; }
     window.PCH = { step: pcStep, build, IS, IN, styleOf, plans: { planA, planB } };
   } catch (e) { console.error('[parcel homes]', e); }
+})();
+
+/* ── EAST AUTO REPAIR, rebuilt: brick shop with three real bays (a car up on a two-post lift, a car being worked on with the hood up, a closed bay),
+   roll-up doors, tool chests, tyre racks, pegboard, an office, a pylon sign, a lot with customer cars, a fenced yard. About 10,000 faces. ── */
+(function () {
+  if (typeof LVD === 'undefined' || !LVD.auto) return;
+  const BRICK = ['#9a5a44', '#8e5240', '#a46450', '#965842', '#a05e48'], TRIM = '#e8e2d2', STEEL = '#8a8e94', DARK = '#1a1a1c', ASPH = '#4a4a4f', RED = '#c8322a';
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  /* a face towards -y / +y / -x / +x made of brick-coloured stretcher segments, in courses .2 m tall */
+  const brickRect = (O, ax, fix, a0, a1, z0, z1, sd) => {
+    const n = ax === 'x' ? [0, sd] : [sd, 0];
+    for (let z = z0, r = 0; z < z1 - .01; z += .2, r++) { const zt = Math.min(z1, z + .185); let u = a0 + (r % 2 ? .0 : -.5); while (u < a1) { const L = 1.3 + rnd() * 1.4, ua = Math.max(a0, u), ub = Math.min(a1, u + L - .03); if (ub > ua + .02) { const col = BRICK[(rnd() * BRICK.length) | 0], off = .015 * sd;
+          O.face(ax === 'x' ? [[ua, fix + off, z], [ub, fix + off, z], [ub, fix + off, zt], [ua, fix + off, zt]] : [[fix + off, ua, z], [fix + off, ub, z], [fix + off, ub, zt], [fix + off, ua, zt]], col, { n, bias: .1 }); } u += L; } } };
+  const car = (O, cx, cy, z0, col, o) => { o = o || {}; const hl = o.hood ? 1 : 0, L = 4.5, W = 1.85, y0 = cy - L / 2, y1 = cy + L / 2, x0 = cx - W / 2, x1 = cx + W / 2, g = '#5a7a96';
+    O.box(x0, x1, y0 + .2, y1 - .2, z0 + .36, z0 + .86, col); O.box(x0 + .05, x1 - .05, y0, y0 + .25, z0 + .3, z0 + .75, col); O.box(x0 + .05, x1 - .05, y1 - .25, y1, z0 + .3, z0 + .75, col);   // body, nose, tail
+    O.box(x0 + .12, x1 - .12, y0 + 1.5, y1 - .85, z0 + .86, z0 + 1.38, col);   // cabin
+    O.face([[x0 + .1, y0 + 1.5, z0 + .88], [x0 + .1, y0 + 2.1, z0 + .88], [x0 + .1, y0 + 2.1, z0 + 1.34], [x0 + .1, y0 + 1.6, z0 + 1.34]], g, { n: [-1, 0] }); O.face([[x1 - .1, y0 + 1.5, z0 + .88], [x1 - .1, y0 + 2.1, z0 + .88], [x1 - .1, y0 + 2.1, z0 + 1.34], [x1 - .1, y0 + 1.6, z0 + 1.34]], g, { n: [1, 0] });
+    O.face([[x0 + .12, y0 + 2.2, z0 + .88], [x0 + .12, y0 + 3.2, z0 + .88], [x0 + .12, y0 + 3.1, z0 + 1.34], [x0 + .12, y0 + 2.2, z0 + 1.34]], g, { n: [-1, 0] }); O.face([[x1 - .12, y0 + 2.2, z0 + .88], [x1 - .12, y0 + 3.2, z0 + .88], [x1 - .12, y0 + 3.1, z0 + 1.34], [x1 - .12, y0 + 2.2, z0 + 1.34]], g, { n: [1, 0] });
+    O.face([[x0 + .15, y0 + 1.5, z0 + .9], [x1 - .15, y0 + 1.5, z0 + .9], [x1 - .17, y0 + 1.9, z0 + 1.36], [x0 + .17, y0 + 1.9, z0 + 1.36]], g, { n: [0, -1] });
+    for (const sx of [x0 + .15, x1 - .15]) for (const sy of [y0 + .75, y1 - .75]) { O.box(sx - .12, sx + .12, sy - .35, sy + .35, z0 + .02, z0 + .66, '#1a1a1c'); O.box(sx - .13, sx + .13, sy - .18, sy + .18, z0 + .2, z0 + .48, '#b8bcc2'); }   // wheels + hubs
+    O.box(x0 + .2, x0 + .55, y0 - .02, y0 + .06, z0 + .5, z0 + .65, '#fff2c0'); O.box(x1 - .55, x1 - .2, y0 - .02, y0 + .06, z0 + .5, z0 + .65, '#fff2c0'); O.box(x0 + .15, x0 + .5, y1 - .06, y1 + .02, z0 + .52, z0 + .66, '#c8322a'); O.box(x1 - .5, x1 - .15, y1 - .06, y1 + .02, z0 + .52, z0 + .66, '#c8322a');
+    O.box(x0 + .5, x1 - .5, y0 - .03, y0 + .04, z0 + .38, z0 + .5, '#2a2a2e'); O.box(x0 + .1, x1 - .1, y0 - .02, y0 + .12, z0 + .3, z0 + .36, '#b8bcc2');
+    if (hl) { O.box(x0 + .1, x1 - .1, y0 + .6, y0 + 1.4, z0 + .86, z0 + .92, col); O.box(x0 + .12, x1 - .12, y0 + .62, y0 + .66, z0 + .92, z0 + 1.7, col); O.box(x0 + .3, x1 - .3, y0 + .7, y0 + 1.3, z0 + .86, z0 + 1.0, '#3a3e44'); } else O.box(x0 + .1, x1 - .1, y0 + .6, y0 + 1.5, z0 + .86, z0 + .9, col);
+    return O; };
+  const hmix = null;
+  const tyre = (O, x, y, z) => { O.cyl(x, y, .36, z, z + .24, '#1a1a1c', { n: 12 }); O.cyl(x, y, .2, z + .005, z + .245, '#3a3a3e', { n: 10 }); };
+  const stackTyres = (O, x, y, z, n) => { for (let i = 0; i < n; i++) tyre(O, x, y, z + i * .25); };
+  const bottle = (O, x, y, z, col) => { O.cyl(x, y, .045, z, z + .2, col, { n: 6 }); O.cyl(x, y, .022, z + .2, z + .26, col, { n: 5 }); };
+  const cone = (O, x, y) => { O.cyl(x, y, .2, 0, .03, '#e86a1a', { n: 6 }); O.cyl(x, y, .12, .03, .5, '#e86a1a', { n: 8 }); O.cyl(x, y, .08, .3, .36, '#f2f2ee', { n: 8 }); };
+  const lamp = (O, x, y, z, h) => { O.cyl(x, y, .07, z, z + h, '#2a2a2e', { n: 6 }); O.box(x - .45, x + .45, y - .14, y + .14, z + h - .02, z + h + .1, '#2a2a2e'); O.glowDot(x, y, z + h - .04, .3, '#fff2c0'); };
+
+  LVD.auto.mk = k => { seed = 7 + ((k * 13) | 0); const O = new Obj();
+    const H = 5.6, BAYS = [[2, 9], [11.5, 18.5], [21, 28]], BY = 10;
+    /* ── ground: the lot, the kerb, the sidewalk with its joints, the bay aprons, painted bays ── */
+    O.face([[0, 0, .05], [32, 0, .05], [32, 4, .05], [0, 4, .05]], ASPH);
+    for (let x = 0; x < 32; x += 1.6) O.face([[x, 0.2, .06], [x + .75, 0.2, .06], [x + .75, 3.8, .06], [x, 3.8, .06]], x % 3.2 < 1.6 ? '#505055' : '#47474c', { bias: .05 });
+    BAYS.forEach(([a, b]) => { O.box(a - .3, b + .3, 3.2, 4, 0, .06, '#8a8a8e'); O.face([[a, 4, .07], [b, 4, .07], [b, 10, .07], [a, 10, .07]], '#6a6e74', { bias: .1 });
+      for (let i = 0; i <= 6; i++) for (let j = 0; j < 6; j++) O.face([[a + i, 4 + j, .08], [a + i + .96, 4 + j, .08], [a + i + .96, 4.96 + j, .08], [a + i, 4.96 + j, .08]], (i + j) % 2 ? '#7a7e84' : '#70747a', { bias: .15 });
+      O.box(a + .1, a + .25, 4.2, 9.8, .08, .09, '#e8c020'); O.box(b - .25, b - .1, 4.2, 9.8, .08, .09, '#e8c020'); O.box(a + .1, b - .1, 9.7, 9.85, .08, .09, '#e8c020'); });
+    for (let x = 0; x < 32; x += 2) O.face([[x, -2, .06], [x + 1.96, -2, .06], [x + 1.96, 0, .06], [x, 0, .06]], '#b8b4aa', { bias: .05 });
+    O.box(0, 32, -.2, 0, 0, .18, '#c8c4b8'); O.box(0, 32, 3.6, 4, 0, .1, '#b8b4aa');   // kerb, step along the bays
+    for (let x = 4; x < 32; x += 6) { O.box(x - .1, x + .1, 1.2, 3, 0, .08, '#e8e2d2'); }   // painted bay arrows
+    /* ── the shell: solid brick at the back, piers between the bays, the lintel, the office; the bays themselves are open rooms ── */
+    O.box(0, 32, BY, 22, 0, H, BRICK[0], { top: '#3a3a3e' }); O.box(0, 2, 4, BY, 0, H, BRICK[0], { top: '#3a3a3e' }); O.box(9, 11.5, 4, BY, 0, H, BRICK[0], { top: '#3a3a3e' }); O.box(18.5, 21, 4, BY, 0, H, BRICK[0], { top: '#3a3a3e' }); O.box(28, 32, 4, BY, 0, H, BRICK[0], { top: '#3a3a3e' }); O.box(2, 28, 4, BY, 4.2, H, BRICK[0], { top: '#3a3a3e' });
+    brickRect(O, 'x', 3.99, 0, 2, 0, H, -1); brickRect(O, 'x', 3.99, 9, 11.5, 0, H, -1); brickRect(O, 'x', 3.99, 18.5, 21, 0, H, -1); brickRect(O, 'x', 3.99, 2, 28, 4.2, H, -1);
+    brickRect(O, 'x', 3.99, 28, 32, 0, .9, -1); brickRect(O, 'x', 3.99, 28, 32, 3.1, H, -1); brickRect(O, 'x', 22.01, 0, 32, 0, H, 1); brickRect(O, 'y', -.01, 4, 22, 0, H, -1); brickRect(O, 'y', 32.01, 4, 22, 0, H, 1);
+    O.box(-.1, 32.1, 3.9, 4.12, 4.1, 4.3, TRIM); O.box(-.15, 32.15, 3.85, 4.4, H - .05, H + .2, TRIM); O.box(-.1, 32.1, 3.9, 4.1, 0, .25, '#7a7e84');   // sill band, cornice, plinth
+    for (const x of [2, 9, 11.5, 18.5, 21, 28]) O.box(x - .12, x + .12, 3.88, 4.1, .25, 4.1, TRIM);   // pilaster strips either side of the bays
+    /* roof edge, the parapet all round, units, vents, skylights */
+    for (const [a0, a1, b0, b1] of [[-.1, 32.1, 3.9, 4.2], [-.1, 32.1, 21.8, 22.1], [-.1, .2, 3.9, 22.1], [31.8, 32.1, 3.9, 22.1]]) O.box(a0, a1, b0, b1, H, H + .6, BRICK[1], { top: '#c8c4b8' });
+    for (let x = .6; x < 32; x += .8) { O.box(x, x + .02, 3.9, 4.2, H + .05, H + .55, '#7a3e30'); }
+    [[6, 14], [14.5, 15], [24, 16]].forEach(([x, y], i) => { O.box(x - 1.2, x + 1.2, y - 1, y + 1, H, H + 1.1, '#9aa0a6', { top: '#aab0b6' }); O.cyl(x, y, .8, H + 1.1, H + 1.18, '#3a3e44', { n: 16 }); for (let a = 0; a < 6; a++) { const t = a / 6 * 6.283; O.box(x + Math.cos(t) * .55 - .03, x + Math.cos(t) * .55 + .03, y + Math.sin(t) * .55 - .03, y + Math.sin(t) * .55 + .03, H + 1.18, H + 1.2, '#1a1a1c'); } for (let j = 0; j < 8; j++) O.box(x - 1.15, x + 1.15, y - .9 + j * .25, y - .86 + j * .25, H + .2, H + .95, '#8a9096'); });
+    for (let i = 0; i < 4; i++) { O.cyl(4 + i * 1.4, 19, .12, H, H + .8, '#6a6e74', { n: 6 }); O.cyl(4 + i * 1.4, 19, .2, H + .8, H + .88, '#4a4e54', { n: 8 }); }
+    for (let i = 0; i < 3; i++) { O.box(18 + i * 2.2, 19.8 + i * 2.2, 18, 20, H, H + .5, '#aab0b6', { top: '#6a9ac0' }); O.box(18.2 + i * 2.2, 19.6 + i * 2.2, 18.2, 19.8, H + .5, H + .62, '#7aaace'); }
+    /* ── the roll-up doors: coil box over each bay, slats down; the first raised, the second half down, the third shut ── */
+    BAYS.forEach(([a, b], i) => { O.box(a, b, 4.0, 4.35, 3.85, 4.2, '#6a6e74'); O.box(a - .05, a + .05, 3.98, 4.12, .1, 4.2, STEEL); O.box(b - .05, b + .05, 3.98, 4.12, .1, 4.2, STEEL);
+      const lo = i === 0 ? 3.55 : i === 1 ? 1.8 : 0; for (let z = lo; z < 3.85; z += .12) O.box(a + .05, b - .05, 4.05, 4.12, z, z + .105, (z * 8 | 0) % 2 ? '#d4d6d8' : '#c8cacc');
+      if (i === 2) { for (let x = a + 1; x < b; x += 1.5) O.box(x - .03, x + .03, 4.12, 4.16, .2, 3.8, '#a8acb0'); O.face([[a + 2.2, 4.14, 2.5], [b - 2.2, 4.14, 2.5], [b - 2.2, 4.14, 3.3], [a + 2.2, 4.14, 3.3]], '#6aa0c4', { n: [0, -1], bias: .2 }); O.box(a + 2.1, b - 2.1, 4.12, 4.18, 2.45, 2.5, STEEL); O.box(a + 2.1, b - 2.1, 4.12, 4.18, 3.3, 3.35, STEEL); O.box(b - .6, b - .3, 4.12, 4.22, 1.0, 1.1, '#2a2a2e'); }
+      if (i > 0) for (let z = 3.9; z > 1.9; z -= .35) O.box(a + .05, b - .05, 4.0, 4.03, z, z + .04, '#5a5e64'); O.box(a + 3, b - 3, 4.12, 4.2, lo - .1, lo + .02, '#2a2a2e'); /* bottom bar */ O.box(a + 3.2, b - 3.2, 4.2, 4.3, lo - .05, lo + .08, '#c8322a'); });
+    /* signs: the fascia over the bays, the neon OPEN, a pylon on the lot */
+    O.box(3, 29, 3.85, 4.1, 4.45, 5.4, '#1c2230'); lvSign(O, 16, 3.82, 4.75, 'EAST AUTO REPAIR', '#f2f2ee', .52); O.box(3.2, 28.8, 3.82, 3.85, 4.47, 4.5, RED); O.box(3.2, 28.8, 3.82, 3.85, 5.3, 5.33, RED); lvSign(O, 16, 3.8, 5.05, 'BRAKES · TIRES · OIL · ALIGNMENT', '#e8c020', .17);
+    O.box(29.2, 31.6, 3.8, 4.0, 2.55, 3.0, '#1a1c22'); lvSign(O, 30.4, 3.78, 2.68, 'OPEN', '#ff5a3a', .26); O.glowDot(30.4, 3.7, 2.78, .5, '#ff5a3a');
+    O.cyl(35.5 - 4, 1.5, .16, 0, 6.6, '#2a2c32', { n: 8 }); O.box(29.6, 33.6, 1.2, 1.8, 5.2, 7.6, '#1c2230'); lvSign(O, 31.6, 1.18, 6.7, 'EAST AUTO', '#f2f2ee', .4); lvSign(O, 31.6, 1.16, 6.1, 'REPAIR', RED, .36); lvSign(O, 31.6, 1.14, 5.5, 'OPEN 7–7', '#e8c020', .22); O.box(29.5, 33.7, 1.1, 1.9, 7.6, 7.75, RED); O.box(29.5, 33.7, 1.1, 1.9, 5.05, 5.2, RED);
+    /* ── the office on the right: glass front with mullions, a door with a push bar, an awning, blinds, a bench and a planter ── */
+    O.face([[28.4, 3.97, .95], [31.6, 3.97, .95], [31.6, 3.97, 3.05], [28.4, 3.97, 3.05]], '#5a8cb0', { n: [0, -1], bias: .1 }); for (let x = 28.4; x <= 31.61; x += .8) O.box(x - .04, x + .04, 3.9, 4.0, .9, 3.1, '#e8e2d2'); for (let z = .9; z <= 3.1; z += .55) O.box(28.35, 31.65, 3.9, 4.0, z - .03, z + .03, '#e8e2d2');
+    for (let z = 1.2; z < 3; z += .18) O.face([[29.2, 4.0, z], [30.8, 4.0, z], [30.8, 4.0, z + .12], [29.2, 4.0, z + .12]], '#d8d0b8', { n: [0, -1], bias: .2 });   // blinds
+    O.box(29.6, 30.6, 3.88, 4.02, 0, 2.2, '#2a3038'); O.face([[29.7, 3.86, .1], [30.5, 3.86, .1], [30.5, 3.86, 2.1], [29.7, 3.86, 2.1]], '#4a7ca0', { n: [0, -1], bias: .2 }); O.box(30.35, 30.45, 3.8, 3.86, .9, 1.4, '#c8cacc'); O.box(29.5, 30.7, 3.8, 4.0, 2.2, 2.3, '#2a3038');
+    for (let i = 0; i < 6; i++) O.face([[28, 3.2 - i * .1, 3.1 + i * .08], [32, 3.2 - i * .1, 3.1 + i * .08], [32, 3.1 - i * .1, 3.16 + i * .08], [28, 3.1 - i * .1, 3.16 + i * .08]], i % 2 ? '#c8322a' : '#f2f2ee', { bias: .1 });
+    O.box(28.4, 29.4, 2.6, 3.4, 0, .5, '#3a2a1a'); O.box(28.5, 29.3, 2.7, 3.3, .5, .9, '#2a6a3a'); for (let i = 0; i < 6; i++) O.ball(28.6 + (i % 3) * .3, 2.8 + ((i / 3) | 0) * .4, 1.05, .22, '#3a8a4a', { n: 6 }); O.box(30.8, 32, 2.6, 3.0, .4, .5, '#8a5a30'); O.box(30.8, 32, 2.6, 2.7, .5, 1.0, '#8a5a30');
+    /* ── inside the bays: back wall of each, lights, rails, and the work ── */
+    BAYS.forEach(([a, b], i) => { const c = (a + b) / 2;
+      O.face([[a, BY - .02, .1], [b, BY - .02, .1], [b, BY - .02, 4.2], [a, BY - .02, 4.2]], '#d8d4c8', { n: [0, -1] }); for (let z = .4; z < 4.2; z += .5) O.face([[a, BY - .03, z], [b, BY - .03, z], [b, BY - .03, z + .02], [a, BY - .03, z + .02]], '#bcb8ac', { n: [0, -1], bias: .1 });
+      O.face([[a, 4, 4.19], [b, 4, 4.19], [b, BY, 4.19], [a, BY, 4.19]], '#c8c4b8', { n: [0, 0, -1], back: 1 });   // ceiling
+      for (const x of [a + 1.6, b - 1.6]) for (const y of [5.2, 8.6]) { O.box(x - .6, x + .6, y - .08, y + .08, 4.05, 4.15, '#f2f2ee'); O.glowDot(x, y, 4.0, .35, '#fffbe0'); }
+      O.box(a, a + .05, 4, BY, 0, 4.2, '#d0ccc0'); O.box(b - .05, b, 4, BY, 0, 4.2, '#d0ccc0');   // side lining
+      for (let z = 1.0; z < 4.2; z += 1.0) O.box(a + .05, a + .09, 4.2, 9.8, z, z + .06, '#b8b4aa'); });
+    /* bay 1: a two-post lift, a car raised on it, the mechanic underneath with a trolley jack and creeper */
+    { const a = 2, ci = 5.5, cy = 7.0; for (const x of [2.5, 8.5]) { O.box(x - .25, x + .25, cy - .4, cy + .4, 0, 4.0, '#c8322a'); O.box(x - .45, x + .45, cy - .55, cy + .55, 0, .06, '#4a4e54'); O.box(x - .3, x + .3, cy - .45, cy + .45, 3.95, 4.05, '#4a4e54'); O.box(x - .12, x + .12, cy - .3, cy + .3, 1.2, 2.4, '#2a2e34'); }
+      O.box(2.5, 8.5, cy - .1, cy + .1, 3.85, 3.95, '#6a6e74'); for (const [x, s] of [[2.8, 1], [8.2, -1]]) for (const dy of [-1.3, 1.3]) { O.box(Math.min(x, x + s * 1.4), Math.max(x, x + s * 1.4), cy + dy * .5 - .05, cy + dy * .5 + .05, 1.6, 1.72, '#2a2e34'); O.box(x + s * 1.3 - .08, x + s * 1.3 + .08, cy + dy * .5 - .08, cy + dy * .5 + .08, 1.72, 1.8, '#e86a1a'); }
+      car(O, ci, cy, 1.8, '#2a6aa8'); O.box(ci - .8, ci + .8, cy + 1.2, cy + 1.2 + .5, 0, .05, '#6a6e74');
+      sbPerson(O, ci + 1.6, cy - 1.8, '#2a5a9a', 0); O.box(ci - 2.3, ci - 1.2, 5.2, 6.2, 0, .2, '#e86a1a'); O.cyl(ci - 1.75, 5.7, .1, .2, .55, '#6a6e74', { n: 8 }); O.box(ci + .2, ci + .7, 5.0, 6.2, 0, .12, '#2a2e34'); }
+    /* bay 2: a car on the floor, hood up, a roll-around tool cart, a parts washer, the mechanic leaning in */
+    { const ci = 15, cy = 7.2; car(O, ci, cy, 0, '#c8322a', { hood: 1 }); sbPerson(O, ci - 1.3, cy - 1.8, '#3a5a3a', 0); O.box(ci + 1.5, ci + 2.4, 5.3, 6.2, 0, .9, '#c8322a'); for (let r = 0; r < 4; r++) for (let q = 0; q < 2; q++) O.face([[ci + 1.55 + q * .42, 5.29, .1 + r * .2], [ci + 1.9 + q * .42, 5.29, .1 + r * .2], [ci + 1.9 + q * .42, 5.29, .25 + r * .2], [ci + 1.55 + q * .42, 5.29, .25 + r * .2]], '#a82820', { n: [0, -1], bias: .2 }); O.box(ci + 1.4, ci + 2.5, 5.2, 6.3, .9, .96, '#2a2e34'); for (let t = 0; t < 8; t++) O.box(ci + 1.5 + t * .12, ci + 1.56 + t * .12, 5.5, 5.62, .96, 1.12 + (t % 3) * .05, ['#b8bcc2', '#e86a1a', '#2a6aa8'][t % 3]);
+      O.box(ci - 2.7, ci - 2.0, 8.7, 9.7, 0, .8, '#2a6a4a'); O.box(ci - 2.75, ci - 1.95, 8.65, 9.75, .8, .88, '#3a3e44'); O.cyl(ci - 2.3, 9.2, .3, .88, 1.05, '#aab0b6', { n: 10 }); }
+    /* bay 3: the tyre changer, the wheel balancer, a bench along the back, a spare wheel on the floor, a floor jack */
+    { const a = 21; O.cyl(23, 6.2, .38, 0, 1.0, '#e8c020', { n: 10 }); O.box(22.7, 23.3, 5.9, 6.5, 1.0, 1.05, '#2a2e34'); O.box(22.9, 23.1, 6.2, 6.3, 1.05, 1.45, '#8a8e94'); O.box(22.9, 23.5, 6.15, 6.25, 1.4, 1.5, '#8a8e94'); O.cyl(23, 6.2, .27, 1.05, 1.08, '#b8bcc2', { n: 12 }); tyre(O, 23, 6.2, 1.08);
+      O.box(25, 25.8, 6, 6.8, 0, 1.1, '#2a6aa8'); O.cyl(25.4, 6.4, .35, 1.1, 1.35, '#3a3e44', { n: 10 }); O.box(25.35, 25.45, 6.35, 6.45, 1.35, 1.6, '#aab0b6'); tyre(O, 26.8, 5.4, 0); tyre(O, 26.8, 5.4, .25); O.box(26.1, 27.1, 7.2, 8.0, 0, .15, '#c8322a'); O.cyl(26.6, 7.6, .08, .15, .4, '#c8322a', { n: 6 });
+      O.box(22, 27.6, 9.1, 9.9, 0, .95, '#8a6a42'); O.box(21.9, 27.7, 9.05, 9.95, .95, 1.02, '#6a4a28'); O.box(22.1, 27.5, 9.1, 9.9, .05, .12, '#4a3a22'); for (let i = 0; i < 10; i++) O.box(22.2 + i * .55, 22.2 + i * .55 + .4, 9.3, 9.7, 1.02, 1.12 + (i % 3) * .06, ['#8a8e94', '#c8322a', '#2a2e34'][i % 3]); O.box(24, 25.2, 9.2, 9.8, 1.02, 1.5, '#aab0b6', { top: '#2a2e34' });
+      O.box(21.2, 21.8, 7.4, 9.9, 0, .5, '#6a6e74'); for (let i = 0; i < 3; i++) O.cyl(21.5, 8.0 + i * .7, .3, .5, .75, '#2a2e34', { n: 8 }); }
+    /* the back wall of every bay: pegboard with tools, shelving with oil and filters, tool chests with drawers, tyre racks, drums */
+    BAYS.forEach(([a, b], i) => { const y = BY - .02; O.face([[a + .4, y - .02, 1.4], [b - .4, y - .02, 1.4], [b - .4, y - .02, 3.6], [a + .4, y - .02, 3.6]], '#8a7a5a', { n: [0, -1], bias: .1 });
+      for (let hx = a + .55; hx < b - .5; hx += .35) for (let hz = 1.55; hz < 3.5; hz += .3) { O.box(hx, hx + .03, y - .1, y - .02, hz, hz + .03, '#3a3a3e'); if (((hx * 10 | 0) + (hz * 10 | 0)) % 3 === 0) O.box(hx - .02, hx + .06, y - .12, y - .06, hz - .15, hz, ['#b8bcc2', '#c8322a', '#e8c020', '#2a6aa8'][(hx * 7 | 0) % 4]); }
+      const cw = (b - a) / 3; for (let s = 0; s < 3; s++) { const x0 = a + s * cw + .1; O.box(x0, x0 + cw - .2, y - .7, y - .02, 0, 1.25, [RED, '#2a2e34', '#2a6aa8'][(s + i) % 3]); O.box(x0 - .02, x0 + cw - .18, y - .74, y - .0, 1.25, 1.3, '#3a3e44'); for (let r = 0; r < 5; r++) O.face([[x0 + .05, y - .71, .1 + r * .22], [x0 + cw - .25, y - .71, .1 + r * .22], [x0 + cw - .25, y - .71, .27 + r * .22], [x0 + .05, y - .71, .27 + r * .22]], '#1a1a1c', { n: [0, -1], bias: .2 }), O.box(x0 + cw / 2 - .25, x0 + cw / 2 - .05, y - .74, y - .7, .17 + r * .22, .21 + r * .22, '#d8dade'); }
+      for (let r = 0; r < 3; r++) { O.box(a + .3, b - .3, y - .5, y - .02, 3.7 + r * .0, 3.75 + r * .0, '#6a6e74'); } });
+    O.box(2.3, 3.3, 9.2, 9.9, 1.9, 4.0, '#6a6e74'); for (let r = 0; r < 4; r++) { O.box(2.3, 3.3, 9.2, 9.9, 1.9 + r * .55, 1.95 + r * .55, '#8a8e94'); for (let q = 0; q < 5; q++) { bottle(O, 2.45 + q * .18, 9.5, 1.95 + r * .55, ['#e8c020', '#c8322a', '#2a6aa8', '#3a8a4a'][(q + r) % 4]); bottle(O, 2.45 + q * .18, 9.25, 1.95 + r * .55, ['#2a6aa8', '#e8c020', '#c8322a', '#f2f2ee'][(q + r) % 4]); } }
+    for (let q = 0; q < 6; q++) stackTyres(O, 12.2 + q * .8, 9.4, 0, 4 + (q % 3));   // tyre stack along bay 2's back wall
+    O.cyl(8.5, 9.4, .4, 0, 1.0, '#2a6aa8', { n: 12 }); O.cyl(8.5, 9.4, .42, .35, .4, '#1a4a78', { n: 12 }); O.cyl(8.5, 9.4, .42, .65, .7, '#1a4a78', { n: 12 }); O.cyl(18.2, 9.3, .35, 0, .9, '#c8322a', { n: 12 });
+    /* ── the yard behind the bays' side and the lot: customer cars, tyre stacks, cones, an air pump, bollards, lamps, a dumpster, fence, trees ── */
+    car(O, 4, 1.9, 0, '#e8e8ea'); car(O, 14, 2.1, 0, '#2a2a30'); car(O, 25, 1.9, 0, '#3a8a4a'); O.box(.3, 1.6, 1, 3.2, 0, .02, '#e8c020');
+    for (const x of [2, 12, 23]) { O.box(x - 1, x + 1, .3, .5, 0, .15, '#c8c4b8'); }
+    for (let i = 0; i < 8; i++) cone(O, 9.5 + i * .35, 3.2); for (let i = 0; i < 4; i++) cone(O, 19 + i * .4, 2.8);
+    stackTyres(O, 33.6, 8, 0, 5); stackTyres(O, 33.6, 9.2, 0, 6); stackTyres(O, 33.6, 10.4, 0, 4); stackTyres(O, 33.6, 11.6, 0, 5); stackTyres(O, 34.8, 8, 0, 3); stackTyres(O, 34.8, 9.2, 0, 4); O.box(32.9, 35.4, 7.3, 12.3, 0, .05, '#5a5a5e');
+    O.box(33, 33.2, 5.5, 6.3, 0, 1.3, '#2a6aa8'); O.box(32.9, 33.3, 5.4, 6.4, 1.3, 1.5, '#1a4a78'); O.cyl(33.1, 6.4, .05, .5, 1.1, '#1a1a1c', { n: 5 }); O.ball(33.1, 5.7, 1.0, .12, '#f2f2ee', { n: 6 });
+    for (let x = 1; x < 32; x += 6) { O.cyl(x, 3.2, .1, 0, .9, '#e8c020', { n: 6 }); }
+    [[0.6, 2], [16, 2.4], [31.4, 2]].forEach(([x, y]) => lamp(O, x, y, 0, 5.2));
+    O.box(33, 36.4, 14, 16.4, 0, 1.5, '#2a5a3a', { top: '#2a2e34' }); O.box(32.95, 36.45, 13.95, 16.45, 1.5, 1.6, '#1a3a28'); for (let x = 33.2; x < 36.3; x += .55) O.box(x, x + .04, 13.9, 13.95, .1, 1.4, '#1a4a2a');
+    for (const [x, y] of [[36.5, 3.2], [1.0, 24.4]]) { O.cyl(x, y, .25, 0, 2.0, '#5a3a1a', { n: 6 }); O.ball(x, y, 3.2, 1.5, '#2e6a38', { n: 8 }); O.ball(x + .6, y + .3, 4.0, 1.0, '#3a7a44', { n: 8 }); }
+    for (let x = 33; x <= 38; x += 1.2) { O.box(x - .05, x + .05, 18.9, 19.05, 0, 1.9, '#6a6e74'); O.box(x - .05, x + .05, 4.4, 4.55, 0, 1.9, '#6a6e74'); }
+    for (let y = 4.4; y <= 19; y += 1.2) { O.box(37.9, 38.05, y - .05, y + .05, 0, 1.9, '#6a6e74'); }
+    for (let z = .3; z < 1.9; z += .35) { O.box(33, 38, 18.95, 19.0, z, z + .03, '#8a8e94'); O.box(37.95, 38.0, 4.4, 19, z, z + .03, '#8a8e94'); }
+    for (let i = 0; i < 18; i++) { O.box(33 + i * .28, 33 + i * .28 + .02, 18.95, 19.0, .02, 1.88, '#9aa0a6'); }
+    for (let x = 3; x < 31; x += 2.8) { O.box(x, x + .2, 22.1, 22.3, 0, 1.0, '#6a6e74'); }
+    O.B = O.B.filter(b => (b[1] - b[0]) * (b[3] - b[2]) > .5 && b[5] - b[4] > .8);   /* only the walls, lifts, chests and big things stop a walker — not every bottle and tyre */
+    O.doors = [{ x: 30, d: 4, k: 'shop', n: 'East Auto Repair' }];
+    return O; };
+  LVD.auto.w = 40; if (typeof GTYPES !== 'undefined' && GTYPES.auto) GTYPES.auto.w = 40;   /* the lot is wide enough for the yard and the sign: nothing spills onto the neighbours */
+  LVD.auto.life = [['stand', 3.5, 4.8, 0], ['stand', 28.6, 5.5, -Math.PI / 2]];
+  window.__autoShopFaces = () => LVD.auto.mk(1).F.length;
+})();
+
+/* ── East Auto Repair, three to a town: spots around every major town and city, spaced out, built when you come near and listed in the GPS ── */
+(function () {
+  if (typeof LVD === 'undefined' || !LVD.auto || typeof placeDesign !== 'function') return;
+  const CITIES = [['Riverton', 270, -740], ['Maple Valley', 400, -75], ['Uptown', 740, 850], ['Lakeport', 2870, 540]];
+  try { WEST.towns.forEach(t => CITIES.push([t.n, t.x, t.y])); } catch (e) { }
+  try { CSTTOWNS.forEach(t => { const q = cstAt(t.m * CSTMI, 0); if (q) CITIES.push([t.n, q[0], q[1]]); }); } catch (e) { }
+  const W = 40, D = 24, SPOTS = [], hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 9973; return h; };
+  const westRoad = (x, y) => { try { if (x > -300 || x < -12500) return false; return WEST.xs.some(v => Math.abs(x - v) < 16) || WEST.ys.some(v => Math.abs(y - v) < 16) || Math.abs(y - WEST.py) < 16; } catch (e) { return false; } };
+  const frame = (P, nr) => { const t = [-nr[1], nr[0]], a = [P[0] - t[0] * W / 2, P[1] - t[1] * W / 2]; return (lx, ly) => [a[0] + t[0] * lx - nr[0] * ly, a[1] + t[1] * lx - nr[1] * ly]; };
+  const okSpot = (P, nr) => { const F = frame(P, nr); let z0 = null;
+    for (let lx = -4; lx <= W + 4; lx += 6) for (let ly = -6; ly <= D + 6; ly += 6) { const [x, y] = F(lx, ly);
+      try { if (roadTop(x, y) > 0 || inRiver(x, y, 6) || beltDist(x, y) < 40 || westRoad(x, y)) return false; const z = cstHZ(x, y); if (z0 == null) z0 = z; else if (Math.abs(z - z0) > 1.4) return false; } catch (e) { return false; } }
+    const C = F(W / 2, D / 2); return !PLACES.some(p => p.r > 2 && Math.hypot(p.x - C[0], p.y - C[1]) < p.r + 26) && !SPOTS.some(s => Math.hypot(s.x - C[0], s.y - C[1]) < 120); };
+  function plan() { for (const [name, cx, cy] of CITIES) { const h = hash(name); let got = 0;
+      for (let k = 0; k < 3; k++) { let done = false; for (let r = 90; r <= 420 && !done; r += 30) for (let da = 0; da <= 70 && !done; da += 7) for (const sg of da ? [1, -1] : [1]) { const a = (h % 360) * Math.PI / 180 + k * 2.0944 + sg * da * Math.PI / 180, P = [cx + Math.cos(a) * r, cy + Math.sin(a) * r], nr = [-Math.cos(a), -Math.sin(a)];
+            if (okSpot(P, nr)) { const C = frame(P, nr)(W / 2, D / 2); SPOTS.push({ city: name, x: C[0], y: C[1], P, nr, built: false }); done = true; got++; break; } } } }
+    window.AUTOSHOPS = SPOTS.map(s => ({ n: '🔧 East Auto Repair · ' + s.city, x: s.P[0], y: s.P[1] })); }
+  function near() { const px = WALK.on && !WALK.inBus ? WALK.x : DRV.x, py = WALK.on && !WALK.inBus ? WALK.y : DRV.y;
+    for (const s of SPOTS) { if (s.built || Math.hypot(s.x - px, s.y - py) > 450) continue; s.built = true; try { const O = LVD.auto.mk(SPOTS.indexOf(s)); const n0 = PLACES.length; placeDesign(O, W, D, s.P, s.nr, true); PLACES.slice(n0).forEach(p => { p.grow = 1; }); G3.pv = (G3.pv || 0) + 1; } catch (e) { console.error('autoshop world', e); } } }
+  setTimeout(() => { try { plan(); } catch (e) { console.error('autoshop plan', e); } setInterval(() => { try { near(); } catch (e) { } }, 1500); }, 5000);
+  window.AUTOSHOPSX = { SPOTS, plan, near };
+})();
+
+/* ── FM 103.9 · JD SPEAKS ──
+   A hip-hop station that plays a beat, loops your own beat file if you load one (🎵), and drops in your recorded voice (🎙): record in the radio panel, your clips are kept in this browser
+   (IndexedDB) and play over the beat every few bars. ── */
+(function () {
+  if (typeof RXST === 'undefined' || typeof radioStep !== 'function') return;
+  const S = { f: 'FM 103.9', n: 'JD SPEAKS', s: 'Beats, and the man himself', g: 'Hip-Hop', col: '#e8b830', sty: 'jd', jd: 1, bpm: 92, key: 45, sc: null, progs: [[0]], dens: .5, bars: 16, dj: 'JD', songs: [['The JD Beat', 'JD', 'jdbeat']] };
+  S.seed = 9999; S.brk = 0; S.off = 0; S.items = [{ k: 0, dur: 16 * 4 * 60 / S.bpm }]; S.cyc = S.items[0].dur; RXST.push(S);
+  const JD = { clips: [], beat: null, buf: null, db: null, st: null, bus: null, next: 0, step: 0, src: null, clipAt: 0, rec: null, chunks: [], recording: false, playing: false, label: 'The JD Beat' };
+  window.JDRADIO = JD;
+  /* — storage: IndexedDB, one store of blobs — */
+  const idb = () => JD.db ? Promise.resolve(JD.db) : new Promise((ok, no) => { const r = indexedDB.open('jdspeaks', 1); r.onupgradeneeded = () => r.result.createObjectStore('b'); r.onsuccess = () => ok(JD.db = r.result); r.onerror = () => no(r.error); });
+  const put = (k, v) => idb().then(db => new Promise((ok, no) => { const t = db.transaction('b', 'readwrite'); t.objectStore('b').put(v, k); t.oncomplete = ok; t.onerror = () => no(t.error); }));
+  const getAll = () => idb().then(db => new Promise(ok => { const o = {}, c = db.transaction('b').objectStore('b').openCursor(); c.onsuccess = () => { const q = c.result; if (q) { o[q.key] = q.value; q.continue(); } else ok(o); }; c.onerror = () => ok(o); }));
+  const del = k => idb().then(db => new Promise(ok => { const t = db.transaction('b', 'readwrite'); t.objectStore('b').delete(k); t.oncomplete = ok; }));
+  const dec = blob => blob.arrayBuffer().then(ab => new Promise((ok, no) => SND.ctx.decodeAudioData(ab, ok, no)));
+  async function load() { try { const all = await getAll(); JD.clips = []; JD.beat = null; for (const k of Object.keys(all)) { if (k === 'beat') JD.beat = all[k]; else if (k.startsWith('clip')) JD.clips.push({ k, blob: all[k], buf: null }); } JD.clips.sort((a, b) => a.k < b.k ? -1 : 1); JD.buf = null; bar(); } catch (e) { console.error('jd load', e); } }
+  /* — the sound: a bus into the radio's gain; a boom-bap beat made as it plays, or the loop from your file — */
+  const noise = A => { if (JD.nz) return JD.nz; const n = A.sampleRate, b = A.createBuffer(1, n, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return JD.nz = b; };
+  const kick = (A, t) => { const o = A.createOscillator(), g = A.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + .12); g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.001, t + .38); o.connect(g); g.connect(JD.beatBus); o.start(t); o.stop(t + .4); };
+  const snare = (A, t) => { const s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(), o = A.createOscillator(), og = A.createGain(); s.buffer = noise(A); f.type = 'highpass'; f.frequency.value = 1400; g.gain.setValueAtTime(.55, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); s.connect(f); f.connect(g); g.connect(JD.beatBus); s.start(t, Math.random() * .5, .25); o.frequency.value = 190; og.gain.setValueAtTime(.35, t); og.gain.exponentialRampToValueAtTime(.001, t + .12); o.connect(og); og.connect(JD.beatBus); o.start(t); o.stop(t + .14); };
+  const hat = (A, t, open) => { const s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); s.buffer = noise(A); f.type = 'highpass'; f.frequency.value = 7000; g.gain.setValueAtTime(open ? .22 : .14, t); g.gain.exponentialRampToValueAtTime(.001, t + (open ? .18 : .05)); s.connect(f); f.connect(g); g.connect(JD.beatBus); s.start(t, Math.random() * .5, .2); };
+  const bass = (A, t, m, len) => { const o = A.createOscillator(), g = A.createGain(), f = A.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = 440 * Math.pow(2, (m - 69) / 12); f.type = 'lowpass'; f.frequency.value = 340; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.32, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(f); f.connect(g); g.connect(JD.beatBus); o.start(t); o.stop(t + len + .02); };
+  const keys = (A, t, ch, len) => ch.forEach(m => { const o = A.createOscillator(), g = A.createGain(); o.type = 'triangle'; o.frequency.value = 440 * Math.pow(2, (m - 69) / 12); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.07, t + .03); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g); g.connect(JD.beatBus); o.start(t); o.stop(t + len + .02); });
+  const BASS = [33, 33, 0, 33, 0, 36, 0, 31, 33, 0, 33, 0, 38, 0, 36, 0], CH = [[57, 60, 64], [55, 59, 62], [53, 57, 60], [55, 59, 62]];
+  function sched(A) { const sp = 60 / S.bpm / 4; while (JD.next < A.currentTime + .4) { const t = JD.next, st = JD.step % 16, bar = (JD.step / 16 | 0) % 4;
+      if ([0, 7, 10].includes(st) || (bar === 3 && st === 14)) kick(A, t); if (st === 4 || st === 12) snare(A, t); if (st % 2 === 0) hat(A, t + (st % 4 ? .012 : 0), st === 14); else if (st === 15 || st === 7) hat(A, t, false);
+      if (BASS[st]) bass(A, t, BASS[st] + (bar === 2 ? 5 : bar === 3 ? 2 : 0) + 12, sp * 1.6); if (st === 0) keys(A, t, CH[bar], sp * 12);
+      JD.next += sp; JD.step++; } }
+  async function ensureBuf(A) { if (JD.buf || !JD.beat) return; try { JD.buf = await dec(JD.beat); } catch (e) { console.error('jd beat decode', e); JD.beat = null; say('🎵 JD Speaks: I could not read that beat file.'); } }
+  function start(A, out) { if (JD.playing) return; JD.playing = true; JD.bus = A.createGain(); JD.bus.gain.value = 1; JD.bus.connect(out); JD.beatBus = A.createGain(); JD.beatBus.gain.value = .8; JD.beatBus.connect(JD.bus); JD.next = A.currentTime + .1; JD.step = 0; JD.clipAt = A.currentTime + 12; ensureBuf(A); }
+  function stop() { if (!JD.playing) return; JD.playing = false; try { if (JD.src) JD.src.stop(); } catch (e) { } JD.src = null; try { if (JD.bus) JD.bus.disconnect(); } catch (e) { } JD.bus = null; JD.beatBus = null; }
+  async function playClip(A) { const c = JD.clips[Math.floor(Math.random() * JD.clips.length)]; if (!c) return; try { if (!c.buf) c.buf = await dec(c.blob); } catch (e) { return; } if (!JD.playing || !JD.bus) return; const s = A.createBufferSource(), g = A.createGain(); s.buffer = c.buf; g.gain.value = 1.5; s.connect(g); g.connect(JD.bus); const t = A.currentTime + .05; JD.beatBus.gain.setTargetAtTime(.35, t, .1); JD.beatBus.gain.setTargetAtTime(.8, t + c.buf.duration, .25); s.start(t); JD.label = 'JD live — your voice'; setTimeout(() => { JD.label = JD.buf ? 'Your beat' : 'The JD Beat'; }, c.buf.duration * 1000 + 300); }
+  function tick(A, out) { start(A, out); if (JD.buf) { if (!JD.src) { const s = A.createBufferSource(); s.buffer = JD.buf; s.loop = true; s.connect(JD.beatBus); s.start(); JD.src = s; } } else { if (JD.src) { try { JD.src.stop(); } catch (e) { } JD.src = null; } sched(A); }
+    if (JD.clips.length && A.currentTime > JD.clipAt) { JD.clipAt = A.currentTime + 14 + Math.random() * 16; playClip(A); } }
+  /* — the radio: the station slots into the normal controls, volume and on/off — */
+  const step0 = radioStep; radioStep = function () { const St = RXST[RADIO.st]; if (!St || !St.jd) { if (JD.playing) stop(); return step0(); }
+    clubMusicStep(); const A = SND.ctx; if (!A) return; if (!RADIO.g) { RADIO.g = A.createGain(); RADIO.g.gain.value = 0; RADIO.g.connect(SND.master); }
+    const live = radioOn(); RADIO.g.gain.setTargetAtTime(live ? RADIO.vol * .5 : 0, A.currentTime, .08);
+    if (live !== RADIO.live) { RADIO.live = live; if (!live) { RADIO.P = null; mHush(); stop(); } radioPanel(); } if (!live) return;
+    RADIO.P = null; tick(A, RADIO.g); if ((RADIO.el += 1) % 20 === 0) radioPanel(); };
+  const now0 = radioNow; radioNow = function () { const St = RXST[RADIO.st]; if (!St || !St.jd) return now0(); const A = SND.ctx, len = St.items[0].dur; return { song: JD.label, by: 'JD · ' + JD.clips.length + ' voice clip' + (JD.clips.length === 1 ? '' : 's'), p: A && JD.playing ? ((A.currentTime % len) / len) : 0, len, brk: false }; };
+  /* — recording your voice — */
+  async function rec() { if (JD.recording) return; if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') { say('🎙 This browser cannot record. Try Chrome or Edge.'); return; }
+    try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }); JD.st = st; JD.chunks = []; const r = new MediaRecorder(st); JD.rec = r; r.ondataavailable = e => { if (e.data && e.data.size) JD.chunks.push(e.data); };
+      r.onstop = async () => { st.getTracks().forEach(t => t.stop()); JD.recording = false; const blob = new Blob(JD.chunks, { type: r.mimeType || 'audio/webm' }); if (blob.size < 2000) { say('🎙 That recording was empty — check the microphone.'); bar(); return; } if (!SND.ctx) { try { sndInit(); } catch (e) { } } try { const b = await dec(blob); if (b.getChannelData(0).every(v => Math.abs(v) < 1e-5)) { say('🎙 That clip is silent — check the microphone is not muted.'); bar(); return; } } catch (e) { } const k = 'clip' + Date.now(); await put(k, blob); say('🎙 Saved. JD Speaks will play it over the beat.'); await load(); };
+      r.start(); JD.recording = true; JD.t0 = performance.now(); clearTimeout(JD.to); JD.to = setTimeout(() => { if (JD.recording) r.stop(); }, 45000); say('🎙 Recording… press ⏹ when you are done (45 s max).'); bar(); }
+    catch (e) { say('🎙 No microphone access — allow it for this page and try again.'); } }
+  const stopRec = () => { if (JD.recording && JD.rec) { JD.rec.stop(); } };
+  async function preview() { if (!JD.clips.length) { say('🎙 No clips yet — record one.'); return; } if (!SND.ctx) { try { sndInit(); } catch (e) { } } const A = SND.ctx, c = JD.clips[JD.clips.length - 1]; try { if (!c.buf) c.buf = await dec(c.blob); const s = A.createBufferSource(); s.buffer = c.buf; s.connect(SND.master); s.start(); } catch (e) { say('🎙 Could not play that clip.'); } }
+  async function clearClips() { for (const c of JD.clips) await del(c.k); say('🗑 Voice clips cleared.'); await load(); }
+  function pickBeat() { const i = document.createElement('input'); i.type = 'file'; i.accept = 'audio/*,.m4a,.mp3,.wav,.aac,.ogg'; i.onchange = async () => { const f = i.files && i.files[0]; if (!f) return; if (!SND.ctx) { try { sndInit(); } catch (e) { } } try { const b = await dec(f); if (b.getChannelData(0).every(v => Math.abs(v) < 1e-5) && (b.numberOfChannels < 2 || b.getChannelData(1).every(v => Math.abs(v) < 1e-5))) { say('🎵 That file is completely silent — nothing to play. Try another export.'); return; } await put('beat', f); say(`🎵 Beat loaded (${b.duration.toFixed(1)} s, looping). Tune to 103.9.`); await load(); JD.label = 'Your beat'; } catch (e) { say('🎵 Could not read that audio file.'); } }; i.click(); }
+  async function resetBeat() { await del('beat'); JD.buf = null; JD.beat = null; if (JD.src) { try { JD.src.stop(); } catch (e) { } JD.src = null; } JD.label = 'The JD Beat'; say('🎵 Back to the built-in JD beat.'); await load(); }
+  /* — the buttons, under the station presets — */
+  function bar() { const host = document.getElementById('rxbtns'); if (!host || !host.parentNode) return; let el = document.getElementById('jdbar'); if (!el) { el = document.createElement('div'); el.id = 'jdbar'; el.style.cssText = 'margin-top:5px;display:flex;flex-wrap:wrap;gap:4px;font:11px system-ui'; host.parentNode.insertBefore(el, host.nextSibling);
+      el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); ({ rec, stopRec, preview, clearClips, pickBeat, resetBeat })[b.dataset.j](); }); }
+    const bt = (j, t, ti) => `<button data-j="${j}" title="${ti}" style="cursor:pointer;padding:3px 7px;border:1px solid #4a5d78;border-radius:6px;background:#18222f;color:#e8eef5">${t}</button>`;
+    el.innerHTML = `<span style="color:#e8b830;align-self:center">103.9 JD</span>` + (JD.recording ? bt('stopRec', '⏹ Stop', 'Stop recording') : bt('rec', '🎙 Record', 'Record your voice for the station')) + bt('preview', '▶ Last', 'Play your last clip') + bt('pickBeat', '🎵 Beat', 'Load your own beat file (it loops)') + (JD.beat ? bt('resetBeat', '↺ Beat', 'Back to the built-in beat') : '') + (JD.clips.length ? bt('clearClips', `🗑 ${JD.clips.length}`, 'Delete all voice clips') : ''); }
+  load(); setInterval(bar, 1500);
 })();
 
 /*FARMEND*/
