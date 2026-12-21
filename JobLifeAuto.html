@@ -26493,7 +26493,7 @@ window.jlaPause=pause;window.jlaResume=resume;
         O.text(0, -hd + 2 - .07, 2.2, sold ? (P.st === 1 ? 'SOLD' : P.by === 'you' ? 'YOUR LOT' : 'COMING SOON') : 'LOT FOR SALE', { size: .3, col: '#ffffff', face: 'y', n: [0, -1] });
         O.text(0, -hd + 2 - .07, 1.55, sold ? (P.by === 'you' ? 'BELTWAY PARCEL ' + (P.i + 1) : (P.nm || '').toUpperCase()) : '$' + Math.round(P.price / 1000) + 'K · BELTWAY PARCEL ' + (P.i + 1), { size: .17, col: '#ffffff', face: 'y', n: [0, -1] }); };
       if (P.st <= 1) sign(P.st === 1); else sign(true);
-      if (P.st >= 2) { const src = P.st === 2 ? ntSlab() : P.st === 3 ? ntFrame() : (() => { const H = new Obj(); (P.i % 2 ? homeB : homeA)(H); return H; })(); const M = P.st >= 4 ? src : sbPlaceRot(new Obj(), src, 0, 0, 4); [M].forEach(m => { m.F.forEach(f => O.F.push(f)); m.T.forEach(t => O.T.push(t)); m.G.forEach(g => O.G.push(g)); }); }
+      if (P.st >= 2) { const src = P.st === 2 ? ntSlab() : P.st === 3 ? ntFrame() : (() => { const H = new Obj(); (P.i % 2 ? homeA : homeB)(H); return H; })(); const M = P.st >= 4 ? src : sbPlaceRot(new Obj(), src, 0, 0, 4); [M].forEach(m => { m.F.forEach(f => O.F.push(f)); m.T.forEach(t => O.T.push(t)); m.G.forEach(g => O.G.push(g)); }); }
       if (P.st >= 2) { sbTree(O, -hw + 6, hd - 5, 6.5, '#4f8a3e'); sbTree(O, hw - 6, hd - 6, 5.8, '#4f8a3e'); } return O; }
     /* ── the $500K Beltway homes: A is a brick two-storey with an arched entry; B a stone-and-barn-wood house with two timber garage doors. Front faces −y (the frontage road), drive runs out to it ── */
     function hip(O, x0, x1, y0, y1, z0, z1, d, col, col2) { const a = [x0 + d, y0 + d, z1], b = [x1 - d, y0 + d, z1], c = [x1 - d, y1 - d, z1], e = [x0 + d, y1 - d, z1]; O.face([[x0, y0, z0], [x1, y0, z0], b, a], col, { n: [0, -1] }); O.face([[x1, y0, z0], [x1, y1, z0], c, b], col2 || col, { n: [1, 0] }); O.face([[x1, y1, z0], [x0, y1, z0], e, c], col, { n: [0, 1] }); O.face([[x0, y1, z0], [x0, y0, z0], a, e], col2 || col, { n: [-1, 0] }); O.face([a, b, c, e], col, { top: 1 }); }
@@ -26505,8 +26505,9 @@ window.jlaPause=pause;window.jlaResume=resume;
       O.face([[x0, y0, z0], [x0, y1, z0], [x0, ym, z0 + rise]], wcol, { n: [-1, 0] }); O.face([[x1, y0, z0], [x1, y1, z0], [x1, ym, z0 + rise]], wcol, { n: [1, 0] }); }
     function winF(O, cx, z0, y, w, h, col, trim) { O.box(cx - w / 2 - .12, cx + w / 2 + .12, y - .06, y + .02, z0 - .12, z0 + h + .12, trim); O.box(cx - w / 2, cx + w / 2, y - .1, y - .04, z0, z0 + h, col || '#2c3c4c'); O.box(cx - .03, cx + .03, y - .12, y - .08, z0, z0 + h, trim); O.box(cx - w / 2, cx + w / 2, y - .12, y - .08, z0 + h * .5 - .03, z0 + h * .5 + .03, trim); }
     function shrubs(O, xs, y, cols) { xs.forEach((x, i) => { const c = cols[i % cols.length]; O.ball(x, y, .5, .62 + (i % 3) * .1, c, { n: 7 }); }); }
-    function homeA(O) {   // brick traditional: centre gabled entry with an arched window, a front gable each side, hip roof behind, a front-load garage, curving walk
+    function homeA(O, lite) {   // brick traditional: centre gabled entry with an arched window, a front gable each side, hip roof behind, a front-load garage, curving walk
       const brick = '#b0977e', brick2 = '#a58b72', cream = '#dccfb5', roof = '#6a5442', trim = '#efe9dc', glass = '#2c3c4c', Y0 = 0, Y1 = 14, H1 = 3.4, H2 = 6.7;
+      if (!lite) {
       O.box(-14, 14, Y0, Y1, 0, .5, '#9a9488'); O.box(-13, 13, Y0, Y1, .5, H2, brick, { top: brick2 }); O.box(-13, 13, Y0, .1, H1 - .08, H1 + .08, cream);
       hip(O, -13.4, 13.4, Y0 - .4, Y1 + .4, H2, H2 + 3.2, 3.6, roof, '#5e4a3a');
       // front gables left and right, proud of the wall
@@ -26521,12 +26522,14 @@ window.jlaPause=pause;window.jlaResume=resume;
       O.box(-.6, .6, -3.8 - .02, -3.78, 7.8, 8.6, '#243444'); O.ball(0, -3.9, 8.6, .6, '#243444', { n: 8 });   // the small arched attic window
       // the garage wing on the right: two doors to the front, its own hip roof
       O.box(13, 25, 1, 13, .5, 3.6, brick, { top: brick2 }); hip(O, 12.6, 25.4, .6, 13.4, 3.6, 5.6, 2.6, roof, '#5e4a3a'); [14.2, 19.4].forEach(x => { O.box(x, x + 4.6, .94, 1.04, .5, 2.7, '#ebe6da'); for (let k = 0; k < 3; k++) O.box(x + .3, x + 4.3, .9, .96, 1.0 + k * .6, 1.3 + k * .6, '#d6d0c2'); O.box(x + .3, x + 4.3, .86, .9, 2.0, 2.4, '#35495a'); });
+      }
       // drive, walk, lawn edging, shrubs
       O.box(14, 24, -20.5, 1, 0, .06, '#cfcac0'); O.box(11, 14, -2, 1, 0, .06, '#cfcac0'); O.box(-1.4, 1.4, -20.5, -6, 0, .06, '#cfcac0'); O.box(-1.4, 1.4, -6.1, -5.6, .06, .1, '#cfcac0');
-      shrubs(O, [-12, -10.2, -8.4, -6.6, -2.6, 2.6, 6.2, 8.2, 10.2, 12], 1.5, ['#6a2f5a', '#cfd070', '#8aa84a', '#52264a']); shrubs(O, [-3.8, -3.2, 3.2, 3.8], -4.2, ['#6a2f5a', '#cfd070']);
+      if (!lite) shrubs(O, [-12, -10.2, -8.4, -6.6, -2.6, 2.6, 6.2, 8.2, 10.2, 12], 1.5, ['#6a2f5a', '#cfd070', '#8aa84a', '#52264a']); shrubs(O, [-3.8, -3.2, 3.2, 3.8], -4.2, ['#6a2f5a', '#cfd070']);
       [-24, -19, 26, 28].forEach((x, i) => sbTree(O, x, 14 + (i % 2) * 3, 9.5 + i, '#3f7a38')); [-15, -22, 20, 26].forEach((x, i) => sbTree(O, x, 18, 11 + i, '#3a6a34')); O.cyl(-9, -16, .12, 0, 3.4, '#222', { n: 5 }); O.glowDot(-9, -16, 3.5, .3, '#ffe9a8'); }
-    function homeB(O) {   // barn-style: dark standing-seam metal, grey board siding, a stone-faced garage wing with two timber doors, a cupola, a gravel drive
+    function homeB(O, lite) {   // barn-style: dark standing-seam metal, grey board siding, a stone-faced garage wing with two timber doors, a cupola, a gravel drive
       const board = '#7a766c', board2 = '#6c685f', stone = '#8c7d6a', stone2 = '#a29682', metal = '#3a4047', metal2 = '#2f343a', wood = '#b5733a', black = '#1d2024';
+      if (!lite) {
       // main barn volume
       O.box(-15, 3, 0, 15, 0, .6, stone, { top: stone2 }); O.box(-15, 3, 0, 15, .6, 5.6, board, { top: board2 }); for (let x = -14.6; x < 3; x += 1.1) O.box(x - .03, x + .03, -.05, 0, .6, 5.6, board2);
       gabY(O, -15, 3, 0, 15, 5.6, 5.2, metal, board, .8); [-8.5, -3, 2, 9, 12].forEach(() => 0); for (let y = 0; y < 15; y += 1.6) { O.box(-6.1, -5.9, y, y + .06, 9.3, 10.9, metal2); }
@@ -26540,11 +26543,12 @@ window.jlaPause=pause;window.jlaResume=resume;
       O.box(3, 19, -3.5, 10, 0, 3.4, stone, { top: stone2 }); O.box(3, 19, 4.5, 10, 3.4, 5.6, board, { top: board2 }); O.face([[2.4, -4.2, 3.4], [19.6, -4.2, 3.4], [19.6, 10.4, 5.9], [2.4, 10.4, 5.9]], metal, { n: [0, -1] });
       [[5.0, 8.2], [9.0, 12.2]].forEach(([a, b]) => { O.box(a - .2, b + .2, -3.6, -3.45, 0, 3.0, '#d8d2c4'); O.box(a, b, -3.65, -3.5, 0, 2.8, wood); for (let x = a + .4; x < b; x += .4) O.box(x - .02, x + .02, -3.7, -3.65, 0, 2.8, '#8f5528'); O.box(a, b, -3.7, -3.65, 1.3, 1.36, '#8f5528'); O.box(a + .3, b - .3, -3.7, -3.65, 2.15, 2.6, '#33261a'); });
       O.box(13.5, 14.5, -3.6, -3.5, 0, 2.2, '#2c4a6a'); winF(O, 17, 1.0, -3.55, 1.4, 1.5, '#26323c', black); winF(O, 6.5, 3.7, -3.55, 1.4, 1.3, '#26323c', black); winF(O, 11.5, 3.7, -3.55, 1.4, 1.3, '#26323c', black);   // door and windows
+      }
       // gravel drive sweeping out to the road, flagstone walk and flower border
       O.box(-4, 12, -9, -3.5, 0, .05, '#a8918a'); O.box(2, 12.5, -22, -9, 0, .05, '#a8918a'); O.box(-5, 2.4, -14, -9, 0, .05, '#a8918a'); O.box(-1, 5, -4, 1, 0, .05, '#a8918a');
       for (let k = 0; k < 7; k++) O.box(19.3 + (k % 2) * .5, 21 + (k % 2) * .5, -4 + k * 1.3 - 9, -3 + k * 1.3 - 9 + .2, 0, .08, '#8f9296'); shrubs(O, [20.5, 21.6, 22.6, 23.6], -7, ['#e8d8d0', '#d9c4c0']); shrubs(O, [4, 16, 18.5], -4.7, ['#e8d8d0', '#7a9a52']);
       sbTree(O, -19, 8, 10.5, '#c8782a'); sbTree(O, -22, -4, 9, '#b8452a'); sbTree(O, 22, 16, 11, '#d8a030'); sbTree(O, 8, 20, 10, '#3f7a38'); sbTree(O, -8, 22, 11, '#c8782a'); sbTree(O, 26, 4, 8.5, '#b8452a'); O.cyl(10, -17, .12, 0, 3.4, '#222', { n: 5 }); O.glowDot(10, -17, 3.5, .3, '#ffe9a8'); }
-    const PL = {}; function parcelRefresh(P) { if (PL[P.i]) { const k = PLACES.indexOf(PL[P.i]); if (k >= 0) PLACES.splice(k, 1); } const a = Math.atan2(P.f[1], P.f[0]) + Math.PI / 2; PL[P.i] = { O: sbPlaceRot(new Obj(), parcelObj(P), a, 0, 0), x: P.x, y: P.y, r: 6, gp: P.i }; PLACES.push(PL[P.i]); gRedraw(); }
+    const PL = {}; function parcelRefresh(P) { if (PL[P.i]) { const k = PLACES.indexOf(PL[P.i]); if (k >= 0) PLACES.splice(k, 1); } const a = Math.atan2(P.f[1], P.f[0]) + Math.PI / 2; PL[P.i] = { O: sbPlaceRot(new Obj(), parcelObj(P), a, 0, 0), x: P.x, y: P.y, r: 6, gp: P.i }; if (P.st >= 4) { const vi = () => !(window.PCIN && window.PCIN(P.i)); PL[P.i].view = vi; PL[P.i].fview = vi; PL[P.i].r = 30; } PLACES.push(PL[P.i]); gRedraw(); }
     PARC.forEach(parcelRefresh);
     function parcelStep() { let ch = false; GS.next -= 1; GS.rent -= 1;
       PARC.forEach(P => { if (P.st < 1 || P.st > 3 || (P.st === 1 && P.by !== 'npc' && P.by !== 'crew')) return; P.t += 1; const need = [0, 20, 40, 60][P.st]; if (P.t >= need) { P.st++; P.t = 0; ch = true; parcelRefresh(P); if (P.st === 4 && P.by === 'you') say(`🏡 Your Beltway parcel ${P.i + 1} is finished — the home is yours; it rents out for $1,500 a minute.`); } });
@@ -26560,7 +26564,7 @@ window.jlaPause=pause;window.jlaResume=resume;
       const wa0 = walkAct; walkAct = function () { const P = nearP(); if (P) { parcelAct(P); walkHud(); return; } return wa0.apply(this, arguments); };
       const wh0 = walkHud; walkHud = function () { wh0.apply(this, arguments); try { const P = nearP(), g = id => document.getElementById(id); if (!P) return; g('wnear').textContent = `🏷 Beltway parcel ${P.i + 1} — ${gLabel(P)}${P.st === 0 ? ' · $' + P.price.toLocaleString() : P.by === 'you' ? ' · yours' : ''}`; g('wact').disabled = !(P.st === 0 || (P.st === 1 && P.by === 'you')); g('wact').textContent = P.st === 0 ? '⏎ Buy $' + Math.round(P.price / 1000) + 'K' : P.st === 1 && P.by === 'you' ? '⏎ Build $' + Math.round(PBUILD / 1000) + 'K' : '⏎ ' + gLabel(P); } catch (e) { } }; }
     const eg = window.estGps; window.estGps = () => [...(eg ? eg() : []), ...PARC.filter(P => P.st === 0 || P.by === 'you').map(P => ['🏷 Beltway parcel ' + (P.i + 1) + (P.st ? ' (yours)' : ' · $' + Math.round(P.price / 1000) + 'K for sale'), P.x, P.y])];
-    window.RGROW = { STREETS: STREETS.map(c => c[0]), WID: WID.map(w => w[0]), PARC, parcelAct, parcelRefresh, growWiden, growExtras, extras: growExtras, SNAME, EXCL, bigNear, jobs: ORD.map(j => j.n) };
+    window.RGROW = { homeA, homeB, PW, PD, STREETS: STREETS.map(c => c[0]), WID: WID.map(w => w[0]), PARC, parcelAct, parcelRefresh, growWiden, growExtras, extras: growExtras, SNAME, EXCL, bigNear, jobs: ORD.map(j => j.n) };
     setTimeout(() => { if (window.rvRefresh) rvRefresh(); }, 1500);   /* (the traffic's map takes in the widened streets and the crew's new ones) */
   } catch (e) { console.warn('Riverton growth failed to start; the game is unaffected', e); }
 })();
@@ -27063,9 +27067,36 @@ window.jlaPause=pause;window.jlaResume=resume;
     const compass = (x, y) => Math.abs(x - 540) > Math.abs(y) * 540 / 1240 ? (x > 540 ? 'East' : 'West') : (y > 0 ? 'South' : 'North');
     const cnt = {}; JOBS.forEach(j => { const m = j.pts0[j.pts0.length >> 1], c = (j.inner ? 'Inner ' : '') + compass(m[0], m[1]); cnt[c] = (cnt[c] || 0) + 1; j.name = `Beltway Frontage Rd ${c}${cnt[c] > 1 ? ' ' + cnt[c] : ''}`; FJ[j.name] = j; SN.add(j.name); });
     /* the links: a section runs on to a street at either end, or (if the ground between is closed) stops short */
+    /* a section with no street near either end (the open land west and east of the loop): the city lays a real road from it across open ground to the nearest street — round the water, the estates and the other parcels — not a long drive */
+    function streetWay(P, L) { const C = 10, thin = (x, y) => !blockedAt(x, y) && !inRiver(x, y, -1) && !canGrade(x, y) && canGrade(x, y + 40) && canGrade(x, y - 40), ok = (x, y) => (open(x, y) || thin(x, y)) && !bigNear(x, y, 2) && beltDist(x, y) > 38 && !PARC.some(q => Math.hypot(q.x - x, q.y - y) < 30) && !EXCL.some(e => Math.hypot(e[0] - x, e[1] - y) < e[2]);
+      let best = null;
+      [0, P.length - 1].forEach(ei => { const E = P[ei], R = 900, x0 = E[0] - R, y0 = E[1] - R, n = Math.round(2 * R / C) + 1, idx = (i, k) => k * n + i, dist = new Float32Array(n * n).fill(1e9), prev = new Int32Array(n * n).fill(-1), okc = new Int8Array(n * n);
+        const cell = (x, y) => [Math.round((x - x0) / C), Math.round((y - y0) / C)], tgt = new Map(); L.forEach(v => { const [i, k] = cell(v.x, v.y); if (i >= 0 && k >= 0 && i < n && k < n) tgt.set(idx(i, k), v); });
+        const pass = (i, k) => { const q = idx(i, k); if (!okc[q]) okc[q] = ok(x0 + i * C, y0 + k * C) ? 1 : 2; return okc[q] === 1; };
+        const [si, sk] = cell(E[0], E[1]); const heap = [[0, idx(si, sk)]]; dist[idx(si, sk)] = 0; okc[idx(si, sk)] = 1; let goal = -1;
+        const push = (e) => { heap.push(e); let c = heap.length - 1; while (c > 0) { const pa = (c - 1) >> 1; if (heap[pa][0] <= heap[c][0]) break; [heap[pa], heap[c]] = [heap[c], heap[pa]]; c = pa; } }, pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let c = 0; for (;;) { let m = c; const a = 2 * c + 1, b = a + 1; if (a < heap.length && heap[a][0] < heap[m][0]) m = a; if (b < heap.length && heap[b][0] < heap[m][0]) m = b; if (m === c) break; [heap[m], heap[c]] = [heap[c], heap[m]]; c = m; } } return t; };
+        let guard = 0; while (heap.length && guard++ < 150000) { const [d, q] = pop(); if (d > dist[q]) continue; if (tgt.has(q) && q !== idx(si, sk)) { goal = q; break; } const i = q % n, k = (q - i) / n;
+          for (let di = -1; di <= 1; di++) for (let dk = -1; dk <= 1; dk++) { if (!di && !dk) continue; const ni = i + di, nk = k + dk; if (ni < 0 || nk < 0 || ni >= n || nk >= n || !(pass(ni, nk) || tgt.has(idx(ni, nk)))) continue; if (di && dk && (!pass(i + di, k) || !pass(i, k + dk))) continue; const nd = d + (di && dk ? 1.414 : 1), nq = idx(ni, nk); if (nd < dist[nq]) { dist[nq] = nd; prev[nq] = q; push([nd, nq]); } } }
+        { let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (let q = 0; q < dist.length; q++) if (dist[q] < 1e9) { const i = q % n, k = (q - i) / n; a0 = Math.min(a0, x0 + i * C); a1 = Math.max(a1, x0 + i * C); b0 = Math.min(b0, y0 + k * C); b1 = Math.max(b1, y0 + k * C); } (streetWay.dbgs = streetWay.dbgs || []).push({ ei, bb: [a0, a1, b0, b1], tg: tgt.size }); }
+        if (goal < 0) return; const path = []; for (let q = goal; q >= 0; q = prev[q]) { const i = q % n, k = (q - i) / n; path.push([x0 + i * C, y0 + k * C]); } path.reverse();
+        const v = tgt.get(goal); path[path.length - 1] = [Math.round(v.x * 10) / 10, Math.round(v.y * 10) / 10];
+        const sees = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t <= d; t += 4) if (!ok(a[0] + (b[0] - a[0]) * t / d, a[1] + (b[1] - a[1]) * t / d) && t < d - 14) return false; return true; };
+        const out = [path[0]]; let a = 0; while (a < path.length - 1) { let b = path.length - 1; while (b > a + 1 && !sees(path[a], path[b])) b--; out.push(path[b]); a = b; } out[0] = E.slice();
+        const len = out.reduce((s2, q, i) => i ? s2 + Math.hypot(q[0] - out[i - 1][0], q[1] - out[i - 1][1]) : 0, 0); if (!best || len < best.len) best = { len, out, ei }; });
+      if (!best) return null; const way = best.out.slice(1); return best.ei === 0 ? [...way.reverse(), ...P] : [...P, ...way]; }
     function prep(j) { if (j.done != null) return j.pts; j.done = 1; j.pts = null;
-      try { const P = j.pts0; let a = anchorAt(P[0], j.inner, j.parcels, 190), b = anchorAt(P[P.length - 1], j.inner, j.parcels, 190); if (!a && !b) { a = anchorAt(P[0], j.inner, j.parcels, 760); b = anchorAt(P[P.length - 1], j.inner, j.parcels, 760); } if (!a && !b) return null; j.pts = [...(a ? [a] : []), ...P, ...(b ? [b] : [])]; } catch (e) { console.warn('frontage', e); } return j.pts; }
+      try { const P = j.pts0; let a = anchorAt(P[0], j.inner, j.parcels, 190), b = anchorAt(P[P.length - 1], j.inner, j.parcels, 190); if (!a && !b) { a = anchorAt(P[0], j.inner, j.parcels, 760); b = anchorAt(P[P.length - 1], j.inner, j.parcels, 760); } if (!a && !b) { const L = inRing(P[0][0], P[0][1]) ? ANCH.in : ANCH.out, w = streetWay(P, L); if (!w) return null; j.pts = w; return j.pts; } j.pts = [...(a ? [a] : []), ...P, ...(b ? [b] : [])]; } catch (e) { console.warn('frontage', e); } return j.pts; }
 
+    /* ── a parcel out on land with no street anywhere near it is set down on a stretch of the loop that the city can reach: every lot is on a real street, never at the end of a long drive ── */
+    function resite() { try { const okJ = JOBS.filter(j => prep(j)), cov = new Set(); okJ.forEach(j => j.parcels.forEach(q => cov.add(q.i)));
+        PARC.filter(q => !cov.has(q.i)).forEach(q => { let best = null;
+          okJ.forEach(j => { for (let s = j.s0; s <= j.s1; s += 12) { const a = at(s), sd = j.sd, cx = a[0] - a[3] * sd * 78, cy = a[1] + a[2] * sd * 78, tx = a[2], ty = a[3]; if (PARC.some(o => o !== q && Math.hypot(o.x - cx, o.y - cy) < 80)) continue;
+              let ok = true; for (const [u, v] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = cx + tx * u * 28 + (-ty) * v * 20, y = cy + ty * u * 28 + tx * v * 20; if (!valid(x, y) || beltDist(x, y) < 34 || bigNear(x, y, 3)) { ok = false; break; } } if (!ok) continue;
+              const d = Math.hypot(cx - q.x, cy - q.y); if (!best || d < best.d) best = { d, cx, cy, tx, ty, j, sd, s }; } });
+          if (!best) return; q.x = best.cx; q.y = best.cy; q.tx = best.tx; q.ty = best.ty; q.f = [-(-best.ty) * best.sd, -best.tx * best.sd]; q.s = best.s; q.sd = best.sd; JOBS.forEach(j => { const k = j.parcels.indexOf(q); if (k >= 0) j.parcels.splice(k, 1); }); best.j.parcels.push(q); cov.add(q.i); RG.parcelRefresh(q); }); } catch (e) { console.warn('resite', e); } }
+    setTimeout(resite, 2500);
+    /* the city builds the street first for a lot that has been bought: its section goes to the head of the crew's list */
+    setInterval(() => { try { PARC.forEach(q => { if (!(q.st >= 1)) return; const j = JOBS.find(j => j.parcels.includes(q)); if (!j || CREW.roads.some(R => R.name === j.name)) return; const k = CREWJOBS.findIndex(J => J.n === j.name); if (k > 0 && !j.pushed) { j.pushed = 1; const [J] = CREWJOBS.splice(k, 1); CREWJOBS.unshift(J); } }); } catch (e) { } }, 3000);
     /* ── on the crew's list, ahead of the streets: the next job ── */
     const at0 = CREWJOBS.findIndex(j => j.n === 'Meadow Ln'), jobs = JOBS.map(j => ({ n: j.name, pts: () => prep(j).map(p => p.slice()), need: () => !!prep(j), grow: 1 }));
     CREWJOBS.splice(at0 + 1, 0, ...jobs);
@@ -27079,7 +27110,7 @@ window.jlaPause=pause;window.jlaResume=resume;
       dirty(); if (n) say(`🛣 ${R.name} is open — ${n} Beltway parcel${n > 1 ? 's' : ''} now have driveway access.`); }
     { const h0 = window.__rdHook; window.__rdHook = R => { try { h0 && h0(R); } catch (e) { } try { if (FJ[R.name]) fDone(R); } catch (e) { console.warn('frontage', e); } };
       CREW.roads.forEach(R => { if (FJ[R.name]) { try { RG.extras(R); fDone(R); } catch (e) { } } }); }
-    window.RFRONT = { JOBS, FJ, prep, fDone };
+    window.RFRONT = { JOBS, FJ, prep, fDone, sw: streetWay, anch: () => ANCH, dbg: () => streetWay.dbgs };
 
     /* ════════ THE RMW HILL ST LOT: RMW pays for the pavement, the lights and the charging bays; the crew does the work ════════ */
     const LKEY = 'mvlab.rmlot.v1', X0 = 2798, X1 = 2982, Y0 = 746, Y1 = 764, BAY = 4.5;
@@ -27463,7 +27494,7 @@ window.jlaPause=pause;window.jlaResume=resume;
     /* ── walking ── */
     const sm = (t, n) => { const q = Math.max(0, Math.min(1, t)) * n, i = Math.floor(q), f = q - i; return (i + Math.min(1, f / .35)) / n; };
     function flightZ(f, y) { const t = (f.y1 - y) / (f.y1 - f.y0), lo = f.zLo == null ? F[1] - 4.3 : f.zLo; return lo + (f.zHi - lo) * sm(t, f.ramp ? 22 : 16); }
-    function step(px, py, pz) { if (!WALK.on || WALK.inBus) { BLT.in = false; return; }
+    function step(px, py, pz) { if (!WALK.on || WALK.inBus) { BLT.in = false; { const q = (typeof DRV !== 'undefined' && DRV) || WALK, dd = Math.hypot(q.x - CX, q.y - CY); BLT.near = dd < 380; if (BLT.near && !ready) build(); } return; }   /* (in a car you see it too) */
       const d = Math.hypot(WALK.x - CX, WALK.y - CY); const was = BLT.near; BLT.near = d < 380; if (BLT.near && !ready) build();
       if (d > 170) { if (BLT.lv !== -1 || BLT.st) { BLT.lv = -1; BLT.st = null; BLT.in = false; } return; }
       const [ox, oy] = toP(px, py); let [nx, ny] = toP(WALK.x, WALK.y), lv = BLT.lv, st = BLT.st;
@@ -27482,6 +27513,7 @@ window.jlaPause=pause;window.jlaResume=resume;
         else { if (!stand(lv, nx, ny)) { if (stand(lv, ox, ny)) nx = ox; else if (stand(lv, nx, oy)) ny = oy; else { nx = ox; ny = oy; } fin(nx, ny, F[lv]); } else WALK.z = F[lv]; } }
       /* where am I? */
       if (BLT.st) BLT.in = !BLT.st.ramp; else if (BLT.lv >= 0) { const r = roomAt(BLT.lv, ...toP(WALK.x, WALK.y)); BLT.in = !!r && r.t !== 'o'; if (r && r.n !== BLT.room) { BLT.room = r.n; if (BLT.in) say('🏛 Biltmore · ' + r.n + ' · ' + ['basement', 'first floor', 'second floor', 'third floor'][BLT.lv]); } } else BLT.in = false; }
+    setInterval(() => { try { if (WALK.on && !WALK.inBus) return; const q = DRV, dd = Math.hypot(q.x - CX, q.y - CY); BLT.near = dd < 380; if (BLT.near && !ready) build(); } catch (e) { console.error('biltmore near', e); } }, 400);   /* (driving up: the house is there to see) */
     { const ws = walkStep; walkStep = function (dt, vr) { const px = WALK.x, py = WALK.y, pz = WALK.z; ws(dt, vr); try { step(px, py, pz); } catch (e) { console.error('biltmore', e); } }; }
     { const pc = pgCeil; pgCeil = function (cz) { cz = pc(cz); if (!BLT.in || !BLT.near) return cz; const k = BLT.st && !BLT.st.ramp ? BLT.st.hi : BLT.lv; if (k < 0) return cz; return Math.min(cz, F[k] + CHs[k] - .25); }; }
     /* ── lighting: like the mansions, the nearest ceiling lights become real lights and the room gets a steady warm ambient ── */
@@ -28321,6 +28353,109 @@ window.HSL_PHOTOS={"0": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
     document.addEventListener('input', e => { /* keep what is typed while the phone redraws */ if (e.target && e.target.id === 'hs-q') { const pg = PHONE.v && PHONE.v.page; if (pg && pg.type === 'hsly') pg.qd = e.target.value; } }, true);
     window.HSLX = { all, act };
   } catch (e) { console.error('housely', e); }
+})();
+
+/* ── the Beltway parcel homes: walk in at the front door ───────────────────────────────────────────────────
+   A built home (stage 4) has a real inside: rooms with floors, walls, doorways, windows, furniture and lights. The outside shows while you are
+   out; walk in through the front door and the shell steps aside for the inside (with the lawn and drive left standing). Walls and furniture
+   stop you; the doorways and arches are open. Plans are in the home's own frame: x along the frontage, y back from the front (the front faces −y). */
+(function () {
+  'use strict';
+  try {
+    const RG = window.RGROW; if (!RG || !RG.PARC || !RG.homeA) return;
+    const PARC = RG.PARC, T = .4, RAD = .3, IN = { i: -1 }, IS = {};
+    window.PCIN = i => IN.i === i;
+    const styleOf = P => (P.i % 2 ? 'A' : 'B');
+    const glassF = (O, x0, x1, y0, y1, z0, z1, col) => { const q = [[x0, y0, z0], [x1, y1, z0], [x1, y1, z1], [x0, y0, z1]]; O.face(q, col || '#9cc4dc', { a: .24, bias: .4 }); O.face(q.slice().reverse(), col || '#9cc4dc', { a: .24, bias: .4 }); };
+
+    /* one home's inside: S.O the solid things, S.C the rectangles that stop you, S.R the floor areas (where "inside" is), S.ceil the ceiling */
+    function newS(H) { return { O: new Obj(), ceil: new Obj(), C: [], R: [], H }; }
+    function wall(S, ax, at, a0, a1, gaps, col, trim) { const O = S.O, h = T / 2, H = S.H; gaps = (gaps || []).slice().sort((p, q) => p[0] - q[0]);
+      const seg = (u0, u1, z0, z1, c) => { if (u1 - u0 < .01) return; if (ax === 'h') O.box(u0, u1, at - h, at + h, z0, z1, c || col); else O.box(at - h, at + h, u0, u1, z0, z1, c || col); };
+      const blk = (u0, u1) => { if (u1 - u0 < .01) return; S.C.push(ax === 'h' ? [u0, u1, at - h, at + h] : [at - h, at + h, u0, u1]); };
+      let u = a0; gaps.forEach(([g0, g1, k]) => { seg(u, g0, 0, H); blk(u, g0);
+        if (k === 'win') { seg(g0, g1, 0, .95); seg(g0, g1, 2.5, H); blk(g0, g1); if (ax === 'h') glassF(O, g0, g1, at, at, .95, 2.5); else glassF(O, at, at, g0, g1, .95, 2.5);
+          if (ax === 'h') { O.box(g0, g1, at - h - .02, at + h + .02, .93, .99, trim); } else { O.box(at - h - .02, at + h + .02, g0, g1, .93, .99, trim); } }
+        else seg(g0, g1, 2.55, H, trim);
+        u = g1; });
+      seg(u, a1, 0, H); blk(u, a1); }
+    const fb = (S, x0, x1, y0, y1, z0, z1, col, solid, top) => { S.O.box(x0, x1, y0, y1, z0, z1, col, top ? { top } : undefined); if (solid !== false) S.C.push([x0, x1, y0, y1]); };
+    const lamp = (S, x, y, z, col) => { S.O.glowDot(x, y, z == null ? S.H - .25 : z, .5, col || '#ffe9b8'); S.O.box(x - .25, x + .25, y - .25, y + .25, (z == null ? S.H - .25 : z) + .1, (z == null ? S.H - .25 : z) + .2, '#e8dcc0'); };
+    const floor = (S, x0, x1, y0, y1, col) => S.O.box(x0, x1, y0, y1, 0, .06, col);
+    const rug = (S, x0, x1, y0, y1, col) => S.O.box(x0, x1, y0, y1, .06, .1, col);
+    const chair = (S, x, y, col) => { fb(S, x - .25, x + .25, y - .25, y + .25, .06, .5, col || '#6a4a2c', false); fb(S, x - .25, x + .25, y + .2, y + .27, .5, 1.0, col || '#6a4a2c', false); };
+    const bed = (S, x0, x1, y0, y1, col) => { fb(S, x0, x1, y0, y1, .06, .55, '#e8e2d6'); fb(S, x0 + .05, x1 - .05, y0 + .05, y1 - .05, .55, .75, col || '#5a6a8a', false); fb(S, x0, x0 + .12, y0, y1, .06, 1.5, '#5a3a22'); [[y0 + .25, y0 + .85], [y1 - .85, y1 - .25]].forEach(([a, b]) => S.O.box(x0 + .2, x0 + .75, a, b, .75, .95, '#f4efe4')); };
+    const bath = (S, x0, x1, y0, y1) => { fb(S, x0, x1, y0, y1, .06, .7, '#f2f0ec'); S.O.box(x0 + .15, x1 - .15, y0 + .15, y1 - .15, .7, .72, '#9cc4dc'); };
+    const wc = (S, x, y) => { fb(S, x - .2, x + .2, y - .3, y + .3, .06, .45, '#f2f0ec'); fb(S, x - .2, x + .2, y + .2, y + .35, .45, .95, '#f2f0ec', false); };
+    const vanity = (S, x0, x1, y0, y1) => { fb(S, x0, x1, y0, y1, .06, .9, '#8a6a48', true, '#e8e4dc'); S.O.box(x0 + .1, x1 - .1, y0 - .02, y0 + .02, 1.1, 1.8, '#cfd6dc'); };
+    const sofa = (S, x0, x1, y0, y1, col, back) => { fb(S, x0, x1, y0, y1, .06, .5, col); if (back === 'w') fb(S, x0, x0 + .35, y0, y1, .5, 1.0, col, false); else if (back === 'e') fb(S, x1 - .35, x1, y0, y1, .5, 1.0, col, false); else if (back === 's') fb(S, x0, x1, y0, y0 + .35, .5, 1.0, col, false); else fb(S, x0, x1, y1 - .35, y1, .5, 1.0, col, false); };
+    const table = (S, x0, x1, y0, y1, col, h) => { fb(S, x0, x1, y0, y1, h - .06, h, col, true); [[x0 + .1, y0 + .1], [x1 - .15, y0 + .1], [x0 + .1, y1 - .15], [x1 - .15, y1 - .15]].forEach(([a, b]) => S.O.box(a, a + .08, b, b + .08, .06, h - .06, col)); };
+    const tv = (S, x0, x1, y, dir) => { S.O.box(x0, x1, y - .04, y + .04, 1.0, 2.0, '#15171a'); S.O.box(x0 + .05, x1 - .05, y - .05 * dir, y - .06 * dir, 1.05, 1.95, '#27323d'); };
+    const shelf = (S, x0, x1, y0, y1) => { fb(S, x0, x1, y0, y1, .06, 2.2, '#6a4a2c'); for (let z = .5; z < 2.2; z += .5) S.O.box(x0 + .05, x1 - .05, y0 + .03, y1 - .03, z, z + .04, '#8a6a48'); for (let k = 0; k < 6; k++) { const u = x0 + (x1 - x0) * (k + .5) / 6, c = ['#8a3a3a', '#3a5a8a', '#4a7a4a', '#c8a050'][k % 4]; S.O.box(u - .1, u + .1, y0 + .1, y1 - .1, 1.0, 1.4, c); } };
+    const plant = (S, x, y) => { fb(S, x - .25, x + .25, y - .25, y + .25, .06, .45, '#8a5a3a'); S.O.ball(x, y, .9, .55, '#3f7a38', { n: 7 }); };
+
+    /* ── A: the brick two-storey (ground floor): foyer, living room, kitchen, dining, master suite, bath, garage ── */
+    function planA() { const S = newS(3.3), wc0 = '#efe6d4', tr = '#d8ccb0';
+      S.R = [[-12.8, 12.8, .2, 13.8], [-4.4, 4.4, -3.6, .2], [13, 24.8, 1.2, 12.8]];
+      floor(S, -12.8, 12.8, .2, 13.8, '#b8885a'); floor(S, -4.4, 4.4, -3.6, .2, '#cdbfa4'); floor(S, -4.4, 4.4, .2, 6.5, '#cdbfa4'); floor(S, 4.4, 12.8, 8, 13.8, '#dcd8d0'); floor(S, 4.4, 12.8, .2, 8, '#d8d0c0'); floor(S, 13, 24.8, 1.2, 12.8, '#8e8e8c');
+      wall(S, 'h', .2, -12.8, -4.4, [[-11.7, -10.3, 'win'], [-7.7, -6.3, 'win']], wc0, tr); wall(S, 'h', .2, 4.4, 12.8, [[6.8, 8.2, 'win'], [10.4, 11.8, 'win']], wc0, tr);
+      wall(S, 'h', -3.6, -4.4, 4.4, [[-1.1, 1.1, 'door']], wc0, tr); wall(S, 'v', -4.4, -3.6, .2, [], wc0, tr); wall(S, 'v', 4.4, -3.6, .2, [], wc0, tr);
+      wall(S, 'v', 12.8, .2, 13.8, [[3, 5.2, 'door'], [9, 10.6, 'win']], wc0, tr); wall(S, 'v', -12.8, .2, 13.8, [[2, 3.6, 'win'], [5.5, 7.1, 'win'], [9.5, 11.1, 'win']], wc0, tr);
+      wall(S, 'h', 13.8, -12.8, 12.8, [[-10, -8.6, 'win'], [-1, 1, 'win'], [8, 9.6, 'win']], wc0, tr);
+      wall(S, 'h', 1.2, 13, 24.8, [], '#d8d2c4', tr); wall(S, 'v', 24.8, 1.2, 12.8, [[6, 7.6, 'win']], '#d8d2c4', tr); wall(S, 'h', 12.8, 13, 24.8, [], '#d8d2c4', tr);
+      wall(S, 'v', -4.4, .2, 13.8, [[2, 5.5, 'arch'], [9, 11, 'door']], wc0, tr); wall(S, 'v', 4.4, .2, 13.8, [[1.5, 6.5, 'arch'], [9, 11, 'door']], wc0, tr);
+      wall(S, 'h', 8, -12.8, -4.4, [], wc0, tr); wall(S, 'h', 8, 4.4, 12.8, [], wc0, tr); wall(S, 'h', 6.5, -4.4, 4.4, [[-2.6, 2.6, 'arch']], wc0, tr);
+      /* living room */ rug(S, -11.5, -6, 2, 6.6, '#7a4a3a'); sofa(S, -12.4, -10.6, 2.4, 6.4, '#4a5a6a', 'w'); table(S, -9.6, -8.2, 3.5, 5.3, '#6a4a2c', .45); fb(S, -10.5, -6.8, 7.3, 7.8, .06, .5, '#5a3a22'); tv(S, -10, -7.2, 7.8, 1); chair(S, -7.6, 1.2, '#4a5a6a'); plant(S, -5.2, .9); plant(S, -5.2, 7.2); shelf(S, -12.5, -11.4, .5, 1.9); lamp(S, -8.6, 4);
+      /* foyer */ rug(S, -2, 2, -3, 3, '#a8483a'); fb(S, 2.6, 4.2, -3.3, -2.5, .06, .85, '#6a4a2c'); S.O.box(2.8, 4.0, -3.4, -3.37, 1.3, 2.3, '#cfd6dc'); lamp(S, 0, -1.5); lamp(S, 0, 3);
+      /* dining */ table(S, -2, 2, 8.6, 11.6, '#7a5a38', .8); [[-1.2, 8.1], [0, 8.1], [1.2, 8.1], [-1.2, 12.1], [0, 12.1], [1.2, 12.1]].forEach(([x, y]) => chair(S, x, y)); fb(S, -3.2, 3.2, 13.2, 13.7, .06, 1.9, '#6a4a2c'); lamp(S, 0, 10.1, 2.4, '#ffd89a');
+      /* kitchen */ fb(S, 5, 12.4, 7.0, 7.8, .06, .95, '#e8e2d6', true, '#4a4a4a'); fb(S, 6.8, 10.6, 3.2, 4.6, .06, 1.0, '#e8e2d6', true, '#3a3a3a'); fb(S, 11.4, 12.5, .5, 1.7, .06, 2.0, '#c9ced2'); S.O.box(8, 9.2, 7.1, 7.7, .95, 1.0, '#222'); S.O.box(5.5, 6.7, 7.2, 7.7, .95, 1.0, '#9aa4ac'); fb(S, 5, 12.4, 7.55, 7.8, 1.5, 2.2, '#8a6a48', false);
+      [7.3, 8.7, 10.1].forEach(x => { fb(S, x - .2, x + .2, 2.4, 2.8, .06, .7, '#6a4a2c', false); }); lamp(S, 8.6, 4, 2.6);
+      /* master suite */ bed(S, -12.5, -8.2, 10, 12.8, '#6a5a8a'); fb(S, -12.5, -11.9, 9.1, 9.8, .06, .6, '#6a4a2c'); fb(S, -12.5, -11.9, 13, 13.6, .06, .6, '#6a4a2c'); fb(S, -9, -5.4, 8.3, 8.9, .06, 1.0, '#6a4a2c'); rug(S, -10.5, -6.5, 9.6, 13.2, '#8a8a7a'); lamp(S, -8.6, 11);
+      /* bathroom */ bath(S, 9.5, 12.5, 12.2, 13.6); vanity(S, 5.8, 8.8, 13.1, 13.7); wc(S, 11.8, 9.3); fb(S, 11.3, 12.5, 10.4, 11.6, .06, 1.0, '#e8e8e8'); rug(S, 5.5, 8.5, 9.5, 11.5, '#9cb4c4'); lamp(S, 8.5, 11);
+      /* garage */ fb(S, 23.2, 24.6, 3, 10, .06, .95, '#7a5a38', true, '#b8a888'); fb(S, 23.4, 24.6, 3, 10, 1.0, 2.4, '#5a5a5a', false); fb(S, 14, 15.5, 11.4, 12.7, .06, 1.6, '#4a5a6a'); fb(S, 16, 17.2, 11.5, 12.7, .06, 1.2, '#8a6a48'); fb(S, 18, 19.4, 11.5, 12.7, .06, .9, '#8a6a48'); [[14.2, 18.8], [19.4, 24]].forEach(([a, b]) => { S.O.box(a, b, 1.4, 1.5, .1, 2.7, '#ebe6da'); for (let k = 0; k < 3; k++) S.O.box(a + .3, b - .3, 1.38, 1.4, .3 + k * .8, .9 + k * .8, '#dcd6c8'); }); lamp(S, 16.5, 7, 3.0, '#f0f4ff'); lamp(S, 21, 7, 3.0, '#f0f4ff');
+      lamp(S, -8.6, 11, 3.05); return S; }
+
+    /* ── B: the barn house: great room with a stone fireplace, kitchen, dining, a bedroom and bath at the back, entry, gallery, garage ── */
+    function planB() { const S = newS(4.2), bw = '#b9ae98', tr = '#5a4a3a', gw = '#aaa496';
+      S.R = [[-14.6, 2.6, .4, 14.6], [3.2, 12.8, -3.1, 5.8], [13.2, 18.6, -3.1, 5.8], [3.2, 18.6, 6, 9.6], [2.4, 3.4, 6.4, 9.4]];
+      floor(S, -14.8, 2.8, .2, 14.8, '#92683f'); floor(S, 3, 18.8, 6, 9.8, '#92683f'); floor(S, 13, 18.8, -3.3, 6, '#8a7d6a'); floor(S, 3, 13, -3.3, 6, '#8e8e8c'); floor(S, -5, 2.8, 10, 14.8, '#d8d4cc');
+      wall(S, 'h', .2, -14.8, 2.8, [[-13.6, -12.4, 'win'], [-9.6, -4.6, 'win'], [-2.1, -.9, 'win']], bw, tr); wall(S, 'v', -14.8, .2, 14.8, [[4, 6, 'win'], [9, 11, 'win']], bw, tr); wall(S, 'h', 14.8, -14.8, 2.8, [[-12, -10, 'win'], [-2, 0, 'win']], bw, tr);
+      wall(S, 'v', 2.8, .2, 14.8, [[6.4, 9.4, 'arch'], [11, 13, 'win']], bw, tr);
+      wall(S, 'h', -3.3, 3, 18.8, [[13.5, 14.5, 'door']], gw, tr); wall(S, 'v', 18.8, -3.3, 9.8, [[1, 3, 'win'], [6.5, 8.5, 'win']], gw, tr); wall(S, 'h', 9.8, 3, 18.8, [[5, 7, 'win'], [11, 13, 'win']], gw, tr); wall(S, 'v', 3, -3.3, 6, [], gw, tr);
+      wall(S, 'h', 6, 3, 12.8, [[7, 9.4, 'door']], gw, tr); wall(S, 'v', 13, -3.3, 6, [], gw, tr);
+      wall(S, 'h', 10, -14.8, 2.8, [[-12, -10.2, 'door'], [-1, 1, 'door']], bw, tr); wall(S, 'v', -5, 10, 14.8, [], bw, tr);
+      /* great room */ S.O.box(-14.8, -13.2, 3.6, 8.4, 0, S.H, '#8c7d6a'); S.O.box(-13.2, -12.4, 3.4, 8.6, 0, .35, '#a29682'); S.C.push([-14.8, -12.4, 3.4, 8.6]); S.O.box(-14.7, -13.1, 5.2, 6.8, .35, 1.2, '#1a1410'); S.O.glowDot(-13.5, 6, .8, .7, '#ff9a3a');
+      rug(S, -12, -6, 2.2, 8.4, '#9a4a3a'); sofa(S, -11, -8, 1.4, 2.4, '#5a6a7a', 's'); sofa(S, -11, -8, 8.2, 9.2, '#5a6a7a', 'n'); fb(S, -10.9, -10.0, 3.6, 7.2, .06, .55, '#5a6a7a'); table(S, -9.5, -7.5, 4.2, 6.2, '#4a3220', .45); chair(S, -6.8, 5.2, '#8a5a3a'); lamp(S, -9, 5.2, 4.0); lamp(S, -3, 6, 4.0);
+      table(S, -5.5, -1.5, 3, 5.6, '#5a3a22', .8); [[-5, 2.5], [-3.5, 2.5], [-2, 2.5], [-5, 6.1], [-3.5, 6.1], [-2, 6.1]].forEach(([x, y]) => chair(S, x, y));
+      fb(S, 1.8, 2.6, .6, 5.6, .06, .95, '#d8d2c6', true, '#3a3a3a'); fb(S, -1.6, .4, 7.4, 9.2, .06, 1.0, '#d8d2c6', true, '#3a3a3a'); [-1.2, -.4, .4].forEach(() => 0); fb(S, 1.7, 2.7, 9.9 - 3.4, 9.9 - 3.4 + 1.1, .06, 2.0, '#c9ced2'); fb(S, 1.5, 2.6, 5.7, 6.2, .06, .95, '#d8d2c6'); S.O.box(1.9, 2.5, 2, 3, .95, 1.0, '#222');
+      /* back rooms */ bed(S, -14.6, -10.2, 11.4, 14.2, '#8a4a4a'); fb(S, -14.6, -14, 10.5, 11.2, .06, .6, '#6a4a2c'); fb(S, -14.6, -14, 14.3, 14.7, .06, .6, '#6a4a2c'); fb(S, -9, -6, 10.4, 11.0, .06, 1.0, '#6a4a2c'); rug(S, -11.5, -7, 11, 14, '#7a8a7a'); lamp(S, -9.5, 12.5, 4.0);
+      bath(S, -1.2, 2.2, 13.2, 14.6); vanity(S, -4.6, -2.0, 14, 14.7); wc(S, -4.2, 11); lamp(S, -1, 12.5, 4.0);
+      /* entry, kitchenette, gallery, garage */ rug(S, 13.6, 18.2, -2.4, 1.2, '#8a3a2a'); fb(S, 14.4, 16.6, -2.9, -2.4, .06, .5, '#6a4a2c'); fb(S, 17.6, 18.7, .5, 5.4, .06, .95, '#d8d2c6', true, '#3a3a3a'); fb(S, 14.6, 16.2, 2.4, 4.0, .06, 1.0, '#d8d2c6', true, '#3a3a3a'); [14.9, 15.6].forEach(x => chair(S, x, 1.7)); lamp(S, 16, 1, 4.0); plant(S, 18.2, -2.7);
+      shelf(S, 8, 11, 9.3, 9.7); fb(S, 4, 4.5, 8.3, 9.6, .06, .5, '#6a4a2c'); chair(S, 5.5, 7.5, '#8a5a3a'); chair(S, 6.6, 7.5, '#8a5a3a'); rug(S, 4.5, 8, 6.4, 9.2, '#7a5a3a'); lamp(S, 10, 8, 4.0); lamp(S, 15.5, 8, 4.0);
+      fb(S, 11.6, 12.7, -2.9, 2, .06, 1.0, '#7a5a38', true, '#b8a888'); fb(S, 11.6, 12.7, -2.9, 2, 1.05, 2.4, '#5a5a5a', false); fb(S, 3.3, 4.6, 1.5, 2.8, .06, 1.2, '#8a6a48'); fb(S, 3.3, 4.6, 3.2, 4.6, .06, .9, '#8a6a48'); [[5, 8.2], [9, 12.2]].forEach(([a, b]) => { S.O.box(a - .2, b + .2, -3.1, -3.0, .1, 3.0, '#b5733a'); for (let x = a; x < b; x += .4) S.O.box(x, x + .04, -3.0, -2.96, .1, 3.0, '#8f5528'); }); lamp(S, 8, 1, 4.0, '#f0f4ff');
+      S.O.glowDot(-6, 7, 3.6, .5, '#ffe3a0'); return S; }
+
+    /* ── put one home's inside into the world, once, when you are near ── */
+    function build(P) { if (IS[P.i]) return IS[P.i]; const A = styleOf(P) === 'A', S = A ? planA() : planB(), a = Math.atan2(P.f[1], P.f[0]) + Math.PI / 2;
+      S.R.forEach(([x0, x1, y0, y1]) => S.ceil.box(x0 - .2, x1 + .2, y0 - .2, y1 + .2, S.H, S.H + .2, A ? '#f2ede2' : '#8a7a62'));
+      if (!A) for (let x = -14; x < 2.6; x += 2.4) S.ceil.box(x, x + .3, .4, 14.6, S.H - .35, S.H, '#4a3220');
+      const lite = new Obj(); (A ? RG.homeA : RG.homeB)(lite, true);
+      const put = (O, view, fview, r) => { const p = { O: sbPlaceRot(new Obj(), O, a, 0, 0), x: P.x, y: P.y, z: 0, r: r || 45, view, fview }; PLACES.push(p); return p; }, here = () => IN.i === P.i;
+      put(S.O, here, here); put(S.ceil, () => false, () => here() && FPV.on && !FPV.tp); put(lite, here, here, 70);
+      const st = { S, a, c: Math.cos(a), s: Math.sin(a) }; IS[P.i] = st; return st; }
+    const toL = (P, st, x, y) => { const dx = x - P.x, dy = y - P.y; return [dx * st.c + dy * st.s, -dx * st.s + dy * st.c]; }, toW = (P, st, lx, ly) => [P.x + lx * st.c - ly * st.s, P.y + lx * st.s + ly * st.c];
+    const blocked = (st, x, y) => st.S.C.some(([x0, x1, y0, y1]) => x > x0 - RAD && x < x1 + RAD && y > y0 - RAD && y < y1 + RAD), inside = (st, x, y) => st.S.R.some(([x0, x1, y0, y1]) => x > x0 && x < x1 && y > y0 && y < y1);
+    const said = {};
+    function pcStep(px, py) { if (!WALK.on || WALK.inBus) { IN.i = -1; return; }
+      let P = null, bd = 60; for (const q of PARC) { if (q.st < 4) continue; const d = Math.hypot(q.x - WALK.x, q.y - WALK.y); if (d < bd) { bd = d; P = q; } }
+      if (!P) { IN.i = -1; return; }
+      const st = build(P), [ox, oy] = toL(P, st, px, py); let [nx, ny] = toL(P, st, WALK.x, WALK.y);
+      if (blocked(st, nx, ny) && !blocked(st, ox, oy)) { if (!blocked(st, nx, oy)) ny = oy; else if (!blocked(st, ox, ny)) nx = ox; else { nx = ox; ny = oy; } const w = toW(P, st, nx, ny); WALK.x = w[0]; WALK.y = w[1]; }
+      const was = IN.i, now = inside(st, nx, ny) ? P.i : -1; IN.i = now;
+      if (now >= 0 && was !== now && !said[now]) { said[now] = 1; try { say(`🏠 Beltway parcel ${P.i + 1}${P.by === 'you' ? ' — your home' : ''}. Walk through the doorways; the garage is off the kitchen.`); } catch (e) { } } }
+    { const ws = walkStep; walkStep = function (dt, vr) { const px = WALK.x, py = WALK.y; ws.apply(this, arguments); try { pcStep(px, py); } catch (e) { console.error('[parcel homes]', e); } }; }
+    window.PCH = { step: pcStep, build, IS, IN, styleOf, plans: { planA, planB } };
+  } catch (e) { console.error('[parcel homes]', e); }
 })();
 
 /*FARMEND*/
