@@ -5266,7 +5266,10 @@ function shopFront(O, x0, x1, H1, o) { const wall = o.wall, trim = o.trim || '#e
   O.box(x0, x0 + px, 0, DP, 0, H1, wall, { noTop: 1 }); O.box(x1 - px, x1, 0, DP, 0, H1, wall, { noTop: 1 }); if (flat) O.box(dx1, fx0, 0, DP, 0, fz, wall, { noTop: 1 });   // the piers
   O.box(x0 + px, x1 - px, 0, DP, fz, H1, wall, { noTop: 1 }); O.box(x0 + .6, x1 - .6, -.1, 0, fz + .1, H1 - .12, o.col, { noTop: 1 }); O.text((x0 + x1) / 2, -.13, (fz + H1) / 2, o.name, { size: .5, col: '#ffffff', face: 'y', n: [0, -1] });   // the fascia and its name board
   ledge(O, x0 - .05, x1 + .05, H1, H1 + .22, .3, trim);   // the cornice over the shop
-  O.box(wx0, wx1, .12, DP, 0, .55, '#4a423a', { top: '#6a625a' }); bar(O, wx0, wx1, .3, .55, fz - .05, '#2a3a48', { bias: .02, glow: '#f4d8a0' });   // the stall riser; the display glass
+  O.box(wx0, wx1, .12, DP, 0, .55, '#4a423a', { top: '#6a625a' }); bar(O, wx0, wx1, DP - .03, .55, fz - .05, '#cbb894', { bias: .02, glow: '#f4d8a0' }); bar(O, wx0, wx1, .3, .55, fz - .05, '#7a9ab0', { bias: .03, a: .22 });   // the stall riser; the lit shop behind its glass (the glass is clear)
+  { let hs = 0; for (let i = 0; i < String(o.name).length; i++) hs = (hs * 31 + String(o.name).charCodeAt(i)) | 0; const PC = ['#c8322a', '#2a5aa8', '#e8c030', '#3a8a4a', '#f2f2ee', '#8a4a8a', '#d8782a'], n = Math.max(2, Math.floor((wx1 - wx0) / .55)); bar(O, wx0 + .05, wx1 - .05, DP - .35, 1.18, 1.26, '#8a6a46', { bias: .04 }); bar(O, wx0 + .05, wx1 - .05, DP - .35, .6, .66, '#8a6a46', { bias: .04 });
+    for (let i = 0; i < n; i++) { const x = wx0 + .15 + i * (wx1 - wx0 - .3) / n, w = .26 + ((hs >> (i % 9)) & 3) * .04, c = PC[(Math.abs(hs) + i * 3) % PC.length], c2 = PC[(Math.abs(hs) + i * 5 + 2) % PC.length]; bar(O, x, x + w, DP - .36, 1.26, 1.26 + .22 + ((hs >> i) & 1) * .12, c, { bias: .05 }); bar(O, x, x + w, DP - .36, .66, .66 + .2 + ((hs >> (i + 2)) & 1) * .14, c2, { bias: .05 }); }
+    bar(O, wx0 + .1, wx1 - .1, DP - .04, fz - .5, fz - .42, '#fff2d0', { bias: .06, glow: '#fff2d0' }); }
   O.box(wx0, wx1, .04, .3, .55, .62, trim); bar(O, wx0, wx1, .26, fz - .15, fz - .05, FRAME); bar(O, wx0, wx1, .26, fz - .62, fz - .54, FRAME);   // the sill, the head, the transom bar
   const nm = Math.max(1, Math.round((wx1 - wx0) / 1.9)); for (let i = 1; i < nm; i++) { const x = wx0 + (wx1 - wx0) * i / nm; bar(O, x - .04, x + .04, .26, .55, fz - .05, FRAME); }   // the mullions
   doorway(O, dx0, dx1, fz, DP, { leaf: '#3a3a3e', num: o.num });   // the shop door, back in its lobby
@@ -11473,7 +11476,7 @@ const GPSCH = [['⛽ Fuel & charging', /⛽|⚡|charg|fuel|gas/i], ['🏨 Hotels
 const GPSAL = { gas: 'fuel', petrol: 'fuel', ev: 'charg', charger: 'charg', hospital: 'hospital', doctor: 'hospital', cops: 'police', food: 'diner', eat: 'diner', bank: 'bank', home: 'house', flight: 'airport', plane: 'airport' };
 /* Riverton East's new buildings (the auto shop, the pool, the cinema, the courts…) are destinations the moment they are finished */
 const gpsDests = function () { const D = gpsDests0(); try { const IC = { auto: '🔧', pool: '🏊', hoop: '🏀', court: '🏀', trucks: '🚚', wash: '🧽', bowling: '🎳', chapel: '⛪', pizza: '🍕', laundry: '🧺', barber: '💈', coffee: '☕', cinema: '🎬', daycare: '🧒', hotel: '🏨', office: '🏢', park: '🌳', shops: '🛍️', town: '🏘️', apt: '🏢', house: '🏡' };
-    (window.AUTOSHOPS || []).forEach(a => D.push([a.n, a.x, a.y])); for (const J of GROW.done) { const T = GTYPES[J.type]; if (!T || J.type === 'house') continue; const L = gLot(J), st = GSTREETS[GFRONT[J.fi].si]; D.push([`${IC[J.type] || '🏗️'} ${J.name || T.n}${st ? ' · ' + st.n : ''}`, L.P[0], L.P[1]]); } } catch (e) { console.error('gps grow', e); } return D; };
+    (window.AUTOSHOPS || []).forEach(a => D.push([a.n, a.x, a.y])); if (window.JDSTUDIO) D.push(['🎙 JD Speaks Tower · 103.9 FM · downtown Riverton', 420, -689]); for (const J of GROW.done) { const T = GTYPES[J.type]; if (!T || J.type === 'house') continue; const L = gLot(J), st = GSTREETS[GFRONT[J.fi].si]; D.push([`${IC[J.type] || '🏗️'} ${J.name || T.n}${st ? ' · ' + st.n : ''}`, L.P[0], L.P[1]]); } } catch (e) { console.error('gps grow', e); } return D; };
 function gpsFind(q) { const D = gpsDests(), S = DRV, a = WALK.on && !WALK.inBus ? [WALK.x, WALK.y] : [S.x, S.y], seen = new Set(); let L = D.map((d, i) => ({ i, n: String(d[0]), d: Math.hypot(d[1] - a[0], d[2] - a[1]) })).filter(o => { const k = o.n + Math.round(D[o.i][1] / 30) + Math.round(D[o.i][2] / 30); if (seen.has(k)) return false; seen.add(k); return true; });
   if (GPSF.chip != null) { const re = GPSCH[GPSF.chip][1]; L = L.filter(o => re.test(o.n)); }
   const toks = q.toLowerCase().split(/\s+/).filter(Boolean).map(t => GPSAL[t] || t);
@@ -16320,7 +16323,7 @@ function socialPresence(pr) { const foot = WALK.on && !WALK.inBus; pr.w = foot ?
 document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey) return; if (e.key === 'Enter' && (driving || WALK.on)) { chatOpen(); e.preventDefault(); } });
 /* kept with your save: your money, your homes, the people you know, your family */
 function lifeSnap() { return { cash: Math.round(LIFE.cash * 100) / 100, homes: LIFE.homes.slice(), rel: LIFE.rel, fam: LIFE.fam, nw: LIFE.nw, glideM: LIFE.glideM == null ? null : LIFE.glideM, hh: window.mpySnap ? window.mpySnap() : null }; }
-function lifeLoad(S) { if (!S || typeof S.cash !== 'number' || !isFinite(S.cash) || !Array.isArray(S.homes)) throw new Error('life: not a save'); LIFE.cash = S.cash; try { if (window.mpyRestore) window.mpyRestore(S.hh); } catch (e) { } LIFE.homes = S.homes.filter(i => HOMES4S.some(H => H.id === i)); LIFE.rel = S.rel && typeof S.rel === 'object' ? S.rel : {}; LIFE.fam = S.fam && typeof S.fam === 'object' ? S.fam : {}; LIFE.nw = Object.assign({ energy: 80, suit: 0, flowers: 0 }, S.nw && typeof S.nw === 'object' ? S.nw : {}, { shift: null }); Object.values(LIFE.rel).forEach(r => { r.t = -99; r.tx = -99; }); famApply();
+function lifeLoad(S) { if (!S || typeof S.cash !== 'number' || !isFinite(S.cash) || !Array.isArray(S.homes)) throw new Error('life: not a save'); LIFE.cash = S.cash; try { if (window.mpyRestore) window.mpyRestore(S.hh); } catch (e) { } LIFE.homes = S.homes.filter(i => HOMES4S.some(H => H.id === i) || (window.LIFE_LATE = (window.LIFE_LATE || []).concat([i]), false)); setTimeout(() => { try { (window.LIFE_LATE || []).forEach(i => { if (!LIFE.homes.includes(i) && HOMES4S.some(H => H.id === i)) LIFE.homes.push(i); }); } catch (e) { } }, 0);   /* (homes that register later in the script — the Biltmore, the new estates — are not dropped from a save as it loads) */ LIFE.rel = S.rel && typeof S.rel === 'object' ? S.rel : {}; LIFE.fam = S.fam && typeof S.fam === 'object' ? S.fam : {}; LIFE.nw = Object.assign({ energy: 80, suit: 0, flowers: 0 }, S.nw && typeof S.nw === 'object' ? S.nw : {}, { shift: null }); Object.values(LIFE.rel).forEach(r => { r.t = -99; r.tx = -99; }); famApply();
   if (S.glideM != null) { const m = (RM.models || []).find(q => String(q.D.id) === String(S.glideM)); if (m && glideFit(m)) { GLIDE.model = m; LIFE.glideM = m.D.id; glideRefit(); } } }   /* (Glide still running your design) */
 
 /* ════════ PLAYING ON A PHONE OR TABLET ════════
@@ -27292,7 +27295,7 @@ window.jlaPause=pause;window.jlaResume=resume;
     /* stairs: lo → hi (-1 is the ground outside); the rectangle is in plan pixels, the high end at the top (north) */
     const FL = [{ lo: 0, hi: 1, r: [232, 196, 247, 241], n: 'grand stair' }, { lo: 1, hi: 2, r: [262, 196, 277, 241], n: 'grand stair' }, { lo: 2, hi: 3, r: [232, 196, 247, 241], n: 'grand stair' },
       { lo: 0, hi: 1, r: [567, 150, 577, 197], n: 'service stair' }, { lo: 1, hi: 2, r: [578, 150, 588, 197], n: 'service stair' }, { lo: 2, hi: 3, r: [567, 150, 577, 197], n: 'service stair' },
-      { lo: -1, hi: 1, r: [316, 300, 338, 372], n: 'front steps', ramp: 1 }, { lo: -1, hi: 1, r: [645, 380, 675, 450], n: 'coach port steps', ramp: 1 }];
+      { lo: -1, hi: 1, r: [316, 300, 338, 372], n: 'front steps', ramp: 1 }, { lo: -1, hi: 1, r: [645, 380, 675, 450], n: 'coach port steps', ramp: 1 }, { lo: -1, hi: 1, r: [435, 275, 459, 345], n: 'garage stair', ramp: 1 }];
     const DOORS = [{ lv: 1, room: 'Entry Hall', s: 's', c: 327, w: 22 }];   // the front door
     /* ── the site ── */
     let ZB = -9; for (let i = -70; i <= 70; i += 10) for (let j = -40; j <= 40; j += 10) { const p = toW(PX0 + i / S, PY0 + j / S); ZB = Math.max(ZB, mtnGround(p[0], p[1])); } ZB = Math.round((ZB + .2) * 10) / 10;
@@ -27386,7 +27389,7 @@ window.jlaPause=pause;window.jlaResume=resume;
       L.segs.forEach(sg => { const hgt = sg.kind === 'rail' ? 1.05 : ch, col = sg.kind === 'rail' ? RAIL : INW, h = sg.th / 2;
         wallPieces(O, sg, k, z, z + hgt, col, h, z);
         if (sg.kind !== 'rail') sg.gaps.forEach(([p, q]) => { if (sg.hor) bx(O, p, sg.pos - h, q, sg.pos + h, z + 2.9, z + ch, col); else bx(O, sg.pos - h, p, sg.pos + h, q, z + 2.9, z + ch, col); });
-        if (sg.kind === 'out') { const an = sg.hor ? 8 : 8; for (let a = sg.a + 14; a < sg.b - 8; a += 22) { if (sg.gaps.some(g => a > g[0] - 8 && a < g[1] + 8)) continue; const w2 = 3.6, o2 = h + .04, nrm = sg.s === 'n' ? [0, -1] : sg.s === 's' ? [0, 1] : sg.s === 'w' ? [-1, 0] : [1, 0]; const z0 = z + 1, z1 = z + 3.1;
+        if (sg.kind === 'out') { const an = sg.hor ? 8 : 8; for (let a = sg.a + 14; a < sg.b - 8; a += 22) { if (sg.gaps.some(g => a > g[0] - 8 && a < g[1] + 8)) continue; const w2 = 3.6, o2 = (h + .3) * S, nrm = sg.s === 'n' ? [0, -1] : sg.s === 's' ? [0, 1] : sg.s === 'w' ? [-1, 0] : [1, 0]; const z0 = z + 1, z1 = z + 3.1;
             const P = sg.hor ? [[mx(a - w2), my(sg.pos) + nrm[1] * -o2, z0], [mx(a + w2), my(sg.pos) + nrm[1] * -o2, z0], [mx(a + w2), my(sg.pos) + nrm[1] * -o2, z1], [mx(a - w2), my(sg.pos) + nrm[1] * -o2, z1]] : [[mx(sg.pos) + nrm[0] * -o2, my(a - w2), z0], [mx(sg.pos) + nrm[0] * -o2, my(a + w2), z0], [mx(sg.pos) + nrm[0] * -o2, my(a + w2), z1], [mx(sg.pos) + nrm[0] * -o2, my(a - w2), z1]];
             O.face(P, '#8fb0c8', { n: [-nrm[0], -nrm[1]], a: .25, bias: .4 }); } } });
       const PAINT = ['#6b4a2a', '#2f4a3a', '#7a5a3a', '#3a4a6a', '#6a2f3a'];   // paintings on the inside walls, with gilt frames
@@ -27418,14 +27421,17 @@ window.jlaPause=pause;window.jlaResume=resume;
               const ow = toW(sg.hor ? m : sg.pos + out[0] * 4, sg.hor ? sg.pos + out[1] * 4 : m), zb = Math.min(ZB - 6, mtnGround(ow[0], ow[1]) - 3);
               if (sg.hor) bx(O, a0, sg.pos - h, a1, sg.pos + h, zb, F[k] - .4, STONE2); else bx(O, sg.pos - h, a0, sg.pos + h, a1, zb, F[k] - .4, STONE2); } }
           if (sg.kind === 'out') { sg.gaps.forEach(([p, q]) => { if (sg.hor) bx(O, p, sg.pos - h, q, sg.pos + h, F[k] + 3.2, z1, col); else bx(O, sg.pos - h, p, sg.pos + h, q, F[k] + 3.2, z1, col); });
-            for (let a = sg.a + 14; a < sg.b - 8; a += 22) { if (sg.gaps.some(g => a > g[0] - 8 && a < g[1] + 8)) continue; const w2 = 3.6, o2 = h + .04, nrm = sg.s === 'n' ? [0, -1] : sg.s === 's' ? [0, 1] : sg.s === 'w' ? [-1, 0] : [1, 0], z0b = F[k] + (k === 0 ? 1.8 : 1), z1b = F[k] + (k === 0 ? 3 : 3.1);
-              const px = sg.hor ? a : sg.pos + nrm[0] * o2 / S, py = sg.hor ? sg.pos + nrm[1] * o2 / S : a;
+            for (let a = sg.a + 14; a < sg.b - 8; a += 22) { if (sg.gaps.some(g => a > g[0] - 8 && a < g[1] + 8)) continue; const w2 = 3.6, o2 = h + .3, nrm = sg.s === 'n' ? [0, -1] : sg.s === 's' ? [0, 1] : sg.s === 'w' ? [-1, 0] : [1, 0], z0b = F[k] + (k === 0 ? 1.8 : 1), z1b = F[k] + (k === 0 ? 3 : 3.1);
+              const px = sg.hor ? a : sg.pos + nrm[0] * o2, py = sg.hor ? sg.pos + nrm[1] * o2 : a;
               const P = sg.hor ? [[mx(a - w2), my(py), z0b], [mx(a + w2), my(py), z0b], [mx(a + w2), my(py), z1b], [mx(a - w2), my(py), z1b]] : [[mx(px), my(a - w2), z0b], [mx(px), my(a + w2), z0b], [mx(px), my(a + w2), z1b], [mx(px), my(a - w2), z1b]];
+              { const o3 = h + .12, qx = sg.hor ? 0 : sg.pos + nrm[0] * o3, qy = sg.hor ? sg.pos + nrm[1] * o3 : 0, G = sg.hor ? [[mx(a - w2 + .3), my(qy), z0b + .1], [mx(a + w2 - .3), my(qy), z0b + .1], [mx(a + w2 - .3), my(qy), z1b - .1], [mx(a - w2 + .3), my(qy), z1b - .1]] : [[mx(qx), my(a - w2 + .3), z0b + .1], [mx(qx), my(a + w2 - .3), z0b + .1], [mx(qx), my(a + w2 - .3), z1b - .1], [mx(qx), my(a - w2 + .3), z1b - .1]];
+                O.face(G, '#4a3a28', { n: nrm, glow: ((a * 7 + k * 3) % 5 === 0) ? '#ffcf80' : '#ffb458', bias: .2 }); }
               O.face(P, GLASS, { n: nrm, a: .3, bias: .4 }); O.face(P.slice().reverse(), GLASS, { n: [-nrm[0], -nrm[1]], a: .3, bias: .4 }); } } }); });
       /* carved detail: window surrounds with pointed arches, string courses, pilasters, a cornice */
       LV.forEach(L => { const k = L.k; L.segs.forEach(sg => { if (sg.kind !== 'out') return; const h = sg.th / 2, nrm = sg.s === 'n' ? [0, -1] : sg.s === 's' ? [0, 1] : sg.s === 'w' ? [-1, 0] : [1, 0], pos = sg.hor ? nrm[1] : nrm[0];
           const fb = (a0, a1, z0, z1, ext, col) => { const lo = pos > 0 ? sg.pos - h : sg.pos - h - ext, hi = pos > 0 ? sg.pos + h + ext : sg.pos + h; if (sg.hor) bx(D, a0, lo, a1, hi, z0, z1, col); else bx(D, lo, a0, hi, a1, z0, z1, col); };
           const zt = F[k] + L.ch; if (k > 0) fb(sg.a - 1, sg.b + 1, F[k] - .3, F[k] + .1, .9, STONE2); fb(sg.a - 1, sg.b + 1, zt - .1, zt + .45, 1.3, STONE2);   // the string course and the cornice
+          if (k === 0) { fb(sg.a - 1, sg.b + 1, ZB - 2, ZB + .9, 1.1, '#bdb298'); for (let zz = ZB + 1.6; zz < F[0] + L.ch - .5; zz += 1.5) fb(sg.a - 1, sg.b + 1, zz, zz + .14, .55, (zz * 3 | 0) % 2 ? '#a89e86' : '#b7ad96'); }
           for (let a = sg.a + 25; a < sg.b - 6; a += 22) { if (sg.gaps.some(g => a > g[0] - 6 && a < g[1] + 6)) continue; fb(a - .9, a + .9, F[k], zt, .8, STONE2); }   // pilasters between the windows
           for (let a = sg.a + 14; a < sg.b - 8; a += 22) { if (sg.gaps.some(g => a > g[0] - 8 && a < g[1] + 8)) continue; const w2 = 3.6, z0b = F[k] + (k === 0 ? 1.8 : 1), z1b = F[k] + (k === 0 ? 3 : 3.1);
             fb(a - w2 - .8, a + w2 + .8, z0b - .25, z0b, 1, STONE2); fb(a - w2 - .8, a + w2 + .8, z1b, z1b + .3, 1, STONE2); fb(a - w2 - .8, a - w2, z0b, z1b, .6, STONE2); fb(a + w2, a + w2 + .8, z0b, z1b, .6, STONE2);
@@ -27458,6 +27464,12 @@ window.jlaPause=pause;window.jlaResume=resume;
       return O; }
     /* the drive, the gate and the fence round the whole property are laid in the world frame (relative to the site), so they get their own plain Obj */
     const GATE = [327, 790], FENCE = [-100, -100, 830, 790];   /* plan: where the drive meets the fence; the fence's rectangle */
+    /* the drive's centre line, resampled every ~1.2 m through a Catmull-Rom curve and then relaxed, so the bends are long and even (the old route had hard corners) */
+    function smoothRoute() { const R = SITE.route, P = R.map(w => [w[0], w[1]]), out = [], cr = (p0, p1, p2, p3, t) => [0, 1].map(k => .5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t * t * t));
+      for (let i = 0; i < P.length - 1; i++) { const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)], L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), n = Math.max(1, Math.ceil(L / 1.2)); for (let k = 0; k < n; k++) out.push(cr(p0, p1, p2, p3, k / n)); }
+      out.push(P[P.length - 1]);
+      for (let it = 0; it < 60; it++) for (let i = 4; i < out.length - 5; i++) { out[i] = [0, 1].map(k => out[i][k] * .5 + (out[i - 1][k] + out[i + 1][k]) * .25); }
+      return out; }
     function buildDrive() { const O = new Obj(), g = (x, y) => mtnGround(x + CX, y + CY), gt = (x, y) => mtnTile(x + CX, y + CY), rel = (px, py) => { const w = toW(px, py); return [w[0] - CX, w[1] - CY]; };
       const IRON = '#26262c', two = (P, col, o) => { O.face(P, col, o || {}); O.face(P.slice().reverse(), col, o || {}); };
       /* a ribbon of road along a list of points (site-relative metres): follows the ground, smoothed, never under it */
@@ -27469,7 +27481,7 @@ window.jlaPause=pause;window.jlaResume=resume;
           O.face([[p[0] - nx, p[1] - ny, z[i]], [p[0] + nx, p[1] + ny, z[i]], [q[0] + nx, q[1] + ny, z[i + 1]], [q[0] - nx, q[1] - ny, z[i + 1]]], col, { bias: 3 }); } return z[0]; };
       /* ── the forecourt and the approach, in cobbles and set stone (no more bare concrete), and the ten-car carriage house beside the drive ── */
       { const F0 = O.F.length, zAt = (x, y) => Math.max(gt(x, y), g(x, y)), eu = [RC, RS], ev = [-RS, RC], WP = (po, u, v, z) => [po[0] + eu[0] * u + ev[0] * v, po[1] + eu[1] * u + ev[1] * v, z];
-        const SQ = (a, b, c, d, col) => O.face([a, b, c, d], col, { bias: 3 }), TW = (a, b, c, d, col) => { O.face([a, b, c, d], col, { bias: 3 }); O.face([d, c, b, a], col, { bias: 3 }); };
+        const DOORF = [], SQ = (a, b, c, d, col) => O.face([a, b, c, d], col, { bias: 3 }), TW = (a, b, c, d, col) => { O.face([a, b, c, d], col, { bias: 3 }); O.face([d, c, b, a], col, { bias: 3 }); };
         const tint = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = c => Math.max(0, Math.min(255, Math.round(c * k))); return '#' + ((1 << 24) | (f(n >> 16 & 255) << 16) | (f(n >> 8 & 255) << 8) | f(n & 255)).toString(16).slice(1); };
         /* an oriented box on a frame: five faces (u along plan x, v along plan y, h up) */
         const OB = (po, z0, u0, u1, v0, v1, h0, h1, col, col2) => { const Q = (u, v, h) => WP(po, u, v, z0 + h), c2 = col2 || col;
@@ -27491,11 +27503,21 @@ window.jlaPause=pause;window.jlaResume=resume;
           const fc = WP(po, CU / 2, CV / 2, 0), R = 2.6; O.cyl(fc[0], fc[1], R + .35, z0 - .1, z0 + .55, '#d9d0b8', { n: 24 }); O.cyl(fc[0], fc[1], R, z0 + .5, z0 + .56, '#6aa8c8', { n: 24 }); O.cyl(fc[0], fc[1], .45, z0, z0 + 1.5, '#cfc4a8', { n: 10 }); O.cyl(fc[0], fc[1], 1.1, z0 + 1.45, z0 + 1.75, '#d9d0b8', { n: 14 }); O.cyl(fc[0], fc[1], .22, z0 + 1.7, z0 + 2.5, '#cfc4a8', { n: 8 }); O.ball(fc[0], fc[1], z0 + 2.7, .32, '#9cc8e0', { n: 8 }); }
         /* — the carriage house: ten arched bays in limestone under a slate roof, on the east side of the drive, doors to the drive — */
         { const po = rel(430, 380), V = 40, U = 16, c0 = WP(po, U / 2, V / 2, 0), zg = zAt(c0[0], c0[1]) + .05, ST = '#e6dfca', ST2 = '#cfc4a8', ST3 = '#bdb298', WD = '#7a5230', WD2 = '#6a4526';
-          OB(po, zg, -.5, U + .4, -.5, V + .5, -.4, .45, ST2, ST3); OB(po, zg, 1.0, U, 0, V, .45, 4.8, ST, ST2); OB(po, zg, .66, 1.05, 0, V, 3.3, 4.6, ST, ST2); OB(po, zg, .4, 1.05, -.05, V + .05, .45, 3.3, '#3a2c20', '#3a2c20'); OB(po, zg, -.25, 1.15, -.2, V + .2, 4.55, 5.0, ST2, ST3);
+          OB(po, zg, -.5, U + .4, -.5, V + .5, -.4, .45, ST2, ST3); OB(po, zg, .4, U, 0, V, 4.5, 4.8, ST, ST2); OB(po, zg, U - 1.0, U, 0, V, .45, 4.5, ST, ST2); OB(po, zg, .4, U, 0, .4, .45, 4.5, ST, ST2); OB(po, zg, .4, U, V - .4, V, .45, 4.5, ST, ST2);
+          for (let k = 1; k < 10; k++) OB(po, zg, 1.0, U - 1.0, k * 4 - .15, k * 4 + .15, .45, 4.5, ST, ST2);
+          const TWi = (a, b, c, d, col) => { O.face([a, b, c, d], col, { bias: 3 }); O.face([d, c, b, a], col, { bias: 3 }); };
+          for (let k = 0; k < 10; k++) { const v0 = k * 4 + .15, v1 = k * 4 + 3.85, W2 = (u, v, h) => WP(po, u, v, zg + h);
+            TWi(W2(.5, v0, .47), W2(U - 1, v0, .47), W2(U - 1, v1, .47), W2(.5, v1, .47), k % 2 ? '#8e8e94' : '#9a9aa0'); TWi(W2(.5, v0, 4.48), W2(U - 1, v0, 4.48), W2(U - 1, v1, 4.48), W2(.5, v1, 4.48), '#e0d8c0');
+            TWi(W2(6, v0 + 1.7, .49), W2(14, v0 + 1.7, .49), W2(14, v0 + 1.82, .49), W2(6, v0 + 1.82, .49), '#e8e8e4');
+            const lc = W2(8, (v0 + v1) / 2, 4.3); O.glowDot(lc[0], lc[1], lc[2], 1.6, '#fff0c8'); TWi(W2(7.4, (v0 + v1) / 2 - .5, 4.46), W2(8.6, (v0 + v1) / 2 - .5, 4.46), W2(8.6, (v0 + v1) / 2 + .5, 4.46), W2(7.4, (v0 + v1) / 2 + .5, 4.46), '#fff6d8');
+            if ([2, 3, 5, 7, 8].includes(k)) { const vm = (v0 + v1) / 2, cc = ['#c8322a', '#2a5aa8', '#e8e8e4', '#2a2a30', '#4a8a5a', '#d8a030'][k % 6]; OB(po, zg, 4, 9.2, vm - .95, vm + .95, .75, 1.35, cc); OB(po, zg, 5.2, 7.8, vm - .85, vm + .85, 1.35, 1.95, '#2a323c'); [[4.8, -1], [4.8, 1], [8.4, -1], [8.4, 1]].forEach(([u, d]) => OB(po, zg, u - .35, u + .35, vm + d * .95 - (d < 0 ? 0 : .1), vm + d * .95 + (d < 0 ? .1 : 0), .5, 1.2, '#18181a')); }
+            else { OB(po, zg, 12.2, 14.6, v0 + .3, v1 - .3, .47, 1.3, '#6a4a2a', '#5a3c20'); OB(po, zg, 14.5, 14.8, v0 + .3, v1 - .3, 1.8, 2.6, '#3a3a40', '#2a2a30'); } } OB(po, zg, .66, 1.05, 0, V, 3.3, 4.6, ST, ST2); OB(po, zg, .4, 1.05, -.05, V + .05, .45, 3.3, '#3a2c20', '#3a2c20'); OB(po, zg, -.25, 1.15, -.2, V + .2, 4.55, 5.0, ST2, ST3);
           for (let k = 0; k <= 10; k++) { const v = k * 4; OB(po, zg, -.2, .95, Math.max(-.1, v - .55), Math.min(V + .1, v + .55), .45, 4.6, ST, ST2); OB(po, zg, -.3, 1.05, Math.max(-.15, v - .65), Math.min(V + .15, v + .65), .45, .8, ST2, ST3); }
           for (let k = 0; k < 10; k++) { const v0 = k * 4 + .55, v1 = k * 4 + 3.45, vm = (v0 + v1) / 2, R = 2.17, cz = 1.78 + .45 + (3.95 - 3.95), Q = (u, v, h) => WP(po, u, v, zg + h);
+            const f0d = O.F.length;
             for (let i = 0; i < 2; i++) { const a0 = v0 + i * (v1 - v0) / 2, a1 = a0 + (v1 - v0) / 2 - .06, vv = (aa, bb) => { SQ(Q(.64, aa, .45), Q(.64, bb, .45), Q(.64, bb, 3.3), Q(.64, aa, 3.3), WD); }; for (let p = 0; p < 6; p++) { const pa = a0 + p * (a1 - a0) / 6, pb = pa + (a1 - a0) / 6 - .03; OB(po, zg, .55, .66, pa, pb, .45, 3.3, p % 2 ? WD : WD2, WD2); }
               [.9, 1.9, 2.8].forEach(h => OB(po, zg, .46, .56, a0 + .02, a1 - .02, h, h + .1, IRONC)); OB(po, zg, .4, .5, i ? a0 + .1 : a1 - .22, i ? a0 + .22 : a1 - .1, 1.5, 1.75, '#b6a46a'); }
+            DOORF.push(...O.F.splice(f0d));
             OB(po, zg, .2, 1.0, v0 - .1, v1 + .1, .45, .5, '#b9ae92');
             const arc = (t) => [vm + Math.sin(t) * 1.55, 3.3 + (Math.cos(t * 1.0) - Math.cos(.0 + .5)) * 0 + (1 - (Math.sin(t) / Math.sin(.9)) ** 2) * .65]; const pts = []; for (let i = 0; i <= 8; i++) { const t = -.9 + i * 1.8 / 8, vv = vm + (t / .9) * 1.55, hh = 3.3 + (1 - (t / .9) ** 2) * .65; pts.push([vv, hh]); }
             for (let i = 0; i < 8; i++) TW(Q(.62, pts[i][0], 3.3), Q(.62, pts[i + 1][0], 3.3), Q(.62, pts[i + 1][0], pts[i + 1][1]), Q(.62, pts[i][0], pts[i][1]), '#7fa6c4');
@@ -27515,15 +27537,15 @@ window.jlaPause=pause;window.jlaResume=resume;
           { const cu = 8, cv = 20, cz = 8.95; OB(po, zg, cu - 1.3, cu + 1.3, cv - 1.3, cv + 1.3, cz - .25, cz + .1, ST2, ST3); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => OB(po, zg, cu + a * 1.1 - .12, cu + a * 1.1 + .12, cv + b * 1.1 - .12, cv + b * 1.1 + .12, cz + .1, cz + 2.2, ST)); [[-1.05, 0], [1.05, 0], [0, -1.05], [0, 1.05]].forEach(([a, b]) => OB(po, zg, cu + (a ? a - .03 : -.95), cu + (a ? a + .03 : .95), cv + (b ? b - .03 : -.95), cv + (b ? b + .03 : .95), cz + .3, cz + 2.0, '#9cc4dc'));
             OB(po, zg, cu - 1.4, cu + 1.4, cv - 1.4, cv + 1.4, cz + 2.2, cz + 2.45, ST2, ST3); for (let i = 0; i < 4; i++) { const a = [[-1, -1], [1, -1], [1, 1], [-1, 1]][i], b = [[-1, -1], [1, -1], [1, 1], [-1, 1]][(i + 1) % 4]; TW(Q2(cu + a[0] * 1.5, cv + a[1] * 1.5, cz + 2.45), Q2(cu + b[0] * 1.5, cv + b[1] * 1.5, cz + 2.45), Q2(cu, cv, cz + 4.2), Q2(cu, cv, cz + 4.2), SLATE[i]); } O.cyl(WP(po, cu, cv, 0)[0], WP(po, cu, cv, 0)[1], .05, zg + cz + 4.2, zg + cz + 5.4, '#b6a46a', { n: 5 }); }
           [4, 36].forEach(v => { OB(po, zg, 7.4, 8.6, v - .6, v + .6, 7.6, 11.0, '#b7a88a', '#a5967a'); OB(po, zg, 7.25, 8.75, v - .75, v + .75, 11.0, 11.3, ST2, ST3); [-.3, .3].forEach(d => { const c = WP(po, 8, v + d, 0); O.cyl(c[0], c[1], .16, zg + 11.3, zg + 12.0, '#9a5a44', { n: 6 }); }); }); }
-        window.__biltGarageFaces = O.F.length - F0; }
+        window.__biltDoorF = DOORF; window.__biltGarageFaces = O.F.length - F0; }
       /* the road out: from the gate over the hill to the turnaround on top of Summit Highway, in a long easy curve */
-      { const pts = SITE.route.map(w => [w[0] - CX, w[1] - CY]); ribbon(pts, 3.6, '#4a4650', .16);   /* (over the low ground to a T-junction on Summit Highway, before the peak) */
+      { const pts = smoothRoute().map(w => [w[0] - CX, w[1] - CY]); ribbon(pts, 3.6, '#7d756a', .16);   /* (over the low ground to a T-junction on Summit Highway, before the peak) */
         const e = pts[pts.length - 1], q = SITE.cp, nn = q.n, tt = [-nn[1], nn[0]], f = (u, v) => [e[0] + nn[0] * u + tt[0] * v, e[1] + nn[1] * u + tt[1] * v]; ribbon([f(-1.4, -7), f(-.4, -2.4), f(0, 0), f(-.4, 2.4), f(-1.4, 7)], 2.0, '#4a4650', .16);   /* (a little flare at the mouth, so the corner is not square) */ }
       /* ── Summit Highway at the Biltmore: a parallel visitor-parking lane along the highway's site-side edge (stalls, two cars), a stone kerb, a smooth skirt down to the hill,
          a continuous guard rail, boxwood and flower beds below it; the drive crosses the lane to the road ── */
       { const q = SITE.cp, i0 = q.i, R = []; const hh = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
         for (let i = i0 - 14; i <= i0 + 14; i++) { const a = MTNA[i - 1], b = MTNA[i + 1], c = MTNA[i]; let tx = b[0] - a[0], ty = b[1] - a[1]; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl; let nx = -ty, ny = tx; if (nx * q.n[0] + ny * q.n[1] < 0) { nx = -nx; ny = -ny; } R.push({ x: c[0] - CX, y: c[1] - CY, nx, ny, tx, ty, z: MTNAZ[i], d: Math.hypot(c[0] - q.c[0], c[1] - q.c[1]) }); }
-        const P = (r, o, dz) => [r.x + r.nx * o, r.y + r.ny * o, r.z + (dz || 0)], O0 = MTNHW + .05, O1 = MTNHW + 2.85, O2 = O1 + .3, ORL = O2 + .3, X = r => r.d < 11;
+        const P = (r, o, dz) => [r.x + r.nx * o, r.y + r.ny * o, r.z + (dz || 0)], O0 = MTNHW + .05, O1 = MTNHW + 5.65, O2 = O1 + .3, ORL = O2 + 2.0, X = r => r.d < 11;
         const ob = (cx, cy, z0, tx, ty, L, W, h0, h1, col) => { const nx = -ty, ny = tx, Q = (u, v, h) => [cx + tx * u + nx * v, cy + ty * u + ny * v, z0 + h]; const A = [[-L / 2, -W / 2], [L / 2, -W / 2], [L / 2, W / 2], [-L / 2, W / 2]];
           O.face(A.map(([u, v]) => Q(u, v, h1)), col); for (let k = 0; k < 4; k++) { const [u0, v0] = A[k], [u1, v1] = A[(k + 1) % 4]; O.face([Q(u0, v0, h0), Q(u1, v1, h0), Q(u1, v1, h1), Q(u0, v0, h1)], col); } };
         const carAt = (cx, cy, z, tx, ty, col) => { ob(cx, cy, z, tx, ty, 4.5, 1.85, .3, .85, col); ob(cx - tx * .2, cy - ty * .2, z, tx, ty, 2.4, 1.65, .85, 1.38, '#2a323c'); for (const u of [-1.4, 1.4]) for (const v of [-.8, .8]) ob(cx + tx * u - ty * v, cy + ty * u + tx * v, z, tx, ty, .75, .26, .02, .66, '#1a1a1c'); ob(cx + tx * 2.2, cy + ty * 2.2, z, tx, ty, .06, 1.4, .45, .6, '#fff2c0'); ob(cx - tx * 2.2, cy - ty * 2.2, z, tx, ty, .06, 1.4, .45, .6, '#c8322a'); };
@@ -27533,22 +27555,31 @@ window.jlaPause=pause;window.jlaResume=resume;
           two([P(a, O0, .06), P(b, O0, .06), P(b, O0 + .12, .06), P(a, O0 + .12, .06)], '#e8e8e2', { bias: 3 });                      /* the edge line */
           if (cross) { arc += L; continue; }
           two([P(a, O1, .04), P(b, O1, .04), P(b, O2, .2), P(a, O2, .2)], '#d9d0b8', { bias: 2 });                                    /* the kerb stone, top */
-          const ga = g(a.x + a.nx * O2, a.y + a.ny * O2) - .4, gb = g(b.x + b.nx * O2, b.y + b.ny * O2) - .4;
-          two([[a.x + a.nx * O2, a.y + a.ny * O2, a.z + .2], [b.x + b.nx * O2, b.y + b.ny * O2, b.z + .2], [b.x + b.nx * O2, b.y + b.ny * O2, Math.min(gb, b.z)], [a.x + a.nx * O2, a.y + a.ny * O2, Math.min(ga, a.z)]], '#8f8672');   /* the skirt down to the hill */
-          two([P(a, ORL, .58), P(b, ORL, .58), P(b, ORL, .9), P(a, ORL, .9)], '#c4c8cc');                                             /* the guard rail's beam */
+          two([P(a, O2, .2), P(b, O2, .2), P(b, ORL, .2), P(a, ORL, .2)], k % 2 ? '#a89a88' : '#9a8c7a', { bias: 2 }); two([P(a, O2 + .9, .22), P(b, O2 + .9, .22), P(b, O2 + 1.0, .22), P(a, O2 + 1.0, .22)], '#7a6e5e', { bias: 3 });   /* the paved walkway between kerb and rail */
+          two([P(a, ORL, .2), P(b, ORL, .2), P(b, ORL + .3, .2), P(a, ORL + .3, .2)], '#d9d0b8', { bias: 2 });
+          const O3 = ORL + .3, ga = g(a.x + a.nx * O3, a.y + a.ny * O3) - .4, gb = g(b.x + b.nx * O3, b.y + b.ny * O3) - .4;
+          two([[a.x + a.nx * O3, a.y + a.ny * O3, a.z + .2], [b.x + b.nx * O3, b.y + b.ny * O3, b.z + .2], [b.x + b.nx * O3, b.y + b.ny * O3, Math.min(gb, b.z)], [a.x + a.nx * O3, a.y + a.ny * O3, Math.min(ga, a.z)]], '#8f8672');   /* the skirt down to the hill */
+          two([P(a, ORL + .15, .58), P(b, ORL + .15, .58), P(b, ORL + .15, .9), P(a, ORL + .15, .9)], '#c4c8cc');                                             /* the guard rail's beam */
           two([P(a, ORL, .62), P(b, ORL, .62), P(b, ORL + .1, .62), P(a, ORL + .1, .62)], '#9a9ea2');
           if (k % 2 === 0) ob(a.x + a.nx * (ORL + .08), a.y + a.ny * (ORL + .08), a.z, a.tx, a.ty, .14, .14, 0, .95, '#7a7e84');
           arc += L; }
         /* stall marks (a short white bar at each stall's end) and two visitors' cars */
-        let acc = 0, n = 0; for (let k = 0; k < R.length - 1; k++) { const a = R[k], b = R[k + 1], L = Math.hypot(b.x - a.x, b.y - a.y); for (let u = 0; u < L; u += 1) { if ((acc + u) % 6.5 < 1 && (acc + u) > 0) { const t = u / L, r = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, nx: a.nx, ny: a.ny, tx: a.tx, ty: a.ty, z: a.z + (b.z - a.z) * t, d: a.d }; if (!X(r)) { const c0 = P(r, O0 + .15, .07), c1 = P(r, O1 - .05, .07), w = .1; two([c0, c1, [c1[0] + r.tx * w, c1[1] + r.ty * w, c1[2]], [c0[0] + r.tx * w, c0[1] + r.ty * w, c0[2]]], '#f2f2ee', { bias: 4 }); n++; if (n % 3 === 1 && !X(r)) { const m = P(r, (O0 + O1) / 2, 0), cols = ['#2a6aa8', '#e8e8ea', '#8a2a2a', '#2a2a30']; carAt(m[0] + r.tx * 3.25, m[1] + r.ty * 3.25, m[2] + .04, r.tx, r.ty, cols[(n / 3 | 0) % 4]); } } break; } } acc += L; }
+        /* the bays: 2.8 m wide, 5.4 m deep, white lines, a stone wheel stop in each, blue visitor signs every few bays */
+        { let acc = 0, nb = 0, sgn = 0; const PIT = 2.8, hwid = .08; for (let k = 0; k < R.length - 1; k++) { const a = R[k], b = R[k + 1], L = Math.hypot(b.x - a.x, b.y - a.y); let u = PIT - (acc % PIT); if (u === PIT) u = 0;
+            for (; u < L; u += PIT) { const t = u / L, r = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, nx: a.nx, ny: a.ny, tx: a.tx, ty: a.ty, z: a.z + (b.z - a.z) * t, d: a.d }; if (X(r) || r.d < 14) continue;
+              const c0 = P(r, O0 + .1, .07), c1 = P(r, O1 - .08, .07); two([c0, c1, [c1[0] + r.tx * hwid * 2, c1[1] + r.ty * hwid * 2, c1[2]], [c0[0] + r.tx * hwid * 2, c0[1] + r.ty * hwid * 2, c0[2]]], '#f2f2ee', { bias: 4 }); nb++;
+              const m = P(r, O1 - .75, .0); ob(m[0] + r.tx * PIT / 2, m[1] + r.ty * PIT / 2, r.z, r.tx, r.ty, 1.3, .22, 0, .14, '#b9ae92');
+              if (nb % 6 === 3) { const q = P(r, O2 + .6, 0), z = r.z + .2; O.cyl(q[0], q[1], .05, z, z + 2.3, '#5a5e64', { n: 5 }); ob(q[0], q[1], z + 1.6, r.tx, r.ty, .9, .06, 0, .8, '#1f5aa8'); const wn = [-r.nx, -r.ny]; O.text(q[0] + wn[0] * .05, q[1] + wn[1] * .05, z + 2.0, 'P', { size: .55, col: '#ffffff', face: Math.abs(wn[0]) > Math.abs(wn[1]) ? 'x' : 'y', n: wn }); O.text(q[0] + wn[0] * .05, q[1] + wn[1] * .05, z + 1.75, 'VISITORS', { size: .13, col: '#ffffff', face: Math.abs(wn[0]) > Math.abs(wn[1]) ? 'x' : 'y', n: wn }); } }
+            acc += L; } }
         /* boxwood and flower beds in a band below the rail */
         for (let k = 0; k < R.length; k++) { const a = R[k]; if (X(a)) continue; for (let j = 0; j < 2; j++) { const o = ORL + 1.6 + j * 1.5 + hh(k, j) * .8, x = a.x + a.nx * o, y = a.y + a.ny * o; if (j === 0) bush(x, y, .75 + hh(k, 9) * .35, ['#2f6a38', '#3a7a44', '#2a5a30'][k % 3]);
             else { const z = g(x, y); for (let f = 0; f < 7; f++) { const fx = x + (hh(k, f) - .5) * 2.2, fy = y + (hh(f, k) - .5) * 2.2, fz = g(fx, fy), col = ['#e8508a', '#f2c230', '#f2f2ee', '#e8402a', '#a050d8'][(k + f) % 5]; O.cyl(fx, fy, .015, fz, fz + .35, '#3a7a3a', { n: 4 }); O.ball(fx, fy, fz + .4, .1, col, { n: 5 }); } O.ball(x, y, z + .2, .45, '#3a7a44', { n: 5 }); } } } }
       /* stone cheeks under the ramp's two edges, down to the ground, so it reads as a built approach up the fill */
-      { const pts = SITE.route.map(w => [w[0] - CX, w[1] - CY]), N = []; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 2)); for (let k = 0; k < n; k++) N.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } N.push(pts[pts.length - 1]);
+      { const pts = smoothRoute().map(w => [w[0] - CX, w[1] - CY]), N = []; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 2)); for (let k = 0; k < n; k++) N.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } N.push(pts[pts.length - 1]);
         const zz = N.map(p => Math.max(mtnTile(p[0] + CX, p[1] + CY), g(p[0], p[1])) + .16 + RAMP(p[0], p[1])), gg = N.map(p => g(p[0], p[1]));
         for (let i = 0; i < N.length - 1; i++) { if (RAMP(N[i][0], N[i][1]) < .05 && RAMP(N[i + 1][0], N[i + 1][1]) < .05) continue; const p = N[i], q = N[i + 1], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L * 3.6, ny = dx / L * 3.6;
-          [-1, 1].forEach(sd => { const a = [p[0] + nx * sd, p[1] + ny * sd], b = [q[0] + nx * sd, q[1] + ny * sd]; two([[a[0], a[1], gg[i] - .3], [b[0], b[1], gg[i + 1] - .3], [b[0], b[1], zz[i + 1]], [a[0], a[1], zz[i]]], '#8f8672'); }); } }
+          [-1, 1].forEach(sd => { const a = [p[0] + nx * sd, p[1] + ny * sd], b = [q[0] + nx * sd, q[1] + ny * sd]; two([[a[0], a[1], gg[i] - .3], [b[0], b[1], gg[i + 1] - .3], [b[0], b[1], zz[i + 1]], [a[0], a[1], zz[i]]], '#8f8672');
+            const ux = nx * sd / 3.6, uy = ny * sd / 3.6, e = (pt, z0, z1, o) => [pt[0] + ux * o, pt[1] + uy * o, z0 + z1]; two([e(a, zz[i], 0, 0), e(b, zz[i + 1], 0, 0), e(b, zz[i + 1], .6, 0), e(a, zz[i], .6, 0)], '#a89e88'); two([e(a, zz[i], .6, 0), e(b, zz[i + 1], .6, 0), e(b, zz[i + 1], .6, .45), e(a, zz[i], .6, .45)], '#d9d0b8', { bias: 2 }); two([e(a, zz[i], .6, .45), e(b, zz[i + 1], .6, .45), e(b, zz[i + 1], -.4, .45), e(a, zz[i], -.4, .45)], '#bdb298'); }); } }
       /* the gate: stone piers with lanterns, and iron gates standing open */
       const gp = rel(GATE[0], GATE[1]), sd = [T0[0], T0[1]];
       const pier = (cx, cy) => { const z = g(cx, cy); O.box(cx - .9, cx + .9, cy - .9, cy + .9, z - .5, z + 3.8, '#e4dcc6'); O.box(cx - 1.1, cx + 1.1, cy - 1.1, cy + 1.1, z + 3.8, z + 4.1, '#cfc4a8'); O.box(cx - .45, cx + .45, cy - .45, cy + .45, z + 4.1, z + 4.9, '#f2e6b8', { glow: '#ffe6a0' }); O.glowDot(cx, cy, z + 4.5, 1.4, '#ffe6b0'); };
@@ -27565,7 +27596,51 @@ window.jlaPause=pause;window.jlaResume=resume;
             if (prev) [[.3, .4], [1.55, 1.65]].forEach(([r0, r1]) => two([[prev[0], prev[1], prev[2] + r0], [w[0], w[1], z + r0], [w[0], w[1], z + r1], [prev[0], prev[1], prev[2] + r1]], IRON));
             prev = [w[0], w[1], z]; } };
         run(fx0, fy0, fx1, fy0); run(fx1, fy0, fx1, fy1); run(fx1, fy1, fx0, fy1); run(fx0, fy1, fx0, fy0); }
-      return { O, end: gp }; }
+
+      /* — the gate roundabout: a stone-setted ring around a planted island with a fountain, bays for visitors, stone kerbs, lamps; and a stone-and-brick drive out to the highway — */
+      try { const RC = BLTSITE.rc, RS = BLTSITE.rs, zAt = (x, y) => Math.max(gt(x, y), g(x, y)), SQ = (a, b, c, d, col) => O.face([a, b, c, d], col, { bias: 3 }), IRONC = '#2a2a2e'; const cw = rel(300, 852), CXr = cw[0], CYr = cw[1], RI = 5.6, RO = 13, RB = 19.5, zc = zAt(CXr, CYr), ZR = zc + .2;
+        const SETT = ['#8a8274', '#7a7266', '#948a7a', '#6c645a'], BRK = ['#9a5a44', '#8a4e3a', '#a86a50', '#7a4634'], KB = '#d9d0b8', KB2 = '#b9ae92';
+        const pol = (r, a) => [CXr + Math.cos(a) * r, CYr + Math.sin(a) * r];
+        const gate = Math.atan2(rel(327, 790)[1] - CYr, rel(327, 790)[0] - CXr), out = Math.atan2(rel(261, 875)[1] - CYr, rel(261, 875)[0] - CXr);
+        const near = (a, b, w) => { let d = Math.abs(((a - b + Math.PI * 3) % (Math.PI * 2)) - Math.PI); return (Math.PI - d) < w; };
+        const qd = (a, b, c, d, col, z) => SQ([a[0], a[1], z], [b[0], b[1], z], [c[0], c[1], z], [d[0], d[1], z], col);
+        /* the ring: setts in courses, every other course offset */
+        const nr = Math.round((RO - RI) / .9);
+        for (let j = 0; j < nr; j++) { const r0 = RI + j * (RO - RI) / nr, r1 = r0 + (RO - RI) / nr - .05, na = Math.round(2 * Math.PI * r1 / 1.1); for (let i = 0; i < na; i++) { const a0 = (i + (j % 2 ? .5 : 0)) / na * Math.PI * 2, a1 = a0 + Math.PI * 2 / na * .95; qd(pol(r0, a0), pol(r0, a1), pol(r1, a1), pol(r1, a0), SETT[(i * 3 + j * 5) % 4], ZR); } }
+        /* a brick band marking the lane, a stone kerb on the island and the outer edge */
+        for (let i = 0; i < 72; i++) { const a0 = i / 72 * Math.PI * 2, a1 = (i + .92) / 72 * Math.PI * 2; qd(pol(RI + .35, a0), pol(RI + .35, a1), pol(RI + 1.2, a1), pol(RI + 1.2, a0), BRK[i % 4], ZR + .01); qd(pol(RO - 1.2, a0), pol(RO - 1.2, a1), pol(RO - .35, a1), pol(RO - .35, a0), BRK[(i + 2) % 4], ZR + .01); }
+        O.cyl(CXr, CYr, RI + .45, zc - 1, ZR + .32, KB, { n: 40 }); O.cyl(CXr, CYr, RI - .05, zc - 1, ZR + .42, '#3f7a3c', { n: 40 });
+        O.cyl(CXr, CYr, 2.2, ZR + .3, ZR + .75, KB2, { n: 20 }); O.cyl(CXr, CYr, 1.9, ZR + .7, ZR + .8, '#6aa8c8', { n: 20 }); O.cyl(CXr, CYr, .5, ZR + .3, ZR + 2.3, '#cfc4a8', { n: 10 }); O.cyl(CXr, CYr, 1.1, ZR + 2.2, ZR + 2.5, KB, { n: 14 }); O.cyl(CXr, CYr, .2, ZR + 2.4, ZR + 3.5, '#cfc4a8', { n: 8 }); O.ball(CXr, CYr, ZR + 3.7, .3, '#9cc8e0', { n: 8 });
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + .3, q = pol(3.8, a); O.cyl(q[0], q[1], .12, ZR + .3, ZR + 1.1, '#6a4a2a', { n: 5 }); O.ball(q[0], q[1], ZR + 1.5, .85, i % 2 ? '#2f6a38' : '#3a7a40', { n: 7 }); }
+        /* bays around the outside */
+        const NB = 28;
+        for (let i = 0; i < NB; i++) { const a0 = i / NB * Math.PI * 2, a1 = (i + 1) / NB * Math.PI * 2, am = (a0 + a1) / 2; if (near(am, gate, .34) || near(am, out, .34)) continue;
+          qd(pol(RO + .1, a0 + .01), pol(RO + .1, a1 - .01), pol(RB, a1 - .01), pol(RB, a0 + .01), BRK[i % 4], ZR - .01);
+          const l0 = pol(RO + .1, a0), l1 = pol(RB, a0), l2 = pol(RO + .1, a0 + .012), l3 = pol(RB, a0 + .012); qd(l0, l1, l3, l2, '#f2f2ee', ZR + .02);
+          if (i % 3 === 1) { const q = pol(RB + .5, am), r = pol(RB + .5, am); O.cyl(q[0], q[1], .08, zAt(q[0], q[1]), zAt(q[0], q[1]) + 3.4, IRONC, { n: 6 }); O.ball(q[0], q[1], zAt(q[0], q[1]) + 3.6, .3, '#fff0c0', { n: 6 }); O.glowDot(q[0], q[1], zAt(q[0], q[1]) + 3.6, 1.4, '#ffd88a'); } }
+        /* outer stone kerb with gaps at the gate and the exit, stone-faced down to the ground */
+        for (let i = 0; i < 90; i++) { const a0 = i / 90 * Math.PI * 2, a1 = (i + 1.02) / 90 * Math.PI * 2, am = (a0 + a1) / 2; if (near(am, gate, .3) || near(am, out, .3)) continue; const p0 = pol(RB + .2, a0), p1 = pol(RB + .2, a1), p2 = pol(RB + .75, a1), p3 = pol(RB + .75, a0), zg0 = zAt(p0[0], p0[1]) - 1.2;
+          const col = i % 2 ? KB : KB2; SQ([p0[0], p0[1], ZR + .3], [p1[0], p1[1], ZR + .3], [p2[0], p2[1], ZR + .3], [p3[0], p3[1], ZR + .3], col); SQ([p0[0], p0[1], zg0], [p1[0], p1[1], zg0], [p1[0], p1[1], ZR + .3], [p0[0], p0[1], ZR + .3], col); }
+        /* the drive: stone setts with kerbs and lamps from the roundabout to the highway; the gate side links with a short paved strip */
+        const rt = smoothRoute().map(w => [w[0] - CX, w[1] - CY]);
+        const kb = (x, y, tx, ty, L, off, col) => { const nx = -ty, ny = tx, cx = x + nx * off, cy = y + ny * off, z0 = zAt(cx, cy) - .5, z1 = z0 + .85, hw = .22, c = (u, v, z) => [cx + tx * u + nx * v, cy + ty * u + ny * v, z], A = [[-L / 2, -hw], [L / 2, -hw], [L / 2, hw], [-L / 2, hw]];
+          O.face(A.map(([u, v]) => c(u, v, z1)), col, { bias: 3 }); for (let k = 0; k < 4; k++) { const [u0, v0] = A[k], [u1, v1] = A[(k + 1) % 4]; O.face([c(u0, v0, z0), c(u1, v1, z0), c(u1, v1, z1), c(u0, v0, z1)], col, { bias: 3 }); } };
+        let lampAcc = 99; for (let k = 0; k < rt.length - 1; k++) { const a = rt[k], b = rt[k + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .5) continue; const tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L; if (Math.hypot(a[0] - CXr, a[1] - CYr) < RB + 1) continue;
+          const nn = Math.ceil(L / 4); for (let q = 0; q < nn; q++) { const t = (q + .5) / nn, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; if (Math.hypot(x - SITE.cp.c[0] + CX, y - SITE.cp.c[1] + CY) < 6) continue; [-1, 1].forEach(sd => kb(x, y, tx, ty, L / nn + .05, sd * 3.85, q % 2 ? KB : KB2)); }
+          lampAcc += L; if (lampAcc >= 15) [-1, 1].forEach(sd => { const x = a[0] - ty * sd * 4.6, y = a[1] + tx * sd * 4.6, z = zAt(x, y); O.cyl(x, y, .08, z, z + 3.4, IRONC, { n: 6 }); O.ball(x, y, z + 3.6, .3, '#fff0c0', { n: 6 }); O.glowDot(x, y, z + 3.6, 1.4, '#ffd88a'); }); if (lampAcc >= 15) lampAcc = 0; }
+        { const po = rel(430, 380), eu = [RC, RS], ev = [-RS, RC], W = (u, v) => [po[0] + eu[0] * u + ev[0] * v, po[1] + eu[1] * u + ev[1] * v]; const BRL = ['#9a5a44', '#8a4e3a', '#a86a50', '#7a4634'];
+          for (let r = 0; r < 40 / .8; r++) for (let q = 0; q < 12 / 1.6; q++) { const u0 = -12.4 + q * 1.6 + (r % 2 ? .8 : 0), u1 = Math.min(-.7, u0 + 1.55), a0 = Math.max(-12.4, u0); if (u1 - a0 < .2) continue; const v0 = r * .8, p0 = W(a0, v0), p1 = W(u1, v0), p2 = W(u1, v0 + .76), p3 = W(a0, v0 + .76), z = zAt(...W((a0 + u1) / 2, v0 + .4)) + .14; SQ([p0[0], p0[1], z], [p1[0], p1[1], z], [p2[0], p2[1], z], [p3[0], p3[1], z], BRL[(r + q * 2) % 4]); }
+          for (let v = 0; v < 40; v += 2) { const c = W(-12.6, v + 1), z = zAt(c[0], c[1]); const p0 = W(-12.9, v), p1 = W(-12.9, v + 2), p2 = W(-12.3, v + 2), p3 = W(-12.3, v), zz = z + .3; SQ([p0[0], p0[1], zz], [p1[0], p1[1], zz], [p2[0], p2[1], zz], [p3[0], p3[1], zz], v % 4 ? '#d9d0b8' : '#b9ae92'); } }
+        /* the north door of the carriage house, and the brick walk and stair that go up from it to the East Terrace and the house */
+        { const po = rel(430, 380), eu = [RC, RS], ev = [-RS, RC], WW = (u, v) => [po[0] + eu[0] * u + ev[0] * v, po[1] + eu[1] * u + ev[1] * v], zg2 = zAt(po[0], po[1]), BRL2 = ['#9a5a44', '#8a4e3a', '#a86a50', '#7a4634'];
+          const bx = (u0, u1, v0, v1, h0, h1, col) => { const Q = (u, v, h) => { const w = WW(u, v); return [w[0], w[1], zg2 + h]; }, A = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]; O.face(A.map(([u, v]) => Q(u, v, h1)), col, { bias: 3 }); for (let k = 0; k < 4; k++) { const [a0, b0] = A[k], [a1, b1] = A[(k + 1) % 4]; O.face([Q(a0, b0, h0), Q(a1, b1, h0), Q(a1, b1, h1), Q(a0, b0, h1)], col, { bias: 3 }); } };
+          bx(2.0, 4.8, -.16, .0, .45, 3.3, '#d9d0b8'); bx(2.4, 4.4, -.2, -.04, .45, 2.9, '#5a3418'); bx(2.55, 3.3, -.24, -.2, .7, 1.6, '#4a2a12'); bx(3.5, 4.25, -.24, -.2, .7, 1.6, '#4a2a12'); bx(2.55, 3.3, -.24, -.2, 1.8, 2.7, '#4a2a12'); bx(3.5, 4.25, -.24, -.2, 1.8, 2.7, '#4a2a12'); bx(4.1, 4.2, -.28, -.2, 1.5, 1.65, '#d8b050'); bx(2.2, 4.6, -.2, -.1, 3.0, 3.2, '#e8dcb8');
+          { const lc = WW(3.4, -.6); O.cyl(lc[0], lc[1], .05, zg2 + 3.2, zg2 + 3.5, '#2a2a2e', { n: 5 }); O.glowDot(lc[0], lc[1], zg2 + 3.1, 1.2, '#ffd88a'); }
+          for (let r = 0; r < 10; r++) for (let q = 0; q < 6; q++) { const u0 = .4 + q * 1.5 + (r % 2 ? .75 : 0), u1 = Math.min(7.0, u0 + 1.45), a0 = Math.max(.4, u0), v0 = -.1 - r * .8 - .76, v1 = -.1 - r * .8; if (u1 - a0 < .2) continue; const p0 = WW(a0, v0), p1 = WW(u1, v0), p2 = WW(u1, v1), p3 = WW(a0, v1), z = zAt(...WW((a0 + u1) / 2, (v0 + v1) / 2)) + .14; SQ([p0[0], p0[1], z], [p1[0], p1[1], z], [p2[0], p2[1], z], [p3[0], p3[1], z], BRL2[(r + q * 2) % 4]); }
+          [.1, 6.7].forEach(u => { for (let v = -.3; v > -6.5; v -= 2) { const c = WW(u, v), z = zAt(c[0], c[1]); O.cyl(c[0], c[1], .07, z, z + 3.0, '#2a2a2e', { n: 6 }); O.ball(c[0], c[1], z + 3.2, .28, '#fff0c0', { n: 6 }); O.glowDot(c[0], c[1], z + 3.2, 1.3, '#ffd88a'); } }); }
+        window.BLT_SOLID = { circ: [[CXr + CX, CYr + CY, RI + .7]] };
+      } catch (e) { console.warn('roundabout', e); }
+      const DO = new Obj(); DO.F = window.__biltDoorF || []; return { O, end: gp, door: DO }; }
     /* ── lazily, once you are near: build it all and put it in the world ── */
     let EXT, INT = [], ready = false, SIGN;
     let intReady = false;
@@ -27577,7 +27652,8 @@ window.jlaPause=pause;window.jlaResume=resume;
     function build() { if (ready) return; ready = true; const place = (O, view, fview) => { const P = sbPlaceRot(new Obj(), O, ROT, 0, 0); const pl = { O: P, x: CX, y: CY, z: 0, r: 260, view, fview: fview || view }; PLACES.push(pl); return pl; };
       const ext = buildOutside(); place(ext, () => !BLT.in && BLT.near); EXT = ext; const dist = () => { const q = WALK.on ? WALK : DRV; return Math.hypot(q.x - CX, q.y - CY); }; place(BLT.D, () => !BLT.in && BLT.near);
       /* (the four floors' insides are built later, only once you are on foot close by: a drive-by costs the outside and the road, not the furniture) */
-      const d = buildDrive(); PLACES.push({ O: d.O, x: CX, y: CY, z: 0, r: 420, view: () => BLT.near, fview: () => BLT.near }); 
+      const d = buildDrive(); PLACES.push({ O: d.O, x: CX, y: CY, z: 0, r: 420, view: () => BLT.near, fview: () => BLT.near }); const dpl = { O: d.door, x: CX, y: CY, z: 0, r: 420, view: () => BLT.near, fview: () => BLT.near }; PLACES.push(dpl); window.__dpl = dpl; let dl = 0;
+      setInterval(() => { try { const q = WALK.on ? WALK : DRV, [px, py] = toP(q.x, q.y); const want = (px > 330 && px < 540 && py > 360 && py < 600) ? -3.2 : 0; dl += Math.max(-.25, Math.min(.25, want - dl)); dpl.z = dl; } catch (e) { } }, 50); 
       /* the front doors: two big oak leaves that swing out when anyone on foot comes up the steps */
       try { const NSD = 6, st = { p: 0, k: 0 }, cx = mx(327), cy = my(300), zf = F[1], wl = 22 * S / 2, th0 = .08;
         for (let k = 0; k < NSD; k++) { const O = new Obj(), th = k / (NSD - 1) * Math.PI * .52, c = Math.cos(th), s = Math.sin(th);
@@ -27640,7 +27716,9 @@ window.jlaPause=pause;window.jlaResume=resume;
     HOMES4S.push(H); window.BTH = H;
     { const eg = window.estGps; window.estGps = () => [...(eg ? eg() : []), ['🏛 Biltmore Estate · Summit Highway', walkP[0], walkP[1]]]; }   /* in the car's GPS list, with the other estates */
     [false, true].forEach(sold => { const vf = () => !!homeOwner(H) === sold; PLACES.push({ O: pplRot(homeSign(H, sold), Math.atan2(N0[1], N0[0])), x: gate[0], y: gate[1], z: Math.max(mtnGround(gate[0], gate[1]), mtnGround(gate[0] + 1.5, gate[1]), mtnGround(gate[0] - 1.5, gate[1]), mtnGround(gate[0], gate[1] + 1.5), mtnGround(gate[0], gate[1] - 1.5)) + .12, r: 3, view: vf, fview: vf }); });
-    window.BTX = { toW, toP, LV, FL, F, ZB, stand, step, CX, CY, build, obs, LIFT, rooms: () => LV.map(L => L.R.map(r => r.n)) };
+    { const bk = blockedAt; blockedAt = function (x, y) { const r = bk(x, y); if (r) return r; if (!BLT.near) return null; const S0 = window.BLT_SOLID; if (S0) for (const c of S0.circ) if (Math.hypot(x - c[0], y - c[1]) < c[2]) return '🌳 The island — go round the roundabout.';
+      const [px, py] = toP(x, y); if (!window.__bltRects) window.__bltRects = LV[1].R.concat(LV[0].R).map(r => [r.x0 - 10, r.y0 - 10, r.x1 + 10, r.y1 + 10]); if (window.__bltRects.some(r => px > r[0] && px < r[2] && py > r[1] && py < r[3])) return '🏛 The house — park out front.'; if (px > 424 && px < 516 && py > 374 && py < 586) return '🏛 That is the carriage house.'; if (Math.hypot(px - 327, py - 375) < 18) return '⛲ The court fountain.'; return null; }; }
+    window.BTX = { step: (a, b, c) => step(a, b, c), toW, toP, LV, FL, F, ZB, stand, step, CX, CY, build, obs, LIFT, rooms: () => LV.map(L => L.R.map(r => r.n)) };
   } catch (e) { console.error('biltmore', e); }
 })();
 
@@ -28725,7 +28803,7 @@ window.JD_TRACKS = [{ n: 'Track 2', b: 'AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAA
   const S = { f: 'FM 103.9', n: 'JD SPEAKS', s: 'Beats, and the man himself', g: 'Hip-Hop', col: '#e8b830', sty: 'jd', jd: 1, bpm: 92, key: 45, sc: null, progs: [[0]], dens: .5, bars: 16, dj: 'JD', songs: [['The JD Beat', 'JD', 'jdbeat']] };
   S.seed = 9999; S.brk = 0; S.off = 0; S.items = [{ k: 0, dur: 16 * 4 * 60 / S.bpm }]; S.cyc = S.items[0].dur; RXST.push(S);
   const JD = { ti: 0, clips: [], beat: null, buf: null, db: null, st: null, bus: null, next: 0, step: 0, src: null, clipAt: 0, rec: null, chunks: [], recording: false, playing: false, label: 'The JD Beat' };
-  window.JDRADIO = JD;
+  window.JDRADIO = JD; JD.cfg = { voice: 1.5, music: .8, auto: true, gapMin: 14, gapMax: 30 };
   /* — storage: IndexedDB, one store of blobs — */
   const idb = () => JD.db ? Promise.resolve(JD.db) : new Promise((ok, no) => { const r = indexedDB.open('jdspeaks', 1); r.onupgradeneeded = () => r.result.createObjectStore('b'); r.onsuccess = () => ok(JD.db = r.result); r.onerror = () => no(r.error); });
   const put = (k, v) => idb().then(db => new Promise((ok, no) => { const t = db.transaction('b', 'readwrite'); t.objectStore('b').put(v, k); t.oncomplete = ok; t.onerror = () => no(t.error); }));
@@ -28748,31 +28826,31 @@ window.JD_TRACKS = [{ n: 'Track 2', b: 'AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAA
   async function ensureBuf(A) { if (JD.buf || !JD.beat) return; try { JD.buf = await dec(JD.beat); } catch (e) { console.error('jd beat decode', e); JD.beat = null; say('🎵 JD Speaks: I could not read that beat file.'); } }
   /* the station intro: JD's own recording, decoded once, plays first every time you tune in; the beat comes in when it ends */
   async function ensureIntro(A) { if (JD.introBuf || JD.introBusy || JD.introFail) return; JD.introBusy = true; try { const bin = atob(window.JD_INTRO_B64 || ''), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); JD.introBuf = await new Promise((ok, no) => A.decodeAudioData(u.buffer, ok, no)); } catch (e) { JD.introFail = true; console.error('jd intro', e); } JD.introBusy = false; }
-  function start(A, out) { if (JD.playing) return; JD.playing = true; JD.bus = A.createGain(); JD.bus.gain.value = 1; JD.bus.connect(out); JD.beatBus = A.createGain(); JD.beatBus.gain.value = .8; JD.beatBus.connect(JD.bus); JD.next = A.currentTime + .1; JD.step = 0; JD.clipAt = A.currentTime + 12; ensureBuf(A);
+  function start(A, out) { if (JD.playing) return; JD.playing = true; JD.bus = A.createGain(); JD.bus.gain.value = 1; JD.bus.connect(out); JD.beatBus = A.createGain(); JD.beatBus.gain.value = JD.cfg.music; JD.beatBus.connect(JD.bus); JD.next = A.currentTime + .1; JD.step = 0; JD.clipAt = A.currentTime + 12; ensureBuf(A);
     JD.introEnd = 0; if (JD.introBuf) { const s = A.createBufferSource(), g = A.createGain(); s.buffer = JD.introBuf; g.gain.value = 1.1; s.connect(g); g.connect(JD.bus); const t = A.currentTime + .15; s.start(t); JD.introSrc = s; JD.introEnd = t + JD.introBuf.duration + .25; JD.next = JD.introEnd; JD.clipAt = JD.introEnd + 14; JD.label = 'JD Speaks — the intro'; setTimeout(() => { if (JD.playing && !JD.cur) JD.label = JD.buf ? 'Your beat' : TR().length ? 'JD Speaks' : 'The JD Beat'; }, (JD.introBuf.duration + .3) * 1000); } }
   function stop() { if (!JD.playing) return; JD.playing = false; try { if (JD.src) JD.src.stop(); } catch (e) { } try { if (JD.introSrc) JD.introSrc.stop(); } catch (e) { } JD.introSrc = null; try { if (JD.trkSrc) JD.trkSrc.stop(); } catch (e) { } JD.trkSrc = null; JD.cur = null; JD.nextBuf = null; JD.src = null; try { if (JD.bus) JD.bus.disconnect(); } catch (e) { } JD.bus = null; JD.beatBus = null; }
-  async function playClip(A) { const c = JD.clips[Math.floor(Math.random() * JD.clips.length)]; if (!c) return; try { if (!c.buf) c.buf = await dec(c.blob); } catch (e) { return; } if (!JD.playing || !JD.bus) return; const s = A.createBufferSource(), g = A.createGain(); s.buffer = c.buf; g.gain.value = 1.5; s.connect(g); g.connect(JD.bus); const t = A.currentTime + .05; JD.beatBus.gain.setTargetAtTime(.35, t, .1); JD.beatBus.gain.setTargetAtTime(.8, t + c.buf.duration, .25); s.start(t); JD.label = 'JD live — your voice'; setTimeout(() => { JD.label = JD.cur ? 'JD — ' + JD.cur.name : JD.buf ? 'Your beat' : 'The JD Beat'; }, c.buf.duration * 1000 + 300); }
+  async function playClip(A, pick) { const c = pick || JD.clips[Math.floor(Math.random() * JD.clips.length)]; if (!c) return; try { if (!c.buf) c.buf = await dec(c.blob); } catch (e) { return; } if (!JD.playing || !JD.bus) return; const s = A.createBufferSource(), g = A.createGain(); s.buffer = c.buf; g.gain.value = JD.cfg.voice; s.connect(g); g.connect(JD.bus); const t = A.currentTime + .05; JD.beatBus.gain.setTargetAtTime(Math.min(.35, JD.cfg.music), t, .1); JD.beatBus.gain.setTargetAtTime(JD.cfg.music, t + c.buf.duration, .25); s.start(t); JD.label = 'JD live — your voice'; setTimeout(() => { JD.label = JD.cur ? 'JD — ' + JD.cur.name : JD.buf ? 'Your beat' : 'The JD Beat'; }, c.buf.duration * 1000 + 300); }
 /* the playlist: JD's tracks one after another, gapless, round and round (the next is decoded while the last plays); picks up where it left off next time you tune in */
   const TR = () => window.JD_TRACKS || [];
   function decTrack(A, i) { const T = TR()[i]; if (!T) return Promise.resolve(null); const bin = atob(T.b), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k); return new Promise(ok => A.decodeAudioData(u.buffer, ok, () => ok(null))); }
   function playlist(A) { const n = TR().length; if (!n || JD.trkBusy) return; const C = JD.cur;
     if (C && A.currentTime < C.t0 + C.dur - .6) return;   /* a track is on; wait for the end */
     JD.trkBusy = true; (async () => { try { const i = JD.ti % n; const buf = (JD.nextBuf && JD.nextBuf.i === i) ? JD.nextBuf.buf : await decTrack(A, i); JD.nextBuf = null; if (!buf || !JD.playing || !JD.beatBus) { JD.trkBusy = false; return; }
-        const t = Math.max(A.currentTime + .05, C ? C.t0 + C.dur : 0, JD.introEnd || 0), s2 = A.createBufferSource(); s2.buffer = buf; s2.connect(JD.beatBus); s2.start(t); JD.trkSrc = s2; JD.cur = { t0: t, dur: buf.duration, name: TR()[i].n }; JD.ti = (i + 1) % n; JD.label = 'JD — ' + TR()[i].n;
+        const t = Math.max(A.currentTime + .05, C ? C.t0 + C.dur : 0, JD.introEnd || 0), s2 = A.createBufferSource(); s2.buffer = buf; s2.connect(JD.beatBus); s2.start(t); JD.trkSrc = s2; const cur = JD.cur = { t0: t, dur: buf.duration, name: TR()[i].n }; JD.ti = (i + 1) % n; setTimeout(() => { if (JD.cur === cur && JD.playing) JD.label = 'JD — ' + cur.name; }, Math.max(0, (t - A.currentTime) * 1000));
         decTrack(A, JD.ti).then(b => { JD.nextBuf = { i: JD.ti, buf: b }; }); } catch (e) { console.error('jd track', e); } JD.trkBusy = false; })(); }
   function tick(A, out) { if (!JD.introBuf && !JD.introFail) { ensureIntro(A); return; } start(A, out); if (!JD.buf && TR().length) playlist(A); else if (JD.buf) { if (!JD.src && A.currentTime >= (JD.introEnd || 0)) { const s = A.createBufferSource(); s.buffer = JD.buf; s.loop = true; s.connect(JD.beatBus); s.start(); JD.src = s; } } else { if (JD.src) { try { JD.src.stop(); } catch (e) { } JD.src = null; } sched(A); }
-    if (JD.clips.length && A.currentTime > JD.clipAt) { JD.clipAt = A.currentTime + 14 + Math.random() * 16; playClip(A); } }
+    if (JD.clips.length && JD.cfg.auto && A.currentTime > JD.clipAt) { JD.clipAt = A.currentTime + JD.cfg.gapMin + Math.random() * Math.max(1, JD.cfg.gapMax - JD.cfg.gapMin); playClip(A); } }
   /* — the radio: the station slots into the normal controls, volume and on/off — */
   const step0 = radioStep; radioStep = function () { const St = RXST[RADIO.st]; if (!St || !St.jd) { if (JD.playing) stop(); return step0(); }
     clubMusicStep(); const A = SND.ctx; if (!A) return; if (!RADIO.g) { RADIO.g = A.createGain(); RADIO.g.gain.value = 0; RADIO.g.connect(SND.master); }
-    const live = radioOn(); RADIO.g.gain.setTargetAtTime(live ? RADIO.vol * .5 : 0, A.currentTime, .08);
+    const live = radioOn() || !!JD.studioOn; RADIO.g.gain.setTargetAtTime(live ? RADIO.vol * .5 : 0, A.currentTime, .08);
     if (live !== RADIO.live) { RADIO.live = live; if (!live) { RADIO.P = null; mHush(); stop(); } radioPanel(); } if (!live) return;
     RADIO.P = null; tick(A, RADIO.g); if ((RADIO.el += 1) % 20 === 0) radioPanel(); };
   const now0 = radioNow; radioNow = function () { const St = RXST[RADIO.st]; if (!St || !St.jd) return now0(); const A = SND.ctx, len = St.items[0].dur; const C = JD.cur, inI = A && JD.introEnd && A.currentTime < JD.introEnd; return { song: JD.label, by: 'JD' + (TR().length ? ' · ' + TR().length + ' tracks' : ''), p: !A || !JD.playing ? 0 : C && !inI ? Math.max(0, Math.min(1, (A.currentTime - C.t0) / C.dur)) : ((A.currentTime % len) / len), len: C ? C.dur : len, brk: false }; };
   /* — recording your voice — */
   async function rec() { if (JD.recording) return; if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') { say('🎙 This browser cannot record. Try Chrome or Edge.'); return; }
-    try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }); JD.st = st; JD.chunks = []; const r = new MediaRecorder(st); JD.rec = r; r.ondataavailable = e => { if (e.data && e.data.size) JD.chunks.push(e.data); };
-      r.onstop = async () => { st.getTracks().forEach(t => t.stop()); JD.recording = false; const blob = new Blob(JD.chunks, { type: r.mimeType || 'audio/webm' }); if (blob.size < 2000) { say('🎙 That recording was empty — check the microphone.'); bar(); return; } if (!SND.ctx) { try { sndInit(); } catch (e) { } } try { const b = await dec(blob); if (b.getChannelData(0).every(v => Math.abs(v) < 1e-5)) { say('🎙 That clip is silent — check the microphone is not muted.'); bar(); return; } } catch (e) { } const k = 'clip' + Date.now(); await put(k, blob); say('🎙 Saved. JD Speaks will play it over the beat.'); await load(); };
+    try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }); JD.st = st; JD.chunks = []; meterOn(st); const r = new MediaRecorder(st); JD.rec = r; r.ondataavailable = e => { if (e.data && e.data.size) JD.chunks.push(e.data); };
+      r.onstop = async () => { meterOff(); st.getTracks().forEach(t => t.stop()); JD.recording = false; const blob = new Blob(JD.chunks, { type: r.mimeType || 'audio/webm' }); if (blob.size < 2000) { say('🎙 That recording was empty — check the microphone.'); bar(); return; } if (!SND.ctx) { try { sndInit(); } catch (e) { } } try { const b = await dec(blob); if (b.getChannelData(0).every(v => Math.abs(v) < 1e-5)) { say('🎙 That clip is silent — check the microphone is not muted.'); bar(); return; } } catch (e) { } const k = 'clip' + Date.now(); await put(k, blob); say('🎙 Saved. JD Speaks will play it over the beat.'); await load(); };
       r.start(); JD.recording = true; JD.t0 = performance.now(); clearTimeout(JD.to); JD.to = setTimeout(() => { if (JD.recording) r.stop(); }, 45000); say('🎙 Recording… press ⏹ when you are done (45 s max).'); bar(); }
     catch (e) { say('🎙 No microphone access — allow it for this page and try again.'); } }
   const stopRec = () => { if (JD.recording && JD.rec) { JD.rec.stop(); } };
@@ -28780,12 +28858,533 @@ window.JD_TRACKS = [{ n: 'Track 2', b: 'AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAA
   async function clearClips() { for (const c of JD.clips) await del(c.k); say('🗑 Voice clips cleared.'); await load(); }
   function pickBeat() { const i = document.createElement('input'); i.type = 'file'; i.accept = 'audio/*,.m4a,.mp3,.wav,.aac,.ogg'; i.onchange = async () => { const f = i.files && i.files[0]; if (!f) return; if (!SND.ctx) { try { sndInit(); } catch (e) { } } try { const b = await dec(f); if (b.getChannelData(0).every(v => Math.abs(v) < 1e-5) && (b.numberOfChannels < 2 || b.getChannelData(1).every(v => Math.abs(v) < 1e-5))) { say('🎵 That file is completely silent — nothing to play. Try another export.'); return; } await put('beat', f); say(`🎵 Beat loaded (${b.duration.toFixed(1)} s, looping). Tune to 103.9.`); await load(); JD.label = 'Your beat'; } catch (e) { say('🎵 Could not read that audio file.'); } }; i.click(); }
   async function resetBeat() { await del('beat'); JD.buf = null; JD.beat = null; if (JD.src) { try { JD.src.stop(); } catch (e) { } JD.src = null; } JD.label = 'The JD Beat'; say('🎵 Back to the built-in JD beat.'); await load(); }
+
+  /* — the studio's controls (the console in the JD Speaks tower uses these) — */
+  function meterOn(st) { try { if (!SND.ctx) sndInit(); const A = SND.ctx; if (!A) return; meterOff(); const src = A.createMediaStreamSource(st); JD.an = A.createAnalyser(); JD.an.fftSize = 512; JD.anSrc = src; src.connect(JD.an); JD.anBuf = new Uint8Array(JD.an.fftSize); } catch (e) { } }
+  function meterOff() { try { if (JD.anSrc) JD.anSrc.disconnect(); } catch (e) { } JD.an = null; JD.anSrc = null; }
+  function level() { if (!JD.an) return 0; JD.an.getByteTimeDomainData(JD.anBuf); let m = 0; for (let i = 0; i < JD.anBuf.length; i++) m = Math.max(m, Math.abs(JD.anBuf[i] - 128)); return Math.min(1, m / 90); }
+  async function micCheck() { if (JD.recording) return; if (JD.mc) { JD.mc.getTracks().forEach(t => t.stop()); JD.mc = null; meterOff(); return; } try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }); JD.mc = st; meterOn(st); setTimeout(() => { if (JD.mc === st) { st.getTracks().forEach(t => t.stop()); JD.mc = null; meterOff(); } }, 12000); } catch (e) { say('🎙 No microphone access — allow it for this page and try again.'); } }
+  async function decClip(c) { if (!c.buf) c.buf = await dec(c.blob); return c.buf; }
+  async function monitorClip(c) { if (!SND.ctx) { try { sndInit(); } catch (e) { } } const A = SND.ctx; try { const b = await decClip(c); if (JD.mon) { try { JD.mon.stop(); } catch (e) { } } const s = A.createBufferSource(); s.buffer = b; s.connect(SND.master); s.start(); JD.mon = s; } catch (e) { say('🎙 Could not play that clip.'); } }
+  async function airClip(c) { if (!SND.ctx) { try { sndInit(); } catch (e) { } } if (!JD.playing) { say('📡 Tune the station first (▶ Tune in 103.9).'); return; } await playClip(SND.ctx, c); }
+  async function delClip(c) { await del(c.k); await load(); }
+  function skip() { const A = SND.ctx; if (!A || !JD.playing) return; if (JD.introSrc && JD.introEnd && A.currentTime < JD.introEnd) { try { JD.introSrc.stop(); } catch (e) { } JD.introEnd = 0; JD.next = A.currentTime + .05; } try { if (JD.trkSrc) JD.trkSrc.stop(); } catch (e) { } JD.cur = null; JD.nextBuf = JD.nextBuf; }
+  function restart() { stop(); JD.cur = null; JD.ti = 0; JD.nextBuf = null; }
+  JD.api = { rec, stopRec, preview, clearClips, micCheck, level, decClip, monitorClip, airClip, delClip, skip, restart, load, tune: () => { const i = RXST.indexOf(S); if (i >= 0) radioTune(i); } };
   /* — the buttons, under the station presets — */
   function bar() { const host = document.getElementById('rxbtns'); if (!host || !host.parentNode) return; let el = document.getElementById('jdbar'); if (!el) { el = document.createElement('div'); el.id = 'jdbar'; el.style.cssText = 'margin-top:5px;display:flex;flex-wrap:wrap;gap:4px;font:11px system-ui'; host.parentNode.insertBefore(el, host.nextSibling);
       el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); ({ rec, stopRec, preview, clearClips, pickBeat, resetBeat })[b.dataset.j](); }); }
     const bt = (j, t, ti) => `<button data-j="${j}" title="${ti}" style="cursor:pointer;padding:3px 7px;border:1px solid #4a5d78;border-radius:6px;background:#18222f;color:#e8eef5">${t}</button>`;
     el.innerHTML = ''; }
   load(); setInterval(bar, 1500);
+})();
+
+/* ── JD SPEAKS TOWER · FM 103.9 ───────────────────────────────────────────────────────────────────────────
+   A glass skyscraper in downtown Riverton (the empty block north of the plaza, facing 2nd St) with the station's radio mast on the roof.
+   Walk in at the front: the lobby (reception, lounge, the lifts). Take the lift to the studio floor at the top: control room with the mixing
+   desk, the recording booth (glass, foam walls, mic on a boom, ON AIR light), a lounge and a bar, floor-to-ceiling windows all round.
+   Press E at the mixing desk or at the mic for the console: record, stop, play back, put a clip on air, delete, mix levels, skip tracks.
+   Frame: local x/y are world offsets from the front-centre point A = (420, -698); the building runs back (−y, north) from the street. */
+(function () {
+  'use strict';
+  const warn = (...a) => { try { console.error('[jdstudio]', ...a); } catch (e) { } };
+  try {
+    if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof walkStep !== 'function' || typeof RXST === 'undefined') return;
+    const AX = 420, AY = -698, BZ0 = 7.4, FL = 3.8, NF = 25, FZ = BZ0 + FL * 23, TOP = BZ0 + FL * NF, RAD = .3;
+    const IN = { k: -1 };                         /* -1 outside, 0 the lobby, 1 the studio floor */
+    const JS = window.JDSTUDIO = { x: AX, y: AY - 17, FZ, IN, speakers: false };
+    const GL = '#6f93ad', DK = '#2b3440', ST = '#c9c2b4', GOLD = '#e8b830';
+
+    /* ── builders: S = one floor's inside; S.zo its height; S.C the rectangles that stop you; S.R where "inside" is ── */
+    const mk = (zo, H) => ({ O: new Obj(), ceil: new Obj(), C: [], R: [], H, zo });
+    const bx = (S, x0, x1, y0, y1, z0, z1, col, o) => S.O.box(x0, x1, y0, y1, z0 + S.zo, z1 + S.zo, col, o);
+    const sol = (S, x0, x1, y0, y1, z0, z1, col, o) => { bx(S, x0, x1, y0, y1, z0, z1, col, o); S.C.push([x0, x1, y0, y1]); };
+    const dot = (S, x, y, z, r, col) => S.O.glowDot(x, y, z + S.zo, r, col);
+    const txt = (S, x, y, z, t, o) => S.O.text(x, y, z + S.zo, t, o);
+    const q2 = (O, P, col, o) => { O.face(P, col, o); O.face(P.slice().reverse(), col, o); };
+    const glassQ = (S, ax, at, a0, a1, z0, z1, col) => { const Z0 = z0 + S.zo, Z1 = z1 + S.zo; const P = ax === 'h' ? [[a0, at, Z0], [a1, at, Z0], [a1, at, Z1], [a0, at, Z1]] : [[at, a0, Z0], [at, a1, Z0], [at, a1, Z1], [at, a0, Z1]]; q2(S.O, P, col || '#9cc4dc', { a: .22, bias: .4 }); };
+    /* a glass wall along an axis, posts every ~4 m, with gaps [u0,u1] left open (no glass, no collision) */
+    function gwall(S, ax, at, a0, a1, gaps, z0, z1, post) {
+      gaps = (gaps || []).slice().sort((p, q) => p[0] - q[0]); const segs = []; let u = a0; gaps.forEach(([g0, g1]) => { if (g0 > u) segs.push([u, g0]); u = g1; }); if (a1 > u) segs.push([u, a1]);
+      segs.forEach(([s0, s1]) => { const n = Math.max(1, Math.round((s1 - s0) / 4)), w = (s1 - s0) / n;
+        for (let i = 0; i <= n; i++) { const p = s0 + w * i; if (ax === 'h') bx(S, p - .12, p + .12, at - .14, at + .14, z0, z1, post || '#1d242c'); else bx(S, at - .14, at + .14, p - .12, p + .12, z0, z1, post || '#1d242c'); }
+        glassQ(S, ax, at, s0, s1, z0 + .1, z1 - .05); bx(S, ...(ax === 'h' ? [s0, s1, at - .1, at + .1] : [at - .1, at + .1, s0, s1]), z0, z0 + .12, post || '#1d242c'); S.C.push(ax === 'h' ? [s0, s1, at - .2, at + .2] : [at - .2, at + .2, s0, s1]); }); }
+    function wall(S, ax, at, a0, a1, gaps, z0, z1, col, trim) {
+      gaps = (gaps || []).slice().sort((p, q) => p[0] - q[0]); let u = a0; const seg = (s0, s1, za, zb, c, solid) => { if (s1 - s0 < .01) return; const r = ax === 'h' ? [s0, s1, at - .2, at + .2] : [at - .2, at + .2, s0, s1]; bx(S, r[0], r[1], r[2], r[3], za, zb, c); if (solid) S.C.push(r); };
+      gaps.forEach(([g0, g1]) => { seg(u, g0, z0, z1, col, true); seg(g0, g1, z1 - 1.2, z1, trim || col, false); u = g1; }); seg(u, a1, z0, z1, col, true); }
+
+    /* ── the outside: podium (lobby floor, always there), the glass tower, the crown and the mast ── */
+    function podium() {
+      const O = new Obj(), rim = '#2a323c';
+      O.box(-26, 26, 0, 7.4, 0, .16, '#d8d2c6'); O.box(-26, 26, 0, 7.4, .16, .2, '#cfc8ba', { top: '#cfc8ba' });   /* the forecourt */
+      for (let x = -24; x <= 24; x += 8) { O.box(x - .5, x + .5, 5, 6, .2, 1.0, '#8a8f93'); O.ball(x, 5.5, 1.55, .75, '#3f7a38', { n: 7 }); }
+      O.box(-20, 20, -34, -33.4, 0, 7, ST); O.box(-20, -19.4, -34, 0, 0, 7, ST); O.box(19.4, 20, -34, 0, 0, 7, ST);
+      const xs = [-20, -13.3, -6.9, -2.6, 2.6, 6.9, 13.3, 20];
+      xs.forEach(x => O.box(x - .5, x + .5, -.7, .25, 0, 7, ST, { top: '#d8d2c6' }));
+      for (let i = 0; i < xs.length - 1; i++) { if (i === 3) continue; const a = xs[i] + .5, b = xs[i + 1] - .5; q2(O, [[a, -.3, .25], [b, -.3, .25], [b, -.3, 5.6], [a, -.3, 5.6]], '#7fa6c0', { bias: .4 }); O.box(a, b, -.45, .05, 0, .25, rim); O.box(a, b, -.45, .05, 5.5, 5.62, rim); [1, 2].forEach(k => O.box(a + (b - a) * k / 3 - .05, a + (b - a) * k / 3 + .05, -.4, 0, .25, 5.5, rim)); }
+      O.box(-20, 20, -.9, .35, 5.6, 7.4, '#222a33');                         /* the fascia band over the glass */
+      O.box(-2.6, 2.6, -.9, .35, 4.5, 5.6, '#222a33');
+      O.text(0, .45, 6.5, 'JD SPEAKS · 103.9 FM', { size: 1.5, col: GOLD, face: 'y', n: [0, 1] });
+      O.text(0, .45, 5.0, 'RADIO', { size: .55, col: '#ffffff', face: 'y', n: [0, 1] });
+      O.box(-7, 7, .35, 6.4, 5.35, 5.6, '#222a33'); [-6.6, 6.6].forEach(x => O.cyl(x, 6.0, .16, 0, 5.35, '#c8ccd0', { n: 8 }));   /* the canopy at the door */
+      for (let x = -6; x <= 6; x += 3) O.glowDot(x, 3.2, 5.28, .18, '#fff1cf');
+      [-1, 1].forEach(s => { O.box(s * 3.4 - .5, s * 3.4 + .5, 2, 3.4, .2, .7, '#8a8f93'); });
+      O.box(-20, 20, -34, 0, 7, 7.4, '#3a424c');                             /* the podium roof */
+      return O; }
+    function body() {
+      const O = new Obj(), mullX = [], mullY = [];
+      for (let i = 0; i <= 8; i++) mullX.push(-17 + i * 34 / 8); for (let i = 0; i <= 7; i++) mullY.push(-31 + i * 28 / 7);
+      let seed = 4242; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let k = 0; k < NF; k++) {
+        const z0 = BZ0 + FL * k, studio = k >= 23, lit = studio || rnd() < .32, gc = studio ? '#ffd9a0' : lit ? '#ffe2a8' : (k % 2 ? GL : '#648aa6'), o = lit ? { glow: gc } : {};
+        if (studio) { O.box(-17, 17, -3.35, -3.05, z0, z0 + FL, gc, o); O.box(-17, 17, -31, -30.7, z0, z0 + FL, gc, o); O.box(-17, -16.7, -31, -3, z0, z0 + FL, gc, o); O.box(16.7, 17, -31, -3, z0, z0 + FL, gc, o); }
+        else { O.box(-17, 17, -3.4, -3, z0, z0 + .95, DK); O.box(-17, 17, -31, -30.6, z0, z0 + .95, DK); O.box(-17, -16.6, -31, -3, z0, z0 + .95, DK); O.box(16.6, 17, -31, -3, z0, z0 + .95, DK);
+          O.box(-17, 17, -3.3, -3.1, z0 + .95, z0 + FL, gc, o); O.box(-17, 17, -30.9, -30.7, z0 + .95, z0 + FL, gc, o); O.box(-16.9, -16.7, -31, -3, z0 + .95, z0 + FL, gc, o); O.box(16.7, 16.9, -31, -3, z0 + .95, z0 + FL, gc, o); } }
+      const H = BZ0, T = TOP; mullX.forEach(x => { O.box(x - .16, x + .16, -3.6, -2.8, H, T, '#1d242c'); O.box(x - .16, x + .16, -31.2, -30.4, H, T, '#1d242c'); });
+      mullY.forEach(y => { O.box(-17.2, -16.4, y - .16, y + .16, H, T, '#1d242c'); O.box(16.4, 17.2, y - .16, y + .16, H, T, '#1d242c'); });
+      [[-17.4, -3.6], [17.4, -3.6], [-17.4, -31.4], [17.4, -31.4]].forEach(([x, y]) => O.box(x - .6, x + .6, y - .6, y + .6, H, T + .2, '#3a424c'));
+      O.box(-17.6, 17.6, -31.6, -2.4, T, T + .4, '#3a424c');                  /* the roof slab */
+      [[-17.6, 17.6, -2.6, -2.4], [-17.6, 17.6, -31.6, -31.4], [-17.6, -17.4, -31.6, -2.4], [17.4, 17.6, -31.6, -2.4]].forEach(([a, b, c, d]) => O.box(a, b, c, d, T + .4, T + 1.5, '#3a424c'));
+      for (let k = 2; k < NF; k += 6) O.box(-17.8, 17.8, -3.7, -2.3, BZ0 + FL * k - .15, BZ0 + FL * k + .1, '#3a424c');   /* a few ledges */
+      /* the studio floors' lettering, big on the front and both sides */
+      O.text(0, -2.7, FZ + 4.6, '103.9 · JD SPEAKS', { size: 3.4, col: '#fff4d0', face: 'y', n: [0, 1], bg: '#b3281f' });
+      O.text(17.4, -17, FZ + 4.6, '103.9 · JD SPEAKS', { size: 3.0, col: '#fff4d0', face: 'x', n: [1, 0], bg: '#b3281f' }); O.text(-17.4, -17, FZ + 4.6, '103.9 · JD SPEAKS', { size: 3.0, col: '#fff4d0', face: 'x', n: [-1, 0], bg: '#b3281f' });
+      return O; }
+    function crown() {
+      const O = new Obj(), z0 = TOP + 1.5, cx = 0, cy = -17;
+      O.box(-9, 9, -24, -10, z0, z0 + 5.4, '#d6dadd'); O.box(-9.2, 9.2, -24.2, -9.8, z0 + 5.4, z0 + 5.8, '#3a424c');
+      for (let y = -23; y < -10; y += 1.6) O.box(-9.05, 9.05, y, y + .5, z0 + 1, z0 + 2.2, '#b9bfc4');
+      O.text(0, -9.7, z0 + 3.2, '103.9 JD SPEAKS', { size: 1.5, col: GOLD, face: 'y', n: [0, 1], bg: '#1a1f26' }); O.text(9.3, -17, z0 + 3.2, '103.9', { size: 1.7, col: GOLD, face: 'x', n: [1, 0], bg: '#1a1f26' }); O.text(-9.3, -17, z0 + 3.2, '103.9', { size: 1.7, col: GOLD, face: 'x', n: [-1, 0], bg: '#1a1f26' });
+      const zb = z0 + 5.8, Hm = 60, nb = 10, bay = Hm / nb, hf = z => 1.5 - 1.15 * ((z - zb) / Hm), C4 = [[-1, -1], [1, -1], [1, 1], [-1, 1]], col = '#c8ccd0', pt = (c, z) => [cx + c[0] * hf(z), cy + c[1] * hf(z), z];
+      for (let i = 0; i < nb; i++) { const za = zb + bay * i, zc = za + bay;
+        C4.forEach((c, j) => { O && crTube(O, [pt(c, za), pt(c, zc)], .1, col, 4); const d = C4[(j + 1) % 4]; crTube(O, [pt(c, zc), pt(d, zc)], .06, col, 4); crTube(O, i % 2 ? [pt(c, za), pt(d, zc)] : [pt(d, za), pt(c, zc)], .05, '#b9bfc4', 4); }); }
+      const top = zb + Hm; crTube(O, [[cx, cy, top], [cx, cy, top + 9]], .09, '#e8e8e8', 5);
+      [[top + 9, '#ff2a2a'], [zb + Hm * .66, '#ff2a2a'], [zb + Hm * .33, '#ff2a2a'], [zb + 1, '#ff2a2a']].forEach(([z, c]) => { O.glowDot(cx, cy, z, .32, c); O.glowDot(cx + .6, cy, z, .22, c); });
+      O.glowDot(cx, cy, top + 9.4, .26, '#ffffff');
+      for (let i = 0; i < 3; i++) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => O.box(cx + a * (.9 + .15 * i) - .08 + (b ? 0 : 0), cx + a * (.9 + .15 * i) + .08, cy + b * (.9 + .15 * i) - .08, cy + b * (.9 + .15 * i) + .08, zb + Hm * (.55 + .13 * i), zb + Hm * (.55 + .13 * i) + 5, '#f4f6f8'));
+      O.cyl(6.5, -13, 1.1, z0 + 5.8, z0 + 6.4, '#e8ecef', { n: 10 }); O.box(6.4, 6.6, -13.1, -12.9, z0 + 6.4, z0 + 7.6, '#8a8f93');
+      O.cyl(-6.5, -21, 1.1, z0 + 5.8, z0 + 6.4, '#e8ecef', { n: 10 }); O.box(-6.6, -6.4, -21.1, -20.9, z0 + 6.4, z0 + 7.6, '#8a8f93');
+      return O; }
+
+    /* ── the lobby (ground floor, 6 m): reception, lounge, the lifts at the back ── */
+    function lobby() {
+      const S = mk(0, 6); S.R = [[-19.4, 19.4, -33.4, -.6]];
+      bx(S, -19.4, 19.4, -33.4, -.6, -.2, 0, '#d9d5cc'); bx(S, -19.4, 19.4, -33.4, -.6, 0, .02, '#cfc9bd', { top: '#cfc9bd' });
+      for (let x = -18; x < 19; x += 6) bx(S, x, x + .12, -33.4, -.6, 0, .03, '#2a323c');
+      bx(S, -3.4, 3.4, -20, -6, 0, .04, '#8a3a2a');                                  /* a long runner from the door */
+      /* front: piers and glass, the doorway open (|x| < 2.4) */
+      [-19.4, -13.3, -6.9, -2.4, 2.4, 6.9, 13.3, 19.4].forEach(x => sol(S, x - .4, x + .4, -.8, -.2, 0, 6, ST));
+      [[-19, -13.7], [-12.9, -7.3], [-6.5, -2.8], [2.8, 6.5], [7.3, 12.9], [13.7, 19]].forEach(([a, b]) => { glassQ(S, 'h', -.5, a, b, .2, 5.7); S.C.push([a, b, -.7, -.3]); });
+      /* sides and back */
+      wall(S, 'v', -19.2, -33.4, -.6, [], 0, 6, '#e8e0d0'); wall(S, 'v', 19.2, -33.4, -.6, [], 0, 6, '#e8e0d0'); wall(S, 'h', -33.2, -19.4, 19.4, [], 0, 6, '#2a323c');
+      bx(S, -19, 19, -33, -32.9, 0, 6, '#2a323c');
+      [-1, 1].forEach(s => { const x0 = s * 6.5; sol(S, x0 - 2.6, x0 + 2.6, -33.4, -32.6, 0, 6, '#8a8f93'); });
+      /* the lifts: two pairs of steel doors on the back wall, with their frames and call buttons */
+      [-6.4, 6.4].forEach(cx => { bx(S, cx - 2.4, cx + 2.4, -32.55, -32.4, 0, 3.4, '#aab0b6'); bx(S, cx - .03, cx + .03, -32.6, -32.4, 0, 3.3, '#5a5f66'); bx(S, cx - 2.55, cx - 2.25, -32.7, -32.4, 0, 3.6, '#e8e0d0'); bx(S, cx + 2.25, cx + 2.55, -32.7, -32.4, 0, 3.6, '#e8e0d0'); bx(S, cx - 2.55, cx + 2.55, -32.7, -32.4, 3.3, 3.6, '#e8e0d0'); dot(S, cx, -32.3, 3.9, .16, '#7fe08a'); });
+      dot(S, 0, -32.3, 1.2, .2, '#ffd24a'); bx(S, -.15, .15, -32.6, -32.4, .9, 1.5, '#222a33');
+      txt(S, 0, -32.25, 4.6, 'ELEVATORS · STUDIO — 25', { size: .5, col: '#ffffff', face: 'y', n: [0, 1] });
+      /* the big wall behind the reception */
+      bx(S, -9, 9, -32.9, -32.7, 1.0, 5.6, '#14171c'); txt(S, 0, -32.6, 3.7, '103.9', { size: 2.4, col: GOLD, face: 'y', n: [0, 1] }); txt(S, 0, -32.6, 2.1, 'JD SPEAKS', { size: 1.1, col: '#ffffff', face: 'y', n: [0, 1] });
+      dot(S, -8.5, -32.4, 3.2, .35, GOLD); dot(S, 8.5, -32.4, 3.2, .35, GOLD);
+      /* reception desk */
+      sol(S, -9, -2, -21.6, -19.8, 0, 1.15, '#4a3a2a', { top: '#e8e2d6' }); sol(S, -9, -8.2, -26, -21.6, 0, 1.15, '#4a3a2a', { top: '#e8e2d6' }); bx(S, -8.7, -2.3, -21.5, -20.1, 1.15, 1.2, '#e8e2d6'); txt(S, -5.5, -19.7, .7, 'JD SPEAKS · RECEPTION', { size: .3, col: GOLD, face: 'y', n: [0, 1] });
+      bx(S, -6, -4.4, -24, -23.4, 0, .5, '#222a33'); bx(S, -6, -4.4, -24.2, -23.2, .5, .56, '#222a33');
+      /* lounge: two sofas round a table, plants, a screen */
+      const sofa = (x0, x1, y0, y1, c, back) => { sol(S, x0, x1, y0, y1, 0, .5, c); if (back === 'n') bx(S, x0, x1, y1 - .35, y1, .5, 1.1, c); if (back === 's') bx(S, x0, x1, y0, y0 + .35, .5, 1.1, c); if (back === 'e') bx(S, x1 - .35, x1, y0, y1, .5, 1.1, c); if (back === 'w') bx(S, x0, x0 + .35, y0, y1, .5, 1.1, c); };
+      bx(S, 8, 16.6, -18.6, -9.4, 0, .06, '#a8483a'); sofa(8.4, 12.6, -18.4, -16.4, '#4a5a6a', 'n'); sofa(8.4, 12.6, -11.6, -9.6, '#4a5a6a', 's'); sofa(14, 16.2, -17, -11, '#4a5a6a', 'e'); sol(S, 10, 12.4, -15, -13, 0, .42, '#6a4a2c', { top: '#e8e2d6' });
+      const plant = (x, y) => { sol(S, x - .35, x + .35, y - .35, y + .35, 0, .5, '#8a5a3a'); S.O.ball(x, y, 1.2 + S.zo, .8, '#3f7a38', { n: 7 }); }; plant(-17.8, -2); plant(17.8, -2); plant(-17.8, -30); plant(17.8, -30); plant(-11, -31.5); plant(11, -31.5); plant(2.6, -3.4); plant(-2.6, -3.4);
+      sol(S, 17, 19, -30.5, -20, 0, 1.0, '#3a2a1c', { top: '#e8e2d6' }); S.O.box(17.2, 18.8, -30.4, -20.2, 1.0 + S.zo, 1.04 + S.zo, '#222a33');   /* a coffee bar along the side */
+      for (let y = -29; y < -21; y += 2.2) { S.O.cyl(16.3, y, .28, S.zo, S.zo + .75, '#222a33', { n: 8 }); }
+      bx(S, -18.8, -18.6, -18, -8, 1.2, 4.6, '#14171c'); txt(S, -18.5, -13, 3.6, 'ON AIR NOW', { size: .5, col: '#ff5a4a', face: 'x', n: [1, 0] }); txt(S, -18.5, -13, 2.9, 'FM 103.9', { size: .9, col: GOLD, face: 'x', n: [1, 0] }); dot(S, -18.3, -13, 4.9, .25, '#ff3a2a');
+      [-12, -4, 4, 12].forEach(x => [-6, -16, -26].forEach(y => { dot(S, x, y, 5.9, .55, '#fff1cf'); bx(S, x - .5, x + .5, y - .5, y + .5, 5.92, 6, '#f4f2ec'); }));
+      S.R.forEach(([x0, x1, y0, y1]) => S.ceil.box(x0, x1, y0, y1, 6, 6.25, '#f2ede2'));
+      return S; }
+
+    /* ── the studio floor (z = FZ): open plan, glass all round; the recording booth and the control room in the middle ── */
+    function studio() {
+      const S = mk(FZ, 7.2), XL = -16.4, XR = 16.4, YB = -30.4, YF = -3.6; S.R = [[XL, XR, YB, YF]];
+      bx(S, XL, XR, YB, YF, -.25, 0, '#9a8a74'); bx(S, XL, XR, YB, YF, 0, .03, '#b09a7c', { top: '#b09a7c' });
+      for (let x = XL; x < XR; x += 1.6) bx(S, x, x + .04, YB, YF, 0, .035, '#6a5a48');
+      /* glass all round; the back wall solid on both sides of the lift alcove so it reads as a core */
+      gwall(S, 'h', YF, XL, XR, [], 0, 7.2); gwall(S, 'v', XL, YB, YF, [], 0, 7.2); gwall(S, 'v', XR, YB, YF, [], 0, 7.2);
+      sol(S, XL, XR, YB - .2, YB + .5, 0, 7.2, '#2a323c'); sol(S, -5, 5, YB, YB + 3.4, 0, 7.2, '#c8ccd2');
+      [-1.5, 1.5].forEach(x => { bx(S, x - 1.4, x + 1.4, YB + 3.4, YB + 3.55, 0, 3.3, '#aab0b6'); bx(S, x - .03, x + .03, YB + 3.4, YB + 3.6, 0, 3.2, '#5a5f66'); });
+      bx(S, -3, 3, YB + 3.4, YB + 3.65, 3.2, 3.5, '#e8e0d0'); dot(S, 0, YB + 3.5, 3.9, .16, '#7fe08a'); txt(S, 0, YB + 3.5, 4.5, 'LOBBY ↓', { size: .4, col: '#ffffff', face: 'y', n: [0, 1] });
+      bx(S, -4.9, 4.9, YB + 3.45, YB + 3.5, 5.0, 6.8, '#14171c'); txt(S, 0, YB + 3.55, 6.1, 'JD SPEAKS · 103.9', { size: .8, col: GOLD, face: 'y', n: [0, 1] });
+      /* ── the booth ── x 3..13.5, y −24..−12; glass on its west side with a door at y −19.5..−17 */
+      const bx0 = 3, bx1 = 13.5, by0 = -24, by1 = -12, FOAM = '#23262c', WEDGE = '#2f343c';
+      sol(S, bx1 - .4, bx1, by0, by1, 0, 7.2, FOAM); sol(S, bx0, bx1, by0, by0 + .4, 0, 7.2, FOAM); sol(S, bx0, bx1, by1 - .4, by1, 0, 7.2, FOAM);
+      gwall(S, 'v', bx0, by0, by1, [[-19.6, -16.9]], 0, 3.2, '#2a323c'); sol(S, bx0 - .15, bx0 + .15, by0, by1, 3.2, 7.2, FOAM);
+      bx(S, bx0 - .3, bx0 + .3, -19.6, -16.9, 3.0, 3.3, '#2a323c');
+      for (let y = by0 + 1; y < by1 - 1; y += 1.1) { bx(S, bx1 - .75, bx1 - .4, y, y + .7, .5, 3.2, WEDGE); }
+      for (let x = bx0 + 1; x < bx1 - 1.2; x += 1.1) { bx(S, x, x + .7, by0 + .4, by0 + .75, .5, 3.2, WEDGE); bx(S, x, x + .7, by1 - .75, by1 - .4, .5, 3.2, WEDGE); }
+      for (let x = bx0 + 1.2; x < bx1 - 1; x += 2.2) for (let y = by0 + 1.4; y < by1 - 1; y += 2.2) bx(S, x, x + 1.6, y, y + 1.6, 6.5, 6.9, WEDGE);
+      bx(S, bx0 + .3, bx1 - .4, by0 + .4, by1 - .4, 0, .06, '#4a3a44');
+      /* the mic on its boom, pop filter, stool, headphones, music stand */
+      S.O.cyl(8.2, -18.2, .32, S.zo, S.zo + .05, '#1d242c', { n: 10 }); S.O.cyl(8.2, -18.2, .03, S.zo + .05, S.zo + 1.85, '#aab0b6', { n: 5 });
+      bx(S, 8.2, 9.0, -18.23, -18.17, 1.8, 1.86, '#aab0b6'); S.O.cyl(9.1, -18.2, .06, S.zo + 1.55, S.zo + 1.95, '#1d242c', { n: 8 }); S.O.ball(9.1, -18.2, S.zo + 1.95, .1, '#3a3f46', { n: 6 });
+      S.O.cyl(9.5, -18.2, .2, S.zo + 1.5, S.zo + 1.52, '#14171c', { n: 12 }); S.O.face([[9.5, -18.4, S.zo + 1.5], [9.5, -18.0, S.zo + 1.5], [9.5, -18.0, S.zo + 2.0], [9.5, -18.4, S.zo + 2.0]], '#14171c', { a: .35 });
+      S.O.cyl(11.6, -18.2, .22, S.zo, S.zo + .65, '#4a3a2a', { n: 10 }); S.O.cyl(11.6, -18.2, .25, S.zo + .65, S.zo + .75, '#8a2a24', { n: 10 });
+      sol(S, 5.8, 6.6, -22.6, -21.6, 0, .9, '#4a3a2a', { top: '#e8e2d6' }); bx(S, 5.9, 6.5, -22.2, -21.9, .9, 1.0, '#1d242c');
+      bx(S, 12.6, 12.9, -23, -20.4, 1.2, 1.5, '#14171c');
+      /* ── the control room: the console facing the booth glass, monitors, racks, chair, sofa ── */
+      sol(S, -.6, 1.9, -24, -12, 0, .95, '#2a323c', { top: '#1a1f26' }); bx(S, -.4, 1.7, -23.8, -12.2, .95, 1.0, '#222a33');
+      for (let c = 0; c < 10; c++) { const y = -23.2 + c * 1.02; bx(S, .5, 1.5, y, y + .5, 1.0, 1.04, '#14171c'); bx(S, .75 + (c % 3) * .2, .9 + (c % 3) * .2, y + .05, y + .45, 1.04, 1.16, '#e8e8e8'); bx(S, 1.1, 1.18, y + .1, y + .4, 1.04, 1.1, c % 2 ? '#e8b830' : '#4aa8e8'); S.O.glowDot(.0, y + .25, 1.05 + S.zo, .06, c % 3 ? '#7fe08a' : '#ffd24a'); }
+      bx(S, -.4, .3, -23.6, -12.4, 1.0, 1.08, '#14171c');
+      [-21, -14.5].forEach(y => { sol(S, -1.3, -.7, y, y + 1.6, 0, 1.6, '#2a323c'); bx(S, -1.2, -.6, y + .1, y + 1.5, 1.6, 2.4, '#14171c'); bx(S, -1.22, -1.2, y + .2, y + 1.4, 1.7, 2.3, '#273544'); S.O.glowDot(-1.0, y + .8, 2.0 + S.zo, .1, '#5ac8fa'); });
+      sol(S, 2.0, 2.5, -23, -21.4, 0, 1.2, '#14171c'); sol(S, 2.0, 2.5, -14.6, -13, 0, 1.2, '#14171c'); S.O.ball(2.25, -22.2, 1.5 + S.zo, .32, '#222a33', { n: 7 }); S.O.ball(2.25, -13.8, 1.5 + S.zo, .32, '#222a33', { n: 7 });
+      txt(S, -1.22, -18.0, 2.4, '103.9 · ON AIR', { size: .22, col: '#7fe08a', face: 'x', n: [-1, 0] });
+      sol(S, -2.7, -1.9, -19.5, -18.5, 0, .5, '#222a33'); bx(S, -2.9, -2.7, -19.5, -18.5, .5, 1.1, '#222a33'); S.O.cyl(-2.3, -19.0, .05, S.zo, S.zo + .5, '#8a8f93', { n: 5 });
+      [-26.2, -27.8].forEach((y, i) => { sol(S, -15.4 + i * 2.8, -13.2 + i * 2.8, YB + .5, YB + 1.5, 0, 2.2, '#2a323c'); for (let z = .4; z < 2.1; z += .35) for (let x = 0; x < 3; x++) S.O.glowDot(-14.9 + i * 2.8 + x * .5, YB + 1.52 + 0, z + S.zo, .05, ((z * 10 | 0) + x) % 3 ? '#7fe08a' : '#ff6a4a'); });
+      sol(S, -15.4, -10.6, -17, -13.6, 0, .45, '#4a5a6a'); bx(S, -15.4, -15.0, -17, -13.6, .45, 1.1, '#4a5a6a'); bx(S, -14.9, -11.1, -16.9, -13.7, .45, .5, '#5a6a7a'); sol(S, -9.4, -8.0, -16, -14, 0, .42, '#6a4a2c', { top: '#e8e2d6' });
+      sol(S, -15.4, -14.4, -23, -19, 0, 2.4, '#6a4a2c'); for (let z = .5; z < 2.3; z += .5) bx(S, -15.3, -14.5, -22.9, -19.1, z, z + .05, '#8a6a48');
+      /* ── the lounge and bar up front ── */
+      bx(S, -15, -5, -10, -5.4, 0, .06, '#7a4a3a'); [[-14.4, -9.4, -9.6, -8.6, 'n'], [-14.4, -9.4, -6.6, -5.6, 's'], [-8.6, -6.2, -9.0, -6.2, 'e']].forEach(([x0, x1, y0, y1, bk]) => { sol(S, x0, x1, y0, y1, 0, .5, '#6a5a8a'); if (bk === 'n') bx(S, x0, x1, y1 - .3, y1, .5, 1.1, '#6a5a8a'); if (bk === 's') bx(S, x0, x1, y0, y0 + .3, .5, 1.1, '#6a5a8a'); if (bk === 'e') bx(S, x1 - .3, x1, y0, y1, .5, 1.1, '#6a5a8a'); });
+      sol(S, -12.6, -10.6, -8.4, -7.0, 0, .42, '#3a2a1c', { top: '#e8e2d6' });
+      sol(S, 5, 14.6, -8.6, -7.2, 0, 1.1, '#3a2a1c', { top: '#e8e2d6' }); for (let x = 5.8; x < 14; x += 1.6) S.O.cyl(x, -6.2, .24, S.zo, S.zo + .75, '#222a33', { n: 8 });
+      sol(S, 5, 14.6, -4.4, -3.7, 0, 2.3, '#2a323c'); for (let z = .6; z < 2.2; z += .5) for (let x = 5.4; x < 14.4; x += .55) bx(S, x, x + .22, -4.3, -4.1, z, z + .38, ['#3a7a5a', '#8a3a2a', '#c8a24a', '#4a6a9a'][(x * 3 + z * 5 | 0) % 4]);
+      const plant = (x, y) => { sol(S, x - .35, x + .35, y - .35, y + .35, 0, .5, '#8a5a3a'); S.O.ball(x, y, 1.2 + S.zo, .8, '#3f7a38', { n: 7 }); }; plant(-15.8, -4.4); plant(15.8, -4.4); plant(-15.8, -29.4); plant(15.8, -9.5); plant(-4, -4.4);
+      /* the wall of platinum records and the station sign on the back wall; the ON AIR lamp over the booth door is a separate light */
+      bx(S, -14, -6, YB + .5, YB + .55, 1.4, 5.8, '#14171c'); for (let i = 0; i < 4; i++) { S.O.cyl(-12.8 + i * 2.1, YB + .6, .62, S.zo + 2.6, S.zo + 2.64, '#e8e4dc', { n: 14 }); }
+      txt(S, -10, YB + .6, 5.1, 'JD SPEAKS · PLATINUM WALL', { size: .4, col: GOLD, face: 'y', n: [0, 1] });
+      bx(S, 6, 14, YB + .5, YB + .55, 3.6, 5.6, '#14171c'); txt(S, 10, YB + .6, 4.8, '103.9', { size: 1.3, col: GOLD, face: 'y', n: [0, 1] }); txt(S, 10, YB + .6, 4.0, 'THE SOUND OF THE CITY', { size: .32, col: '#ffffff', face: 'y', n: [0, 1] });
+      bx(S, bx0 + 1.5, bx0 + 4.2, by1 - .45, by1 - .4, 4.6, 5.6, '#14171c');
+      [[-10, -12], [-10, -22], [0, -8], [8, -8], [10, -27], [-10, -27], [14, -27]].forEach(([x, y]) => { dot(S, x, y, 7.1, .55, '#fff1cf'); bx(S, x - .55, x + .55, y - .55, y + .55, 7.12, 7.2, '#f4f2ec'); });
+      S.R.forEach(([x0, x1, y0, y1]) => S.ceil.box(x0, x1, y0, y1, S.zo + 7.2, S.zo + 7.45, '#3a424c'));
+      return S; }
+    /* the ON AIR sign over the booth door: lit only while a clip is being recorded */
+    function onair() { const O = new Obj(), x = 2.7, y = -18.25, z = FZ; O.box(x - .2, x + .1, y - 1.4, y + 1.4, z + 3.4, z + 4.4, '#7a1410', { glow: '#ff4a3a' }); O.glowDot(x - .3, y, z + 3.9, .8, '#ff3a2a'); O.text(x - .25, y, z + 3.6, 'ON AIR', { size: .5, col: '#ffffff', face: 'x', n: [-1, 0] }); return O; }
+
+    /* ── put everything in the world ── */
+    const SI = { 0: null, 1: null }, PL = [];
+    function addPlace(O, view, fview, r, z) { const p = { O, x: AX, y: AY, z: z || 0, r: r || 45, view, fview, jd: 1 }; PLACES.push(p); PL.push(p); return p; }
+    function build() {
+      try { for (let i = PLACES.length - 1; i >= 0; i--) { const q = PLACES[i]; if (q.jd) continue; if ((q.r || 0) < 9 && q.x > AX - 28 && q.x < AX + 28 && q.y > AY - 40 && q.y < AY + 5) PLACES.splice(i, 1); } } catch (e) { warn(e); }
+      const lb = lobby(), st = studio(); SI[0] = lb; SI[1] = st;
+      const out = k => IN.k !== k;
+      addPlace(podium(), () => IN.k !== 0, () => IN.k !== 0, 52); addPlace(body(), () => IN.k === -1, () => IN.k === -1, 70); addPlace(crown(), () => IN.k !== 0, () => IN.k !== 0, 70);
+      [lb, st].forEach((S, k) => { addPlace(S.O, () => IN.k === k, () => IN.k === k, 52); addPlace(S.ceil, () => false, () => IN.k === k && FPV.on && !FPV.tp, 52); });
+      addPlace(onair(), () => IN.k === 1 && !!(window.JDRADIO && window.JDRADIO.recording), () => IN.k === 1 && !!(window.JDRADIO && window.JDRADIO.recording), 52);
+      try { G3.pv++; } catch (e) { } }
+
+    /* ── walking: nothing but the front door gets you in; walls and furniture stop you; the lifts change floors ── */
+    const toL = (x, y) => [x - AX, y - AY], toW = (x, y) => [AX + x, AY + y];
+    const blocked = (S, x, y) => S.C.some(([x0, x1, y0, y1]) => x > x0 - RAD && x < x1 + RAD && y > y0 - RAD && y < y1 + RAD);
+    const inside = (S, x, y) => S.R.some(([x0, x1, y0, y1]) => x > x0 && x < x1 && y > y0 && y < y1);
+    function tw(px, py) {
+      if (JS.force != null) { IN.k = JS.force; return; }   /* (the test rig holds a floor) */
+      if (!WALK.on || WALK.inBus || !SI[0]) { IN.k = -1; JD().studioOn = false; return; }
+      const dx = WALK.x - AX, dy = WALK.y - AY; if (IN.k < 0 && (Math.abs(dx) > 90 || Math.abs(dy + 17) > 90)) { JD().studioOn = false; return; }
+      let [ox, oy] = toL(px, py), [nx, ny] = toL(WALK.x, WALK.y);
+      if (IN.k < 0) {
+        if (inside(SI[0], nx, ny) && !inside(SI[0], ox, oy)) { if (Math.abs(nx) < 2.2 && oy > -1.2) { IN.k = 0; say('🎙 JD Speaks Tower — the lifts are at the back.'); } else { if (!inside(SI[0], nx, oy)) ny = oy; else if (!inside(SI[0], ox, ny)) nx = ox; else { nx = ox; ny = oy; } const w = toW(nx, ny); WALK.x = w[0]; WALK.y = w[1]; } }
+        else if (inside(SI[0], nx, ny)) IN.k = 0;
+      } else {
+        const S = SI[IN.k];
+        if (blocked(S, nx, ny) && !blocked(S, ox, oy)) { if (!blocked(S, nx, oy)) ny = oy; else if (!blocked(S, ox, ny)) nx = ox; else { nx = ox; ny = oy; } const w = toW(nx, ny); WALK.x = w[0]; WALK.y = w[1]; }
+        if (!inside(S, nx, ny)) { if (IN.k === 0) { IN.k = -1; WALK.z = 0; } else { const w = toW(ox, oy); WALK.x = w[0]; WALK.y = w[1]; } }
+      }
+      if (IN.k === 1) WALK.z = FZ; else if (IN.k === 0) WALK.z = 0;
+      JD().studioOn = IN.k >= 0 && JS.speakers; }
+    const JD = () => window.JDRADIO || {};
+    { const ws = walkStep; walkStep = function (dt, vr) { const px = WALK.x, py = WALK.y; ws.apply(this, arguments); try { tw(px, py); } catch (e) { warn('walk', e); } }; }
+
+    /* ── E: the lift (floor menu) and the console (at the mixing desk or the mic) ── */
+    const css = 'position:fixed;left:50%;transform:translateX(-50%);';
+    const hint = document.createElement('div'); hint.style.cssText = css + 'bottom:120px;background:rgba(20,28,40,.88);color:#ffd24a;font:700 14px system-ui;padding:8px 14px;border-radius:12px;z-index:60;display:none;pointer-events:none'; document.body.appendChild(hint);
+    const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:70'; document.body.appendChild(veil);
+    const menu = document.createElement('div'); menu.style.cssText = css + 'top:50%;transform:translate(-50%,-50%);background:#14171c;border:2px solid #e8b830;border-radius:14px;padding:14px;z-index:80;display:none;min-width:300px;font:14px system-ui;color:#f3ecd8;box-shadow:0 10px 40px #000a'; document.body.appendChild(menu);
+    const nearLift = () => IN.k === 0 ? Math.hypot(toL(WALK.x, WALK.y)[0], toL(WALK.x, WALK.y)[1] + 31) < 5.5 : IN.k === 1 ? Math.hypot(toL(WALK.x, WALK.y)[0], toL(WALK.x, WALK.y)[1] + 26.4) < 5 : false;
+    const nearDesk = () => { if (IN.k !== 1) return 0; const [x, y] = toL(WALK.x, WALK.y); if (Math.hypot(x - 1.2, y + 18) < 4.2 || (x > 3.4 && x < 13 && y > -23.6 && y < -12.4 && Math.hypot(x - 8.2, y + 18.2) < 4)) return 1; return 0; };
+    const closeMenu = () => { menu.style.display = 'none'; };
+    function ride(k) { closeMenu(); veil.style.opacity = 1; setTimeout(() => { try { const w = toW(0, k === 1 ? -26.2 : -30.4); WALK.x = w[0]; WALK.y = w[1]; IN.k = k; WALK.z = k === 1 ? FZ : 0; WALK.face = Math.PI / 2; say(k === 1 ? '🎙 Studio floor — 103.9 JD Speaks. The mixing desk and the booth are ahead.' : '🛗 Lobby.'); } catch (e) { warn('ride', e); } setTimeout(() => { veil.style.opacity = 0; }, 150); }, 380); }
+    function openMenu() { const b = (k, t) => `<button data-k="${k}" style="display:block;width:100%;text-align:left;margin:5px 0;padding:9px 12px;border-radius:9px;border:1px solid #e8b830;background:${IN.k === k ? '#3a3320' : '#1f242c'};color:#f3ecd8;font:600 14px system-ui;cursor:pointer">${t}${IN.k === k ? '  (you are here)' : ''}</button>`;
+      menu.innerHTML = '<div style="font-weight:800;color:#ffd24a;margin-bottom:8px">🛗 JD Speaks Tower — which floor?</div>' + b(1, '25 · The studio — mixing desk, recording booth, bar') + b(0, 'G · Lobby') + '<button data-k="x" style="margin-top:6px;padding:6px 12px;border-radius:9px;border:1px solid #666;background:transparent;color:#aab;cursor:pointer">Close</button>';
+      menu.style.display = 'block'; menu.querySelectorAll('button').forEach(bt => bt.onclick = () => { const k = bt.dataset.k; if (k === 'x' || +k === IN.k) closeMenu(); else ride(+k); }); }
+
+    /* ── the console ── */
+    const pan = document.createElement('div'); pan.id = 'jdcons';
+    pan.style.cssText = css + 'top:50%;transform:translate(-50%,-50%);width:min(640px,94vw);max-height:88vh;overflow:auto;background:linear-gradient(#171b22,#101318);border:2px solid #e8b830;border-radius:16px;padding:14px 16px;z-index:85;display:none;font:13px system-ui;color:#eee7d4;box-shadow:0 14px 50px #000c';
+    document.body.appendChild(pan);
+    const bt = (id, t, c, ex) => `<button data-a="${id}" style="cursor:pointer;padding:8px 12px;border-radius:9px;border:1px solid ${c || '#4a5d78'};background:#1b2330;color:#f3ecd8;font:700 13px system-ui;${ex || ''}">${t}</button>`;
+    const sl = (id, label, min, max, step, val) => `<label style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:118px;color:#b8c2d0">${label}</span><input data-s="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${val}" style="flex:1"><span data-v="${id}" style="width:44px;text-align:right;color:#ffd24a">${(+val).toFixed(2)}</span></label>`;
+    let panOpen = false, tick = null, clipSig = '';
+    const fmt = s => { s = Math.max(0, s | 0); return (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); };
+    function clipsHtml() { const J = JD(); if (!J.clips || !J.clips.length) return '<div style="color:#8a94a4;padding:6px 2px">No clips yet. Press 🔴 Record, talk, then ⏹ Stop.</div>';
+      return J.clips.map((c, i) => `<div style="display:flex;align-items:center;gap:6px;margin:4px 0;padding:6px 8px;background:#1b2330;border-radius:9px"><span style="flex:1">🎙 Clip ${i + 1} <span style="color:#8a94a4">${c.buf ? fmt(c.buf.duration) : '…'}</span></span>${bt('play:' + i, '▶ Play')}${bt('air:' + i, '📡 On air', '#c0392b')}${bt('del:' + i, '🗑', '#6a3a3a')}</div>`).join(''); }
+    function drawPan() { const J = JD(), C = J.cfg || { voice: 1.5, music: .8, auto: true, gapMin: 14, gapMax: 30 }, rec = !!J.recording;
+      pan.innerHTML = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><div style="font:800 16px system-ui;color:#ffd24a;flex:1">🎙 JD SPEAKS · 103.9 — Studio console</div><span data-id="onair" style="padding:3px 10px;border-radius:8px;font-weight:800"></span>${bt('close', '✕ Close')}</div>
+      <div style="padding:8px 10px;background:#141922;border-radius:10px;margin-bottom:8px"><div style="font-weight:700;margin-bottom:6px;color:#b8c2d0">MICROPHONE</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${rec ? bt('stop', '⏹ Stop', '#c0392b') : bt('rec', '🔴 Record', '#c0392b')}${bt('mic', '🎚 Mic check')}<span data-id="timer" style="color:#ffd24a;font-weight:700"></span></div>
+        <div style="margin-top:8px;height:12px;background:#0b0e12;border-radius:6px;overflow:hidden"><div data-id="meter" style="height:100%;width:0%;background:linear-gradient(90deg,#3aa860,#e8c030,#d03a2a)"></div></div></div>
+      <div style="padding:8px 10px;background:#141922;border-radius:10px;margin-bottom:8px"><div style="font-weight:700;margin-bottom:4px;color:#b8c2d0">YOUR CLIPS</div><div data-id="clips">${clipsHtml()}</div><div style="margin-top:6px">${bt('clear', '🗑 Delete all clips', '#6a3a3a')}</div></div>
+      <div style="padding:8px 10px;background:#141922;border-radius:10px;margin-bottom:8px"><div style="font-weight:700;margin-bottom:4px;color:#b8c2d0">MIX</div>
+        ${sl('voice', 'Voice level', 0.4, 3, .05, C.voice)}${sl('music', 'Music level', 0, 1.2, .05, C.music)}${sl('vol', 'Studio speakers', 0, 1, .05, RADIO.vol)}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">${bt('auto', C.auto ? '✅ Auto-play my clips' : '⬜ Auto-play my clips')}<span style="color:#b8c2d0">every</span>${bt('gap:0', 'often 8–16 s', C.gapMax <= 16 ? '#e8b830' : '')}${bt('gap:1', 'normal 14–30 s', C.gapMax > 16 && C.gapMax <= 30 ? '#e8b830' : '')}${bt('gap:2', 'rarely 40–90 s', C.gapMax > 30 ? '#e8b830' : '')}</div></div>
+      <div style="padding:8px 10px;background:#141922;border-radius:10px"><div style="font-weight:700;margin-bottom:6px;color:#b8c2d0">STATION · <span data-id="now" style="color:#ffd24a"></span></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${bt('tune', JS.speakers ? '🔈 Speakers off' : '▶ Tune in 103.9')}${bt('skip', '⏭ Next track')}${bt('restart', '⏮ Restart (intro first)')}</div></div>
+      <div style="margin-top:8px;color:#7a8494;font-size:12px">E or Esc to close. Your clips are saved in this browser.</div>`;
+      clipSig = sigOf(); }
+    const sigOf = () => { const J = JD(); return (J.clips ? J.clips.map(c => c.k + (c.buf ? 1 : 0)).join(',') : '') + '|' + (J.recording ? 1 : 0) + '|' + (J.cfg ? J.cfg.auto + ':' + J.cfg.gapMax : '') + '|' + JS.speakers; };
+    function live() { const J = JD(), A = J.api; if (!panOpen) return; if (sigOf() !== clipSig) { const sc = pan.scrollTop; drawPan(); pan.scrollTop = sc; }
+      const q = n => pan.querySelector('[data-id="' + n + '"]'), rec = !!J.recording, lv = A ? A.level() : 0, m = q('meter'); if (m) m.style.width = Math.round(lv * 100) + '%';
+      const t = q('timer'); if (t) t.textContent = rec ? '● REC ' + fmt((performance.now() - (J.t0 || performance.now())) / 1000) + ' / 0:45' : '';
+      const oa = q('onair'); if (oa) { const on = rec; oa.textContent = on ? '● ON AIR — RECORDING' : J.playing ? '● Station live' : '○ Off air'; oa.style.background = on ? '#c0392b' : J.playing ? '#2a5a3a' : '#2a2f38'; oa.style.color = '#fff'; }
+      const nw = q('now'); if (nw) nw.textContent = J.playing ? (J.label || '') : 'not tuned in';
+      if (J.clips) J.clips.forEach(c => { if (!c.buf && !c.dd && A) { c.dd = 1; A.decClip(c).catch(() => { }); } }); }
+    function openPan() { if (!SND.ctx && SND.on) { try { sndInit(); } catch (e) { } } panOpen = true; pan.style.display = 'block'; drawPan(); clearInterval(tick); tick = setInterval(() => { try { live(); } catch (e) { } }, 100); live(); }
+    function closePan() { panOpen = false; pan.style.display = 'none'; clearInterval(tick); const A = JD().api; try { if (A && JD().mc) A.micCheck(); } catch (e) { } }
+    pan.addEventListener('input', e => { const s = e.target && e.target.dataset && e.target.dataset.s; if (!s) return; const v = +e.target.value, J = JD(); if (s === 'voice') J.cfg.voice = v; if (s === 'music') { J.cfg.music = v; try { if (J.beatBus) J.beatBus.gain.setTargetAtTime(v, SND.ctx.currentTime, .05); } catch (er) { } } if (s === 'vol') RADIO.vol = v; const o = pan.querySelector('[data-v="' + s + '"]'); if (o) o.textContent = v.toFixed(2); });
+    pan.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b || !b.dataset.a) return; e.stopPropagation(); const [a, arg] = b.dataset.a.split(':'), J = JD(), A = J.api; if (!A) return; const c = J.clips && J.clips[+arg];
+      try { if (a === 'close') closePan(); else if (a === 'rec') { if (!SND.ctx && SND.on) { try { sndInit(); } catch (er) { } } await A.rec(); } else if (a === 'stop') A.stopRec(); else if (a === 'mic') A.micCheck(); else if (a === 'play' && c) A.monitorClip(c); else if (a === 'air' && c) A.airClip(c);
+        else if (a === 'del' && c) { await A.delClip(c); } else if (a === 'clear') { await A.clearClips(); } else if (a === 'auto') J.cfg.auto = !J.cfg.auto; else if (a === 'gap') { const g = [[8, 16], [14, 30], [40, 90]][+arg]; J.cfg.gapMin = g[0]; J.cfg.gapMax = g[1]; J.clipAt = 0; }
+        else if (a === 'tune') { if (JS.speakers) { JS.speakers = false; } else { JS.speakers = true; RADIO.on = true; A.tune(); } } else if (a === 'skip') A.skip(); else if (a === 'restart') A.restart(); } catch (er) { warn('console', er); } drawPan(); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { if (panOpen) { closePan(); e.stopImmediatePropagation(); } else if (menu.style.display !== 'none') closeMenu(); return; }
+      if ((e.key !== 'e' && e.key !== 'E') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+      try { if (panOpen) { closePan(); e.stopImmediatePropagation(); e.preventDefault(); return; } if (menu.style.display !== 'none') { closeMenu(); e.stopImmediatePropagation(); e.preventDefault(); return; } if (!WALK.on || WALK.inBus) return;
+        if (nearDesk()) { openPan(); e.stopImmediatePropagation(); e.preventDefault(); } else if (nearLift()) { openMenu(); e.stopImmediatePropagation(); e.preventDefault(); } } catch (er) { warn('E', er); } }, true);
+    setInterval(() => { try { const m = !WALK.on || panOpen || menu.style.display !== 'none' ? '' : nearDesk() ? '🎙 Press E — the console: record, play back, put on air' : nearLift() ? '🛗 Press E — the lift' : ''; if (hint.textContent !== m) { hint.textContent = m; hint.style.display = m ? 'block' : 'none'; } } catch (e) { } }, 250);
+
+    window.JDTOWER = { tw, build, IN, SI, ride, openPan, closePan, toW, toL };
+    setTimeout(() => { try { build(); } catch (e) { warn('build', e); } }, 4000);
+  } catch (e) { warn(e); }
+})();
+
+/* ── SHOP INTERIORS ─────────────────────────────────────────────────────────────────────────────────────────
+   Every downtown shop with a name board (DINER, BOOKS, PHARMACY, PIZZA, BAKERY, HARDWARE, FLOWERS, COFFEE, BARBER, DELI, TOYS, SHOES) can be entered:
+   stand at its door and press E. Inside: a lit room with that trade's shelves, display cases and counter, a keeper behind the till; the food shops
+   have tables you can sit at. E at the counter (or at a table) opens the menu — pay from your wallet. E at the door goes back out to the street.
+   The rooms are built once each, in a pocket of sky; nothing of the street is touched. ── */
+(function () {
+  'use strict';
+  const warn = (...a) => { try { console.error('[shopinside]', ...a); } catch (e) { } };
+  try {
+    if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof walkStep !== 'function' || typeof DOORS === 'undefined') return;
+    const W = 12, D = 9, H = 3.6, PX = 6400, PY = -6400, PZ = 300, RAD = .3, DOORX = 6;
+    const SH = window.SHOPIN = { k: -1, ret: null, seat: null };
+    const T = {
+      'DINER': { food: 1, wall: '#e8d8c0', floor: '#7a2a2a', acc: '#c8322a', prod: ['#f2f2ee', '#c8322a'], keeper: '#c8322a', menu: [['🍳', 'Breakfast plate', 8.99], ['🍔', 'Burger & fries', 11.49], ['🥤', 'Milkshake', 5.49], ['☕', 'Coffee', 2.49], ['🥧', 'Pie slice', 4.29]] },
+      'BOOKS': { wall: '#e8e0cc', floor: '#6a4a2a', acc: '#2a5a3a', prod: ['#8a2a2a', '#2a4a8a', '#2a5a3a', '#c8a02a', '#5a2a6a'], keeper: '#2a5a3a', menu: [['📖', 'Paperback novel', 12.99], ['🗺️', 'Road atlas', 18.99], ['📰', 'Magazine', 5.99], ['🍳', 'Cookbook', 24.99], ['📓', 'Notebook', 4.49]] },
+      'PHARMACY': { wall: '#f0f4f4', floor: '#c8d4d8', acc: '#2a6aa8', prod: ['#f2f2ee', '#2a8a4a', '#2a6aa8', '#e8c030'], keeper: '#f2f2ee', menu: [['💊', 'Pain relief', 8.49], ['🧴', 'Vitamins', 14.99], ['🩹', 'Bandages', 4.99], ['🧴', 'Sunscreen', 9.99], ['🍯', 'Cough syrup', 10.49]] },
+      'PIZZA': { food: 1, wall: '#f2dcd2', floor: '#5a2a2a', acc: '#d84a20', prod: ['#d84a20', '#f2c230'], keeper: '#d84a20', menu: [['🍕', 'Slice', 3.5], ['🍕', 'Whole pie', 16.99], ['🧄', 'Garlic knots', 5.99], ['🥤', 'Soda', 2.29]] },
+      'BAKERY': { food: 1, wall: '#f2e4d0', floor: '#a8683a', acc: '#a8683a', prod: ['#c8883a', '#e8c890', '#8a4a2a'], keeper: '#f2e4d0', menu: [['🥐', 'Croissant', 3.5], ['🍞', 'Fresh loaf', 5.5], ['🎂', 'Layer cake', 28], ['🍪', 'Cookie box', 9]] },
+      'HARDWARE': { wall: '#c8c4bc', floor: '#5a5a5e', acc: '#c8322a', prod: ['#c8322a', '#2a2a2e', '#e8c030', '#2a6aa8'], keeper: '#e8a020', menu: [['🔨', 'Hammer', 19.99], ['🔧', 'Cordless drill', 89], ['🎨', 'Paint can', 24.99], ['🧤', 'Work gloves', 12.99], ['📏', 'Tape measure', 6.5]] },
+      'FLOWERS': { wall: '#f2e4ea', floor: '#b8a8a0', acc: '#c85a8a', prod: ['#d84a6a', '#f2c230', '#c84ad8', '#f2f2ee'], keeper: '#3a7a3a', menu: [['🌹', 'Dozen roses', 34.99], ['🌷', 'Tulips', 18.99], ['🪴', 'Potted plant', 22]] },
+      'COFFEE': { food: 1, wall: '#e8d8c4', floor: '#4a3226', acc: '#5a3a2a', prod: ['#5a3a2a', '#f2e8d0'], keeper: '#5a3a2a', menu: [['☕', 'Latte', 4.75], ['☕', 'Espresso', 3.25], ['🧊', 'Cold brew', 5], ['🫘', 'Bag of beans', 14]] },
+      'BARBER': { wall: '#dce4ec', floor: '#2a2a2e', acc: '#2a4a8a', prod: ['#2a4a8a', '#f2f2ee'], keeper: '#2a4a8a', menu: [['💈', 'Haircut', 25], ['🪒', 'Hot-towel shave', 18], ['✂️', 'Beard trim', 12]] },
+      'DELI': { food: 1, wall: '#e8ecd8', floor: '#6a6a50', acc: '#3a7a3a', prod: ['#c85a5a', '#e8c890', '#3a7a3a'], keeper: '#f2f2ee', menu: [['🥪', 'Sandwich', 9.5], ['🍲', 'Soup of the day', 6.5], ['🥗', 'Salad', 8.5], ['🥒', 'Pickle', 1.5]] },
+      'TOYS': { wall: '#f2ecd0', floor: '#8aa8c8', acc: '#d8a020', prod: ['#d84a4a', '#4a8ad8', '#f2c230', '#4ab85a'], keeper: '#d8a020', menu: [['🚗', 'Toy car', 9.99], ['🧩', 'Jigsaw puzzle', 14.99], ['🧸', 'Plush bear', 19.99], ['🎲', 'Board game', 29.99]] },
+      'SHOES': { wall: '#e8e0ea', floor: '#5a3a5a', acc: '#6a2a5a', prod: ['#2a2a2e', '#f2f2ee', '#8a4a2a', '#c8322a'], keeper: '#6a2a5a', menu: [['👟', 'Sneakers', 79], ['🥾', 'Work boots', 129], ['🩴', 'Sandals', 39], ['🧵', 'Spare laces', 4]] }
+    };
+    const NAMES = Object.keys(T), R = {};     /* R[name] = built room */
+    const money2 = v => '$' + Number(v).toFixed(2);
+    /* ── the bag: what you buy is kept (saved with the game) ── */
+    let BAG = { items: {}, look: '' };
+    try { const raw = localStorage.getItem(SAVE.key('bag')); if (raw) { const j = JSON.parse(raw); if (j && j.items) BAG = j; } } catch (e) { }
+    try { SAVE.parts.bag = [() => BAG, S => { if (S && S.items) BAG = S; }]; } catch (e) { warn('save part', e); }
+    window.JDBAG = { get: () => BAG };
+
+    /* ── building one room, in its own pocket of sky ── */
+    function room(name, idx) {
+      const S = T[name], OX = 0, OY = 0, Z0 = PZ, O = new Obj(), CE = new Obj(), C = [], seats = [], P = { name, idx, OX: PX + idx * 40, OY: PY, C, seats, O, CE };
+      const box = (x0, x1, y0, y1, z0, z1, col, o) => O.box(OX + x0, OX + x1, OY + y0, OY + y1, Z0 + z0, Z0 + z1, col, o);
+      const sol = (x0, x1, y0, y1, z0, z1, col, o) => { box(x0, x1, y0, y1, z0, z1, col, o); C.push([x0, x1, y0, y1]); };
+      const q2 = (Oo, A, col, o) => { Oo.face(A, col, o); Oo.face(A.slice().reverse(), col, o); };
+      const wallQ = (ax, at, a0, a1, z0, z1, col) => q2(O, ax === 'h' ? [[OX + a0, OY + at, Z0 + z0], [OX + a1, OY + at, Z0 + z0], [OX + a1, OY + at, Z0 + z1], [OX + a0, OY + at, Z0 + z1]] : [[OX + at, OY + a0, Z0 + z0], [OX + at, OY + a1, Z0 + z0], [OX + at, OY + a1, Z0 + z1], [OX + at, OY + a0, Z0 + z1]], col, { bias: .3 });
+      const glow = (x, y, z, r, col) => O.glowDot(OX + x, OY + y, Z0 + z, r, col);
+      /* floor (checker), walls, ceiling */
+      for (let i = 0; i < W; i++) for (let j = 0; j < D; j++) q2(O, [[OX + i, OY + j, Z0 + .02], [OX + i + 1, OY + j, Z0 + .02], [OX + i + 1, OY + j + 1, Z0 + .02], [OX + i, OY + j + 1, Z0 + .02]], (i + j) % 2 ? S.floor : S.acc === S.floor ? '#888' : shade(S.floor, .88), { bias: .3 });
+      wallQ('h', D, 0, W, 0, H, S.wall); wallQ('v', 0, 0, D, 0, H, S.wall); wallQ('v', W, 0, D, 0, H, S.wall);
+      wallQ('h', 0, 0, DOORX - 1, 0, H, S.wall); wallQ('h', 0, DOORX + 1, W, 0, H, S.wall); wallQ('h', 0, DOORX - 1, DOORX + 1, 2.6, H, S.wall);   /* the front wall with the doorway */
+      box(0, W, D - .06, D, .0, .35, shade(S.wall, .8)); box(0, .06, 0, D, 0, .35, shade(S.wall, .8)); box(W - .06, W, 0, D, 0, .35, shade(S.wall, .8));
+      box(0, W, D - .05, D, 1.0, 1.08, S.acc); box(0, .05, 0, D, 1.0, 1.08, S.acc); box(W - .05, W, 0, D, 1.0, 1.08, S.acc);
+      q2(CE, [[OX, OY, Z0 + H], [OX + W, OY, Z0 + H], [OX + W, OY + D, Z0 + H], [OX, OY + D, Z0 + H]], '#efe9dc', { bias: .3 });
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const x = 2 + i * 4, y = 2.5 + j * 4; glow(x, y, H - .1, 2, '#fff2d0'); q2(CE, [[OX + x - .6, OY + y - .25, Z0 + H - .02], [OX + x + .6, OY + y - .25, Z0 + H - .02], [OX + x + .6, OY + y + .25, Z0 + H - .02], [OX + x - .6, OY + y + .25, Z0 + H - .02]], '#fffbe8', { glow: '#fff2d0' }); }
+      /* the door: frame, leaf (hinged open), the shop's name over it */
+      box(DOORX - 1.05, DOORX - .95, -.1, .1, 0, 2.6, S.acc); box(DOORX + .95, DOORX + 1.05, -.1, .1, 0, 2.6, S.acc); box(DOORX - 1.05, DOORX + 1.05, -.1, .1, 2.55, 2.65, S.acc);
+      O.text(OX + W / 2, OY + D - .08, Z0 + 2.7, name, { size: .8, col: S.acc, face: 'y', n: [0, -1] }); O.text(OX + DOORX, OY + .1, Z0 + 2.9, 'EXIT', { size: .22, col: '#c8322a', face: 'y', n: [0, 1] });
+      /* the counter (right of the back wall), the till, and the keeper */
+      sol(6.6, 11.6, 6.3, 7.4, 0, 1.1, S.acc, { top: '#d8d0c0' }); box(7.6, 8.6, 6.6, 7.1, 1.1, 1.4, '#2a2a2e'); box(7.7, 8.5, 6.65, 6.7, 1.2, 1.35, '#4aa86a'); P.counter = [9, 5.7];
+      box(8.7, 9.0, 7.7, 8.0, 0, .85, '#2a3a5a'); box(9.1, 9.4, 7.7, 8.0, 0, .85, '#2a3a5a'); box(8.6, 9.5, 7.65, 8.05, .85, 1.5, S.keeper); box(8.45, 8.6, 7.7, 8.0, .9, 1.45, S.keeper); box(9.5, 9.65, 7.7, 8.0, .9, 1.45, S.keeper); O.ball(OX + 9.05, OY + 7.85, Z0 + 1.72, .22, '#e0b090', { n: 8 }); box(8.85, 9.25, 7.62, 7.8, 1.78, 1.92, '#3a2a1a'); C.push([8.4, 9.7, 7.6, 8.1]);
+      /* trade fixtures */
+      const prod = S.prod, shelf = (x0, x1, y0, y1, n) => { sol(x0, x1, y0, y1, 0, 2.2, '#8a6a46'); for (let r = 0; r < 4; r++) { box(x0, x1, y0, y1, .3 + r * .5, .34 + r * .5, '#6a4a2a'); const horiz = (x1 - x0) > (y1 - y0), L = horiz ? x1 - x0 : y1 - y0, m = Math.floor(L / .35); for (let i = 0; i < m; i++) { const u = .1 + i * .35, c = prod[(i + r * 2 + n) % prod.length]; if (horiz) box(x0 + u, x0 + u + .25, y0 + .05, y1 - .05, .36 + r * .5, .72 + r * .5, c); else box(x0 + .05, x1 - .05, y0 + u, y0 + u + .25, .36 + r * .5, .72 + r * .5, c); } } };
+      if (S.food) {
+        for (let i = 0; i < 4; i++) { const tx = 2.6 + (i % 2) * 3.4, ty = 2.8 + Math.floor(i / 2) * 3; O.cyl(OX + tx, OY + ty, .55, Z0 + .74, Z0 + .8, '#d8d0c0', { n: 12 }); O.cyl(OX + tx, OY + ty, .07, Z0, Z0 + .74, '#3a3a3e', { n: 6 }); C.push([tx - .6, tx + .6, ty - .6, ty + .6]);
+          [[-.95, 0], [.95, 0]].forEach(([dx, dy]) => { O.cyl(OX + tx + dx, OY + ty + dy, .26, Z0 + .42, Z0 + .48, S.acc, { n: 8 }); O.cyl(OX + tx + dx, OY + ty + dy, .04, Z0, Z0 + .42, '#3a3a3e', { n: 6 }); seats.push([tx + dx * .82, ty + dy, i]); }); box(tx - .12, tx + .12, ty - .1, ty + .1, .8, .9, '#f2f2ee'); }
+        sol(.3, 1.0, 1.5, 7.6, 0, .9, shade(S.acc, .8), { top: '#d8d0c0' }); for (let i = 0; i < 6; i++) box(.4 + (i % 2) * .2, .7, 1.8 + i * .85, 2.0 + i * .85, .9, 1.1, prod[i % prod.length]);
+        sol(10.2, 11.7, 1.2, 4.4, 0, 1.5, '#cfd8dc', { top: '#9aa8b0' }); O.face([[OX + 10.2, OY + 1.2, Z0 + 1.52], [OX + 11.7, OY + 1.2, Z0 + 1.52], [OX + 11.7, OY + 4.4, Z0 + 1.52], [OX + 10.2, OY + 4.4, Z0 + 1.52]], '#aac4d0', { a: .45 }); for (let i = 0; i < 6; i++) box(10.4 + (i % 2) * .6, 10.8 + (i % 2) * .6, 1.4 + i * .5, 1.7 + i * .5, 1.52, 1.75, prod[i % prod.length]);
+      } else {
+        shelf(.3, .95, 1.4, 7.8, 0); shelf(W - .95, W - .3, 1.4, 5.6, 1); shelf(1.6, 5.2, 8.1, 8.75, 2);
+        for (let i = 0; i < 2; i++) { const tx = 3 + i * 3.4, ty = 3.4; sol(tx - 1.0, tx + 1.0, ty - .8, ty + .8, 0, .85, '#8a6a46', { top: '#a88a62' }); for (let j = 0; j < 5; j++) box(tx - .8 + j * .36, tx - .55 + j * .36, ty - .5 + (j % 2) * .4, ty - .2 + (j % 2) * .4, .86, 1.15, prod[(j + i) % prod.length]); }
+      }
+      if (name === 'BARBER') { for (let i = 0; i < 2; i++) { const cx = 3 + i * 3.2; sol(cx - .5, cx + .5, 4.2, 5.2, 0, .5, '#2a2a2e'); box(cx - .45, cx + .45, 4.9, 5.2, .5, 1.3, '#8a1a1a'); box(cx - .4, cx + .4, 4.2, 4.9, .5, .75, '#8a1a1a'); box(cx - .7, cx + .7, 7.9, 8.0, 1.0, 2.2, '#cfe0ea'); } }
+      if (name === 'FLOWERS') for (let i = 0; i < 5; i++) { const x = 1.6 + i * 1.6; O.cyl(OX + x, OY + 2.2, .3, Z0, Z0 + .6, '#8a6a46', { n: 8 }); O.ball(OX + x, OY + 2.2, Z0 + .95, .42, prod[i % prod.length], { n: 7 }); }
+      P.bounds = [.4, W - .4, .3, D - .4]; return P;
+    }
+    function shade(hex, k) { const n = parseInt(String(hex).slice(1), 16), f = c => Math.max(0, Math.min(255, Math.round(c * k))); return '#' + ((1 << 24) | (f(n >> 16 & 255) << 16) | (f(n >> 8 & 255) << 8) | f(n & 255)).toString(16).slice(1); }
+    NAMES.forEach((n, i) => { try { const r = R[n] = room(n, i); PLACES.push({ O: r.O, x: r.OX, y: r.OY, z: 0, r: 40, view: () => SH.k === i, fview: () => SH.k === i }); PLACES.push({ O: r.CE, x: r.OX, y: r.OY, z: 0, r: 40, view: () => false, fview: () => SH.k === i && typeof FPV !== 'undefined' && FPV.on }); } catch (e) { warn('room ' + n, e); } });
+
+    /* ── walking in and out ── */
+    const cur = () => SH.k >= 0 ? R[NAMES[SH.k]] : null;
+    const toL = P => [WALK.x - P.OX, WALK.y - P.OY];
+    const blocked = (P, x, y) => P.C.some(([x0, x1, y0, y1]) => x > x0 - RAD && x < x1 + RAD && y > y0 - RAD && y < y1 + RAD);
+    { const ws = walkStep; walkStep = function (dt, vr) { const P = cur(), ox = WALK.x, oy = WALK.y; ws.apply(this, arguments); try { if (!P || !WALK.on) return;
+      let nx = WALK.x - P.OX, ny = WALK.y - P.OY, px = ox - P.OX, py = oy - P.OY; const b = P.bounds;
+      if (blocked(P, nx, ny) && !blocked(P, px, py)) { if (!blocked(P, nx, py)) ny = py; else if (!blocked(P, px, ny)) nx = px; else { nx = px; ny = py; } }
+      nx = Math.max(b[0], Math.min(b[1], nx)); ny = Math.max(b[2], Math.min(b[3], ny)); WALK.x = P.OX + nx; WALK.y = P.OY + ny; WALK.z = PZ; } catch (e) { warn('walk', e); } }; }
+
+    const css = 'position:fixed;left:50%;transform:translateX(-50%);';
+    const hint = document.createElement('div'); hint.style.cssText = css + 'bottom:120px;background:rgba(20,28,40,.88);color:#ffd24a;font:700 14px system-ui;padding:8px 14px;border-radius:12px;z-index:60;display:none;pointer-events:none'; document.body.appendChild(hint);
+    const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:70'; document.body.appendChild(veil);
+    const pan = document.createElement('div'); pan.style.cssText = css + 'top:90px;background:rgba(16,20,26,.96);border:2px solid #e8b830;border-radius:14px;padding:12px 14px;z-index:80;display:none;min-width:290px;font:14px system-ui;color:#f3ecd8;box-shadow:0 10px 40px #000a'; pan.id = 'shoppan'; document.body.appendChild(pan);
+    const bagBtn = document.createElement('button'); bagBtn.style.cssText = 'position:fixed;right:12px;top:64px;z-index:61;background:rgba(20,28,40,.85);color:#ffd24a;border:1px solid #e8b830;border-radius:10px;padding:4px 10px;font:700 13px system-ui;cursor:pointer'; bagBtn.textContent = '🎒 ' + Object.values(BAG.items).reduce((a, b) => a + b, 0); document.body.appendChild(bagBtn);
+    const bagPan = document.createElement('div'); bagPan.style.cssText = 'position:fixed;right:12px;top:98px;z-index:81;background:rgba(16,20,26,.96);border:2px solid #e8b830;border-radius:14px;padding:12px 14px;display:none;min-width:250px;font:14px system-ui;color:#f3ecd8;box-shadow:0 10px 40px #000a'; document.body.appendChild(bagPan);
+    const drawBag = note => { const ks = Object.keys(BAG.items).filter(k => BAG.items[k] > 0); bagPan.innerHTML = '<div style="font-weight:800;color:#ffd24a;margin-bottom:6px">🎒 Your bag</div>' + (BAG.look ? '<div style="color:#9ad0ff;margin-bottom:6px">💈 Look: ' + BAG.look + '</div>' : '') + (ks.length ? ks.map((k, i) => `<div style="display:flex;justify-content:space-between;gap:10px;margin:4px 0"><span>${k} ×${BAG.items[k]}</span><button data-k="${i}" style="cursor:pointer;border-radius:7px;border:1px solid #e8b830;background:#3a3320;color:#f3ecd8;padding:2px 10px;font:600 13px system-ui">Use</button></div>`).join('') : '<div style="color:#9aa8b4">Empty — buy something downtown.</div>') + (note ? `<div style="margin-top:6px;color:#bfe8c0">${note}</div>` : ''); bagPan._ks = ks; };
+    bagBtn.addEventListener('click', e => { e.stopPropagation(); const on = bagPan.style.display === 'none'; bagPan.style.display = on ? 'block' : 'none'; if (on) drawBag(); });
+    bagPan.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const k = bagPan._ks[+b.dataset.k]; if (!k || !BAG.items[k]) return; BAG.items[k]--; if (!BAG.items[k]) delete BAG.items[k];
+      const food = /🍳|🍔|🥤|☕|🥧|🍕|🧄|🥐|🍞|🎂|🍪|🧊|🥪|🍲|🥗|🥒|💊|🍯/.test(k); const m = food ? k + ' — gone. Nice.' : k + ' — you put it to use.'; say(m); try { saveOne('bag'); } catch (er) { } bagBtn.textContent = '🎒 ' + Object.values(BAG.items).reduce((a, b) => a + b, 0); drawBag(m); });
+    let panOpen = false, seated = false;
+    const doorOut = () => { if (!WALK.on || WALK.inBus || SH.k >= 0) return null; let best = null, bd = 3.2; for (const d of DOORS) { if (d.k !== 'shop' || !d.out || NAMES.indexOf(d.name) < 0) continue; const dd = Math.hypot(WALK.x - d.out[0], WALK.y - d.out[1]); if (dd < bd) { bd = dd; best = d; } } return best; };
+    const nearExit = () => { const P = cur(); if (!P) return false; const [x, y] = toL(P); return Math.hypot(x - DOORX, y - .6) < 1.8; };
+    const nearCounter = () => { const P = cur(); if (!P) return false; const [x, y] = toL(P); return Math.hypot(x - P.counter[0], y - P.counter[1]) < 2.6; };
+    const nearSeat = () => { const P = cur(); if (!P || !T[P.name].food) return null; const [x, y] = toL(P); let b = null, bd = 1.5; P.seats.forEach(s => { const d = Math.hypot(x - s[0], y - s[1]); if (d < bd) { bd = d; b = s; } }); return b; };
+    function fade(fn) { veil.style.opacity = 1; setTimeout(() => { try { fn(); } catch (e) { warn('fade', e); } setTimeout(() => { veil.style.opacity = 0; }, 150); }, 380); }
+    function enter(d) { const k = NAMES.indexOf(d.name); fade(() => { SH.ret = { x: WALK.x, y: WALK.y, z: WALK.z, face: WALK.face, name: d.name }; const P = R[d.name]; SH.k = k; WALK.x = P.OX + DOORX; WALK.y = P.OY + 1.4; WALK.z = PZ; WALK.face = 0; say('🏪 ' + d.name.charAt(0) + d.name.slice(1).toLowerCase() + ' — press E at the counter to order or buy.'); }); }
+    function leave() { closePan(); fade(() => { const r = SH.ret; SH.k = -1; seated = false; if (r) { WALK.x = r.x; WALK.y = r.y; WALK.z = r.z; WALK.face = r.face + Math.PI; } say('👋 Back out on the street.'); }); }
+    function drawPan(note) { const P = cur(); if (!P) return; const S = T[P.name], head = seated ? '🪑 At the table' : '🛒 At the counter';
+      pan.innerHTML = `<div style="font-weight:800;color:#ffd24a;margin-bottom:2px">${P.name.charAt(0) + P.name.slice(1).toLowerCase()} · ${head}</div><div style="color:#9aa8b4;margin-bottom:6px">Wallet ${money2(LIFE.cash)}</div>` + S.menu.map(([e, n, p], i) => `<div style="display:flex;justify-content:space-between;gap:12px;margin:4px 0"><span>${e} ${n}</span><button data-i="${i}" style="cursor:pointer;border-radius:7px;border:1px solid #e8b830;background:#3a3320;color:#f3ecd8;padding:2px 10px;font:600 13px system-ui">$${p.toFixed(2)}</button></div>`).join('') + (note ? `<div style="margin-top:6px;color:#bfe8c0">${note}</div>` : '') + '<div style="text-align:right;margin-top:8px"><button data-i="x" style="cursor:pointer;border-radius:7px;border:1px solid #556;background:transparent;color:#aab;padding:3px 12px">Close</button></div>'; }
+    function openPan() { panOpen = true; pan.style.display = 'block'; drawPan(); }
+    function closePan() { panOpen = false; pan.style.display = 'none'; }
+    pan.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (b.dataset.i === 'x') { closePan(); return; } const P = cur(); if (!P) return; const [em, n, p] = T[P.name].menu[+b.dataset.i];
+      if (LIFE.cash < p) { say('🏪 "That\'s ' + money2(p) + ' — come back when you\'ve got it."'); drawPan('Not enough in your wallet.'); return; }
+      try { earn(-p, P.name.charAt(0) + P.name.slice(1).toLowerCase() + ' · ' + n.toLowerCase()); } catch (er) { LIFE.cash -= p; }
+      const food = T[P.name].food && /plate|burger|shake|coffee|pie|slice|pie|knots|soda|croissant|loaf|cake|cookie|latte|espresso|brew|sandwich|soup|salad|pickle/i.test(n);
+      if (P.name === 'BARBER') BAG.look = n + ' · day ' + (typeof LIFE !== 'undefined' && LIFE.day != null ? LIFE.day : '');
+      else if (!(food && seated)) { const key = em + ' ' + n; BAG.items[key] = (BAG.items[key] || 0) + 1; }
+      try { saveOne('bag'); } catch (er) { }
+      bagBtn.textContent = '🎒 ' + Object.values(BAG.items).reduce((a, b) => a + b, 0);
+      const msg = P.name === 'BARBER' ? em + ' ' + n + ' — you look sharp. Thanks!' : food ? (seated ? em + ' ' + n + ' — you sit back and enjoy it. Delicious.' : em + ' ' + n + ' — in your 🎒 bag.') : em + ' ' + n + ' — in your 🎒 bag. Thanks!'; say(msg); drawPan(msg); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && panOpen) { closePan(); e.stopImmediatePropagation(); return; }
+      if ((e.key !== 'e' && e.key !== 'E') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+      try { if (panOpen) { closePan(); e.stopImmediatePropagation(); e.preventDefault(); return; } if (!WALK.on || WALK.inBus) return;
+        if (SH.k >= 0) { const s = nearSeat(); if (nearExit()) leave(); else if (s && !seated) { seated = true; const P = cur(); WALK.x = P.OX + s[0]; WALK.y = P.OY + s[1]; openPan(); } else if (nearCounter() || seated) openPan(); else return; e.stopImmediatePropagation(); e.preventDefault(); return; }
+        const d = doorOut(); if (d) { enter(d); e.stopImmediatePropagation(); e.preventDefault(); } } catch (er) { warn('E', er); } }, true);
+    setInterval(() => { try { let m = ''; if (panOpen || !WALK.on || WALK.inBus) m = ''; else if (SH.k >= 0) { seated = seated && nearSeat() != null; m = nearExit() ? '🚪 Press E — back out to the street' : nearSeat() ? '🪑 Press E — sit down' : nearCounter() ? '🛒 Press E — order / buy' : ''; } else { const d = doorOut(); m = d ? '🏪 Press E — go inside ' + d.name.charAt(0) + d.name.slice(1).toLowerCase() : ''; } if (hint.textContent !== m) { hint.textContent = m; hint.style.display = m ? 'block' : 'none'; } } catch (e) { } }, 250);
+    window.SHOPINSIDE = { R, enter, leave, SH, T, NAMES };
+  } catch (e) { warn('init', e); }
+})();
+
+/* ── HOTEL INTERIORS ────────────────────────────────────────────────────────────────────────────────────────
+   Every hotel door in the game (Sandpiper Bay, Miami, the Keys, the city's own) opens into a lobby: chandelier, reception, lounge, a bar and restaurant, and a lift.
+   Reception books a room (standard / deluxe / suite), sells a few souvenirs, a breakfast buffet and the spa. Once booked, the lift takes you up to your room:
+   a bed (E to sleep), a desk with room service, a window on the night city, and the door back to the lobby. The rooms live in a pocket of sky; the street is untouched. ── */
+(function () {
+  'use strict';
+  const warn = (...a) => { try { console.error('[hotelinside]', ...a); } catch (e) { } };
+  try {
+    if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof walkStep !== 'function' || typeof DOORS === 'undefined' || !window.SHOPIN) return;
+    const PX = 6400, PY = -6100, PZ = 340, RAD = .3, HI = window.HOTELIN = { k: '', ret: null, room: null };
+    const TIERS = { std: ['Standard room', 129, '#8a7a68', '#e8e2d6'], dlx: ['Deluxe king room', 219, '#5a6a8a', '#dfe6f2'], ste: ['Presidential suite', 389, '#7a4a7a', '#f2e6ee'] };
+    const shade = (hex, k) => { const n = parseInt(String(hex).slice(1), 16), f = c => Math.max(0, Math.min(255, Math.round(c * k))); return '#' + ((1 << 24) | (f(n >> 16 & 255) << 16) | (f(n >> 8 & 255) << 8) | f(n & 255)).toString(16).slice(1); };
+    const money2 = v => '$' + Number(v).toFixed(2), BAGX = () => (window.JDBAG && window.JDBAG.get()) || { items: {}, look: '' };
+    const lobbies = {}, suites = {}; let nextIdx = 0;
+    function mk(label, W, D, H, idx) { const O = new Obj(), CE = new Obj(), C = [], P = { label, W, D, H, OX: PX + idx * 40, OY: PY, C, O, CE, seats: [] }, Z0 = PZ;
+      const box = (x0, x1, y0, y1, z0, z1, col, o) => O.box(x0, x1, y0, y1, Z0 + z0, Z0 + z1, col, o), sol = (x0, x1, y0, y1, z0, z1, col, o) => { box(x0, x1, y0, y1, z0, z1, col, o); C.push([x0, x1, y0, y1]); };
+      const q2 = (Oo, A, col, o) => { Oo.face(A, col, o); Oo.face(A.slice().reverse(), col, o); };
+      const wallQ = (ax, at, a0, a1, z0, z1, col, o) => q2(O, ax === 'h' ? [[a0, at, Z0 + z0], [a1, at, Z0 + z0], [a1, at, Z0 + z1], [a0, at, Z0 + z1]] : [[at, a0, Z0 + z0], [at, a1, Z0 + z0], [at, a1, Z0 + z1], [at, a0, Z0 + z1]], col, Object.assign({ bias: .3 }, o || {}));
+      const glow = (x, y, z, r, c) => O.glowDot(x, y, Z0 + z, r, c);
+      Object.assign(P, { box, sol, q2, wallQ, glow, Z0 }); return P; }
+    function ceil(P, col) { const { W, D, H, CE, q2, Z0 } = P; q2(CE, [[0, 0, Z0 + H], [W, 0, Z0 + H], [W, D, Z0 + H], [0, D, Z0 + H]], col, { bias: .3 }); }
+    function lobby(name, idx) { const P = mk('lobby', 18, 13, 4.6, idx), { W, D, H, box, sol, q2, wallQ, glow, C, Z0, O, CE } = P, DX = 9;
+      for (let i = 0; i < W; i++) for (let j = 0; j < D; j++) q2(O, [[i, j, Z0 + .02], [i + 1, j, Z0 + .02], [i + 1, j + 1, Z0 + .02], [i, j + 1, Z0 + .02]], (i + j) % 2 ? '#e8e2d6' : '#cfc8b8', { bias: .3 });
+      for (let j = 0; j < D; j++) q2(O, [[8, j, Z0 + .04], [10, j, Z0 + .04], [10, j + 1, Z0 + .04], [8, j + 1, Z0 + .04]], '#7a1f2a', { bias: .35 });
+      const WC = '#e6dcc6'; wallQ('h', D, 0, W, 0, H, WC); wallQ('v', 0, 0, D, 0, H, WC); wallQ('v', W, 0, D, 0, H, WC); wallQ('h', 0, 0, DX - 1.5, 0, H, WC); wallQ('h', 0, DX + 1.5, W, 0, H, WC); wallQ('h', 0, DX - 1.5, DX + 1.5, 3, H, WC);
+      box(0, W, D - .08, D, 0, 1.1, '#6a4a2a'); box(0, .08, 0, D, 0, 1.1, '#6a4a2a'); box(W - .08, W, 0, D, 0, 1.1, '#6a4a2a'); box(0, W, D - .06, D, 1.1, 1.18, '#c8a850'); box(0, .06, 0, D, 1.1, 1.18, '#c8a850'); box(W - .06, W, 0, D, 1.1, 1.18, '#c8a850');
+      box(DX - 1.6, DX - 1.5, -.1, .1, 0, 3.05, '#c8a850'); box(DX + 1.5, DX + 1.6, -.1, .1, 0, 3.05, '#c8a850'); box(DX - 1.6, DX + 1.6, -.1, .1, 3.0, 3.1, '#c8a850'); O.text(DX, .12, Z0 + 3.35, 'EXIT', { size: .22, col: '#c8322a', face: 'y', n: [0, 1] });
+      ceil(P, '#f2ecdc'); [[3, 3], [15, 3], [3, 10], [15, 10]].forEach(([x, y]) => { glow(x, y, H - .2, 2, '#fff2d0'); });
+      [[4.5, 4.2], [13.5, 4.2], [4.5, 8.8], [13.5, 8.8]].forEach(([x, y]) => { O.cyl(x, y, .4, Z0, Z0 + H, '#f2ecdc', { n: 10 }); O.cyl(x, y, .52, Z0, Z0 + .3, '#cfc8b8', { n: 10 }); O.cyl(x, y, .52, Z0 + H - .3, Z0 + H, '#c8a850', { n: 10 }); C.push([x - .45, x + .45, y - .45, y + .45]); });
+      O.cyl(9, 6.4, .06, Z0 + H - 1.4, Z0 + H, '#c8a850', { n: 6 }); O.ball(9, 6.4, Z0 + H - 1.6, .6, '#e8d890', { n: 8 }); glow(9, 6.4, H - 1.6, 4, '#ffe2a0');
+      /* reception */
+      sol(5.2, 12.8, 9.4, 10.6, 0, 1.15, '#d8d0c0', { top: '#f2ecdc' }); box(5.2, 12.8, 9.35, 9.4, 0, 1.15, '#6a4a2a'); box(8.2, 9.8, 9.7, 10.2, 1.15, 1.5, '#2a2a2e'); P.desk = [9, 8.6];
+      box(5.2, 12.8, D - .05, D, 1.3, 3.4, '#6a4a2a'); O.text(9, D - .08, Z0 + 3.9, name.toUpperCase(), { size: .55, col: '#c8a850', face: 'y', n: [0, -1] }); O.text(9, D - .08, Z0 + 3.35, 'RECEPTION', { size: .2, col: '#e8e0c8', face: 'y', n: [0, -1] });
+      [7.2, 10.8].forEach(x => { box(x - .15, x - .02, 11.4, 11.7, 0, .8, '#1a1a2a'); box(x + .02, x + .15, 11.4, 11.7, 0, .8, '#1a1a2a'); box(x - .17, x + .17, 11.35, 11.75, .8, 1.5, '#1a2a4a'); box(x - .3, x - .17, 11.4, 11.7, .85, 1.4, '#1a2a4a'); box(x + .17, x + .3, 11.4, 11.7, .85, 1.4, '#1a2a4a'); O.ball(x, 11.55, Z0 + 1.72, .22, '#e0b090', { n: 8 }); box(x - .2, x + .2, 11.45, 11.65, 1.84, 1.98, '#2a1a0a'); box(x - .08, x + .08, 11.33, 11.37, 1.1, 1.3, '#c8a850'); });
+      /* lounge, front left */
+      sol(1.0, 4.4, 1.6, 2.6, 0, .9, '#6a2a3a'); sol(1.0, 2.0, 2.6, 6.0, 0, .9, '#6a2a3a'); sol(3.6, 4.4, 2.6, 4.2, 0, .5, '#6a2a3a', {}); O.cyl(3, 4, .6, Z0 + .3, Z0 + .42, '#c8a850', { n: 10 }); O.cyl(3, 4, .07, Z0, Z0 + .3, '#3a3a3e', { n: 5 }); C.push([2.4, 3.6, 3.4, 4.6]);
+      [[.7, 9.6], [17.3, 11.9], [.7, 12.2]].forEach(([x, y]) => { O.cyl(x, y, .3, Z0, Z0 + .6, '#8a5a3a', { n: 8 }); O.ball(x, y, Z0 + 1.0, .55, '#2f6a38', { n: 7 }); });
+      /* the bar and restaurant, right */
+      sol(16.0, 17.7, 2.6, 8.4, 0, 1.15, '#4a2a18', { top: '#8a5a3a' }); P.bar = [14.9, 5.5]; box(17.7, 18, 2.4, 8.6, 0, 3.0, '#2a1a10'); for (let r = 0; r < 3; r++) for (let i = 0; i < 12; i++) box(17.6, 17.9, 2.7 + i * .48, 2.85 + i * .48, 1.3 + r * .55, 1.7 + r * .55, ['#2a6a3a', '#8a3a1a', '#c8c8a0', '#6a2a6a'][(i + r) % 4]); glow(17.4, 5.5, 3.2, 3, '#ffd89a'); O.text(17.88, 5.5, Z0 + 3.3, 'THE BAR', { size: .3, col: '#c8a850', face: 'x', n: [-1, 0] });
+      for (let i = 0; i < 4; i++) { O.cyl(15.1, 3.4 + i * 1.5, .22, Z0 + .6, Z0 + .68, '#6a2a3a', { n: 8 }); O.cyl(15.1, 3.4 + i * 1.5, .04, Z0, Z0 + .6, '#c8a850', { n: 5 }); }
+      [[12.6, 1.9], [14.6, 1.9]].forEach(([tx, ty], i) => { O.cyl(tx, ty, .5, Z0 + .74, Z0 + .8, '#f2f2ee', { n: 10 }); O.cyl(tx, ty, .06, Z0, Z0 + .74, '#3a3a3e', { n: 5 }); C.push([tx - .55, tx + .55, ty - .55, ty + .55]); [[-.85, 0], [.85, 0]].forEach(([dx]) => { O.cyl(tx + dx, ty, .24, Z0 + .42, Z0 + .48, '#6a2a3a', { n: 8 }); O.cyl(tx + dx, ty, .04, Z0, Z0 + .42, '#3a3a3e', { n: 5 }); P.seats.push([tx + dx * .8, ty]); }); box(tx - .05, tx + .05, ty - .05, ty + .05, .8, 1.0, '#c8322a'); });
+      /* the lift, left wall */
+      sol(0, .5, 7.2, 10.0, 0, 3.2, '#c8a850'); box(.5, .55, 7.5, 8.5, 0, 2.4, '#8a6a30'); box(.5, .55, 8.7, 9.7, 0, 2.4, '#8a6a30'); box(.5, .58, 7.0, 10.2, 2.45, 2.75, '#2a2a2e'); O.text(.6, 8.6, Z0 + 2.6, 'LIFT', { size: .2, col: '#ffd24a', face: 'x', n: [1, 0] }); P.lift = [1.6, 8.6]; glow(.6, 8.6, 2.6, 1.2, '#ffd24a');
+      P.bounds = [.4, W - .4, .35, D - .35]; P.exit = [DX, 1.1]; return P; }
+    function suite(tier, idx) { const [tn, , carp, bedc] = TIERS[tier], P = mk('suite', 10, 7.5, 3.0, idx), { W, D, H, box, sol, q2, wallQ, glow, C, Z0, O, CE } = P;
+      for (let i = 0; i < W; i++) for (let j = 0; j < D; j++) q2(O, [[i, j, Z0 + .02], [i + 1, j, Z0 + .02], [i + 1, j + 1, Z0 + .02], [i, j + 1, Z0 + .02]], (i + j) % 2 ? carp : shade(carp, .9), { bias: .3 });
+      const WC = tier === 'ste' ? '#e8dce8' : '#e8e2d0'; wallQ('h', 0, 0, W, 0, H, WC); wallQ('v', 0, 0, D, 0, H, WC); wallQ('v', W, 0, D, 0, H, WC); box(0, W, 0, .06, 0, .3, shade(WC, .75)); box(0, .06, 0, D, 0, .3, shade(WC, .75)); box(W - .06, W, 0, D, 0, .3, shade(WC, .75));
+      /* the window wall: the night city */
+      wallQ('h', D, 0, 1.2, 0, H, WC); wallQ('h', D, W - 1.2, W, 0, H, WC); wallQ('h', D, 1.2, W - 1.2, 0, .8, WC); wallQ('h', D, 1.2, W - 1.2, 2.6, H, WC);
+      O.face([[1.2, D - .02, Z0 + .8], [W - 1.2, D - .02, Z0 + .8], [W - 1.2, D - .02, Z0 + 2.6], [1.2, D - .02, Z0 + 2.6]].reverse(), '#16203a', { glow: '#4a6ab0', bias: .2 });
+      for (let i = 0; i < 18; i++) { const x = 1.4 + i * .43, h = .25 + ((i * 37) % 7) * .14; O.face([[x, D - .03, Z0 + .8], [x + .34, D - .03, Z0 + .8], [x + .34, D - .03, Z0 + .8 + h], [x, D - .03, Z0 + .8 + h]].reverse(), '#0c1226', { bias: .25 }); for (let k = 0; k < 3; k++) glow(x + .17, D - .08, .88 + k * .09 + (i % 3) * .05, .12, '#ffd88a'); }
+      glow(5, D - .3, 1.7, 3, '#8aa8e8'); ceil(P, '#f2ecdc'); [[3, 2.5], [7, 2.5], [5, 5.5]].forEach(([x, y]) => { glow(x, y, H - .15, 1.8, '#fff2d0'); });
+      box(1.2, W - 1.2, D - .1, D, 2.6, 2.7, '#c8a850'); [[0, 1.4], [W - 1.4, W]].forEach(([a, b]) => box(a, b, D - .5, D, 0, H, shade(WC, .93)));
+      /* the bed */
+      sol(3.2, 6.8, 4.7, 7.2, 0, .55, '#4a3220'); box(3.3, 6.7, 4.8, 7.1, .55, .85, bedc); box(3.3, 6.7, 4.8, 5.8, .85, .95, tier === 'ste' ? '#8a3a6a' : '#3a5a8a'); box(3.1, 6.9, 7.1, 7.3, 0, 1.6, '#4a3220'); [[3.6, 4.5], [5.4, 6.2]].forEach(([a, b]) => box(a, b + .2, 6.4, 7.0, .95, 1.1, '#fffaf0')); P.bed = [5, 4.1];
+      [[2.4, 2.9], [6.9, 7.4]].forEach(([a, b]) => { sol(a, b, 6.5, 7.1, 0, .55, '#5a3a22'); box(a + .1, b - .1, 6.7, 6.9, .55, .95, '#f2e2b0'); glow((a + b) / 2, 6.8, 1.0, 1.0, '#ffe2a0'); });
+      /* the desk, right wall; the TV; the wardrobe */
+      sol(8.6, 9.8, 2.0, 4.4, 0, .78, '#5a3a22', { top: '#8a6a46' }); box(7.7, 8.2, 2.9, 3.5, 0, .5, '#2a2a30'); box(7.6, 8.3, 2.8, 3.6, .5, .55, '#2a2a30'); P.desk = [7.6, 3.2]; box(9.6, 9.75, 2.4, 3.6, 1.1, 1.9, '#101014', { glow: '#8ab8ff' });
+      sol(.2, .9, 3.0, 5.2, 0, 2.2, '#6a4a2a'); box(.9, .95, 3.05, 4.1, .2, 2.0, '#8a6a46'); box(.9, .95, 4.1, 5.15, .2, 2.0, '#8a6a46'); P.door = [1.6, .9];
+      box(1.0, 2.0, -.1, .1, 0, 2.6, '#5a3418'); box(.9, 2.1, -.1, .1, 2.55, 2.65, '#c8a850'); O.text(1.5, .12, Z0 + 2.85, 'LOBBY', { size: .18, col: '#c8a850', face: 'y', n: [0, 1] });
+      P.bounds = [.4, W - .4, .35, D - .45]; P.tn = tn; return P; }
+    const reg = (P, vis) => { PLACES.push({ O: P.O, x: P.OX, y: P.OY, z: 0, r: 45, view: vis, fview: vis }); PLACES.push({ O: P.CE, x: P.OX, y: P.OY, z: 0, r: 45, view: () => false, fview: () => vis() && typeof FPV !== 'undefined' && FPV.on }); };
+    const getLobby = name => lobbies[name] || (() => { const P = lobby(name, nextIdx++); P.name = name; lobbies[name] = P; reg(P, () => HI.k === 'lobby' && HI.room === name); return P; })();
+    const getSuite = tier => suites[tier] || (() => { const P = suite(tier, nextIdx++); P.name = tier; suites[tier] = P; reg(P, () => HI.k === 'suite' && HI.room === tier); return P; })();
+    const cur = () => HI.k === 'lobby' ? lobbies[HI.room] : HI.k === 'suite' ? suites[HI.room] : null;
+    const blocked = (P, x, y) => P.C.some(([x0, x1, y0, y1]) => x > x0 - RAD && x < x1 + RAD && y > y0 - RAD && y < y1 + RAD);
+    { const ws = walkStep; walkStep = function (dt, vr) { const P = cur(), ox = WALK.x, oy = WALK.y; ws.apply(this, arguments); try { if (!P || !WALK.on) return; let nx = WALK.x - P.OX, ny = WALK.y - P.OY; const px = ox - P.OX, py = oy - P.OY, b = P.bounds;
+      if (blocked(P, nx, ny) && !blocked(P, px, py)) { if (!blocked(P, nx, py)) ny = py; else if (!blocked(P, px, ny)) nx = px; else { nx = px; ny = py; } }
+      nx = Math.max(b[0], Math.min(b[1], nx)); ny = Math.max(b[2], Math.min(b[3], ny)); WALK.x = P.OX + nx; WALK.y = P.OY + ny; WALK.z = PZ; } catch (e) { warn('walk', e); } }; }
+    /* ── UI ── */
+    const css = 'position:fixed;left:50%;transform:translateX(-50%);';
+    const hint = document.createElement('div'); hint.style.cssText = css + 'bottom:120px;background:rgba(20,28,40,.88);color:#ffd24a;font:700 14px system-ui;padding:8px 14px;border-radius:12px;z-index:60;display:none;pointer-events:none'; document.body.appendChild(hint);
+    const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:70'; document.body.appendChild(veil);
+    const pan = document.createElement('div'); pan.id = 'hotelpan'; pan.style.cssText = css + 'top:90px;background:rgba(16,20,26,.96);border:2px solid #c8a850;border-radius:14px;padding:12px 14px;z-index:80;display:none;min-width:310px;font:14px system-ui;color:#f3ecd8;box-shadow:0 10px 40px #000a'; document.body.appendChild(pan);
+    let menu = null; const closePan = () => { menu = null; pan.style.display = 'none'; };
+    const saveBag = () => { try { saveOne('bag'); } catch (e) { } const b = document.querySelector('button[style*="top: 64px"]'); if (b) b.textContent = '🎒 ' + Object.values(BAGX().items).reduce((a, c) => a + c, 0); };
+    function draw(note) { if (!menu) return; const B = BAGX(); pan.innerHTML = `<div style="font-weight:800;color:#e8c870;margin-bottom:2px">${menu.title}</div><div style="color:#9aa8b4;margin-bottom:6px">Wallet ${money2(LIFE.cash)}${B.room ? ' · Room: ' + B.room.hotel + ' — ' + TIERS[B.room.tier][0] : ''}</div>` + menu.items.map((it, i) => `<div style="display:flex;justify-content:space-between;gap:12px;margin:4px 0"><span>${it[0]} ${it[1]}</span><button data-i="${i}" style="cursor:pointer;border-radius:7px;border:1px solid #c8a850;background:#3a3320;color:#f3ecd8;padding:2px 10px;font:600 13px system-ui">${it[2] ? '$' + it[2].toFixed(2) : 'Go'}</button></div>`).join('') + (note ? `<div style="margin-top:6px;color:#bfe8c0">${note}</div>` : '') + '<div style="text-align:right;margin-top:8px"><button data-i="x" style="cursor:pointer;border-radius:7px;border:1px solid #556;background:transparent;color:#aab;padding:3px 12px">Close</button></div>'; pan.style.display = 'block'; }
+    const openMenu = (title, items) => { menu = { title, items }; draw(); };
+    const pay = (p, why) => { if (LIFE.cash < p) { say('🏨 "That\'s ' + money2(p) + ' — I\'m afraid your card was declined."'); return false; } try { earn(-p, why); } catch (e) { LIFE.cash -= p; } return true; };
+    const give = (key, n) => { const B = BAGX(); B.items[key] = (B.items[key] || 0) + (n || 1); saveBag(); };
+    const deskItems = () => { const B = BAGX(), it = []; if (!B.room) Object.keys(TIERS).forEach(t => it.push(['🛏', 'Book a night — ' + TIERS[t][0], TIERS[t][1], 'book:' + t])); else it.push(['🧳', 'Check out of your room', 0, 'out']); it.push(['🥐', 'Breakfast buffet', 24, 'buf'], ['💆', 'Spa treatment', 85, 'spa'], ['☕', 'Souvenir mug', 12, 'bag:☕ Souvenir mug'], ['✉️', 'Postcard set', 6, 'bag:✉️ Postcard set'], ['🧥', 'Hotel bathrobe', 65, 'bag:🧥 Hotel bathrobe']); return it; };
+    const barItems = () => [['🍸', 'Cocktail', 14, 'm:🍸 Cocktail — smooth.'], ['🍺', 'Craft beer', 8, 'm:🍺 Craft beer — cold and crisp.'], ['🥪', 'Club sandwich', 16, 'm:🥪 Club sandwich — good.'], ['🥩', 'Steak dinner', 42, 'm:🥩 Steak dinner — perfectly done.'], ['🍰', 'Dessert', 11, 'm:🍰 Dessert — worth it.']];
+    const rsItems = () => [['☕', 'Coffee', 6, 'm:☕ Room-service coffee — hot.'], ['🍳', 'Breakfast tray', 28, 'm:🍳 Breakfast in bed. Lovely.'], ['🍷', 'Wine', 45, 'm:🍷 A glass of wine by the window.']];
+    pan.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !menu) return; e.stopPropagation(); if (b.dataset.i === 'x') { closePan(); return; } const it = menu.items[+b.dataset.i], [em, label, price, id] = it, B = BAGX(), P = cur(); let note = '';
+      if (id === 'out') { B.room = null; saveBag(); note = '🧳 Checked out. Thank you for staying.'; menu.items = deskItems(); say(note); draw(note); return; }
+      if (id.startsWith('book:')) { const t = id.slice(5); if (!pay(price, P.name + ' · ' + TIERS[t][0].toLowerCase())) { draw('Not enough in your wallet.'); return; } B.room = { hotel: P.name, tier: t }; saveBag(); note = '🔑 Booked — ' + TIERS[t][0] + '. Take the lift to your room.'; menu.items = deskItems(); say(note); draw(note); return; }
+      if (price && !pay(price, (P.name || 'Hotel') + ' · ' + label.toLowerCase())) { draw('Not enough in your wallet.'); return; }
+      if (id.startsWith('bag:')) { give(id.slice(4)); note = em + ' ' + label + ' — in your 🎒 bag.'; } else if (id === 'buf') note = '🥐 The buffet — eggs, pastries, fresh fruit. Perfect start.'; else if (id === 'spa') note = '💆 An hour at the spa — you feel completely new.'; else if (id.startsWith('m:')) note = id.slice(2);
+      say(note); draw(note); });
+    const fade = fn => { veil.style.opacity = 1; setTimeout(() => { try { fn(); } catch (e) { warn('fade', e); } setTimeout(() => { veil.style.opacity = 0; }, 150); }, 380); };
+    const toL = P => [WALK.x - P.OX, WALK.y - P.OY], dist = (P, a) => { const [x, y] = toL(P); return Math.hypot(x - a[0], y - a[1]); };
+    const doorOut = () => { if (!WALK.on || WALK.inBus || HI.k) return null; let best = null, bd = 3.4; for (const d of DOORS) { if (d.k !== 'hotel' || !d.out) continue; const dd = Math.hypot(WALK.x - d.out[0], WALK.y - d.out[1]); if (dd < bd) { bd = dd; best = d; } } return best; };
+    const where = () => { const P = cur(); if (!P) return null; if (P.label === 'lobby') { if (dist(P, P.exit) < 1.8) return 'exit'; if (dist(P, P.desk) < 2.4) return 'desk'; if (dist(P, P.bar) < 2.4) return 'bar'; if (dist(P, P.lift) < 2.0) return 'lift'; return null; } if (dist(P, P.door) < 1.6) return 'door'; if (dist(P, P.bed) < 2.0) return 'bed'; if (dist(P, P.desk) < 1.8) return 'rs'; return null; };
+    const HINT = { exit: '🚪 Press E — out to the street', desk: '🛎 Press E — reception', bar: '🍸 Press E — bar & restaurant', lift: '🛗 Press E — lift to your room', door: '🚪 Press E — back to the lobby', bed: '🛏 Press E — sleep', rs: '🛎 Press E — room service' };
+    const place = (P, x, y) => { WALK.x = P.OX + x; WALK.y = P.OY + y; WALK.z = PZ; };
+    function act(w) { const P = cur(), B = BAGX();
+      if (w === 'exit') fade(() => { const r = HI.ret; HI.k = ''; if (r) { WALK.x = r.x; WALK.y = r.y; WALK.z = r.z; WALK.face = r.face + Math.PI; } say('👋 Back out on the street.'); });
+      else if (w === 'desk') openMenu('🏨 ' + P.name + ' · Reception', deskItems()); else if (w === 'bar') openMenu('🍸 ' + P.name + ' · Bar & Restaurant', barItems());
+      else if (w === 'lift') { if (!B.room || B.room.hotel !== P.name) say(B.room ? '🛗 Your room is at ' + B.room.hotel + '.' : '🛗 You need a key — book a room at reception first.'); else fade(() => { const S = getSuite(B.room.tier); HI.k = 'suite'; HI.room = B.room.tier; HI.from = P.name; place(S, 1.6, 1.9); say('🛗 ' + TIERS[B.room.tier][0] + ' — settle in.'); }); }
+      else if (w === 'door') fade(() => { const L = getLobby(HI.from || (B.room && B.room.hotel) || 'Hotel'); HI.k = 'lobby'; HI.room = L.name; place(L, 2.4, 8.6); say('🛗 Back in the lobby.'); });
+      else if (w === 'bed') fade(() => { say('😴 You sleep soundly… and wake up feeling great.'); });
+      else if (w === 'rs') openMenu('🛎 Room service', rsItems()); }
+    function enter(d) { fade(() => { HI.ret = { x: WALK.x, y: WALK.y, z: WALK.z, face: WALK.face }; const nm = d.name || d.n || 'Hotel', P = getLobby(nm); HI.k = 'lobby'; HI.room = nm; HI.from = nm; place(P, P.exit[0], 1.6); say('🏨 ' + nm + ' — reception is straight ahead.'); }); }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && menu) { closePan(); e.stopImmediatePropagation(); return; } if ((e.key !== 'e' && e.key !== 'E') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+      try { if (menu) { closePan(); e.stopImmediatePropagation(); e.preventDefault(); return; } if (!WALK.on || WALK.inBus) return; if (HI.k) { const w = where(); if (w) { act(w); e.stopImmediatePropagation(); e.preventDefault(); } return; } const d = doorOut(); if (d) { enter(d); e.stopImmediatePropagation(); e.preventDefault(); } } catch (er) { warn('E', er); } }, true);
+    setInterval(() => { try { let m = ''; if (menu || !WALK.on || WALK.inBus) m = ''; else if (HI.k) m = HINT[where()] || ''; else { const d = doorOut(); m = d ? '🏨 Press E — go inside ' + (d.name || d.n) : ''; } if (hint.textContent !== m) { hint.textContent = m; hint.style.display = m ? 'block' : 'none'; } } catch (e) { } }, 250);
+    window.HOTELINSIDE = { HI, getLobby, getSuite, enter, act, cur };
+  } catch (e) { warn('init', e); }
 })();
 
 /*FARMEND*/
