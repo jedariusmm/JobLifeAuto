@@ -27520,9 +27520,9 @@ window.jlaPause=pause;window.jlaResume=resume;
       if (hall && w > 25 && h > 25) { const rw = w * .3, rh = h * .3, GC = '#c9a24a'; B(cx - rw, cy - rh, cx + rw, cy - rh + 1, .03, .05, GC); B(cx - rw, cy + rh - 1, cx + rw, cy + rh, .03, .05, GC); B(cx - rw, cy - rh, cx - rw + 1, cy + rh, .03, .05, GC); B(cx + rw - 1, cy - rh, cx + rw, cy + rh, .03, .05, GC);
         [[-.42, -.42], [.42, -.42], [-.42, .42], [.42, .42]].forEach(([a, b], q) => { const px = cx + a * w, py = cy + b * h; rcy(O, px, py, .3, z, z + .5, '#9a6a4a', 12); rcy(O, px, py, .33, z + .45, z + .52, '#7a4a2a', 12); for (let t = 0; t < 7; t++) { const an = t * .9, rr = .22 + (t % 3) * .08; rbl(O, px + Math.cos(an) * rr / .2 * .5 * .2 * 5, py + Math.sin(an) * rr / .2 * .5 * .2 * 5, z + .8 + (t % 4) * .22, .3, q % 2 ? '#2f7a3a' : '#3a8a45'); } }); if (w > 40 && h > 40) { rcy(O, cx, cy, .6, z, z + .72, '#8a7a62', 14); rcy(O, cx, cy, .7, z + .72, z + .8, '#e8dfca', 16); rcy(O, cx, cy, .08, z + .8, z + 1.2, '#c9a24a', 8); rbl(O, cx, cy, z + 1.3, .18, '#cfe8f0'); } }
       const bed = (n.includes('bedroom') || n.includes('guest') || n.includes('room') && k >= 2 && !n.includes('sitting') && !n.includes('living') && !n.includes('observation') && !n.includes('finishing') && !n.includes('bath') && !n.includes('dressing') && !n.includes('louis') && !n.includes('balcony')) || n.includes('suite') || n.includes('tower') || n.includes('louis');
-      if (bed && !n.includes('bath') && h > 36 && w > 36) { const LC = RUG[hs % 5]; [[cy - 7, cy - 1], [cy + 1, cy + 7]].forEach(([y0, y1]) => { B(X0 + 3, y0, X0 + 8, y1, .55, .7, '#faf6ec'); B(X0 + 3.4, y0 + .3, X0 + 7.6, y1 - .3, .7, .8, '#fffaf0'); B(X0 + 4, y0 + .8, X0 + 7, y1 - .8, .8, .85, '#fffaf0'); }); B(X0 + 10, cy - 8.2, X0 + 24, cy + 8.2, .55, .66, LC); B(X0 + 10.4, cy - 8.4, X0 + 23.6, cy + 8.4, .66, .72, LC); B(X0 + 10, cy - 8.2, X0 + 12.5, cy + 8.2, .72, .78, '#efe6d4'); rcy(O, X0 + 17, cy, .5, z + .72, z + .74, '#c9a24a', 3); B(X0 + 10, cy - 8.2, X0 + 11.5, cy + 8.2, .72, .76, '#efe6d4');
+      if (bed && !n.includes('bath') && h > 36 && w > 36) { const LC = RUG[hs % 5]; [[cy - 7, cy - 1], [cy + 1, cy + 7]].forEach(([y0, y1]) => { B(X0 + 3, y0, X0 + 8, y1, .55, .7, '#faf6ec'); B(X0 + 3.4, y0 + .3, X0 + 7.6, y1 - .3, .7, .8, '#fffaf0'); B(X0 + 4, y0 + .8, X0 + 7, y1 - .8, .8, .85, '#fffaf0'); }); B(X0 + 10, cy - 8.2, X0 + 24, cy + 8.2, .55, .66, LC); B(X0 + 10.4, cy - 8.4, X0 + 23.6, cy + 8.4, .66, .72, LC); B(X0 + 10, cy - 8.2, X0 + 12.5, cy + 8.2, .72, .78, '#efe6d4'); B(X0 + 10, cy - 8.2, X0 + 11.5, cy + 8.2, .72, .76, '#efe6d4');
         leg4(O, X0, cy - 17, X0 + 4, cy - 13, z, z + .5, '#5b3a22', .05); B(X0 - .5, cy - 17.5, X0 + 4.5, cy - 12.5, .5, .58, '#5b3a22'); leg4(O, X0, cy + 13, X0 + 4, cy + 17, z, z + .5, '#5b3a22', .05); B(X0 - .5, cy + 12.5, X0 + 4.5, cy + 17.5, .5, .58, '#5b3a22'); GD(X0 + 2, cy - 15, .9, 1, '#ffe0a0'); GD(X0 + 2, cy + 15, .9, 1, '#ffe0a0');
-        [[X0 + 24, cy - 9], [X0 + 24, cy + 9], [X0 - .5, cy - 9], [X0 - .5, cy + 9]].forEach(([a, b]) => { rcy(O, a, b, .12, z, z + 2.2, '#5b3a22', 12); rcy(O, a, b, .17, z + .5, z + .6, '#5b3a22', 12); rcy(O, a, b, .15, z + 2.2, z + 2.3, '#c9a24a', 12); rcy(O, a, b, .09, z + 2.3, z + 2.42, '#c9a24a', 10); rcy(O, a, b, .04, z + 2.42, z + 2.5, '#c9a24a', 8); }); B(X0 - 1, cy - 9.5, X0 + 24.5, cy - 9, 2.15, 2.25, '#e8dcc0'); B(X0 - 1, cy + 9, X0 + 24.5, cy + 9.5, 2.15, 2.25, '#e8dcc0'); }
+        [[X0 + 24, cy - 9], [X0 + 24, cy + 9], [X0 - .5, cy - 9], [X0 - .5, cy + 9]].forEach(([a, b]) => { rcy(O, a, b, .12, z, z + 2.2, '#5b3a22', 12); rcy(O, a, b, .17, z + .5, z + .6, '#5b3a22', 12); rcy(O, a, b, .15, z + 2.2, z + 2.32, '#c9a24a', 12); }); B(X0 - 1, cy - 9.5, X0 + 24.5, cy - 9, 2.15, 2.25, '#e8dcc0'); B(X0 - 1, cy + 9, X0 + 24.5, cy + 9.5, 2.15, 2.25, '#e8dcc0'); B(X0 - 1, cy - 9, X0 - .2, cy + 9, 2.15, 2.25, '#e8dcc0'); B(X0 + 23.7, cy - 9, X0 + 24.5, cy + 9, 2.15, 2.25, '#e8dcc0'); }
     }
     /* ── one level's inside: floors, walls, doors, windows' inner faces, stairs, furniture; and with a ceiling for the first-person view ── */
     function buildLevel(k, full) { const L = LV[k], O = new Obj(), G = [], z = F[k], ch = L.ch;
@@ -29227,8 +29227,8 @@ window.JD_TRACKS = [{ n: 'Track 2', b: 'AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAA
       try { for (let i = PLACES.length - 1; i >= 0; i--) { const q = PLACES[i]; if (q.jd) continue; if ((q.r || 0) < 9 && q.x > AX - 28 && q.x < AX + 28 && q.y > AY - 40 && q.y < AY + 5) PLACES.splice(i, 1); } } catch (e) { warn(e); }
       const lb = lobby(), st = studio(); SI[0] = lb; SI[1] = st;
       const out = k => IN.k !== k;
-      addPlace(podium(), () => IN.k !== 0, () => IN.k !== 0, 52); addPlace(body(), () => IN.k === -1, () => IN.k === -1, 70); addPlace(crown(), () => IN.k !== 0, () => IN.k !== 0, 70);
-      [lb, st].forEach((S, k) => { addPlace(S.O, () => IN.k === k, () => IN.k === k, 52); addPlace(S.ceil, () => false, () => IN.k === k && FPV.on && !FPV.tp, 52); });
+      addPlace(podium(), () => true, () => true, 52); addPlace(body(), () => true, () => true, 70); addPlace(crown(), () => true, () => true, 70);
+      [lb, st].forEach((S, k) => { addPlace(S.O, () => IN.k === k, () => IN.k === k, 52); addPlace(S.ceil, () => IN.k === k, () => IN.k === k, 52); });
       addPlace(onair(), () => IN.k === 1 && !!(window.JDRADIO && window.JDRADIO.recording), () => IN.k === 1 && !!(window.JDRADIO && window.JDRADIO.recording), 52);
       try { G3.pv++; } catch (e) { } }
 
@@ -29314,6 +29314,23 @@ window.JD_TRACKS = [{ n: 'Track 2', b: 'AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAA
     window.JDTOWER = { tw, build, IN, SI, ride, openPan, closePan, toW, toL };
     setTimeout(() => { try { build(); } catch (e) { warn('build', e); } }, 4000);
   } catch (e) { warn(e); }
+})();
+
+/* ── JD Speaks Tower: clear the downtown lot's stalls and cars from under the tower and its forecourt ────────────────────────────
+   The tower (x 400–439, y −731…−699) stands inside the RMW downtown lot, whose bay lines and parked cars were laid out before it.
+   Anything of the lot inside the keep-out rectangle (tower, forecourt, a margin) is taken out, and checked again as the lot streams in. */
+;(function () {
+  try {
+    const R = [388, 452, -738, -681], inR = (x, y) => x > R[0] && x < R[1] && y > R[2] && y < R[3];
+    let runs = 0;
+    function clear() { try {
+      const P = WALK && WALK.on ? [WALK.x, WALK.y] : [DRV.x, DRV.y]; if (Math.abs(P[0] - 420) > 700 || Math.abs(P[1] + 698) > 700) return;
+      let j = 0, n = 0; for (let i = 0; i < FLAT.length; i++) { const f = FLAT[i]; let hit = false; if (f.col === '#f2f2ee' || f.col === '#d7d3ca') { const p = f.P; let cx = 0, cy = 0; for (let q = 0; q < p.length; q++) { cx += p[q][0]; cy += p[q][1]; } cx /= p.length; cy /= p.length; hit = inR(cx, cy); } if (hit) n++; else FLAT[j++] = f; } FLAT.length = j;
+      j = 0; for (let i = 0; i < PLACES.length; i++) { const q = PLACES[i]; if (q.r <= 6 && !q.dz && !q.fe && q.O && q.O.F && (q.O.F.length === 239 || q.O.F.length === 17) && inR(q.x, q.y)) { n++; continue; } PLACES[j++] = q; } PLACES.length = j;
+      if (n) try { G3.pv++; } catch (e) { }
+    } catch (e) { } }
+    setInterval(() => { runs++; if (runs < 40 || runs % 5 === 0) clear(); }, 3000);
+  } catch (e) { console.warn('jdclear', e); }
 })();
 
 /* ── SHOP INTERIORS ─────────────────────────────────────────────────────────────────────────────────────────
