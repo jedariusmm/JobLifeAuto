@@ -11730,7 +11730,7 @@ function gpsNet() { if (GPSN) return GPSN; const RD = [], seen = new Set();
   CARS.forEach(c => { if (!c.path || c.path.sky || c.path.trip || c.kind === 'garbage' || c.kind === 'mail') return; const P = c.path, Q = () => P.map(p => [p[0], p[1]]);   /* (copied only for a road not seen yet) */
     if (!c.off) { const k = 'h' + P.len.toFixed(1) + ':' + c.dir; if (seen.has(k)) return; seen.add(k); RD.push({ P: c.dir > 0 ? Q() : Q().reverse(), two: false, off: 0, hw: 1 }); }
     else { const k = 'l' + P.len.toFixed(1) + ':' + P[0][0].toFixed(0) + ':' + P[0][1].toFixed(0); if (seen.has(k)) return; seen.add(k); if (P.cst) { const F = Q(); RD.push({ P: F, two: false, off: CSTLN.right, cst: P.cst }, { P: F.slice().reverse(), two: false, off: CSTLN.right, cst: P.cst }); } else RD.push({ P: Q(), two: true, off: Math.abs(c.off), cst: P.cst }); } });   /* (Route 33: each carriageway its own way — divided all the way, so there is no turning round on it: only over a turnaround or through an exit) */
-  KERBROADS.forEach(([a, b]) => RD.push({ P: [a.slice(0, 2), b.slice(0, 2)], two: true, off: 1.8 })); CSTROADS.forEach(P => RD.push({ P: P.map(p => p.slice(0, 2)), two: true, off: 1.8 })); MIAGPS.concat(MXGPS).forEach(P => RD.push({ P: P.map(p => p.slice(0, 2)), two: true, off: 1.8, mia: 1 }));   /* (for the route only: its lanes are the streets' own, below) */ RD.push({ P: KEYPATH.map(([u, v]) => cstT(u, v)), two: true, off: 1.8 }); RD.push({ P: [cstT(keyU(105.75), KEYS.v), cstT(keyU(105.75), KEYS.v - 62)], two: true, off: 1.8 });   /* (the Overseas Highway: out of Miami's Collins Ave, the causeway, and 106 miles to Key West) */ MTNROADS.forEach(R => RD.push({ P: R.P.map(p => p.slice(0, 2)), two: true, off: 1.8, tee: 1 })); CREW.roads.forEach(R => RD.push(/^Exit \d+ .*Ramp$/.test(R.name) ? { P: R.pts.map(p => p.slice(0, 2)), two: false, off: 0, ramp: 1 } : { P: R.pts.map(p => p.slice(0, 2)), two: true, off: 1.8, tee: 1 }));   /* (an exit's ramps one way, as drawn: off the highway, or on to it) */   /* the crew's roads: the ramps, the new town */   // Summit Highway and Ridge Road, end to end: off the Beltway, into Lakeport — each meets the road at its end square on (a T)
+  KERBROADS.forEach(([a, b]) => RD.push({ P: [a.slice(0, 2), b.slice(0, 2)], two: true, off: 1.8 })); CSTROADS.forEach(P => RD.push({ P: P.map(p => p.slice(0, 2)), two: true, off: 1.8 })); MIAGPS.concat(MXGPS).forEach(P => RD.push({ P: P.map(p => p.slice(0, 2)), two: true, off: 1.8, mia: 1 }));   /* (for the route only: its lanes are the streets' own, below) */ RD.push({ P: KEYPATH.map(([u, v]) => cstT(u, v)), two: true, off: 1.8 }); RD.push({ P: [cstT(keyU(105.75), KEYS.v), cstT(keyU(105.75), KEYS.v - 62)], two: true, off: 1.8 });   /* (the Overseas Highway: out of Miami's Collins Ave, the causeway, and 106 miles to Key West) */ MTNROADS.forEach(R => RD.push({ P: R.P.map(p => p.slice(0, 2)), two: true, off: 1.8, tee: 1 })); ((window.AURELIA && window.AURELIA.roads) || []).forEach(P => RD.push({ P: P.map(p => p.slice(0, 2)), two: true, off: 1.8, tee: 1 }));   /* (Aurelia's swirl streets) */ CREW.roads.forEach(R => RD.push(/^Exit \d+ .*Ramp$/.test(R.name) ? { P: R.pts.map(p => p.slice(0, 2)), two: false, off: 0, ramp: 1 } : { P: R.pts.map(p => p.slice(0, 2)), two: true, off: 1.8, tee: 1 }));   /* (an exit's ramps one way, as drawn: off the highway, or on to it) */   /* the crew's roads: the ramps, the new town */   // Summit Highway and Ridge Road, end to end: off the Beltway, into Lakeport — each meets the road at its end square on (a T)
   Object.values(RAMPS).forEach(P => RD.push({ P: P.map(p => p.slice(0, 2)), two: false, off: 0, ramp: 1 })); if (EXW) EXW.gps().forEach(r => RD.push(r)); skyGps().forEach(r => RD.push(r)); mtGps().forEach(r => RD.push(r)); PAVE.lines.forEach(L => { if (!L.ai && /^p/.test(L.k) && L.pts.length > 1) RD.push({ P: L.pts.map(p => p.slice(0, 2)), two: true, off: 0, tee: 1 }); });   /* (and the roads you paved yourself, named or not) */   /* the Riverton Skyway, each way */
   if (typeof ATLD !== 'undefined') { const A = atlInit(); A.W.forEach(w => { const m = w.P[w.P.length >> 1], [u, v] = atlLocal(m[0], m[1]); if (Math.hypot(u, v) > (w.c <= 3 ? 22000 : 8000)) return; const P = w.P.map(p => [p[0], p[1]]), Z = w.P.map(p => p[2]);   /* (and its main roads further out, where the back road from Charlotte comes in) */   /* Atlanta's roads out to 8 km round downtown, each at its own height (a bridge meets nothing it passes over): two-way streets; one-way streets, ramps and the freeways' carriageways their own way */
     RD.push(w.ow ? { P, Z, two: false, off: 0, ramp: 1, city: w.c >= 4 ? 1 : 0, atl: 1 } : { P, Z, two: true, off: 1.8, atl: 1 }); }); }
@@ -35808,6 +35808,218 @@ ${d.sz && d.sz.length > 1 ? `<small>Size</small><div class="row">${d.sz.map(s =>
     try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['🚉 Heron Central · Helix Quarter', 2695, 36], ['🏢 Helix Court · Helix Quarter', 2706, 130], ['🌳 The Helix Walk · plaza', 2740, 112], ['🎤 Open-air stage · Helix Quarter', 2832, 138]); } catch (e) { }
     window.URBAN = { UN, BIKE, ACT };
   } catch (e) { warn('init', e); }
+})();
+
+/* ── AURELIA · a hi-tech neighbourhood west of Lakeport (x1500–2000, y540–1020) ───────────────────────────────────────────────
+   The brief: no grid. The plan is a radial one, drawn like a flower: a round plaza (the Nucleus) with the Aurelia Spire, an inner ring and an outer ring (the Orbit), and three
+   spiral arms that curve out from the plaza and cross both rings. One gate road (Aurelia Way) comes down from Route 40. The houses sit on the arms and the outer ring, each turned
+   to face its street: glass domes, cantilevered villas, stacked-disc towers and stepped garden houses, with a Maker Dome, a vertical farm and an Orbit transit station on the
+   inner ring. Everything here is outside (the houses are not enterable yet). The streets are painted roads you can drive on. ── */
+(function () {
+  'use strict';
+  const warn = (...a) => { try { console.error('[aurelia]', ...a); } catch (e) { } };
+  try {
+    if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof flatFace !== 'function' || typeof stripFaces !== 'function' || typeof sbPlaceRot !== 'function' || typeof sbTree !== 'function') return;
+    const CX = 1750, CY = 790, TAU = Math.PI * 2;
+    const rn = (() => { let s = 4242; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+    const put = (cx, cy, r, f) => { const O = new Obj(); f(O); PLACES.push({ O, x: cx, y: cy, r }); return O; };
+    const disc = (cx, cy, r, col, z, n) => { n = n || 40; const P = []; for (let i = 0; i < n; i++) { const a = i / n * TAU; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r, z]); } flatFace(P, col); };
+    const ringPts = (r, a0, a1, step) => { const P = [], n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / (step || .12))); for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; P.push([CX + Math.cos(a) * r, CY + Math.sin(a) * r]); } return P; };
+    const spiral = (th0, r0, r1) => { const P = [], n = 26; for (let i = 0; i <= n; i++) { const r = r0 + (r1 - r0) * i / n, th = th0 + 1.15 * Math.log(r / r0); P.push([CX + Math.cos(th) * r, CY + Math.sin(th) * r]); } return P; };
+    const ARMS = [-.52, 1.57, 3.67], R_IN = 95, R_OUT = 185, R_PL = 40;
+    /* ───────── ground: lawns, the plaza, the pond ───────── */
+    disc(CX, CY, 214, '#86b873', .035, 72); disc(CX, CY, 196, '#7bb06a', .037, 72);
+    /* ───────── streets ───────── */
+    const ROADS = [];
+    const road = (P, w, kind) => { ROADS.push(P.map(q => q.slice())); stripFaces(P, -w - 2.4, w + 2.4, '#c3c6cc', .104); stripFaces(P, -w, w, kind === 'main' ? '#262a30' : '#2c3036', .112); stripFaces(P, -.14, .14, '#38e0ff', .118); stripFaces(P, -w + .35, -w + .6, '#e8f6ff', .118); stripFaces(P, w - .6, w - .35, '#e8f6ff', .118); };
+    road(ringPts(R_OUT, 0, TAU), 5.2, 'main'); road(ringPts(R_IN, 0, TAU), 4.6, 'main');
+    ARMS.forEach(t => road(spiral(t, R_PL + 2, R_OUT + 14), 3.8));
+    { const A = [[CX, 480], [CX, 540], [CX, CY - R_OUT - 1]]; road(A, 5.2, 'main'); }                                   // Aurelia Way, from Route 40
+    disc(CX, CY, R_PL, '#e9edf2', .105, 48); disc(CX, CY, R_PL - 4, '#d3dae2', .108, 48); disc(CX, CY, 25, '#3b86b8', .112, 40); disc(CX, CY, 22, '#53a7d6', .115, 40);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; flatFace([[CX + Math.cos(a) * 26, CY + Math.sin(a) * 26, .118], [CX + Math.cos(a + .04) * 26, CY + Math.sin(a + .04) * 26, .118], [CX + Math.cos(a + .04) * R_PL - 2, CY + Math.sin(a + .04) * R_PL - 2, .118], [CX + Math.cos(a) * R_PL - 2, CY + Math.sin(a) * R_PL - 2, .118]], '#fdfdfd'); }
+    /* ───────── the Nucleus: the Aurelia Spire in a pond ───────── */
+    put(CX, CY, 40, O => {
+      O.cyl(0, 0, 6, 0, 1.2, '#e8edf2', { n: 18 });
+      for (let k = 0; k < 9; k++) { const z0 = 1.2 + k * 7, r = 4.6 - k * .42; O.cyl(0, 0, r, z0, z0 + 6.4, k % 2 ? '#9ed8ee' : '#cfe8f4', { n: 14 }); O.cyl(0, 0, r + .35, z0 + 6.4, z0 + 7, '#2a3038', { n: 14 }); O.glowDot(0, 0, z0 + 6.7, r * .55 + .4, '#6eefff'); }
+      O.cyl(0, 0, .5, 64.2, 78, '#e8edf2', { n: 8 }); O.glowDot(0, 0, 79, 1.6, '#9ffcff'); O.cyl(0, 0, 11, 52, 52.7, '#dfe8f0', { n: 28 }); O.cyl(0, 0, 9.8, 52.7, 52.9, '#38e0ff', { n: 28 });   // the halo
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; O.cyl(Math.cos(a) * 14, Math.sin(a) * 14, .6, 0, 1.6 + i % 2 * 1.2, '#cdd5dc', { n: 8 }); O.glowDot(Math.cos(a) * 14, Math.sin(a) * 14, 1.8 + i % 2 * 1.2, .35, '#7ff6ff'); }
+      O.text(0, -12, 3.4, 'AURELIA', { size: 1.6, col: '#ffffff', face: 'y', n: [0, -1], bg: '#1d3a52' }); });
+    /* ───────── the gate on Aurelia Way ───────── */
+    put(CX, 560, 24, O => { [-9, 9].forEach(s => { O.box(s - 1, s + 1, -1, 1, 0, 9, '#e8edf2'); O.glowDot(s, 0, 9.2, .5, '#6eefff'); }); O.box(-9, 9, -1.2, 1.2, 8.4, 9.6, '#1d2a38', { top: '#dfe8f0' }); O.box(-8.6, 8.6, -1.3, 1.3, 9.6, 9.75, '#38e0ff');
+      O.text(0, -1.4, 8.8, 'AURELIA · hi-tech living', { size: .9, col: '#ffffff', face: 'y', n: [0, -1] }); });
+    /* ───────── lamps: a glowing post every 22 m on both rings and the gate road ───────── */
+    const lamp = (x, y, col) => { const O = new Obj(); O.cyl(0, 0, .09, 0, 5.4, '#4a505a', { n: 5 }); O.box(-.35, .35, -.1, .1, 5.4, 5.55, '#2a2e34'); O.glowDot(0, 0, 5.3, .22, col || '#c8f8ff'); PLACES.push({ O, x, y, r: 3 }); };
+    [[R_IN + 6.8, 28], [R_OUT + 7.6, 54]].forEach(([r, n]) => { for (let i = 0; i < n; i++) { const a = (i + .5) / n * TAU; lamp(CX + Math.cos(a) * r, CY + Math.sin(a) * r); } });
+    for (let y = 500; y < CY - R_OUT - 8; y += 22) { lamp(CX - 8.2, y); lamp(CX + 8.2, y, '#ffe9b0'); }
+    /* ───────── the homes ───────── */
+    const GL = '#8fdcf2', GL2 = '#5fb8d6', WH = '#f2f4f6', PE = '#e3e0d8', GR = '#3a3f46', ACC = ['#38e0ff', '#ff6fd8', '#8aff9c', '#ffd24a'];
+    const win = (O, A, col) => { O.face(A, col || GL, { bias: .2 }); O.face(A.slice().reverse(), col || GL, { bias: .2 }); };
+    const home = {
+      dome(O, k) { const r = 6.2 + (k % 3) * .6; O.cyl(0, 0, r + .3, 0, .5, '#d8dde2', { n: 18 }); O.ball(0, 0, .4, r, k % 2 ? '#e9f6fb' : '#dff2e8', { n: 14 });
+        for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, rr = r * .96; win(O, [[Math.cos(a) * rr, Math.sin(a) * rr, 1.2], [Math.cos(a + .3) * rr, Math.sin(a + .3) * rr, 1.2], [Math.cos(a + .3) * rr, Math.sin(a + .3) * rr, 3.2], [Math.cos(a) * rr, Math.sin(a) * rr, 3.2]], GL2); }
+        O.box(r - .6, r + 2.2, -1.1, 1.1, 0, 2.6, WH); O.box(r + 2, r + 2.4, -.8, .8, 0, 2.2, GR); O.cyl(0, 0, 1.8, r + .1, r + .25, '#2a3a5a', { n: 10 }); O.glowDot(r * .55, 0, 1.6, .3, ACC[k % 4]); },
+      villa(O, k) { O.box(-5.5, 5.5, -4, 4, 0, 3.2, WH); O.box(-1, 9.5, -4.4, 4.4, 3.2, 6.4, k % 2 ? '#d8dee4' : PE); O.box(-1.1, 9.6, -4.5, 4.5, 6.4, 6.7, GR);
+        O.box(-5.6, -1, -4.2, 4.2, 1, 3, '#223040'); win(O, [[9.55, -3.6, 3.6], [9.55, 3.6, 3.6], [9.55, 3.6, 6.1], [9.55, -3.6, 6.1]], GL); win(O, [[5.6, -3.9, 1], [5.6, 3.9, 1], [5.6, 3.9, 3], [5.6, -3.9, 3]], GL2);
+        O.box(-.5, 8.8, -3.8, 3.8, 6.7, 7.2, '#5f9a4a'); O.box(-.2, 3.4, -3, -1, 7.2, 7.4, '#2a3a5a'); O.box(2, 7, 2.6, 3.4, 6.7, 6.95, ACC[k % 4]); O.box(-8, -5, -1.4, 1.4, 0, 2.2, '#2a2e34'); O.glowDot(-6.6, 0, 2.3, .3, '#9ffcff'); },
+      discs(O, k) { const n = 4 + k % 2; for (let i = 0; i < n; i++) { const r = 5.2 - i * .45, ox = Math.sin(i * 1.4 + k) * 1.1, oy = Math.cos(i * 1.4 + k) * 1.1, z0 = i * 3.4; O.cyl(ox, oy, r, z0, z0 + 3, i % 2 ? '#e4e8ec' : '#cdd5dc', { n: 16 }); O.cyl(ox, oy, r + .25, z0 + 3, z0 + 3.35, '#2a3038', { n: 16 }); O.glowDot(ox + r, oy, z0 + 1.6, .35, ACC[(k + i) % 4]);
+          for (let w = 0; w < 6; w++) { const a = w / 6 * TAU + i; win(O, [[ox + Math.cos(a) * (r + .02), oy + Math.sin(a) * (r + .02), z0 + .7], [ox + Math.cos(a + .5) * (r + .02), oy + Math.sin(a + .5) * (r + .02), z0 + .7], [ox + Math.cos(a + .5) * (r + .02), oy + Math.sin(a + .5) * (r + .02), z0 + 2.3], [ox + Math.cos(a) * (r + .02), oy + Math.sin(a) * (r + .02), z0 + 2.3]], GL); } }
+        const zt = n * 3.4 + .3; O.cyl(0, 0, 2.2, zt, zt + 2, '#9ed8ee', { n: 10 }); O.box(-3, 3, -3, 3, zt + 2, zt + 2.2, '#2a3a5a'); O.cyl(0, 0, .25, zt + 2.2, zt + 5, '#cdd5dc', { n: 5 }); O.glowDot(0, 0, zt + 5.1, .35, '#9ffcff'); },
+      terrace(O, k) { for (let i = 0; i < 3; i++) { const w = 12 - i * 3.4; O.box(-w / 2 - 1, w / 2 + 1, -4.5 + i * .9, 4.5 - i * .9, i * 3, i * 3 + 2.9, i % 2 ? PE : WH, { top: '#6fae56' }); win(O, [[w / 2 + 1.03, -3.2, i * 3 + .7], [w / 2 + 1.03, 3.2, i * 3 + .7], [w / 2 + 1.03, 3.2, i * 3 + 2.4], [w / 2 + 1.03, -3.2, i * 3 + 2.4]], GL); O.box(-w / 2 - 1, w / 2 + 1, 4.4 - i * .9, 4.6 - i * .9, i * 3 + 2.9, i * 3 + 3.5, '#4f8a3e'); }
+        for (let i = 0; i < 3; i++) O.ball(-3 + i * 3, 0, 9.6 + i % 2, 1.1, '#4f8a3e', { n: 6 }); O.box(2, 5, -3, 3, 9, 9.25, '#2a3a5a'); O.glowDot(7, 0, 1.1, .28, ACC[k % 4]); },
+    };
+    const kinds = ['dome', 'villa', 'discs', 'terrace', 'villa', 'dome', 'discs', 'terrace'], tagged = [];
+    const HOMES = []; const addHome = (x, y, face, k) => { const P = new Obj(), O = new Obj(); home[kinds[k % kinds.length]](P, k); sbPlaceRot(O, P, face, 0, 0); const ex = x + Math.cos(face) * 10.2, ey = y + Math.sin(face) * 10.2; disc(ex, ey, 1.5, '#38e0ff', .12, 12); disc(ex, ey, 1.0, '#e8f8ff', .124, 12); PLACES.push({ O, x, y, r: 14 }); tagged.push([x, y]); HOMES.push({ x, y, face, k, kind: kinds[k % kinds.length], ex, ey });
+      const F = new Obj(); [[face + 2.2, 11], [face - 2.2, 12]].forEach(([a, d], i) => { if (rn() < .7) sbTree(F, Math.cos(a) * d * (.6 + i * .3), Math.sin(a) * d * (.6 + i * .3), 4 + rn() * 3, ['#4f8a3e', '#5c9a48', '#6aa655'][i % 3]); }); PLACES.push({ O: F, x, y, r: 16 }); };
+    /* setbacks: a house's front face is at least 9 m back from the edge of the pavement (road half-width + 2.4 m footway), and its back is clear of the next street */
+    const SETBACK = 9, ARMP = []; ARMS.forEach(t => spiral(t, R_PL + 2, R_OUT + 14).forEach(q => ARMP.push(q)));
+    const clear = (x, y) => { const dx = x - CX, dy = y - CY, r = Math.hypot(dx, dy); if (r < R_PL + 16 || r > R_OUT + 32) return false; if (Math.abs(r - R_IN) < 23 || Math.abs(r - R_OUT) < 23) return false; if (Math.abs(x - CX) < 26 && y < CY - R_OUT + 30) return false; if (ARMP.some(q => Math.hypot(q[0] - x, q[1] - y) < 21)) return false; return !tagged.some(([a, b]) => Math.hypot(a - x, b - y) < 22); };
+    let k = 0;
+    ARMS.forEach(t => { const P = spiral(t, R_PL + 2, R_OUT + 14); for (let i = 1; i < P.length - 1; i++) { if (i % 2) continue; const a = P[i - 1], b = P[i + 1], tx = b[0] - a[0], ty = b[1] - a[1], L = Math.hypot(tx, ty), nx = -ty / L, ny = tx / L;
+      [-1, 1].forEach(s => { const x = P[i][0] + nx * s * (3.8 + 2.4 + SETBACK + 10.5), y = P[i][1] + ny * s * (3.8 + 2.4 + SETBACK + 10.5); if (clear(x, y)) addHome(x, y, Math.atan2(-ny * s, -nx * s), k++); }); } });
+    const RS = 5.2 + 2.4 + SETBACK + 10.5;
+    for (let i = 0; i < 40; i++) { const a = (i + .25) / 40 * TAU, r = R_OUT + RS, x = CX + Math.cos(a) * r, y = CY + Math.sin(a) * r; if (clear(x, y)) addHome(x, y, a + Math.PI, k++); }
+    for (let i = 0; i < 30; i++) { const a = (i + .75) / 30 * TAU, r = R_OUT - RS, x = CX + Math.cos(a) * r, y = CY + Math.sin(a) * r; if (clear(x, y)) addHome(x, y, a, k++); }
+    for (let i = 0; i < 20; i++) { const a = (i + .6) / 20 * TAU, r = R_IN + 4.6 + 2.4 + SETBACK + 10.5, x = CX + Math.cos(a) * r, y = CY + Math.sin(a) * r; if (clear(x, y)) addHome(x, y, a + Math.PI, k++); }
+    /* ───────── three community buildings on the inner ring ───────── */
+    const civic = (a, f) => { const r = 68, x = CX + Math.cos(a) * r, y = CY + Math.sin(a) * r, P = new Obj(), O = new Obj(); f(P); sbPlaceRot(O, P, a + Math.PI, 0, 0); PLACES.push({ O, x, y, r: 30 }); tagged.push([x, y]); };
+    civic(.5236, P => { P.cyl(0, 0, 17, 0, .8, '#dfe5ea', { n: 24 }); P.ball(0, 0, .6, 16, '#dff2f8', { n: 16 }); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; P.box(Math.cos(a) * 16 - .25, Math.cos(a) * 16 + .25, Math.sin(a) * 16 - .25, Math.sin(a) * 16 + .25, .6, 14, '#9aa5b0'); } P.glowDot(0, 0, 15.5, 1.1, '#9ffcff'); P.text(17.2, 0, 3.2, 'MAKER DOME', { size: .9, col: '#ffffff', face: 'x', n: [1, 0], bg: '#1d3a52' }); });
+    civic(2.618, P => { P.box(-7, 7, -7, 7, 0, 38, '#cfe8d8'); for (let z = 3; z < 38; z += 6) { P.box(-7.2, 7.2, -7.2, 7.2, z, z + 3.6, '#7fc47a'); P.box(-7.3, 7.3, -7.3, 7.3, z + 3.6, z + 4, '#2a3038'); } P.box(-5, 5, -5, 5, 38, 38.4, '#2a3a5a'); P.text(7.4, 0, 3.2, 'VERTICAL FARM', { size: .8, col: '#ffffff', face: 'x', n: [1, 0], bg: '#2d6a3a' }); P.glowDot(0, 0, 39, 1, '#b8ff9c'); });
+    civic(4.7124, P => { P.box(-16, 16, -6, 6, 5.2, 6, '#dfe5ea'); [-14, -4, 4, 14].forEach(x => P.box(x - .5, x + .5, -.5, .5, 0, 5.2, '#2a3038')); P.box(-16, 16, -6.3, 6.3, 6, 6.35, '#38e0ff'); P.box(-16, 16, -.15, .15, 0, .12, '#38e0ff');
+      for (let i = 0; i < 3; i++) { P.box(-7 + i * 7, -3 + i * 7, -2.2, 2.2, .6, 2.2, ['#e8edf2', '#38e0ff', '#ffd24a'][i], { top: '#2a3038' }); } P.text(0, -6.5, 4.4, 'ORBIT STATION', { size: .8, col: '#ffffff', face: 'y', n: [0, -1], bg: '#1d3a52' }); });
+    /* ───────── a few solar trees on the plaza ───────── */
+    for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * TAU, r = 33, x = CX + Math.cos(a) * r, y = CY + Math.sin(a) * r; put(x, y, 8, O => { O.cyl(0, 0, .18, 0, 6.5, '#4a505a', { n: 5 }); for (let j = 0; j < 3; j++) { const b = j * 2.09 + i; O.box(Math.cos(b) * 1.6 - 1.2, Math.cos(b) * 1.6 + 1.2, Math.sin(b) * 1.6 - .8, Math.sin(b) * 1.6 + .8, 6.5 + j * .35, 6.7 + j * .35, '#23324a'); } O.glowDot(0, 0, 5.8, .3, '#c8f8ff'); }); }
+
+    /* ───────── things to do: the Orbit shuttle, the Maker Dome, the Vertical Farm; and places for the GPS ───────── */
+    const fmt = v => '$' + Math.round(v).toLocaleString('en-US'), rnd = (a, b) => a + Math.random() * (b - a);
+    const pan = document.createElement('div'); pan.style.cssText = 'position:fixed;left:50%;top:90px;transform:translateX(-50%);min-width:300px;max-width:380px;background:rgba(10,22,32,.95);color:#e8f4f8;font:13px system-ui;padding:12px 14px;border-radius:12px;border:1px solid #38b8d8;z-index:65;display:none'; document.body.appendChild(pan);
+    const hint = document.createElement('div'); hint.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:120px;background:rgba(20,28,40,.88);color:#7ff0ff;font:700 14px system-ui;padding:8px 14px;border-radius:12px;z-index:60;display:none;pointer-events:none'; document.body.appendChild(hint);
+    const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:70'; document.body.appendChild(veil);
+    const fade = fn => { veil.style.opacity = 1; setTimeout(() => { try { fn(); } catch (e) { warn('fade', e); } setTimeout(() => { veil.style.opacity = 0; }, 150); }, 380); };
+    let menu = null; const closePan = () => { menu = null; pan.style.display = 'none'; };
+    const draw = note => { if (!menu) return; pan.style.display = 'block'; pan.innerHTML = `<div style="font-weight:800;color:#7ff0ff;margin-bottom:2px">${menu.title}</div><div style="color:#8aa4b0;margin-bottom:6px">${menu.sub ? menu.sub() : ''}</div>` + menu.items.map((it, i) => `<div style="display:flex;justify-content:space-between;gap:12px;margin:4px 0"><span>${it.ic} ${it.t}</span><button data-i="${i}" style="cursor:pointer;border-radius:7px;border:1px solid #2a8aaa;background:#10303a;color:#e8f4f8;padding:2px 10px;font:600 13px system-ui">${it.p ? fmt(it.p) : 'Go'}</button></div>`).join('') + (note ? `<div style="margin-top:6px;color:#ffd24a">${note}</div>` : '') + '<div style="margin-top:8px"><button data-i="x" style="cursor:pointer;border-radius:7px;border:1px solid #556;background:#1a2230;color:#cde;padding:3px 12px;font:600 13px system-ui">Close (Esc)</button></div>'; };
+    const openMenu = (title, sub, items) => { menu = { title, sub, items }; draw(); };
+    pan.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !menu) return; e.stopPropagation(); if (b.dataset.i === 'x') { closePan(); return; } const it = menu.items[+b.dataset.i]; if (!it) return; const note = it.f(); if (note === false) { draw(); return; } draw(note); });
+    const pay = (p, why) => { if (LIFE.cash < p) { say('💸 Not enough cash — ' + fmt(p) + ' needed.'); return false; } try { earn(-p, why); } catch (e) { LIFE.cash -= p; } return true; };
+    const BAGX = () => (window.JDBAG && window.JDBAG.get()) || { items: {} }; const give = (k, n) => { const B = BAGX(); B.items[k] = (B.items[k] || 0) + (n || 1); try { saveOne('bag'); } catch (e) { } };
+    const last = {}; const cd = (k, secs) => { const t = last[k] || 0; if (Date.now() - t < secs * 1000) { say('⏱ Give it a minute — ' + Math.ceil((secs * 1000 - (Date.now() - t)) / 1000) + ' s.'); return false; } last[k] = Date.now(); return true; };
+    const buy = (ic, t, p, item, msg) => ({ ic, t, p, f: () => { if (!pay(p, 'Aurelia')) return false; give(item); return msg; } });
+    const ride = (ic, t, p, x, y, face) => ({ ic, t, p, f: () => { if (!pay(p, 'Orbit shuttle')) return false; closePan(); fade(() => { WALK.x = x; WALK.y = y; WALK.z = 0; WALK.face = face || 0; try { PPL.eye = [x, y]; } catch (e) { } say('🚈 The Orbit shuttle sets you down at ' + t + '.'); }); return 'Hold on…'; } });
+    const SPOT = a => [CX + Math.cos(a) * 68, CY + Math.sin(a) * 68];
+    const ST = SPOT(4.7124), MD = SPOT(.5236), VF = SPOT(2.618);
+    const ACT = {
+      shuttle() { openMenu('🚈 Orbit Shuttle', () => 'driverless pods · cash ' + fmt(LIFE.cash), [ride('🚉', 'Heron Central · Helix Quarter', 2, 2695, 36, Math.PI / 2), ride('🏢', 'Helix Court', 2, 2706, 134, 0), ride('🏁', 'RMW Car Lab', 3, 2811, 810, Math.PI / 2), ride('🎨', 'Heron Art Gallery', 3, 3175, 156, Math.PI / 2)]); },
+      maker() { if (window.AURELIA && AURELIA.enterRoom) { AURELIA.enterRoom(1); return; } ACT.makerMenu(); },
+      makerMenu() { openMenu('🛠 Aurelia Maker Dome', () => 'cash ' + fmt(LIFE.cash), [{ ic: '🖨', t: 'Run a 3D-print job for a client', p: 0, f: () => { if (!cd('print', 60)) return false; const v = Math.round(rnd(25, 70)); try { earn(v, 'Maker Dome'); } catch (e) { LIFE.cash += v; } try { saveOne('life'); } catch (e) { } return `🖨 Job printed and delivered — +${fmt(v)}.`; } }, buy('🔧', 'Maker kit', 28, '🔧 Maker kit', '🔧 In your bag.'), buy('🤖', 'Hobby drone', 55, '🤖 Hobby drone', '🤖 In your bag.'), buy('💡', 'Smart lamp', 19, '💡 Smart lamp', '💡 In your bag.')]); },
+      farm() { if (window.AURELIA && AURELIA.enterRoom) { AURELIA.enterRoom(2); return; } ACT.farmMenu(); },
+      farmMenu() { openMenu('🥬 Aurelia Vertical Farm', () => 'cash ' + fmt(LIFE.cash), [buy('🥬', 'Salad greens', 6, '🥬 Salad greens', '🥬 Picked this morning — in your bag.'), buy('🌿', 'Herb pack', 4, '🌿 Herb pack', '🌿 In your bag.'), buy('🍅', 'Heirloom tomatoes', 8, '🍅 Heirloom tomatoes', '🍅 In your bag.'), buy('🥗', 'Farm bowl', 14, '🥗 Farm bowl', '🥗 Fresh, in your bag.')]); },
+      gate() { say('🌀 Aurelia — a radial neighbourhood: plaza, two rings, three spiral arms. The Orbit Station, the Maker Dome and the Vertical Farm are on the inner ring.'); }
+    };
+    const near2 = (x, y, r) => Math.hypot(WALK.x - x, WALK.y - y) < r;
+    const where = () => { if (near2(ST[0], ST[1], 14)) return { a: 'shuttle', h: '🚈 Press E — Orbit shuttle' }; if (near2(MD[0], MD[1], 20)) return { a: 'maker', h: '🛠 Press E — go into the Maker Dome' }; if (near2(VF[0], VF[1], 11)) return { a: 'farm', h: '🥬 Press E — go into the Vertical Farm' }; if (near2(CX, CY, 12)) return { a: 'gate', h: '🌀 Press E — about Aurelia' }; return null; };
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu) { closePan(); e.stopImmediatePropagation(); return; } if ((e.key !== 'e' && e.key !== 'E') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+      try { if (!WALK.on || WALK.inBus || (window.HOTELIN && HOTELIN.k) || (window.HOUSEIN && HOUSEIN.k) || (window.APTIN && APTIN.k) || (window.PPIN && PPIN.in) || (window.TECHIN && TECHIN.k) || (window.GALIN && GALIN.in) || (window.URBANIN && URBANIN.in)) return; const w = where(); if (!w) return; e.stopImmediatePropagation(); e.preventDefault(); ACT[w.a](); } catch (er) { warn('E', er); } }, true);
+    setInterval(() => { try { let m = ''; if (WALK.on && !WALK.inBus) { const w = where(); m = w ? w.h : ''; } if (hint.textContent !== m) { hint.textContent = m; hint.style.display = m ? 'block' : 'none'; } } catch (e) { } }, 250);
+    try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['🌀 Aurelia · gate', CX, 520], ['🌀 Aurelia · the Spire', CX, CY - 16], ['🚈 Aurelia · Orbit Station', ST[0], ST[1] - 8], ['🛠 Aurelia · Maker Dome', MD[0], MD[1]], ['🥬 Aurelia · Vertical Farm', VF[0], VF[1]]); } catch (e) { }
+    /* ───────── traffic: the town's cars drive the rings and the three arms (both ways), like they do on any other street ───────── */
+    try { if (typeof CARS !== 'undefined' && typeof makeCar === 'function' && typeof makePath === 'function' && typeof CARCOL !== 'undefined') {
+      const fleet = (P, closed, n, lim) => { const Pa = makePath(P, closed); Pa.lim = lim; const MIX = ['sedan', 'suv', 'hatch', 'sedan', 'suv', 'hatch']; for (let i = 0; i < n; i++) [1, -1].forEach(dir => { const kind = MIX[(i * 2 + (dir > 0 ? 0 : 1) + CARS.length) % MIX.length]; CARS.push(makeCar(kind, CARCOL[(i * 5 + CARS.length * 3) % CARCOL.length], Pa, 1.8, dir, (i + (dir > 0 ? .1 : .6)) * Pa.len / n)); }); };
+      fleet(ringPts(R_OUT, 0, TAU, .1), true, 3, 9.5); fleet(ringPts(R_IN, 0, TAU, .1), true, 2, 9);
+      ARMS.forEach(t => { const P = spiral(t, R_PL + 2, R_OUT + 14); fleet(P.concat(P.slice(0, -1).reverse()), true, 1, 8.5); });
+      fleet([[CX, 482], [CX, 540], [CX, CY - R_OUT - 1], [CX, 540], [CX, 482]].slice(0, 4).concat([[CX, 482]]), true, 1, 11);
+    } } catch (e) { warn('traffic', e); }
+    window.AURELIA = { homes: tagged.length, list: HOMES, cx: CX, cy: CY, menus: ACT, fade, roads: ROADS };
+  } catch (e) { warn('init failed', e); }
+})();
+
+/* ── AURELIA · THE INSIDES: every home (E at its glowing door mat), the Maker Dome and the Vertical Farm ──────────────────────────────────────────────
+   One far pocket of sky at (6400+, -16200, z340) holds three rooms side by side: 0 = a home (four colourings, one per house kind), 1 = the Maker Dome hall, 2 = the Vertical Farm.
+   Walking in is a fade to the room; walking out puts you back at the door you came in by. Collision rectangles, a clamp on walkStep, a ceiling that hides in the third-person view. ── */
+(function () {
+  'use strict';
+  const warn = (...a) => { try { console.error('[aurelia-in]', ...a); } catch (e) { } };
+  try {
+    if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof walkStep !== 'function' || !window.AURELIA || !AURELIA.list) return;
+    const PY = -16200, PZ = 340, RAD = .3, OX = [6400, 6440, 6480, 6520, 6560, 6640];
+    const IN = window.AURELIAIN = { in: false, r: -1, ret: null, home: null };
+    const q2 = (O, A, col, o) => { O.face(A, col, o); O.face(A.slice().reverse(), col, o); };
+    const PAL = { dome: { fl: ['#e8e0d0', '#ddd4c2'], wall: '#f6f2ea', acc: '#c89a5a', sofa: '#8aa8a0' }, villa: { fl: ['#7a6a58', '#6e5f4e'], wall: '#e6e4e0', acc: '#2a3038', sofa: '#4a5260' }, discs: { fl: ['#cfd6de', '#c4ccd6'], wall: '#eef2f6', acc: '#38e0ff', sofa: '#7a88a0' }, terrace: { fl: ['#b8a888', '#ae9e7e'], wall: '#f2f0e6', acc: '#4f8a3e', sofa: '#a8c090' } };
+    const fmt = v => '$' + Math.round(v).toLocaleString('en-US');
+    const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:70'; document.body.appendChild(veil);
+    const fade = fn => { veil.style.opacity = 1; setTimeout(() => { try { fn(); } catch (e) { warn('fade', e); } setTimeout(() => { veil.style.opacity = 0; }, 150); }, 380); };
+    const hint = document.createElement('div'); hint.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:120px;background:rgba(20,28,40,.88);color:#7ff0ff;font:700 14px system-ui;padding:8px 14px;border-radius:12px;z-index:60;display:none;pointer-events:none'; document.body.appendChild(hint);
+    const BAGX = () => (window.JDBAG && window.JDBAG.get()) || { items: {} }; const give = (k, n) => { const B = BAGX(); B.items[k] = (B.items[k] || 0) + (n || 1); try { saveOne('bag'); } catch (e) { } };
+    const last = {}; const cd = (k, secs) => { const t = last[k] || 0; if (Date.now() - t < secs * 1000) { say('⏱ Give it a minute — ' + Math.ceil((secs * 1000 - (Date.now() - t)) / 1000) + ' s.'); return false; } last[k] = Date.now(); return true; };
+    /* ───────── building a room ───────── */
+    const ROOMS = [];
+    function room(i, W, D, H, floor, wallCol, fn) {
+      const O = new Obj(), CE = new Obj(), C = [], A = [], Z0 = PZ;
+      const box = (x0, x1, y0, y1, z0, z1, col, o) => O.box(x0, x1, y0, y1, Z0 + z0, Z0 + z1, col, o), sol = (x0, x1, y0, y1, z0, z1, col, o) => { box(x0, x1, y0, y1, z0, z1, col, o); C.push([x0, x1, y0, y1]); };
+      const glow = (x, y, z, r, col) => O.glowDot(x, y, Z0 + z, r, col), act = (x, y, r, h, f) => A.push({ x, y, r, h, f });
+      const wallQ = (ax, at, a0, a1, z0, z1, col) => q2(O, ax === 'h' ? [[a0, at, Z0 + z0], [a1, at, Z0 + z0], [a1, at, Z0 + z1], [a0, at, Z0 + z1]] : [[at, a0, Z0 + z0], [at, a1, Z0 + z0], [at, a1, Z0 + z1], [at, a0, Z0 + z1]], col, { bias: .3 });
+      for (let x = 0, k = 0; x < W; x += 2, k++) for (let y = 0, j = 0; y < D; y += 2, j++) q2(O, [[x, y, Z0 + .02], [x + 2, y, Z0 + .02], [x + 2, y + 2, Z0 + .02], [x, y + 2, Z0 + .02]], floor[(k + j) % 2], { bias: .3 });
+      wallQ('h', D, 0, W, 0, H, wallCol); wallQ('v', 0, 0, D, 0, H, wallCol); wallQ('v', W, 0, D, 0, H, wallCol); wallQ('h', 0, 0, W, 0, H, wallCol);
+      q2(CE, [[0, 0, Z0 + H], [W, 0, Z0 + H], [W, D, Z0 + H], [0, D, Z0 + H]], '#f8f8f6', { bias: .3 });
+      const R = { i, W, D, H, C, A, Z0, box, sol, glow, act, wallQ, O, CE }; fn(R); ROOMS[i] = R;
+      PLACES.push({ O, x: OX[i], y: PY, z: 0, r: 80, view: () => IN.in && IN.r === i, fview: () => IN.in && IN.r === i }); PLACES.push({ O: CE, x: OX[i], y: PY, z: 0, r: 80, view: () => false, fview: () => IN.in && IN.r === i && typeof FPV !== 'undefined' && FPV.on });
+      R.ox = OX[i]; R.sx = W / 2; R.sy = 1.6; return R; }
+    const door = (R, x0, x1) => { R.box(x0, x1, -.1, .3, 3.0, 3.3, '#2a3a4a'); R.box(x0, x0 + .3, -.1, .3, 0, 3.0, '#2a3a4a'); R.box(x1 - .3, x1, -.1, .3, 0, 3.0, '#2a3a4a'); R.glow((x0 + x1) / 2, .2, 3.2, .3, '#7ff0ff'); R.act((x0 + x1) / 2, 1.0, 2.6, '🚪 Press E — out to the street', () => leave()); };
+    const windows = (R, col) => { for (let x = 3; x < R.W - 3; x += 5) q2(R.O, [[x, R.D - .03, R.Z0 + 1], [x + 3, R.D - .03, R.Z0 + 1], [x + 3, R.D - .03, R.Z0 + R.H - .7], [x, R.D - .03, R.Z0 + R.H - .7]], col || '#9fdcf2', { bias: .35 }); };
+    /* ───────── room 0: a home (the colouring comes from the house) ───────── */
+    function homeRoom(kind, i) {
+      const P = PAL[kind]; const R = room(i, 22, 13, 3.2, P.fl, P.wall, R => {
+        const { sol, box, glow } = R; door(R, 10, 12); windows(R);
+        sol(1.2, 8.2, 10.6, 12.4, 0, .5, P.sofa); box(1.2, 8.2, 12.1, 12.4, .5, 1.2, P.sofa); sol(1.2, 2.6, 8.4, 10.6, 0, .5, P.sofa); sol(3.4, 6, 7.6, 9, 0, .42, '#d8d4cc', { top: '#f4f2ee' });
+        box(2.2, 6.8, 12.45, 12.95, .7, 2.5, '#16181c'); box(2.4, 6.6, 12.42, 12.46, .85, 2.35, '#3a78c8'); glow(4.5, 12.4, 1.6, .5, '#7fb8ff');
+        sol(13, 21.4, 11.6, 12.8, 0, 1.0, '#e8e8e6', { top: '#fafafa' }); sol(13.8, 19, 9, 10.4, 0, 1.0, P.acc, { top: '#f4f2ee' }); [14.4, 16.4, 18.4].forEach(x => box(x - .25, x + .25, 8.4, 8.9, 0, .7, '#2a2e34'));
+        sol(19.8, 21.6, 6.2, 7.8, 0, 2.1, '#cfd4d8', { top: '#e4e8ec' }); glow(20.7, 6.1, 1.4, .12, '#7ff0ff');
+        sol(13.5, 17, 3.4, 5.4, 0, .78, '#c8b090', { top: '#e0cfb0' }); [[14, 2.8], [16.5, 2.8], [14, 6], [16.5, 6]].forEach(([x, y]) => box(x - .3, x + .3, y - .3, y + .3, 0, .5, '#3a3e44'));
+        sol(1.2, 4.4, 1.2, 3.6, 0, .55, '#f2f0ec'); box(1.2, 4.4, 1.2, 1.5, .55, 1.4, P.acc); sol(.2, 1, 4.2, 7.4, 0, 2.3, '#d8d4cc'); sol(5.2, 6.4, 1.4, 2.6, 0, .5, '#c8a878');
+        sol(17.4, 21.5, .5, 4.6, 0, 2.6, '#e4eef4', { top: '#cfe0ea' }); glow(19.4, 2.5, 2.7, .45, '#9ffcff');
+        for (let x = 3; x < 22; x += 5) for (const y of [3.5, 9.5]) glow(x, y, 3.1, .5, '#fff4dc');
+        box(8.4, 10, 5.2, 6.8, 0, .3, '#e8e0cc'); [[3, 5.6], [20.4, 9.2], [10, 11.8]].forEach(([x, y]) => { box(x - .4, x + .4, y - .4, y + .4, 0, .5, '#6a4a2a'); O_ball(R, x, y, 1.1, .6, '#4f8a3e'); });
+        R.act(20.7, 5.0, 2.6, '🥤 Press E — grab a drink from the fridge', () => { if (!cd('fridge', 90)) return; give('🥤 Cold drink'); say('🥤 A cold drink — in your bag.'); });
+        R.act(4.5, 11.4, 3.2, '📺 Press E — the home hub', () => { const h = IN.home; say(`🏡 Aurelia home #${h ? h.k + 1 : 1} · a ${h ? h.kind : 'dome'} house — smart lights, glass walls and a quiet street outside.`); });
+        R.act(3, 2.2, 2.8, '🛏 Press E — rest a moment', () => { if (!cd('rest', 60)) return; say('🛏 You rest a while. Quiet in here.'); }); });
+      return R; }
+    const O_ball = (R, x, y, z, r, col) => R.O.ball(x, y, R.Z0 + z, r, col, { n: 6 });
+    /* ───────── room 1: the Maker Dome hall ───────── */
+    room(4, 36, 24, 6, ['#d8dde2', '#cfd5da'], '#eef2f5', R => {
+      const { sol, box, glow } = R; door(R, 17, 19); windows(R, '#b8e8f8');
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const x = 4 + c * 7.5, y = 6 + r * 5.5; sol(x, x + 5, y, y + 1.8, 0, .95, '#c8ccd2', { top: '#e8eaee' }); if ((r + c) % 2) { sol(x + 1, x + 2.2, y + .3, y + 1.5, .95, 1.9, '#f4f4f2'); glow(x + 1.6, y + .9, 1.5, .28, '#ff8a3a'); } else { box(x + 1, x + 2.4, y + .3, y + 1.5, .95, 1.1, '#2a2e34'); box(x + 3, x + 4, y + .4, y + 1.4, .95, 1.5, '#4a5058'); glow(x + 3.5, y + .9, 1.7, .2, '#7fe8ff'); } }
+      sol(26, 31, 2, 4.4, 0, 1.1, '#2a3a4a', { top: '#5a7a9a' }); box(26.3, 30.7, 2.3, 4.1, 1.1, 1.2, '#38e0ff'); [27.2, 29.8].forEach(x => box(x - .3, x + .3, 4.5, 5, 0, .7, '#3a3e44'));
+      sol(3, 9, 17, 22, 0, 3.4, '#9ab0c0', { top: '#c0d0dc' }); for (let z = .6; z < 3.4; z += .8) box(3.1, 8.9, 17.1, 17.3, z, z + .08, '#38e0ff'); sol(27, 34, 17, 22, 0, .9, '#e8e8e4');
+      for (let i = 0; i < 3; i++) { box(28 + i * 2, 29 + i * 2, 18 + i * .4, 19 + i * .4, .9, 1.1, '#f4f4f2'); glow(28.5 + i * 2, 18.5 + i * .4, 1.4, .25, '#9ffcff'); }
+      sol(14, 17, 12, 15, 0, .5, '#2a3038'); box(15, 16, 13, 14, .5, 3, '#cfd4d8'); box(14.5, 16.5, 12.6, 13.4, 3, 3.3, '#f08a30'); glow(16, 13.5, 3.2, .28, '#ff8a3a');
+      for (let x = 4; x < 36; x += 6) for (const y of [5, 12, 19]) glow(x, y, 5.9, .7, '#fff4dc');
+      R.O.text(18, 23.7, 4.6, 'MAKER DOME', { size: 1.4, col: '#ffffff', face: 'y', n: [0, -1], bg: '#1d3a52' });
+      R.act(28.5, 5.6, 3.6, '🛠 Press E — the job desk · 3D-print jobs & kits', () => AURELIA.menus.makerMenu());
+      R.act(8, 7, 3, '🖨 Press E — use a bench printer', () => AURELIA.menus.makerMenu()); });
+    /* ───────── room 2: the Vertical Farm ───────── */
+    room(5, 34, 20, 6.4, ['#c8d4c0', '#bccab4'], '#f0f4ee', R => {
+      const { sol, box, glow } = R; door(R, 15, 17); windows(R, '#c8f0c8');
+      for (let c = 0; c < 6; c++) { const x = 3.5 + c * 5; sol(x, x + 1.6, 5, 17.5, 0, 4.8, '#8a9a92'); for (let z = .5; z < 4.8; z += .9) { box(x - .1, x + 1.7, 5.1, 17.4, z, z + .08, '#cfd8d4'); box(x - .02, x + 1.62, 5.3, 17.2, z + .08, z + .3, z % 1.8 < .9 ? '#6ab85a' : '#8ad06a'); box(x, x + 1.6, 5.2, 17.3, z + .55, z + .6, '#d868f0'); } glow(x + .8, 6, 5.1, .35, '#d868f0'); glow(x + .8, 16, 5.1, .35, '#d868f0'); }
+      sol(27, 33, 5, 9, 0, 1.0, '#7fb8d4', { top: '#9fd8f2' }); sol(27, 33, 11, 15, 0, 1.0, '#7fb8d4', { top: '#9fd8f2' });
+      sol(22, 26, 2, 3.4, 0, 1.1, '#c8a878', { top: '#e8d8b8' }); box(22.4, 25.6, 2.2, 3.2, 1.1, 1.5, '#6ab85a'); [22.6, 24.4].forEach(x => box(x - .3, x + .3, 3.6, 4.2, 0, .6, '#3a3e44'));
+      for (let x = 4; x < 34; x += 6) for (const y of [4, 11, 17]) glow(x, y, 6.3, .7, '#f4e8ff');
+      R.O.text(17, 19.7, 4.8, 'VERTICAL FARM', { size: 1.3, col: '#ffffff', face: 'y', n: [0, -1], bg: '#2d6a3a' });
+      R.act(24, 4.6, 3.6, '🥬 Press E — the farm shop', () => AURELIA.menus.farmMenu());
+      R.act(30, 10, 3.4, '💧 Press E — the nutrient tanks', () => say('💧 Recirculating water — the farm uses about 95% less than a field.')); });
+    /* ───────── in and out ───────── */
+    const KINDS = ['dome', 'villa', 'discs', 'terrace']; KINDS.forEach((k, n) => homeRoom(k, n));
+    function enter(i, ret, home) { fade(() => { IN.ret = ret; IN.in = true; IN.r = i; IN.home = home || null; const R = ROOMS[i]; WALK.x = R.ox + R.sx; WALK.y = PY + R.sy; WALK.z = PZ; WALK.face = Math.PI / 2; try { PPL.eye = [WALK.x, WALK.y]; } catch (e) { } say(i < 4 ? '🏡 Welcome in. The fridge is stocked.' : i === 4 ? '🛠 The Maker Dome — benches, printers and the job desk.' : '🥬 The Vertical Farm — racks of greens under purple light.'); }); }
+    function leave() { fade(() => { const r = IN.ret; IN.in = false; IN.r = -1; if (r) { WALK.x = r.x; WALK.y = r.y; WALK.z = r.z; WALK.face = r.face + Math.PI; try { PPL.eye = [WALK.x, WALK.y]; } catch (e) { } } }); }
+    window.AURELIA.enterRoom = i => enter(i === 1 ? 4 : 5, { x: WALK.x, y: WALK.y, z: WALK.z || 0, face: WALK.face || 0 });
+    window.AURELIA.leave = leave;
+    const cur = () => IN.in ? ROOMS[IN.r] : null;
+    const blocked = (R, x, y) => R.C.some(([x0, x1, y0, y1]) => x > x0 - RAD && x < x1 + RAD && y > y0 - RAD && y < y1 + RAD);
+    const homeAt = () => { for (const h of AURELIA.list) if (Math.hypot(WALK.x - h.ex, WALK.y - h.ey) < 3.6) return h; return null; };
+    const where = () => { const R = cur(); if (R) { const lx = WALK.x - R.ox, ly = WALK.y - PY; for (const a of R.A) if (Math.hypot(lx - a.x, ly - a.y) < a.r) return a; return null; } const h = homeAt(); return h ? { h: '🏡 Press E — step inside', f: () => enter(KINDS.indexOf(h.kind), { x: WALK.x, y: WALK.y, z: WALK.z || 0, face: WALK.face || 0 }, h) } : null; };
+    { const ws = walkStep; walkStep = function (dt, vr) { const ox = WALK.x, oy = WALK.y; ws.apply(this, arguments); try { const R = cur(); if (!R || !WALK.on) return; let nx = WALK.x - R.ox, ny = WALK.y - PY; const px = ox - R.ox, py = oy - PY;
+      if (blocked(R, nx, ny) && !blocked(R, px, py)) { if (!blocked(R, nx, py)) ny = py; else if (!blocked(R, px, ny)) nx = px; else { nx = px; ny = py; } } nx = Math.max(.4, Math.min(R.W - .4, nx)); ny = Math.max(.35, Math.min(R.D - .5, ny)); WALK.x = R.ox + nx; WALK.y = PY + ny; WALK.z = PZ; } catch (e) { warn('walk', e); } }; }
+    document.addEventListener('keydown', e => { if ((e.key !== 'e' && e.key !== 'E') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+      try { if (!WALK.on || WALK.inBus) return; if (!IN.in && ((window.HOTELIN && HOTELIN.k) || (window.HOUSEIN && HOUSEIN.k) || (window.APTIN && APTIN.k) || (window.PPIN && PPIN.in) || (window.TECHIN && TECHIN.k) || (window.GALIN && GALIN.in) || (window.URBANIN && URBANIN.in))) return; const w = where(); if (!w) return; e.stopImmediatePropagation(); e.preventDefault(); w.f(); } catch (er) { warn('E', er); } }, true);
+    setInterval(() => { try { let m = ''; if (WALK.on && !WALK.inBus) { const w = where(); m = w ? w.h : ''; } if (hint.textContent !== m) { hint.textContent = m; hint.style.display = m ? 'block' : 'none'; } } catch (e) { } }, 250);
+  } catch (e) { warn('init failed', e); }
 })();
 
 /* ── STABILITY: crash detection, a memory guard, and a memory breakdown ─────────────────────────────────────────────────────────────
