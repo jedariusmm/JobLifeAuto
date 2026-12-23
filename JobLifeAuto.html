@@ -437,9 +437,13 @@ function scr(x, y, z) { const k = K0 * vp.s; return { x: (y - x) * k + vp.x, y: 
 function hx(h, f) { const n = parseInt(h.slice(1), 16); let [r, g, b] = litRGB((n >> 16 & 255) * f, (n >> 8 & 255) * f, (n & 255) * f); r = Math.max(0, r); g = Math.max(0, g); b = Math.max(0, b); return `rgb(${Math.min(255, r | 0)},${Math.min(255, g | 0)},${Math.min(255, b | 0)})`; }
 function hx2(h, f) { const n = parseInt(h.slice(1), 16), c = v => Math.max(0, Math.min(255, Math.round(v * f))).toString(16).padStart(2, '0'); return '#' + c(n >> 16 & 255) + c(n >> 8 & 255) + c(n & 255); }
 const BOXN = [[0, -1], [-1, 0], [1, 0], [0, 1]];
+/* (perf: a face holds only what it has — the rarely-set flags read through the prototype as undefined, as they did when each face carried 13 fields of its own; and the wall normals of prisms and balls are shared, rounded to 1e-4) */
+function FaceC(P, col, bias, n) { this.P = P; this.col = col; this.bias = bias; this.n = n; }
+Object.assign(FaceC.prototype, { glow: undefined, a: undefined, line: undefined, seam: undefined, wall: undefined, back: undefined, det: undefined, soft: undefined });
+const NINT = new Map(), nInt = (x, y) => { const k = Math.round(x * 1e4) * 40009 + Math.round(y * 1e4); let v = NINT.get(k); if (!v) { v = [Math.round(x * 1e4) / 1e4, Math.round(y * 1e4) / 1e4]; NINT.set(k, v); } return v; };
 class Obj { constructor() { this.F = []; this.T = []; this.G = []; this.B = []; }   // B: the footprint of every box and prism, so a walker can bump into them
   // n: which way a wall faces (x, y); a face with one is skipped when it is turned away from you. back: a face only ever seen from the far side
-  face(P, col, o) { o = o || {}; this.F.push({ P, col, glow: o.glow, a: o.a, line: o.line, seam: o.seam, wall: o.wall, bias: o.bias || 0, back: o.back, n: o.n, det: o.det, soft: o.soft }); return this; }
+  face(P, col, o) { o = o || {}; const f = new FaceC(P, col, o.bias || 0, o.n); if (o.glow !== undefined) f.glow = o.glow; if (o.a !== undefined) f.a = o.a; if (o.line !== undefined) f.line = o.line; if (o.seam !== undefined) f.seam = o.seam; if (o.wall !== undefined) f.wall = o.wall; if (o.back !== undefined) f.back = o.back; if (o.det !== undefined) f.det = o.det; if (o.soft !== undefined) f.soft = o.soft; this.F.push(f); return this; }
   box(x0, x1, y0, y1, z0, z1, col, o) { o = o || {}; const tc = o.top || col; this.B.push([Math.min(x0, x1), Math.max(x0, x1), Math.min(y0, y1), Math.max(y0, y1), z0, z1, o.solid ? 1 : 0]);
     /* (perf: a box's six faces share their eight corner points, and its four wall normals are shared constants — the city holds millions of faces, and the points were most of what it held. Code that moves points in place moves a shared one once — see shiftObj's `done` set) */
     const a = [x0, y0, z0], b = [x1, y0, z0], c = [x1, y1, z0], d = [x0, y1, z0], e = [x0, y0, z1], f = [x1, y0, z1], g = [x1, y1, z1], h = [x0, y1, z1];
@@ -447,7 +451,7 @@ class Obj { constructor() { this.F = []; this.T = []; this.G = []; this.B = []; 
     if (!o.noTop) this.face([e, f, g, h], tc, Object.assign({}, o, { top: 1 })); return this; }
   prism(pts, z0, z1, col, o) { o = o || {}; const n = pts.length; let gx = 0, gy = 0; pts.forEach(p => { gx += p[0]; gy += p[1]; }); gx /= n; gy /= n; if (!o.floor) this.B.push([Math.min(...pts.map(p => p[0])), Math.max(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[1])), z0, z1, o.solid ? 1 : 0]);
     for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; let nx = b[1] - a[1], ny = -(b[0] - a[0]); if (((a[0] + b[0]) / 2 - gx) * nx + ((a[1] + b[1]) / 2 - gy) * ny < 0) { nx = -nx; ny = -ny; } const l = Math.hypot(nx, ny) || 1;
-      this.face([[a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1]], col, Object.assign({}, o, { n: o.a == null ? [nx / l, ny / l] : null })); }
+      this.face([[a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1]], col, Object.assign({}, o, { n: o.a == null ? nInt(nx / l, ny / l) : null })); }
     if (!o.noTop) this.face(pts.map(p => [p[0], p[1], z1]), o.top || col, Object.assign({}, o, { top: 1, n: null })); return this; }
   cyl(cx, cy, r, z0, z1, col, o) { const P = []; const n = (o && o.n) || 14; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } return this.prism(P, z0, z1, col, Object.assign({}, o, { n: undefined })); }
   ball(cx, cy, cz, r, col, o) { const L = (o && o.L) || 5; for (let i = 0; i < L; i++) { const a0 = -Math.PI / 2 + i / L * Math.PI, a1 = -Math.PI / 2 + (i + 1) / L * Math.PI, rr = Math.max(Math.cos(a0), Math.cos(a1)) * r; this.cyl(cx, cy, rr * .98, cz + Math.sin(a0) * r, cz + Math.sin(a1) * r, col, Object.assign({ n: 10 }, o)); } return this; }
@@ -5024,7 +5028,7 @@ const RAMPS = { mapleOff: [[-211.6, 130], [-210.6, 160], [-206, 186], [-197, 208
     const a = at(bs); let nx = R[0] - a[0], ny = R[1] - a[1]; const nl = Math.hypot(nx, ny); nx /= nl; ny /= nl; const tx = -ny, ty = nx, sg = (a[2] * tx + a[3] * ty) >= 0 ? 1 : -1, f = (nl - 8.4) / 61.6;
     const pt = (lat, lng) => { const b = at(bs + sg * lng); let mx = -b[3], my = b[2]; if (mx * nx + my * ny < 0) { mx = -mx; my = -my; } return [b[0] + mx * (8.4 + lat * f), b[1] + my * (8.4 + lat * f)]; };
     const off = LAT0.map((l, i) => pt(l, LNG0[i] * ls)), on = LAT1.map((l, i) => pt(l, LNG1[i] * ls)); off[off.length - 1] = R.slice(); on[0] = R.slice(); RAMPS[name + 'Off'] = off; RAMPS[name + 'On'] = on; };
-  mk('northExit', [-16, -1040], .6); mk('southExit980', [980, 1060]); mk('southExit740', [740, 1060]); }
+  mk('northExit', [-16, -1040], .6); mk('southExit980', [980, 1060]); mk('southExit740', [740, 1060]); mk('fedExit', [1440, -440]); }   /* (Exit 5B: Federation Pkwy, on the outside of the east side of the loop, across from Riverside Dr) */
 /* the third lane: every ramp's join with the beltway moves out 3.6 m to the centre of the new outer lane (its first three points ease out 3.6, 2, .8 m) */
 { const nrm = (x, y) => { let bd = 1e18, r = [1, 0]; for (let i = 0; i < BELT.length - 1; i++) { const a = BELT[i], b = BELT[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))), ex = x - a[0] - dx * t, ey = y - a[1] - dy * t, e2 = ex * ex + ey * ey; if (e2 < bd) { bd = e2; r = [ex, ey]; } } const l = Math.hypot(r[0], r[1]) || 1; return { d: Math.sqrt(bd), x: r[0] / l, y: r[1] / l }; };
   Object.values(RAMPS).forEach(P => { [[0, 1], [P.length - 1, -1]].forEach(([i0, st]) => { const n0 = nrm(P[i0][0], P[i0][1]); if (n0.d > 9) return; [3.6, 2, .8].forEach((sh, k) => { const q = P[i0 + st * k]; q[0] += n0.x * sh; q[1] += n0.y * sh; }); }); }); }
@@ -5437,6 +5441,7 @@ const RBR = [];
 function rbInit() { RBR.push(
   { id: 'bridge', xa: -CITY.AH - CITY.AS, xb: CITY.AH + CITY.AS, kind: 'city', Hb: 4.5, sl: .08 },
   { id: 'center', xa: 360 - CITY.AH - CITY.AS, xb: 360 + CITY.AH + CITY.AS, kind: 'city', Hb: 4.5, sl: .08 },
+  { id: 'fed', xa: 1440 - CITY.AH - CITY.AS, xb: 1440 + CITY.AH + CITY.AS, kind: 'city', Hb: 4.5, sl: .08 },   /* the Federation Pkwy bridge */
   { id: 'harbE', xa: 1302.4, xb: 1316.4, kind: 'belt', Hb: 4.5, sl: .09 }, { id: 'harbW', xa: 1283.6, xb: 1297.6, kind: 'belt', Hb: 4.5, sl: .09 },
   { id: 'r9E', xa: -236.4, xb: -222.4, kind: 'belt', girder: 1, Hb: 4.5, sl: .07 }, { id: 'r9W', xa: -217.6, xb: -203.6, kind: 'belt', girder: 1, Hb: 4.5, sl: .07 });
   RBR.forEach(b => { b.xm = (b.xa + b.xb) / 2; b.yc = RIVER.y(b.xm); b.F = RIVER.hw + 2; b.ym = b.F + b.Hb / b.sl; }); }
@@ -5527,6 +5532,11 @@ LAKE.ST.forEach(s => CITY.R.push(s.n === 'Lake Blvd' ? { P: [[R40.fw1, 480], [31
 LAKE.AV.forEach(a => LAKE.ST.forEach(s => CITY.X.push({ x: a.x, y: s.y, hx: CITY.AH + CITY.AS, hy: LAKE.half(s), n: a.n + ' & ' + s.n })));
 CITY.R.push({ P: [[R40.x0, 480], [1215, 480]], h: CITY.AH, sw: CITY.AS, n: 'Route 40', lim: 35, av: 1 }, { P: [[1385, 480], [R40.fw0, 480]], h: CITY.AH, sw: 0, n: 'Route 40', lim: 35, av: 1 });
 CITY.X.push({ x: 1200, y: 480, hx: 4, hy: CITY.AH + CITY.AS, n: 'Route 40 & the beltway ramps', ramp: 1, teeS: 1 }, { x: 1400, y: 480, hx: 4, hy: CITY.AH, n: 'Route 40 & the beltway ramps', ramp: 1, tee: 1 });   // the ramps come in from one side only
+/* ── FEDERATION PARKWAY (Greater Riverton's link to Lakeport): off the beltway's east side across from Riverside Dr (Exit 5B), south along the loop's outside, east across the open country, south again to Water St — with Meridian Ave and Federation Row crossing it ── */
+{ const H = CITY.AH, S = CITY.AS, W = H + S, P = (pts, n, o) => CITY.R.push(Object.assign({ P: pts, h: H, sw: S, n, lim: 40, av: 1 }, o || {}));
+  P([[1440, -640], [1440, -30]], 'Federation Pkwy'); P([[1360, -130], [2400, -130]], 'Federation Pkwy'); P([[2300, -190], [2300, 360]], 'Federation Pkwy'); P([[2180, 360], [2589, 360]], 'Water St', { h: CITY.SH, sw: CITY.SS, lim: 25, av: 0 });
+  P([[1870, -190], [1870, -30]], 'Meridian Ave', { h: CITY.SH, sw: CITY.SS, lim: 25, av: 0 }); P([[2180, 60], [2420, 60]], 'Federation Row', { h: CITY.SH, sw: CITY.SS, lim: 25, av: 0 });
+  CITY.X.push({ x: 1440, y: -130, hx: W, hy: W, n: 'Federation Pkwy & Federation Pkwy' }, { x: 2300, y: -130, hx: W, hy: W, n: 'Federation Pkwy & Federation Pkwy' }, { x: 2300, y: 360, hx: W, hy: CITY.SH + CITY.SS, n: 'Federation Pkwy & Water St' }, { x: 1870, y: -130, hx: CITY.SH + CITY.SS, hy: W, n: 'Meridian Ave & Federation Pkwy' }, { x: 2300, y: 60, hx: W, hy: CITY.SH + CITY.SS, n: 'Federation Pkwy & Federation Row' }); }
 /* ── MILLSIDE and the Center Ave Bridge (added): a second way over the Maple River, Center Ave carried on up to South St in Maple Valley; and east of Harbor Ave a new avenue, Mill Ave, with 1st, 2nd and 3rd St run on to meet it ── */
 CITY.R.push({ P: [[360, -4.2], [360, -440]], h: CITY.AH, sw: CITY.AS, n: 'Center Ave', lim: 30, av: 1, nc: CITY.RC.old }, { P: [[700, -440], [700, -800]], h: CITY.RAH, sw: CITY.AS, n: 'Mill Ave', lim: 30, av: 1, riv: 1, nc: CITY.RC.av }, { P: [[150, 324.2], [150, 693.6]], h: CITY.SH, sw: CITY.SS, n: 'Fairview Ave', lim: 25 });   /* Fairview Ave: a second way between Maple Valley's North St and Oak Hills, west of County Road */
 [[-560, '1st St'], [-800, '3rd St']].forEach(([y, n]) => CITY.R.push({ P: [[540 + CITY.RAH + CITY.AS, y], [700, y]], h: CITY.RSH, sw: CITY.SS, n, lim: 25, riv: 1, nc: CITY.RC.st }));
@@ -5638,6 +5648,7 @@ const CHAT = [];   // where City Hall's front stands
 rbInit(); rbClip(); RBR.forEach(b => placeSplit(rbDeck(b)));
 placeSplit(suspensionBridge(0, CITY.AH + CITY.AS, '#b8462e'));
 placeSplit(archBridge(360 - CITY.AH - CITY.AS, 360 + CITY.AH + CITY.AS, RIVC(360)));   /* the Center Ave Bridge */
+placeSplit(archBridge(1440 - CITY.AH - CITY.AS, 1440 + CITY.AH + CITY.AS, RIVC(1440)));   /* the Federation Pkwy Bridge */
 placeSplit(archBridge(1300 + 2.4, 1300 + 16.4, RIVC(1300))); placeSplit(archBridge(1300 - 16.4, 1300 - 2.4, RIVC(1300)));
 /* (the Route 9 River Bridge's girders and piers are in its deck, above) */
 placeDesign(exitSignDesign('EXIT 3', 'Downtown Riverton', '½ MILE'), 5, 2.4, [760, -1182.4], [0, -1]); placeDesign(exitSignDesign('EXIT 3', 'Downtown Riverton', 'KEEP RIGHT ↗'), 5, 2.4, [640, -1182.4], [0, -1]);
@@ -5650,7 +5661,7 @@ placeDesign(exitSignDesign('EXIT 5', 'Riverside Dr', '1 MILE'), 5, 2.4, [1280.4,
 /* ── the city at work: the signals change, the traffic stops for them, and so must she ── */
 function cityRoadAt(x, y) { for (const r of CITY.R) { const [a, b] = r.P, dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))); if (Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y) < r.h + .5) return r; } return null; }
 function cityLimit(x, y) { const r = cityRoadAt(x, y); return r ? (r.n === 'Bridge Ave' && inRiver(x, y, 70) ? 35 : r.lim) : 0; }
-function cityRoad(x, y) { const r = cityRoadAt(x, y); return r ? (r.n === 'Bridge Ave' && inRiver(x, y, 70) ? 'the Riverton Bridge' : r.n === 'Center Ave' && inRiver(x, y, 70) ? 'the Center Ave Bridge' : r.n) : null; }
+function cityRoad(x, y) { const r = cityRoadAt(x, y); return r ? (r.n === 'Bridge Ave' && inRiver(x, y, 70) ? 'the Riverton Bridge' : r.n === 'Center Ave' && inRiver(x, y, 70) ? 'the Center Ave Bridge' : r.n === 'Federation Pkwy' && inRiver(x, y, 70) ? 'the Federation Pkwy Bridge' : r.n) : null; }
 /* the river stops her anywhere but on a bridge */
 function blockedAt(x, y) { if (fdOnIsle(x, y) || fdOnCause(x, y)) return null;   /* Heron Island and its causeway */ const W = LAKE.water; if (x > W.x0 + 4 && x < W.x1 && y > W.y0 + 4 && y < W.y1 - 4) return '🌊 Stop — that is Lake Heron. Back to the road.'; if (MTK && mtWater(x, y) && !nyBrOn(x, y) && !hbOut(x, y)) return '🌊 Stop — that is New Willow harbor. Back to the Battery.'; if (!inRiver(x, y, -1)) return null; if (Math.abs(x) < CITY.AH + 1 || Math.abs(x - 360) < CITY.AH + 1 || beltDist(x, y) < 16.6) return null; if (x === DRV.x && y === DRV.y && VD.on === 'sk' && VD.pz > 2) return null;   /* (you, up over it on the Skyway's steel or one of its ramps) */ return '🌊 Stop — that is the Maple River. Cross on a bridge: Bridge Ave, Center Ave, the beltway, or the Skyway.'; }
 /* how fast a car may go towards the crossing ahead of it: it stops at the line for a red, and for an amber if it can */
@@ -35211,6 +35222,7 @@ ${d.sz && d.sz.length > 1 ? `<small>Size</small><div class="row">${d.sz.map(s =>
       L.S.forEach(S => { S.n = S.n.replace(/ \(change\)/, ''); }); const mid = (L.S.length - 1) >> 1; L.trains.push({ s: L.S[0].s, dir: 1, v: 0, a: 0, si: 0, at: 0, dw: 4 }); L.trains.push({ s: L.S[L.S.length - 1].s, dir: -1, v: 0, a: 0, si: L.S.length - 1, at: L.S.length - 1, dw: 9 }); SC.lines.push(L); return L; };
     mkLine(0, 'Line 1 · Lake Blvd', [2545, 480], [1, 0], 755, [['Lakeshore Ave', 85], ['Pine Ave', 255], ['Cedar Ave', 435], ['Bay Ave (change)', 600], ['Lakefront', 745]], -1);
     mkLine(1, 'Line 2 · Bay Ave', [3140, 60], [0, 1], 900, [['The Gallery', 70], ['Lakeport Center (change)', 420], ['Hill St', 680], ['Tech Park', 820]], 1);
+    mkLine(2, 'Line 3 · Helix Quarter', [2615, 60], [1, 0], 505, [['Heron Central', 40], ['Helix Plaza', 170], ['Market Row', 300], ['Heron Park', 470]], -1);
     /* the stop's own x/y for the platform: the shelter stands at lat side*(SIDE+.6) away from the stop's s plus 24 m so it's mid-block */
     SC.lines.forEach(L => L.S.forEach(S => { S.s += L.S.length ? 0 : 0; }));
     /* ── the street itself: rails, track bed, poles, wire, shelters (built in 120 m pieces) ── */
@@ -35427,12 +35439,13 @@ ${d.sz && d.sz.length > 1 ? `<small>Size</small><div class="row">${d.sz.map(s =>
   const warn = (...a) => { try { console.error('[techdistrict]', ...a); } catch (e) { } };
   try {
     if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof walkStep !== 'function' || typeof flatRect !== 'function' || typeof LIFE === 'undefined') return;
-    const put = (cx, cy, r, f) => { const O = new Obj(); f(O); PLACES.push({ O, x: cx, y: cy, r }); return O; };
+    const DX = -700, DY = -135;   /* (the district was first laid at x2700–3100, y735–985, which is the RMW Car Lab's ground — it now stands on empty land west of Lakeport) */
+    const put = (cx, cy, r, f) => { const O = new Obj(); f(O); PLACES.push({ O, x: cx + DX, y: cy + DY, r }); return O; }, fr = (a, b, c, d, col, z) => flatRect(a + DX, b + DX, c + DY, d + DY, col, z);
     /* ───────── outside ───────── */
-    flatRect(2700, 3100, 735, 985, '#9db38a', .05);   // the lawn of the park
-    flatRect(2820, 3095, 785, 965, '#d4d0c8', .06); flatRect(2948, 2972, 733, 786, '#d4d0c8', .06); flatRect(2740, 2825, 800, 842, '#bcb8b0', .06);
-    for (let x = 2830; x < 3090; x += 26) flatRect(x, x + .25, 785, 965, '#b4b0a8', .065); for (let y = 800; y < 965; y += 26) flatRect(2820, 3095, y, y + .25, '#b4b0a8', .065);
-    flatRect(2958, 2962, 733, 786, '#e8e4dc', .07);
+    fr(2700, 3100, 735, 985, '#9db38a', .05);   // the lawn of the park
+    fr(2820, 3095, 785, 965, '#d4d0c8', .06); fr(2948, 2972, 733, 786, '#d4d0c8', .06); fr(2740, 2825, 800, 842, '#bcb8b0', .06);
+    for (let x = 2830; x < 3090; x += 26) fr(x, x + .25, 785, 965, '#b4b0a8', .065); for (let y = 800; y < 965; y += 26) fr(2820, 3095, y, y + .25, '#b4b0a8', .065);
+    fr(2958, 2962, 733, 786, '#e8e4dc', .07);
     const glassTower = (O, w, d, h, body, glass, name, sub) => { O.box(-w / 2, w / 2, -d / 2, d / 2, 0, h, body, { top: '#8a929a' }); for (let z = 3; z < h - 3; z += 4) [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([sx, sy]) => { const a = sx ? d / 2 - 1 : w / 2 - 1; if (sx) O.face([[sx * (w / 2 + .03), -a, z], [sx * (w / 2 + .03), a, z], [sx * (w / 2 + .03), a, z + 2.6], [sx * (w / 2 + .03), -a, z + 2.6]], glass, { n: [sx, 0], glow: '#9ad0f0' }); else O.face([[-a, sy * (d / 2 + .03), z], [a, sy * (d / 2 + .03), z], [a, sy * (d / 2 + .03), z + 2.6], [-a, sy * (d / 2 + .03), z + 2.6]], glass, { n: [0, sy], glow: '#9ad0f0' }); });
       O.box(-w / 2 - .4, w / 2 + .4, -d / 2 - .4, d / 2 + .4, h, h + 1.4, '#3a4048'); O.box(-3, 3, -3, 3, h + 1.4, h + 5, '#6a727a'); O.glowDot(0, 0, h + 5.6, 1.2, '#ff4040'); O.text(0, -d / 2 - .1, h - 5, name, { size: 1.5, col: '#ffffff', face: 'y', n: [0, -1], bg: body }); if (sub) O.text(0, -d / 2 - .1, h - 7.4, sub, { size: .7, col: '#c8e8ff', face: 'y', n: [0, -1] }); };
     put(2865, 762, 60, O => glassTower(O, 30, 28, 72, '#2a4a6a', '#1a2a3a', 'NOVA SYSTEMS', 'cloud · devices · silicon'));
@@ -35451,7 +35464,8 @@ ${d.sz && d.sz.length > 1 ? `<small>Size</small><div class="row">${d.sz.map(s =>
     put(2960, 875, 6, O => { O.text(0, 5, 1.7, 'THE ORB', { size: .5, col: '#ffffff', face: 'y', n: [0, -1] }); });
     for (let x = 2840; x < 3090; x += 40) [790, 960].forEach(y => put(x, y, 8, O => sbTree(O, 0, 0, 7, '#4f8a3e')));
     for (let k = 0; k < 14; k++) { const x = 2720 + k * 28, y = 745 + (k % 3) * 9; if (x > 2830 && x < 3030 && y < 785) continue; put(x, y, 8, O => sbTree(O, 0, 0, 6 + k % 3, '#4f8a3e')); }
-    const DOORP = [2812, 821];
+    fr(3090, 3300, 851, 859, '#8a8d92', .055); fr(3090, 3300, 854.8, 855.2, '#d8d4cc', .058);   // the road in from the grid's Hill St
+    const DOORP = [2812 + DX, 821 + DY];
     /* ───────── inside ───────── */
     const PX = 6400, PY = -10800, PZ = 340, RAD = .3, W = 34, D = 22, HN = window.TECHIN = { k: '', ret: null };
     const CW = () => { const n = LIFE.nw || (LIFE.nw = {}); const c = n.cw || (n.cw = { pass: 0, passEnd: 0, parts: 0, proto: 0, prints: 0, eps: 0, fans: 0, pitched: 0, raised: 0, last: {} }); return c; };
@@ -35639,6 +35653,145 @@ ${d.sz && d.sz.length > 1 ? `<small>Size</small><div class="row">${d.sz.map(s =>
     setInterval(() => { try { let m = ''; if (!WALK.on || WALK.inBus) m = ''; else { const w = where(); m = w ? w.h : ''; } if (hint.textContent !== m) { hint.textContent = m; hint.style.display = m ? 'block' : 'none'; } } catch (e) { } }, 250);
     try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['🖼 Heron Art Gallery · Heron Park', GDX, GD[1]], ['🗿 The Founder statue · Heron Park', 3220, 245], ['🗿 The Heron statue · lakeshore', 3265, 110]); } catch (e) { }
     window.CULTURE = { HN, ZN, ART };
+  } catch (e) { warn('init', e); }
+})();
+
+/* ── THE HELIX QUARTER (north of the grid, x2600–2940, y −75..190) ─────────────────────────────────────────────────────────────
+   1. LIVE-WORK-PLAY: four mid-rises (6–10 floors) with shops, cafés and gyms on the ground and flats above (balconies, green roofs). The west one (Helix Court, east door) opens to a walkable
+      ground floor: café, market and fitness studio.
+   2. TRANSIT: Heron Central mobility hub — streetcar Line 3 (new, joins Line 2 at Heron Park), red BRT lane with two shelters and parked articulated buses, 12-dock bike-share (E: rent, ~1.8× walking speed for 10 min), solar-canopy EV plaza.
+   3. BIOPHILIC PLAZA: a "forest tower" with a rising Helix Walk, an open-air amphitheatre (E on the stage: busk), pergolas with desks and power posts (E: work outdoors), a pond, planted terraces and paths. ── */
+(function () {
+  'use strict';
+  const warn = (...a) => { try { console.error('[urban]', ...a); } catch (e) { } };
+  try {
+    if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof walkStep !== 'function' || typeof flatRect !== 'function' || typeof sbTree !== 'function') return;
+    const put = (cx, cy, r, f) => { const O = new Obj(); f(O); PLACES.push({ O, x: cx, y: cy, r }); return O; };
+    const rn = (() => { let s = 177; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+    const q2 = (O, A, col, o) => { O.face(A, col, o); O.face(A.slice().reverse(), col, o); };
+    const fmt = v => '$' + Math.round(v).toLocaleString('en-US'), rnd = (a, b) => a + Math.random() * (b - a);
+    /* ───────── ground ───────── */
+    flatRect(2596, 2944, -78, 192, '#9cc085', .04);                                           // lawn
+    flatRect(2596, 2944, 40, 80, '#8a8d92', .06); flatRect(2596, 2944, 58, 62, '#d8d4cc', .065);    // the streetcar's corridor (Line 3, y=60)
+    flatRect(2600, 2790, -56, -36, '#3a3e44', .065); flatRect(2600, 2790, -52, -40, '#b83a3a', .07); // BRT lane, red
+    flatRect(2600, 2790, -47.2, -46.8, '#f4f0e8', .075);
+    flatRect(2640, 2760, 14, 38, '#d8d4cc', .07);                                             // hub forecourt
+    flatRect(2690, 2780, -30, -6, '#5a5e66', .07); for (let i = 0; i <= 8; i++) flatRect(2692 + i * 10, 2692.4 + i * 10, -30, -8, '#f4f0e8', .075);   // EV bays
+    flatRect(2780, 2800, 190, 365, '#d8d0b8', .07);                                            // path down to the grid (Lake Blvd side)
+    flatRect(2712, 2864, 94, 186, '#d8d0b8', .062);                                            // plaza paving
+    [[2725, 2860, 128, 134], [2760, 2766, 92, 186]].forEach(([a, b, c, d]) => flatRect(a, b, c, d, '#e8e4dc', .068));
+    flatRect(2745, 2785, 96, 118, '#3f7aa8', .075); flatRect(2743, 2787, 94, 96, '#b8b0a0', .08); flatRect(2743, 2787, 118, 120, '#b8b0a0', .08);   // pond
+    /* ───────── mid-rises ───────── */
+    const BASE = '#e8e2d6', GL = '#7fb4d4';
+    function midrise(cx, cy, w, d, fl, col, trim, plaza, signs) {
+      return put(cx, cy, Math.hypot(w, d) / 2 + 6, O => {
+        const G = 4.6, FH = 3.3, H = G + (fl - 1) * FH, hw = w / 2, hd = d / 2;
+        O.box(-hw, hw, -hd, hd, 0, H, col, { top: '#9a9a96' }); O.box(-hw - .2, hw + .2, -hd - .2, hd + .2, G - .5, G, trim);                  // body; the cornice over the shops
+        const sides = [['y', -hd, [0, -1]], ['y', hd, [0, 1]], ['x', -hw, [-1, 0]], ['x', hw, [1, 0]]];
+        sides.forEach(([ax, at, n]) => { const L = ax === 'y' ? w : d, o = at + (at > 0 ? .06 : -.06), bays = Math.floor((L - 3) / 3.6);
+          for (let b = 0; b < bays; b++) { const u = -L / 2 + 2.4 + b * 3.6 + 1.2;
+            for (let f = 1; f < fl; f++) { const z = G + (f - 1) * FH + .9; const A = ax === 'y' ? [[u - 1.2, o, z], [u + 1.2, o, z], [u + 1.2, o, z + 1.8], [u - 1.2, o, z + 1.8]] : [[o, u - 1.2, z], [o, u + 1.2, z], [o, u + 1.2, z + 1.8], [o, u - 1.2, z + 1.8]]; q2(O, A, ((f * 7 + b * 3) % 5 === 0) ? '#f2e2a8' : GL, { n, bias: .3 }); } }
+          if ((ax === 'y' && at > 0) || (ax === 'x' && ((plaza > 0 && at > 0) || (plaza < 0 && at < 0)))) {                                       // plaza side: shops, awnings, balconies
+            const ow = at > 0 ? .06 : -.06, shops = Math.floor((L - 6) / 9); for (let s = 0; s < shops; s++) { const u = -L / 2 + 5 + s * 9 + 4, c = ['#d8472f', '#2f8ad8', '#3aa860', '#e8b030'][(s + (signs ? signs.length : 0)) % 4];
+              const A = ax === 'y' ? [[u - 3.4, at + ow, .3], [u + 3.4, at + ow, .3], [u + 3.4, at + ow, 3.3], [u - 3.4, at + ow, 3.3]] : [[at + ow, u - 3.4, .3], [at + ow, u + 3.4, .3], [at + ow, u + 3.4, 3.3], [at + ow, u - 3.4, 3.3]]; q2(O, A, '#a8d8f0', { n, glow: '#ffeec0', bias: .35 });
+              if (ax === 'y') O.box(u - 3.6, u + 3.6, at, at + (at > 0 ? 1.5 : -1.5), 3.3, 3.6, c); else O.box(at, at + (at > 0 ? 1.5 : -1.5), u - 3.6, u + 3.6, 3.3, 3.6, c);
+              const nm = signs && signs[s % signs.length]; if (nm) { if (ax === 'y') O.text(u, at + .3 * Math.sign(at), 4.0, nm, { size: .6, col: '#2a2a2e', face: 'y', n }); else O.text(at + .3 * Math.sign(at), u, 4.0, nm, { size: .6, col: '#2a2a2e', face: 'x', n }); } }
+            for (let f = 2; f < fl; f += 2) for (let b = 0; b < Math.floor((L - 3) / 3.6); b += 2) { const u = -L / 2 + 2.4 + b * 3.6 + 1.2, z = G + (f - 1) * FH, s = at > 0 ? 1 : -1;
+              if (ax === 'y') { O.box(u - 1.3, u + 1.3, at, at + s * 1.4, z, z + .18, '#c8c4bc'); O.box(u - 1.3, u + 1.3, at + s * 1.2, at + s * 1.4, z + .18, z + .85, '#4f8a3e'); } else { O.box(at, at + s * 1.4, u - 1.3, u + 1.3, z, z + .18, '#c8c4bc'); O.box(at + s * 1.2, at + s * 1.4, u - 1.3, u + 1.3, z + .18, z + .85, '#4f8a3e'); } } } });
+        O.box(-hw + 1, hw - 1, -hd + 1, hd - 1, H, H + .3, '#5f9a4a');                                                                     // the green roof
+        for (let i = 0; i < 4; i++) { const x = -hw + 6 + rn() * (w - 12), y = -hd + 6 + rn() * (d - 12); O.cyl(x, y, .2, H + .3, H + 2.2, '#6a4a2a', { n: 5 }); O.ball(x, y, H + 3.0, 1.7, '#4f8a3e', { n: 7 }); }
+        O.box(-hw + 3, -hw + 9, -hd + 3, -hd + 6, H + .3, H + .6, '#2a3a5a'); O.box(-hw + 3, -hw + 9, -hd + 3.2, -hd + 5.8, H + .6, H + .72, '#4a6aa0'); });   // rooftop solar
+    }
+    midrise(2655, 130, 90, 80, 8, '#d8cdb8', '#8a7a62', 1, ['CAFÉ', 'MARKET', 'FITNESS']);        // Helix Court: x2610–2700
+    midrise(2905, 130, 70, 80, 10, '#c8d2dc', '#5a6a7a', -1, ['BIKES & GEAR', 'PHARMACY', 'YOGA', 'BAKERY']);
+    midrise(2825, -30, 70, 80, 6, '#e0cfc0', '#8a6a52', 1, ['CO-WORK CAFÉ', 'FLORIST', 'DELI']);
+    midrise(2905, -30, 70, 80, 8, '#cfd8c8', '#6a7a62', 1, ['CLIMBING GYM', 'BOOKS', 'RAMEN']);
+    put(2655, 130, 14, O => { O.text(45.3, 0, 9.4, 'HELIX COURT', { size: 1.3, col: '#2a2a2e', face: 'x', n: [1, 0] }); O.text(45.3, 0, 7.6, 'shops · café · gym · homes above', { size: .55, col: '#5a5a5e', face: 'x', n: [1, 0] }); O.box(45, 46.2, -2, 2, 0, 3.6, '#2a3a4a', { glow: '#a8d8f0' }); O.text(46.4, 0, 3.8, '🚪 PRESS E', { size: .4, col: '#ffd24a', face: 'x', n: [1, 0], bg: '#2a2a2e' }); });
+    /* ───────── the plaza ───────── */
+    for (let i = 0; i < 70; i++) { const x = 2600 + rn() * 344, y = -74 + rn() * 262; if ((y > 38 && y < 82) || (y > -58 && y < -34 && x < 2792) || (x > 2610 && x < 2700 && y > 88 && y < 172) || (x > 2870 && x < 2940 && (y > 88 && y < 172 || y > -72 && y < 12)) || (x > 2790 && x < 2860 && y > -72 && y < 12) || (x > 2690 && x < 2782 && y > -32 && y < -4) || (x > 2640 && x < 2760 && y > 12 && y < 38) || (x > 2704 && x < 2866 && y > 90 && y < 190) || (x > 2774 && x < 2806 && y > 190)) continue; put(x, y, 8, O => sbTree(O, 0, 0, 6 + rn() * 5, rn() > .5 ? '#4f8a3e' : '#5f9a46')); }
+    put(2740, 135, 26, O => {                                                                                                  // the forest tower and its Helix Walk
+      O.cyl(0, 0, 2.4, 0, 15, '#6a5238', { n: 10 }); [4, 8, 12].forEach((z, k) => { O.cyl(0, 0, 4.2 - k * .5, z - .2, z + .3, '#7a9a62', { n: 12 }); for (let t = 0; t < 4; t++) { const a = t / 4 * 6.283 + k, r = 2.6 + k * .2; O.cyl(Math.cos(a) * r, Math.sin(a) * r, .15, z + .3, z + 1.8, '#6a4a2a', { n: 4 }); O.ball(Math.cos(a) * r, Math.sin(a) * r, z + 2.4, 1.1, '#4f8a3e', { n: 6 }); } }); O.ball(0, 0, 17, 3.4, '#4f8a3e', { n: 8 }); O.ball(1.2, 1, 18.6, 2.2, '#5f9a46', { n: 7 });
+      const N = 72, R0 = 5.6, R1 = 8.6, ZM = 11; for (let k = 0; k < N; k++) { const a0 = k / N * 4 * Math.PI, a1 = (k + 1) / N * 4 * Math.PI, z0 = .3 + k / N * ZM, z1 = .3 + (k + 1) / N * ZM; const P = (r, a, z) => [Math.cos(a) * r, Math.sin(a) * r, z];
+        q2(O, [P(R0, a0, z0), P(R1, a0, z0), P(R1, a1, z1), P(R0, a1, z1)], k % 2 ? '#c8a878' : '#b89868', { bias: .3 }); if (k % 3 === 0) { O.cyl(Math.cos(a0) * R1, Math.sin(a0) * R1, .22, 0, z0, '#8a929a', { n: 5 }); } if (k % 2 === 0) { const rx = Math.cos(a0) * (R1 + .1), ry = Math.sin(a0) * (R1 + .1); O.box(rx - .18, rx + .18, ry - .18, ry + .18, z0, z0 + 1.0, '#8a929a'); } } });
+    put(2740, 135, 12, O => { O.text(0, 10.2, 1.6, 'THE HELIX WALK', { size: .7, col: '#ffffff', face: 'y', n: [0, 1], bg: '#3f6a3a' }); });
+    put(2845, 138, 40, O => {                                                                                                  // the amphitheatre: a stage and seven tiers opening east → west
+      O.cyl(0, 0, 6.2, 0, .8, '#b8a888', { n: 16 }); O.box(5.5, 6.3, -5, 5, 0, 5.6, '#8a929a'); O.box(-1, 7, -5.6, -4.8, 0, 5.6, '#8a929a'); O.box(-1, 7, 4.8, 5.6, 0, 5.6, '#8a929a'); O.box(-1.5, 7.2, -6, 6, 5.6, 6.1, '#c8322a', { top: '#a8261e' });
+      const T = 7, S = 18; for (let t = 0; t < T; t++) { const r0 = 7.2 + t * 2.2, r1 = r0 + 2.2, z = .5 + t * .5; for (let k = 0; k < S; k++) { const a0 = Math.PI / 2 + k / S * Math.PI, a1 = Math.PI / 2 + (k + 1) / S * Math.PI, P = (r, a, zz) => [Math.cos(a) * r, Math.sin(a) * r, zz];
+        q2(O, [P(r0, a0, z), P(r1, a0, z), P(r1, a1, z), P(r0, a1, z)], t % 2 ? '#c8c4bc' : '#b8b4ac', { bias: .3 }); q2(O, [P(r0, a0, z - .5), P(r0, a1, z - .5), P(r0, a1, z), P(r0, a0, z)], '#8a867e', { bias: .3 }); } }
+      O.glowDot(2, 0, 5.4, 1.5, '#fff4c0'); });
+    put(2845, 138, 12, O => { O.text(3, -7.5, 3.0, 'OPEN-AIR STAGE', { size: .55, col: '#ffffff', face: 'y', n: [0, -1], bg: '#2a2a2e' }); });
+    const DESKS = [[2725, 175], [2745, 175], [2765, 175]];
+    DESKS.forEach(([x, y]) => put(x, y, 8, O => { [[-3, -2], [3, -2], [-3, 2], [3, 2]].forEach(([a, b]) => O.cyl(a, b, .16, 0, 3.2, '#6a4a2a', { n: 5 })); for (let i = -3; i <= 3; i++) O.box(i - .12, i + .12, -2.4, 2.4, 3.2, 3.5, '#8a6a46'); O.box(-1.6, 1.6, -.7, .7, .75, .85, '#a88a64'); O.box(-1.5, -1.2, -.6, .6, 0, .75, '#6a4a2a'); O.box(1.2, 1.5, -.6, .6, 0, .75, '#6a4a2a'); O.box(-.5, .5, -1.1, -.9, .85, 1.4, '#2a2e34'); O.cyl(0, 1.2, .1, 0, 1.0, '#4a4e54', { n: 5 }); O.glowDot(0, 1.2, 1.05, .2, '#6af0a0'); }));
+    /* ───────── the transit hub ───────── */
+    put(2695, 26, 40, O => { [[-14, -8], [14, -8], [-14, 8], [14, 8], [0, -8], [0, 8]].forEach(([x, y]) => O.box(x - .3, x + .3, y - .3, y + .3, 0, 5.4, '#4a5058')); O.box(-16, 16, -9.5, 9.5, 5.4, 5.9, '#e8e8e4', { top: '#5a8ad0' }); O.box(-4, 4, -1, 1, 0, 1.6, '#2a3a4a', { top: '#a8d8f0' }); O.glowDot(0, 0, 1.9, .5, '#6af0a0');
+      O.text(0, 9.8, 5.0, 'HERON CENTRAL', { size: 1.1, col: '#1e3a6a', face: 'y', n: [0, 1] }); O.text(0, 9.8, 3.8, 'streetcar · BRT · bike-share · EV charging', { size: .5, col: '#3a4a5a', face: 'y', n: [0, 1] }); });
+    [2655, 2730].forEach(x => put(x, -33, 10, O => { O.box(-4, 4, -1.6, 1.6, 2.7, 3.0, '#e8e8e4', { top: '#5a8ad0' }); [-4, 4].forEach(a => O.box(a - .12, a + .12, -1.4, 1.4, 0, 2.7, '#4a5058')); O.box(-3, 3, .8, 1.2, 0, .5, '#7a5a3a'); O.box(-3, 3, 1.1, 1.3, .5, 1.1, '#7a5a3a'); O.box(-1.5, 1.5, -1.65, -1.55, .6, 2.4, '#1e3a6a', { glow: '#a8d8f0' }); O.text(0, 1.7, 3.4, 'BRT · RED LANE', { size: .4, col: '#b83a3a', face: 'y', n: [0, 1] }); }));
+    [[2675, -45.5, 1], [2745, -45.5, -1]].forEach(([x, y, dir]) => put(x, y, 16, O => { const L = 9; O.box(-L, L, -1.25, 1.25, .7, 3.4, '#f2f4f6'); O.box(-L, L, -1.27, 1.27, 2.0, 3.0, '#243a5a', { glow: '#a8d8f0' }); O.box(-L, L, -1.3, 1.3, 1.0, 1.4, '#1e5ab8'); O.box(-.7, .7, -1.2, 1.2, .7, 3.4, '#4a5058'); O.box(-L, -L + .1, -1, 1, 1.4, 2.6, '#101820'); }));
+    for (let i = 0; i < 12; i++) { const x = 2644 + i * 6.4; put(x, 8, 3, O => { O.box(-.4, .4, -.3, .3, 0, .9, '#3a3e44'); if (i % 3 !== 2) { O.box(-.15, .15, -.7, .7, .9, 1.2, '#2aa8a0'); O.box(-.15, .15, -.45, -.1, .25, .95, '#1e7a76'); O.box(-.15, .15, .1, .45, .25, .95, '#1e7a76'); } O.glowDot(0, 0, 1.0, .17, i % 3 === 2 ? '#e0443a' : '#6af0a0'); }); }
+    put(2700, 8, 40, O => { O.text(0, 1.8, 2.4, 'BIKE-SHARE · 12 DOCKS', { size: .45, col: '#1e7a76', face: 'y', n: [0, 1] }); });
+    put(2735, -18, 50, O => { for (let r = 0; r < 4; r++) for (let c = 0; c < 2; c++) { const x = -40 + 6 * (r * 2 + c) + 3 + 20 * 0; } [[-30, -10], [-30, 6], [-14, -10], [-14, 6], [2, -10], [2, 6], [18, -10], [18, 6]].forEach(() => 0);
+      [-40, 40].forEach(x => { [-11, 11].forEach(y => O.box(x - .25 + (x > 0 ? -2 : 2), x + .25 + (x > 0 ? -2 : 2), y - .25, y + .25, 0, 5, '#4a5058')); }); O.box(-42, 42, -12, 12, 5, 5.3, '#2a3a5a', { top: '#4a6aa0' });
+      for (let i = 0; i < 8; i++) { const x = -39 + i * 10 + 1.0; O.box(x - .22, x + .22, -9.5, -8.9, 0, 1.6, '#f4f4ee'); O.box(x - .1, x + .1, -9.52, -9.4, .9, 1.4, '#2a2e34'); O.glowDot(x, -9.0, 1.9, .17, i % 3 === 1 ? '#f2c230' : '#6af0a0'); }
+      O.text(0, -12.4, 4.2, '⚡ EV CHARGING PLAZA · SOLAR CANOPY', { size: .6, col: '#ffffff', face: 'y', n: [0, -1], bg: '#1e5a3a' }); });
+    /* ───────── the inside of Helix Court ───────── */
+    const PX = 6400, PY = -14800, PZ = 340, RAD = .3, W = 44, D = 22, H = 4.6, UN = window.URBANIN = { in: false, ret: null };
+    const O = new Obj(), CE = new Obj(), C = [], Z0 = PZ;
+    const box = (x0, x1, y0, y1, z0, z1, col, o) => O.box(x0, x1, y0, y1, Z0 + z0, Z0 + z1, col, o), sol = (x0, x1, y0, y1, z0, z1, col, o) => { box(x0, x1, y0, y1, z0, z1, col, o); C.push([x0, x1, y0, y1]); };
+    const wallQ = (ax, at, a0, a1, z0, z1, col) => q2(O, ax === 'h' ? [[a0, at, Z0 + z0], [a1, at, Z0 + z0], [a1, at, Z0 + z1], [a0, at, Z0 + z1]] : [[at, a0, Z0 + z0], [at, a1, Z0 + z0], [at, a1, Z0 + z1], [at, a0, Z0 + z1]], col, { bias: .3 });
+    for (let x = 0, i = 0; x < W; x += 2, i++) q2(O, [[x, 0, Z0 + .02], [x + 2, 0, Z0 + .02], [x + 2, D, Z0 + .02], [x, D, Z0 + .02]], x < 15 ? (i % 2 ? '#a8805a' : '#9a7450') : x < 30 ? (i % 2 ? '#d8d4cc' : '#cfcac0') : (i % 2 ? '#3a8a6a' : '#348060'), { bias: .3 });
+    wallQ('h', D, 0, W, 0, H, '#f4f0e6'); wallQ('v', 0, 0, D, 0, H, '#f4f0e6'); wallQ('v', W, 0, D, 0, H, '#f4f0e6'); wallQ('h', 0, 0, W, 0, H, '#f4f0e6');
+    q2(CE, [[0, 0, Z0 + H], [W, 0, Z0 + H], [W, D, Z0 + H], [0, D, Z0 + H]], '#f8f8f4', { bias: .3 });
+    for (let x = 5; x < W; x += 8) for (const y of [5, 11, 17]) O.glowDot(x, y, Z0 + H - .1, .7, '#fff4dc');
+    box(20, 24, -.1, .3, 3.2, 3.5, '#2a3a4a'); box(20, 20.3, -.1, .3, 0, 3.2, '#2a3a4a'); box(23.7, 24, -.1, .3, 0, 3.2, '#2a3a4a');
+    sol(2, 12, 13, 15, 0, 1.1, '#4a3a2a', { top: '#e8e0d0' }); box(3, 11, 15, 15.4, 1.1, 2.4, '#2a2e34'); [3.5, 5.5, 7.5, 9.5].forEach(x => { box(x - .3, x + .3, 12, 12.6, 0, .75, '#d8a030'); });   // café counter, espresso, stools
+    [[4, 6], [9, 6], [4, 9.5], [9, 9.5]].forEach(([x, y]) => { sol(x - .6, x + .6, y - .6, y + .6, 0, .78, '#c8a878'); box(x - 1.1, x - .8, y - .3, y + .3, 0, .5, '#6a4a2a'); box(x + .8, x + 1.1, y - .3, y + .3, 0, .5, '#6a4a2a'); });
+    sol(16.5, 18, 8, 19, 0, 1.9, '#c8c0b0', { top: '#e8e0d0' }); sol(24, 25.5, 8, 19, 0, 1.9, '#c8c0b0', { top: '#e8e0d0' }); for (let z = .4; z < 1.9; z += .5) [[16.5, 18, 8, 19], [24, 25.5, 8, 19]].forEach(([a, b, c, d]) => { box(a - .05, b + .05, c + .3, d - .3, z, z + .1, '#a89878'); }); sol(19.5, 22.5, 4, 6.5, 0, 1, '#4a5058', { top: '#8a929a' });
+    [31, 35, 39].forEach(x => { sol(x, x + 1.8, 14, 18.5, 0, 1.2, '#2a2e34', { top: '#4a5058' }); box(x + .2, x + 1.6, 17.8, 18.4, 1.2, 2.2, '#3a3e44'); O.glowDot(x + .9, 18.2, Z0 + 2.0, .17, '#6af0a0'); });
+    [31, 34, 37, 40].forEach(x => { sol(x, x + 1.2, 8, 9.4, 0, 1.1, '#1e5ab8'); box(x + .2, x + 1, 9.4, 9.9, 1.1, 1.5, '#2a2e34'); });
+    box(30.5, 42, 3, 6.5, .02, .06, '#8a2a8a'); box(31, 41, 3.5, 6, .06, .1, '#a838a8');
+    PLACES.push({ O, x: PX, y: PY, z: 0, r: 80, view: () => UN.in, fview: () => UN.in }); PLACES.push({ O: CE, x: PX, y: PY, z: 0, r: 80, view: () => false, fview: () => UN.in && typeof FPV !== 'undefined' && FPV.on });
+    const blocked = (x, y) => C.some(([x0, x1, y0, y1]) => x > x0 - RAD && x < x1 + RAD && y > y0 - RAD && y < y1 + RAD);
+    /* the bike: walking is 1.8× quicker while one is rented, outdoors only */
+    const BIKE = { until: 0 };
+    { const ws = walkStep; walkStep = function (dt, vr) { const ox = WALK.x, oy = WALK.y; ws.apply(this, arguments); try {
+      if (!UN.in && BIKE.until > Date.now() && WALK.on && !WALK.inBus && WALK.x < 5000 && Math.hypot(WALK.x - ox, WALK.y - oy) < 6) { WALK.x = ox + (WALK.x - ox) * 1.8; WALK.y = oy + (WALK.y - oy) * 1.8; } else if (BIKE.until && BIKE.until <= Date.now()) { BIKE.until = 0; say('🚲 Your bike rental ran out — it has been returned.'); }
+      if (!UN.in || !WALK.on) return; let nx = WALK.x - PX, ny = WALK.y - PY; const px = ox - PX, py = oy - PY;
+      if (blocked(nx, ny) && !blocked(px, py)) { if (!blocked(nx, py)) ny = py; else if (!blocked(px, ny)) nx = px; else { nx = px; ny = py; } } nx = Math.max(.4, Math.min(W - .4, nx)); ny = Math.max(.35, Math.min(D - .5, ny)); WALK.x = PX + nx; WALK.y = PY + ny; WALK.z = PZ; } catch (e) { warn('walk', e); } }; }
+    /* ───────── menus, hints, E ───────── */
+    const pan = document.createElement('div'); pan.style.cssText = 'position:fixed;left:50%;top:90px;transform:translateX(-50%);min-width:300px;max-width:380px;background:rgba(14,24,28,.95);color:#e8f0f4;font:13px system-ui;padding:12px 14px;border-radius:12px;border:1px solid #3a8a6a;z-index:65;display:none'; document.body.appendChild(pan);
+    const hint = document.createElement('div'); hint.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:120px;background:rgba(20,28,40,.88);color:#ffd24a;font:700 14px system-ui;padding:8px 14px;border-radius:12px;z-index:60;display:none;pointer-events:none'; document.body.appendChild(hint);
+    const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:70'; document.body.appendChild(veil);
+    const fade = fn => { veil.style.opacity = 1; setTimeout(() => { try { fn(); } catch (e) { warn('fade', e); } setTimeout(() => { veil.style.opacity = 0; }, 150); }, 380); };
+    let menu = null; const closePan = () => { menu = null; pan.style.display = 'none'; };
+    const draw = note => { if (!menu) return; pan.innerHTML = `<div style="font-weight:800;color:#6af0a0;margin-bottom:2px">${menu.title}</div><div style="color:#8aa4b0;margin-bottom:6px">${menu.sub ? menu.sub() : ''}</div>` + menu.items.map((it, i) => `<div style="display:flex;justify-content:space-between;gap:12px;margin:4px 0"><span>${it.ic} ${it.t}</span><button data-i="${i}" style="cursor:pointer;border-radius:7px;border:1px solid #2a8a6a;background:#10302a;color:#e8f0f4;padding:2px 10px;font:600 13px system-ui">${it.p ? fmt(it.p) : 'Go'}</button></div>`).join('') + (note ? `<div style="margin-top:6px;color:#ffd24a">${note}</div>` : '') + '<div style="margin-top:8px"><button data-i="x" style="cursor:pointer;border-radius:7px;border:1px solid #4a5a6a;background:#1c2630;color:#e8f0f4;padding:2px 10px;font:600 13px system-ui">Close</button></div>'; pan.style.display = 'block'; };
+    const openMenu = (title, sub, items) => { menu = { title, sub, items }; draw(); };
+    pan.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !menu) return; e.stopPropagation(); if (b.dataset.i === 'x') { closePan(); return; } const it = menu.items[+b.dataset.i]; if (!it) return; const note = it.f(); if (note === false) { draw(); return; } draw(note); });
+    const money = v => typeof earn === 'function' ? earn(v, 'Helix Quarter') : (LIFE.cash += v);
+    const pay = (p, why) => { if (LIFE.cash < p) { say('💸 Not enough cash — ' + fmt(p) + ' needed.'); return false; } try { earn(-p, why); } catch (e) { LIFE.cash -= p; } return true; };
+    const BAGX = () => (window.JDBAG && window.JDBAG.get()) || { items: {} }; const give = (k, n) => { const B = BAGX(); B.items[k] = (B.items[k] || 0) + (n || 1); try { saveOne('bag'); } catch (e) { } };
+    const NW = () => { LIFE.nw = LIFE.nw || {}; LIFE.nw.hq = LIFE.nw.hq || { gym: 0, busk: 0, outdoor: 0, bikes: 0 }; return LIFE.nw.hq; };
+    const last = {}; const cd = (k, secs) => { const t = last[k] || 0; if (Date.now() - t < secs * 1000) { say('⏱ Give it a minute — ' + Math.ceil((secs * 1000 - (Date.now() - t)) / 1000) + ' s.'); return false; } last[k] = Date.now(); return true; };
+    const buy = (ic, t, p, item, msg) => ({ ic, t, p, f: () => { if (!pay(p, 'Helix Court')) return false; give(item); return msg; } });
+    const ACT = {
+      cafe() { openMenu('☕ Courtyard Café', () => 'cash ' + fmt(LIFE.cash), [buy('☕', 'Flat white', 4, '☕ Flat white', '☕ Hot and strong — in your bag.'), buy('🧊', 'Cold brew', 5, '🧊 Cold brew', '🧊 In your bag.'), buy('🥪', 'Breakfast sandwich', 9, '🥪 Breakfast sandwich', '🥪 In your bag.'), buy('🥗', 'Lunch bowl', 13, '🥗 Lunch bowl', '🥗 In your bag.')]); },
+      shop() { openMenu('🛍 Helix Market', () => 'cash ' + fmt(LIFE.cash), [buy('👜', 'Canvas tote', 18, '👜 Canvas tote', '👜 In your bag.'), buy('🪴', 'Desk plant', 9, '🪴 Desk plant', '🪴 In your bag.'), buy('🧘', 'Yoga mat', 22, '🧘 Yoga mat', '🧘 In your bag.'), buy('🎧', 'Headphones', 45, '🎧 Headphones', '🎧 In your bag.'), buy('👟', 'Running shoes', 60, '👟 Running shoes', '👟 In your bag.')]); },
+      gym() { const h = NW(); openMenu('🏋 Helix Fitness', () => 'classes taken: ' + h.gym + ' · cash ' + fmt(LIFE.cash), [{ ic: '🏃', t: 'Drop-in class', p: 12, f: () => { if (!cd('gym', 40)) return false; if (!pay(12, 'Helix Fitness')) return false; h.gym++; try { saveOne('life'); } catch (e) { } return h.gym % 5 === 0 ? '🏅 ' + h.gym + ' classes — you\'re a regular now.' : '🏃 Good sweat. ' + h.gym + ' classes so far.'; } }, { ic: '🤸', t: 'Stretch & mat session', p: 6, f: () => { if (!cd('gym', 40)) return false; if (!pay(6, 'Helix Fitness')) return false; h.gym++; return '🤸 Loose and happy.'; } }]); },
+      hub() { openMenu('🚉 Heron Central', () => 'next: Streetcar Line 3 · stops here, Helix Plaza, Market Row, Heron Park', [{ ic: '🚋', t: 'Line 3 platform is 10 m south — walk to it and press E', f: () => 'Line 3 runs to Heron Park, where it joins Line 2 for the Gallery, Lakeport Center and Tech Park.' }, { ic: '🚌', t: 'BRT red lane (north) — buses are display fleet', f: () => 'The red-lane buses are parked for show: use the streetcar.' }, { ic: '⚡', t: 'EV plaza — display only for now', f: () => 'The chargers light up but don\'t charge anything yet.' }]); },
+      bike() { const h = NW(); if (BIKE.until > Date.now()) { BIKE.until = 0; say('🚲 Bike returned to the dock.'); return; } openMenu('🚲 Bike-share', () => 'cash ' + fmt(LIFE.cash), [{ ic: '🚲', t: 'Unlock a bike — 10 min, 1.8× walking speed (outdoors)', p: 3, f: () => { if (!pay(3, 'Bike-share')) return false; BIKE.until = Date.now() + 600000; h.bikes++; closePan(); say('🚲 Unlocked — pedal off. Press E at any dock to return it.'); return false; } }]); },
+      busk() { const h = NW(); if (!cd('busk', 60)) return; const crowd = Math.floor(rnd(3, 30)), tip = Math.round(crowd * rnd(.8, 2.2)); money(tip); h.busk++; try { saveOne('life'); } catch (e) { } say(`🎤 You play the open-air stage: ${crowd} people stop, ${fmt(tip)} in the hat.`); },
+      desk() { const h = NW(); if (!cd('outdoor', 45)) return; const v = Math.round(rnd(15, 45)); money(v); h.outdoor++; try { saveOne('life'); } catch (e) { } say(`💻 An hour at the pergola desk in the sun — remote gig done, ${fmt(v)}.`); },
+      exit() { fade(() => { const r = UN.ret; UN.in = false; if (r) { WALK.x = r.x; WALK.y = r.y; WALK.z = r.z; WALK.face = r.face; } }); }
+    };
+    const near2 = (x, y, r) => Math.hypot(WALK.x - x, WALK.y - y) < r, nearP = (x, y, r) => Math.hypot(WALK.x - PX - x, WALK.y - PY - y) < r;
+    const where = () => { if (UN.in) { if (nearP(22, 1.2, 2)) return { a: 'exit', h: '🚪 Press E — out to the plaza' }; if (nearP(7, 11.5, 3.4)) return { a: 'cafe', h: '☕ Press E — Courtyard Café' }; if (nearP(21, 8.6, 2.6)) return { a: 'shop', h: '🛍 Press E — Helix Market' }; if (nearP(36, 6.5, 4)) return { a: 'gym', h: '🏋 Press E — Helix Fitness' }; return null; }
+      if (near2(2701, 130, 3.4)) return { a: 'enter', h: '🏢 Press E — go into Helix Court' }; if (near2(2695, 26, 5)) return { a: 'hub', h: '🚉 Press E — Heron Central info' }; if (DESKS.some(([x, y]) => near2(x, y, 3.2))) return { a: 'desk', h: '💻 Press E — work at the pergola (+$15–45)' };
+      if (near2(2842, 138, 6)) return { a: 'busk', h: '🎤 Press E — play the open-air stage (tips)' }; if (near2(2700, 8, 14) && WALK.y < 16) return { a: 'bike', h: BIKE.until > Date.now() ? '🚲 Press E — return your bike' : '🚲 Press E — bike-share ($3 · 10 min)' }; return null; };
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu) { closePan(); e.stopImmediatePropagation(); return; } if ((e.key !== 'e' && e.key !== 'E') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+      try { if (!WALK.on || WALK.inBus || (window.HOTELIN && HOTELIN.k) || (window.HOUSEIN && HOUSEIN.k) || (window.APTIN && APTIN.k) || (window.PPIN && PPIN.in) || (window.TECHIN && TECHIN.k) || (window.GALIN && GALIN.in)) return; const w = where(); if (!w) return; e.stopImmediatePropagation(); e.preventDefault();
+        if (w.a === 'enter') fade(() => { UN.ret = { x: WALK.x, y: WALK.y, z: WALK.z, face: WALK.face || 0 }; UN.in = true; WALK.x = PX + 22; WALK.y = PY + 1.8; WALK.z = PZ; WALK.face = Math.PI / 2; say('🏢 Helix Court — café on the left, market in the middle, fitness on the right.'); }); else ACT[w.a](); } catch (er) { warn('E', er); } }, true);
+    setInterval(() => { try { let m = ''; if (WALK.on && !WALK.inBus) { const w = where(); m = w ? w.h : ''; } if (hint.textContent !== m) { hint.textContent = m; hint.style.display = m ? 'block' : 'none'; } } catch (e) { } }, 250);
+    try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['🚉 Heron Central · Helix Quarter', 2695, 36], ['🏢 Helix Court · Helix Quarter', 2706, 130], ['🌳 The Helix Walk · plaza', 2740, 112], ['🎤 Open-air stage · Helix Quarter', 2832, 138]); } catch (e) { }
+    window.URBAN = { UN, BIKE, ACT };
   } catch (e) { warn('init', e); }
 })();
 
