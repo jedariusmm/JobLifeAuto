@@ -35408,7 +35408,7 @@ ${d.sz && d.sz.length > 1 ? `<small>Size</small><div class="row">${d.sz.map(s =>
       return ['JobLifeAuto performance report · ' + up, 'URL: ' + location.href, 'UA: ' + navigator.userAgent, 'Screen: ' + innerWidth + 'x' + innerHeight + ' @' + (devicePixelRatio || 1) + 'x · threads ' + navigator.hardwareConcurrency + ' · RAM ' + (navigator.deviceMemory || 'n/a') + ' GB', 'GPU: ' + (P.gpu || 'n/a') + ' (' + P.vendor + ')',
         `FPS ${fx(P.fps, 1)} · frame ${fx(P.ms, 1)} ms · p99 ${fx(P.p99)} ms · worst ${fx(P.worst)} ms · long tasks/10s ${P.ltN} · loop lag ${fx(P.lag, 1)} ms`, `Heap ${fx(P.heap)} / ${fx(P.heapMax)} (limit ${fx(P.heapLim)}) MB · DOM ${P.dom} · requests ${P.res} (${fx(P.resKB / 1024, 1)} MB) · net ${P.conn}`,
         `Draw calls ${fx(P.calls)} · triangles ${fx(P.tris)} · geometries ${P.geo} · textures ${P.tex} · GPU ms ${P.gpuMs} · render CPU ms ${P.cpuMs} · render scale ${typeof G3!=='undefined' ? G3.rs : '?'} · shadows ${typeof G3!=='undefined' && G3.sun ? G3.sun.castShadow : '?'} · world objects ${typeof PLACES !== 'undefined' ? PLACES.length : '?'}`,
-        'Player at ' + pos().map(v => Math.round(v)).join(', '), '', 'RECOMMENDATIONS', ...recs(), '', 'SLOW-FRAME HOTSPOTS', ...hot.map(h => `  x ${h.x}, y ${h.y}: ${h.n} frames, worst ${fx(h.worst)} ms, total ${fx(h.sum)} ms`), '', 'CONSOLE (last 120 lines)', ...P.logs.slice(-120).map(l => `[${((l.t - P.t0) / 1000).toFixed(1)}s ${l.lv}] ${l.m}`)].join('\n'); }
+        'Player at ' + pos().map(v => Math.round(v)).join(', '), '', 'RECOMMENDATIONS', ...recs(), '', 'SLOW-FRAME HOTSPOTS', ...hot.map(h => `  x ${h.x}, y ${h.y}: ${h.n} frames, worst ${fx(h.worst)} ms, total ${fx(h.sum)} ms`), '', ...(window.STAB ? [window.STAB.text()] : []), '', 'CONSOLE (last 120 lines)', ...P.logs.slice(-120).map(l => `[${((l.t - P.t0) / 1000).toFixed(1)}s ${l.lv}] ${l.m}`)].join('\n'); }
     dash.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (b.id === 'ppc') { close(); return; } if (b.id === 'ppx') { const t = report(); try { navigator.clipboard.writeText(t); } catch (er) { } try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' })); a.download = 'joblifeauto-performance-report.txt'; a.click(); } catch (er) { } b.textContent = 'Copied + saved ✓'; setTimeout(() => b.textContent = 'Export report (copy)', 2500); return; }
       if (b.dataset.f) { filt = b.dataset.f; logN = -1; } const a = b.dataset.a; if (a === 'pause') paused = !paused; if (a === 'clear') { PERF.logs.length = 0; logN = -1; } if (a === 'rsauto' && (typeof G3!=='undefined'&&G3)) { G3.rsAuto = G3.rsAuto === false; TUNE.auto = false; } if (a === 'tune') { TUNE.auto = !TUNE.auto; } if (a === 'shadow' && G3.sun) { G3.sun.castShadow = !G3.sun.castShadow; } if (a && a.startsWith('dbg') && window.DBG && DBG.setLevel) DBG.setLevel(+a[3]); render(); });
     dash.addEventListener('input', e => { if (e.target.id === 'prs' && (typeof G3!=='undefined'&&G3)) { G3.rsAuto = false; TUNE.auto = false; G3.rs = +e.target.value; } });
@@ -35792,6 +35792,62 @@ ${d.sz && d.sz.length > 1 ? `<small>Size</small><div class="row">${d.sz.map(s =>
     setInterval(() => { try { let m = ''; if (WALK.on && !WALK.inBus) { const w = where(); m = w ? w.h : ''; } if (hint.textContent !== m) { hint.textContent = m; hint.style.display = m ? 'block' : 'none'; } } catch (e) { } }, 250);
     try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['🚉 Heron Central · Helix Quarter', 2695, 36], ['🏢 Helix Court · Helix Quarter', 2706, 130], ['🌳 The Helix Walk · plaza', 2740, 112], ['🎤 Open-air stage · Helix Quarter', 2832, 138]); } catch (e) { }
     window.URBAN = { UN, BIKE, ACT };
+  } catch (e) { warn('init', e); }
+})();
+
+/* ── STABILITY: crash detection, a memory guard, and a memory breakdown ─────────────────────────────────────────────────────────────
+   Chrome kills a tab that fills its JavaScript heap (the "Aw, Snap! — error code 5" page). This module
+   1. notices when the last session ended that way (it never got to say goodbye) and tells you, and after two crashes in a row starts you at the lab, not where you died;
+   2. watches the heap: at 85 % it offers "Save & refresh"; at 94 % for a few seconds it saves and reloads by itself (you can cancel) — the game puts you back where you were;
+   3. writes a MEMORY BREAKDOWN into the Power Plant report, so the next report shows what is holding the memory. ── */
+(function () {
+  'use strict';
+  const warn = (...a) => { try { console.error('[stability]', ...a); } catch (e) { } };
+  try {
+    const K = 'jl.stab', now = () => Date.now(), LSget = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, LSset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+    const mem = () => { const m = performance.memory; return m ? { used: m.usedJSHeapSize / 1048576, lim: m.jsHeapSizeLimit / 1048576 } : null; };
+    const pos = () => { try { return WALK.on && !WALK.inBus ? [WALK.x, WALK.y] : [DRV.x, DRV.y]; } catch (e) { return [0, 0]; } };
+    let prev = null; try { prev = JSON.parse(LSget(K) || 'null'); } catch (e) { }
+    const S = window.STAB = { crashed: false, crashes: 0, reloadLoop: false, last: prev, guard: { warn: .85, kill: .94 } };
+    if (prev && prev.clean === false && now() - prev.t < 12 * 3600e3) { S.crashed = true; S.crashes = (now() - (prev.firstT || 0) < 20 * 60e3 ? (prev.crashes || 0) : 0) + 1; }
+    if (prev && prev.autoReload && now() - prev.autoReload < 90e3) S.reloadLoop = true;   // we reloaded for memory a moment ago: do not do it again at once
+    const rec = { t: now(), firstT: S.crashed && S.crashes > 1 ? (prev.firstT || now()) : now(), crashes: S.crashed ? S.crashes : 0, clean: false, heap: 0, pos: [0, 0], autoReload: prev && prev.autoReload && now() - prev.autoReload < 90e3 ? prev.autoReload : 0 };
+    const write = () => { const m = mem(); rec.t = now(); if (m) rec.heap = Math.round(m.used); rec.pos = pos().map(Math.round); LSset(K, JSON.stringify(rec)); };
+    write(); setInterval(() => { if (!document.hidden) write(); }, 3000);
+    addEventListener('pagehide', () => { rec.clean = true; write(); });
+    addEventListener('beforeunload', () => { rec.clean = true; write(); });
+    /* ─ after a crash ─ */
+    if (S.crashed) {
+      if (S.crashes >= 2) { try { if (window.CHAR) CHAR.pend = null; } catch (e) { } }   // a second crash in twenty minutes: do not walk straight back into whatever did it
+      setTimeout(() => { try { const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);max-width:460px;background:rgba(40,24,16,.96);color:#ffe6c8;font:13px system-ui;padding:12px 14px;border-radius:12px;border:1px solid #c8782a;z-index:90';
+        box.innerHTML = `<b>⚠ The game closed unexpectedly last time</b> (memory was ${prev.heap || '?'} MB near ${(prev.pos || []).join(', ')}). Your progress is saved.${S.crashes >= 2 ? ' It happened twice in a row, so you start at the lab this time.' : ''}<div style="margin-top:8px"><button style="cursor:pointer;border-radius:7px;border:1px solid #c8782a;background:#3a2412;color:#ffe6c8;padding:3px 12px;font:600 13px system-ui">OK</button></div>`; box.querySelector('button').onclick = () => box.remove(); document.body.appendChild(box); setTimeout(() => { try { box.remove(); } catch (e) { } }, 30000); } catch (e) { } }, 1500);
+    }
+    /* ─ the memory guard ─ */
+    const banner = document.createElement('div'); banner.style.cssText = 'position:fixed;right:14px;bottom:70px;max-width:330px;background:rgba(40,24,16,.95);color:#ffe6c8;font:13px system-ui;padding:10px 12px;border-radius:12px;border:1px solid #c8782a;z-index:90;display:none'; document.body.appendChild(banner);
+    let shown = 0, hot = 0, cdTimer = null, snooze = 0;
+    const doReload = () => { try { if (typeof saveNow === 'function') saveNow(); } catch (e) { } rec.clean = true; rec.autoReload = now(); write(); location.reload(); };
+    const cancelCd = () => { if (cdTimer) { clearInterval(cdTimer); cdTimer = null; } snooze = now() + 5 * 60e3; banner.style.display = 'none'; shown = 0; };
+    banner.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'go') doReload(); else cancelCd(); });
+    const btn = (a, t) => `<button data-a="${a}" style="cursor:pointer;border-radius:7px;border:1px solid #c8782a;background:#3a2412;color:#ffe6c8;padding:3px 10px;margin-right:6px;font:600 13px system-ui">${t}</button>`;
+    setInterval(() => { try { const m = mem(); if (!m || document.hidden) return; const r = m.used / m.lim; S.ratio = r;
+      if (now() < snooze) return;
+      hot = r >= S.guard.kill ? hot + 1 : 0;
+      if (hot >= 3 && !cdTimer && !S.reloadLoop) { let n = 8; banner.style.display = 'block'; banner.innerHTML = `<b>🧠 Memory is full — refreshing to avoid a crash</b><div id="stabcd" style="margin:4px 0">Saving and reloading in ${n} s. You will come back where you are.</div>${btn('go', 'Refresh now')}${btn('no', 'Cancel')}`;
+        cdTimer = setInterval(() => { n--; const el = document.getElementById('stabcd'); if (el) el.textContent = `Saving and reloading in ${n} s. You will come back where you are.`; if (n <= 0) { clearInterval(cdTimer); cdTimer = null; doReload(); } }, 1000); return; }
+      if (cdTimer) return;
+      if (r >= S.guard.warn && !shown) { shown = 1; banner.style.display = 'block'; banner.innerHTML = `<b>🧠 Memory is getting high (${Math.round(m.used)} of ${Math.round(m.lim)} MB)</b><div style="margin:4px 0">The tab can crash if it fills up. A quick save-and-refresh clears it and keeps your place.</div>${btn('go', 'Save & refresh')}${btn('no', 'Later')}`; }
+      else if (r < S.guard.warn - .06 && shown) { shown = 0; banner.style.display = 'none'; } } catch (e) { } }, 1000);
+    /* ─ the breakdown ─ */
+    S.text = function () { const out = ['', 'MEMORY BREAKDOWN'];
+      try { const m = mem(); if (m) out.push(`  heap ${Math.round(m.used)} / ${Math.round(m.lim)} MB (${Math.round(m.used / m.lim * 100)} %) · last session ${S.crashed ? 'CRASHED (heap ' + (prev.heap || '?') + ' MB near ' + (prev.pos || []).join(', ') + ')' : 'ended cleanly or first run'}`);
+        let tot = 0, pock = 0, far = 0, nocb = 0, big = [], byCb = {}; const nP = PLACES.length; for (const p of PLACES) { const f = p.O && p.O.F ? p.O.F.length : 0; tot += f; if (p.x >= 5000 || p.y <= -5000) { if (p.y <= -20000) far += f; else pock += f; } if (p.cb != null) byCb[String(p.cb)[0]] = (byCb[String(p.cb)[0]] || 0) + f; else nocb += f; if (f > 6000) big.push([f, Math.round(p.x), Math.round(p.y), p.cb == null ? '' : p.cb]); }
+        big.sort((a, b) => b[0] - a[0]); out.push(`  places ${nP} · faces in places ${tot} (home pockets/interiors ${pock} · far away ${far} · untagged ${nocb}) · by block kind ${JSON.stringify(byCb)}`);
+        out.push('  biggest places (faces @ x @ y @ block): ' + big.slice(0, 12).map(b => b.join('@')).join('  '));
+        const sz = (n, f) => { try { const v = f(); out.push(`  ${n}: ${v}`); } catch (e) { } };
+        sz('FLAT faces', () => FLAT.length); sz('CST blocks', () => CST.blocks.size + ' [' + [...CST.blocks.keys()].slice(0, 12).join(',') + ']'); sz('WEST cells', () => WEST.cells.size); sz('BUSCACHE', () => BUSCACHE.size); sz('PKMODEL', () => PKMODEL.size); sz('CARS', () => CARS.length);
+        sz('G3 chunk meshes', () => G3.cm ? G3.cm.size : 'n/a'); sz('three geometries/textures', () => G3.R.info.memory.geometries + '/' + G3.R.info.memory.textures); sz('console ring', () => PERF.logs.length); } catch (e) { out.push('  (breakdown failed: ' + e + ')'); }
+      return out.join('\n'); };
+    window.STABILITY = S;
   } catch (e) { warn('init', e); }
 })();
 
