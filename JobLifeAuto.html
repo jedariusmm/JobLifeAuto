@@ -11780,7 +11780,7 @@ const GPSCH = [['⛽ Fuel & charging', /⛽|⚡|charg|fuel|gas/i], ['🏨 Hotels
 const GPSAL = { gas: 'fuel', petrol: 'fuel', ev: 'charg', charger: 'charg', hospital: 'hospital', doctor: 'hospital', cops: 'police', food: 'diner', eat: 'diner', bank: 'bank', home: 'house', flight: 'airport', plane: 'airport' };
 /* Riverton East's new buildings (the auto shop, the pool, the cinema, the courts…) are destinations the moment they are finished */
 const gpsDests = function () { const D = gpsDests0(); try { const IC = { auto: '🔧', pool: '🏊', hoop: '🏀', court: '🏀', trucks: '🚚', wash: '🧽', bowling: '🎳', chapel: '⛪', pizza: '🍕', laundry: '🧺', barber: '💈', coffee: '☕', cinema: '🎬', daycare: '🧒', hotel: '🏨', office: '🏢', park: '🌳', shops: '🛍️', town: '🏘️', apt: '🏢', house: '🏡' };
-    (window.AUTOSHOPS || []).forEach(a => D.push([a.n, a.x, a.y])); if (window.SKYLOT) D.push(['🅿 Skyview City Tourist Parking · west of the Riverton Bridge', -113, -188]); if (window.LPBANK) D.push(['🏦 Lakeport Bank & Trust · Lake Blvd, Lakeport', 2914, 468]); if (window.JDSTUDIO) D.push(['🎙 JD Speaks Tower · 103.9 FM · downtown Riverton', 420, -689]); for (const J of GROW.done) { const T = GTYPES[J.type]; if (!T || J.type === 'house') continue; const L = gLot(J), st = GSTREETS[GFRONT[J.fi].si]; D.push([`${IC[J.type] || '🏗️'} ${J.name || T.n}${st ? ' · ' + st.n : ''}`, L.P[0], L.P[1]]); } } catch (e) { console.error('gps grow', e); } return D; };
+    (window.AUTOSHOPS || []).forEach(a => D.push([a.n, a.x, a.y])); if (window.SKYLOT) D.push(['🅿 Skyview City Tourist Parking · outside the Beltway, on the river', -298, -388]); if (window.LPBANK) D.push(['🏦 Lakeport Bank & Trust · Lake Blvd, Lakeport', 2914, 468]); if (window.JDSTUDIO) D.push(['🎙 JD Speaks Tower · 103.9 FM · downtown Riverton', 420, -689]); for (const J of GROW.done) { const T = GTYPES[J.type]; if (!T || J.type === 'house') continue; const L = gLot(J), st = GSTREETS[GFRONT[J.fi].si]; D.push([`${IC[J.type] || '🏗️'} ${J.name || T.n}${st ? ' · ' + st.n : ''}`, L.P[0], L.P[1]]); } } catch (e) { console.error('gps grow', e); } return D; };
 function gpsFind(q) { const D = gpsDests(), S = DRV, a = WALK.on && !WALK.inBus ? [WALK.x, WALK.y] : [S.x, S.y], seen = new Set(); let L = D.map((d, i) => ({ i, n: String(d[0]), d: Math.hypot(d[1] - a[0], d[2] - a[1]) })).filter(o => { const k = o.n + Math.round(D[o.i][1] / 30) + Math.round(D[o.i][2] / 30); if (seen.has(k)) return false; seen.add(k); return true; });
   if (GPSF.chip != null) { const re = GPSCH[GPSF.chip][1]; L = L.filter(o => re.test(o.n)); }
   const toks = q.toLowerCase().split(/\s+/).filter(Boolean).map(t => GPSAL[t] || t);
@@ -36356,47 +36356,49 @@ window.CF_TRACKS = [
   } catch (e) { warn('init failed', e); }
 })();
 
-/* ── SKYVIEW CITY TOURIST PARKING: a big lot on the Maple Valley bank, west of the Riverton Bridge, with an overlook deck on the river side — telescopes, benches and the whole downtown
-   skyline across the water. Entrance road from Bridge Ave, striped stalls, a few tourists' cars, light poles, a coach bay. ── */
+/* ── SKYVIEW CITY TOURIST PARKING: on the downtown bank of the Maple River, outside the Route 9 Beltway, right up against both — an overlook deck on the water with the whole skyline,
+   the Riverton Bridge and the Beltway bridge in view. Striped stalls, a coach bay, light poles, an entrance lane to the road behind. ── */
 (function () {
   'use strict';
   const warn = (...a) => { try { console.error('[skyviewlot]', ...a); } catch (e) { } };
   try {
     if (typeof PLACES === 'undefined' || typeof Obj === 'undefined') return;
-    const CX = -113, CY = -188, HX = 37;             // lot centre; half-width; layout "north" (toward the river) is world −y
-    const N = v => -v;
+    const CX = -298, CY = -408, HU = 50;            // centre x; the lot's back edge (y); half-width. u runs west–east, v runs from the back (north) down to the water (south)
     const O = new Obj(), ln = '#f2f2ee', asph = '#3a3c40';
-    const B = (x0, x1, a, b, z0, z1, c, o) => { const y0 = N(b), y1 = N(a); O.box(x0, x1, Math.min(y0, y1), Math.max(y0, y1), z0, z1, c, o); };
-    const F = (x0, x1, a, b, z, c) => { const y0 = N(a), y1 = N(b); O.face([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], c, { bias: .4 }); };
-    /* the surface: lot, entrance lane out to Bridge Ave, and the paved overlook */
-    B(-HX, HX, -48, 30, 0, .05, asph, { top: asph }); B(HX, 106, -38, -32, 0, .05, asph, { top: asph });
-    B(-HX - 1.2, HX + 1.2, -49.2, -48, 0, .22, '#b8b4a8'); B(-HX - 1.2, -HX, -49.2, 31.2, 0, .22, '#b8b4a8'); B(-HX - 1.2, HX + 1.2, 30, 31.2, 0, .22, '#b8b4a8');
-    B(HX, 106, -38.8, -38, 0, .2, '#b8b4a8'); B(HX, 106, -32, -31.2, 0, .2, '#b8b4a8');
-    F(HX, 106, -35.1, -34.9, .06, '#e8c030');                                                       // the centre line
-    B(-HX, HX, 30, 31.2, 0, .22, '#b8b4a8');
-    /* stalls */
-    const rows = [[-44, -38.5], [-31.5, -26], [-26, -20.5], [-13.5, -8], [-8, -2.5], [4.5, 10], [10, 15.5], [22.5, 28]];
-    rows.forEach(([a, b]) => { for (let x = -32.4; x <= 32.5; x += 2.7) F(x - .06, x + .06, a, b, .07, ln); });
-    [-38.5, -20.5, -2.5, 15.5, 22.5].forEach(a => F(-32.4, 32.4, a - .06, a + .06, .07, ln));
-    /* the overlook deck on the river side: paving, a rail, telescopes, benches, boards */
-    B(-34, 34, 31.2, 47, .05, .28, '#c8bfa8', { top: '#d8d0bc' }); B(-34, 34, 31.2, 31.6, .28, .4, '#a49c88');
-    for (let x = -33.6; x <= 33.6; x += 2.4) B(x - .06, x + .06, 46.5, 46.6, .28, 1.2, '#2a2e36'); B(-34, 34, 46.45, 46.65, 1.15, 1.25, '#8a6a3a');
-    for (let k = 0; k < 6; k++) { const x = -22 + k * 8.8; O.cyl(x, N(45.4), .09, .28, 1.35, '#2a2e36', { n: 6 }); B(x - .22, x + .22, 45.3, 45.9, 1.35, 1.65, '#c8322a'); O.ball(x, N(45.9), 1.52, .16, '#1a1c20', { n: 6 }); O.text(x, N(45.0), .9, '25¢', { size: .16, col: '#ffd24a', face: 'y', n: [0, 1] }); }
-    [-26, -9, 9, 26].forEach(x => { B(x - 1.4, x + 1.4, 40.2, 40.8, .28, .5, '#6a4a2a'); B(x - 1.4, x + 1.4, 39.8, 40.0, .28, 1.0, '#6a4a2a'); B(x - 1.3, x - 1.1, 40.2, 40.8, 0, .28, '#2a2e36'); B(x + 1.1, x + 1.3, 40.2, 40.8, 0, .28, '#2a2e36'); });
-    [-14, 14].forEach(x => { B(x - 1.4, x + 1.4, 35.6, 35.8, .28, 2.2, '#2a4a6a'); B(x - 1.5, x - 1.4, 35.5, 35.9, .28, 2.2, '#1a1c20'); B(x + 1.4, x + 1.5, 35.5, 35.9, .28, 2.2, '#1a1c20'); O.text(x, N(35.45), 1.75, 'THE RIVERTON SKYLINE', { size: .2, col: '#ffffff', face: 'y', n: [0, 1] }); O.text(x, N(35.45), 1.4, 'Downtown across the Maple River', { size: .13, col: '#9ad0ff', face: 'y', n: [0, 1] }); });
-    B(-.4, .4, 31.4, 31.8, .28, 4.6, '#2a2e36'); B(-9, 9, 31.2, 31.9, 4.6, 6.6, '#1e3a5a'); O.text(0, N(31.95), 5.9, 'SKYVIEW CITY', { size: 1.0, col: '#ffd24a', face: 'y', n: [0, 1] }); O.text(0, N(31.95), 5.05, 'OVERLOOK · FREE FOR TOURISTS', { size: .36, col: '#ffffff', face: 'y', n: [0, 1] });
-    [-9, 9].forEach(x => B(x - .2, x + .2, 31.4, 31.8, .28, 4.6, '#2a2e36'));
-    /* the entrance: two posts, a sign over the lane, a kiosk */
-    [-38.4, -31.6].forEach(y => B(88, 89, y - .3, y + .3, 0, 7, '#2a2e36')); B(88, 89, -38.8, -31.2, 6.4, 8.2, '#1e3a5a');
-    O.text(89.05, N(-35), 7.3, 'SKYVIEW CITY', { size: .62, col: '#ffd24a', face: 'x', n: [1, 0] }); O.text(89.05, N(-35), 6.7, 'TOURIST PARKING · ENTER', { size: .3, col: '#ffffff', face: 'x', n: [1, 0] });
-    B(84, 87, -31, -28.2, 0, 2.8, '#e8e4d4', { top: '#c8322a' }); O.text(85.5, N(-31.05), 2.0, 'INFO', { size: .5, col: '#1e3a5a', face: 'y', n: [0, 1] });
-    
-    /* the coach bay: hatched and signed */
-    B(-HX + 1, -HX + 7, 16, 22, .06, .075, '#e8c030'); O.text(-HX + 4, N(19), .1, 'TOUR BUS', { size: 1.1, col: '#ffffff', face: 'y', n: [0, 1] });
-    /* light poles round the lot and a few trees on the landward side */
-    [[-HX + 1, -30], [-HX + 1, 5], [-HX + 1, 26], [HX - 1, -30], [HX - 1, 5], [0, -20], [0, 13]].forEach(([x, y]) => { B(x - .1, x + .1, y - .1, y + .1, 0, 9, '#4a4e56'); B(x - 1.1, x + 1.1, y - .12, y + .12, 9, 9.2, '#4a4e56'); O.glowDot(x - 1.0, N(y), 8.9, .45, '#fff2c0'); O.glowDot(x + 1.0, N(y), 8.9, .45, '#fff2c0'); });
-    [[-HX - 4, -40], [-HX - 4, -10], [-HX - 4, 20], [-HX - 4, 40], [HX + 4, -44]].forEach(([x, y]) => { B(x - .25, x + .25, y - .25, y + .25, 0, 3.2, '#6a4a2a'); O.ball(x, N(y), 5, 2.6, '#4f8a3e', { n: 8 }); });
-    PLACES.push({ O, x: CX, y: CY, r: 130 }); window.SKYLOT = { x: CX, y: CY };
+    const B = (u0, u1, v0, v1, z0, z1, c, o) => O.box(u0, u1, Math.min(v0, v1), Math.max(v0, v1), z0, z1, c, o);
+    const F = (u0, u1, v0, v1, z, c) => O.face([[u0, v0, z], [u1, v0, z], [u1, v1, z], [u0, v1, z]], c, { bias: .4 });
+    const S = { face: 'y', n: [0, -1] };                                                    // text that faces back up the lot, away from the water
+    /* the surface */
+    B(-HU, HU, 0, 30, 0, .05, asph, { top: asph }); B(-HU, -HU + 9, -16, 0, 0, .05, asph, { top: asph });
+    B(-HU - 1.2, -HU, 0, 31.2, 0, .22, '#b8b4a8'); B(HU, HU + 1.2, 0, 31.2, 0, .22, '#b8b4a8'); B(-HU, HU, -1.2, 0, 0, .22, '#b8b4a8');
+    F(-HU + 4.3, -HU + 4.7, -16, 0, .06, '#e8c030');
+    [[1, 6.5], [13.5, 19], [19, 24.5]].forEach(([a, b]) => { for (let x = -HU + 3.6; x <= HU - 3; x += 2.7) F(x - .06, x + .06, a, b, .07, ln); });
+    [6.5, 13.5, 24.5].forEach(v => F(-HU + 3.6, HU - 3, v - .06, v + .06, .07, ln));
+    /* the overlook deck on the water */
+    B(-HU, HU, 30, 38, .05, .28, '#c8bfa8', { top: '#d8d0bc' });
+    for (let x = -HU + .4; x <= HU - .3; x += 2.4) B(x - .06, x + .06, 37.4, 37.5, .28, 1.2, '#2a2e36'); B(-HU, HU, 37.35, 37.55, 1.15, 1.25, '#8a6a3a');
+    for (let k = 0; k < 7; k++) { const x = -HU + 9 + k * 13; O.cyl(x, 36.3, .09, .28, 1.35, '#2a2e36', { n: 6 }); B(x - .22, x + .22, 36.2, 36.8, 1.35, 1.65, '#c8322a'); O.ball(x, 36.8, 1.52, .16, '#1a1c20', { n: 6 }); }
+    [-34, -12, 12, 34].forEach(x => { B(x - 1.4, x + 1.4, 33.2, 33.8, .28, .5, '#6a4a2a'); B(x - 1.4, x + 1.4, 33.8, 34.0, .28, 1.0, '#6a4a2a'); B(x - 1.3, x - 1.1, 33.2, 33.8, 0, .28, '#2a2e36'); B(x + 1.1, x + 1.3, 33.2, 33.8, 0, .28, '#2a2e36'); });
+    [-22, 22].forEach(x => { B(x - 1.5, x + 1.5, 31.6, 31.8, .28, 2.2, '#2a4a6a'); B(x - 1.6, x - 1.5, 31.5, 31.9, .28, 2.2, '#1a1c20'); B(x + 1.5, x + 1.6, 31.5, 31.9, .28, 2.2, '#1a1c20'); O.text(x, 31.55, 1.75, 'THE RIVERTON SKYLINE', Object.assign({ size: .2, col: '#ffffff' }, S)); O.text(x, 31.55, 1.4, 'Downtown across the Maple River', Object.assign({ size: .13, col: '#9ad0ff' }, S)); });
+    [-9, 9].forEach(x => B(x - .2, x + .2, 30.4, 30.8, .28, 4.6, '#2a2e36')); B(-9, 9, 30.2, 30.9, 4.6, 6.6, '#1e3a5a');
+    O.text(0, 30.15, 5.9, 'SKYVIEW CITY', Object.assign({ size: 1.0, col: '#ffd24a' }, S)); O.text(0, 30.15, 5.05, 'OVERLOOK · FREE FOR TOURISTS', Object.assign({ size: .36, col: '#ffffff' }, S));
+    /* the entrance: a sign over the lane, and a kiosk */
+    [-HU + .6, -HU + 8.4].forEach(u => B(u - .3, u + .3, -9.3, -8.7, 0, 7, '#2a2e36')); B(-HU + .3, -HU + 8.7, -9.3, -8.7, 6.4, 8.2, '#1e3a5a');
+    O.text(-HU + 4.5, -8.65, 7.3, 'SKYVIEW CITY', Object.assign({ size: .62, col: '#ffd24a' }, { face: 'y', n: [0, 1] })); O.text(-HU + 4.5, -8.65, 6.7, 'TOURIST PARKING', { size: .3, col: '#ffffff', face: 'y', n: [0, 1] });
+    B(-HU + 11, -HU + 14, -6, -3, 0, 2.8, '#e8e4d4', { top: '#c8322a' }); O.text(-HU + 12.5, -2.95, 2.0, 'INFO', { size: .5, col: '#1e3a5a', face: 'y', n: [0, 1] });
+    /* the coach bay */
+    B(HU - 14, HU - 3, 1, 12, .06, .075, '#e8c030'); O.text(HU - 8.5, 6.5, .1, 'TOUR BUS', Object.assign({ size: 1.0, col: '#ffffff' }, { face: 'y', n: [0, -1] }));
+    /* light poles, and trees on the landward side */
+    [[-HU + 1, 10], [-HU + 1, 28], [HU - 1, 10], [HU - 1, 28], [0, 10], [0, 27]].forEach(([x, y]) => { B(x - .1, x + .1, y - .1, y + .1, 0, 9, '#4a4e56'); B(x - 1.1, x + 1.1, y - .12, y + .12, 9, 9.2, '#4a4e56'); O.glowDot(x - 1.0, y, 8.9, .45, '#fff2c0'); O.glowDot(x + 1.0, y, 8.9, .45, '#fff2c0'); });
+    /* the connector road: up from the lot's entrance to Westland Pkwy, a two-lane road with edge lines and a yellow centre line, meeting the Pkwy in a T */
+    { const R = new Obj(), cx = CX + (-HU + 4.5) - CX, RX = -343.5, y0 = -65.6, y1 = 66.1, hw = 4.5, flat = (x0, x1, a, b, z, c) => R.face([[x0, a, z], [x1, a, z], [x1, b, z], [x0, b, z]], c, { bias: .5 });
+      R.box(-hw, hw, y0, y1, 0, .05, asph, { top: asph });
+      for (let y = y0 + 1; y < y1 - 3; y += 9) flat(-.12, .12, y, y + 4.5, .06, '#e8c030');
+      flat(-hw + .35, -hw + .5, y0, y1, .06, '#f2f2ee'); flat(hw - .5, hw - .35, y0, y1, .06, '#f2f2ee');
+      for (let y = y0 + 6; y < y1 - 2; y += 24) { R.box(-hw - 1.1, -hw - .9, y - .1, y + .1, 0, 8, '#4a4e56'); R.box(-hw - 1.1, -hw + .2, y - .1, y + .1, 8, 8.2, '#4a4e56'); R.glowDot(-hw + .1, y, 7.9, .4, '#fff2c0'); }
+      R.box(-hw - .3, -hw, y0 + 22, y0 + 22.4, 0, 2.4, '#f2f2ee'); R.text(-hw - .4, y0 + 22.2, 3, 'SKYVIEW CITY PARKING', { size: .4, col: '#ffffff', bg: '#1e3a5a', face: 'x', n: [-1, 0] });
+      PLACES.push({ O: R, x: RX, y: -490, r: 90 }); }
+    PLACES.push({ O, x: CX, y: CY, r: 130 }); window.SKYLOT = { x: CX, y: CY + 20 };
   } catch (e) { warn('init failed', e); }
 })();
 
