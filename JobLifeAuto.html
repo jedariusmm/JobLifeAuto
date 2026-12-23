@@ -6888,7 +6888,8 @@ const actHere = () => { const [x, y] = busL(WALK.x, WALK.y); return { x, y, f: (
 const actDoorSpot = () => ({ x: seatXY()[0] - .15, y: BUS.W + .55, f: -Math.PI / 2 });
 /* getting in: to the driver's door, open it, in and sit, pull it shut — then you are driving */
 function actIn() { if (ACT.a || !actDoors()) return false; if (CHAR.cur === 'kid') { say('🧒🏽 Jayden is nine — he can\'t drive.'); return true; } const [sx, sy] = seatXY(), D = actDoorSpot(), S = { x: sx - .05, y: sy, s: 1, z: actSeatZ(), f: 0 };
-  WALK.fill = false; ACT.a = { k: 'in', i: 0, t: 0, st: walkSteps(actHere(), D).concat([{ d: .55, a: D, b: D, pose: 'reach', door: ['d0L', 0, 1] }, { d: .85, a: D, b: S, pose: u => u < .4 ? 'stand' : 'sit' }, { d: .45, a: S, b: S, pose: 'drive', door: ['d0L', 1, 0] }]), end: () => { setWalk(false); setDrive(true); } }; return true; }
+  WALK.fill = false; const _wr = v => DRV.h + (((v - DRV.h) % 6.2832) + 9.4248) % 6.2832 - 3.1416; FPV.look = _wr(FPV.look); if (isFinite(WALK.face)) WALK.face = _wr(WALK.face);   /* (turn counted from where the car points: it was adding up whole turns and spinning the view back through them) */
+  ACT.a = { k: 'in', i: 0, t: 0, st: [{ d: .55, a: D, b: D, pose: 'reach', door: ['d0L', 0, 1] }, { d: .85, a: D, b: S, pose: u => u < .4 ? 'stand' : 'sit' }, { d: .45, a: S, b: S, pose: 'drive', door: ['d0L', 1, 0] }], end: () => { FPV.look = _wr(FPV.look); setWalk(false); setDrive(true); } }; return true; }
 /* getting out: open up, swing out and stand, push it shut; then (for the pump) round to her filler */
 function getOut(then) { if (!driving) return; if (Math.abs(DRV.v) > .5) { say('🚶 Stop first.'); return; } if (!actDoors()) { setWalk(true); return; } if (DRV.gear !== 'P') setGear('P'); DRV.v = 0; setWalk(true);
   const [sx, sy] = seatXY(), S = { x: sx - .05, y: sy, s: 1, z: actSeatZ(), f: 0 }, D = { x: sx - .15, y: BUS.W + .55, f: Math.PI / 2 }, D2 = { x: sx + .2, y: BUS.W + .9, f: Math.PI * .8 };
@@ -33486,7 +33487,9 @@ window.HSL_DRONE={"A": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD
   const W = 40, D = 24, SPOTS = [], hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 9973; return h; };
   const westRoad = (x, y) => { try { if (x > -300 || x < -12500) return false; return WEST.xs.some(v => Math.abs(x - v) < 16) || WEST.ys.some(v => Math.abs(y - v) < 16) || Math.abs(y - WEST.py) < 16; } catch (e) { return false; } };
   const frame = (P, nr) => { const t = [-nr[1], nr[0]], a = [P[0] - t[0] * W / 2, P[1] - t[1] * W / 2]; return (lx, ly) => [a[0] + t[0] * lx - nr[0] * ly, a[1] + t[1] * lx - nr[1] * ly]; };
+  const isHwy = (x, y) => { try { return roadTop(x, y) > 0 && /^(route|hwy|highway|us |i-|interstate|beltway|expressway|freeway|turnpike)/i.test(String(ROADNAME(x, y, 0) || '')); } catch (e) { return false; } };   /* (a shop never sits on a highway, and its drive never joins one) */
   const okSpot = (P, nr) => { const F = frame(P, nr); let z0 = null;
+    for (let lx = -40; lx <= W + 40; lx += 10) for (let ly = -60; ly <= D + 40; ly += 10) { const [x, y] = F(lx, ly); if (isHwy(x, y)) return false; }
     for (let lx = -4; lx <= W + 4; lx += 6) for (let ly = -22; ly <= D + 6; ly += 6) { const [x, y] = F(lx, ly);
       try { if (roadTop(x, y) > 0 || inRiver(x, y, 6) || beltDist(x, y) < 40 || westRoad(x, y)) return false; const z = cstHZ(x, y); if (z0 == null) z0 = z; else if (Math.abs(z - z0) > 1.4) return false; } catch (e) { return false; } }
     const C = F(W / 2, D / 2); return !PLACES.some(p => p.r > 2 && Math.hypot(p.x - C[0], p.y - C[1]) < p.r + 26) && !SPOTS.some(s => Math.hypot(s.x - C[0], s.y - C[1]) < 120); };
@@ -33495,7 +33498,7 @@ window.HSL_DRONE={"A": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD
   function connect(s) { try { const nr = s.nr, t = [-nr[1], nr[0]], a = [s.P[0] - t[0] * W / 2, s.P[1] - t[1] * W / 2], pt = (lx, d) => [a[0] + t[0] * lx + nr[0] * d, a[1] + t[1] * lx + nr[1] * d];
       for (const lx of [3, 37]) { const A = pt(lx, 21.2); let best = null;
         for (let k = 0; k < 32; k++) { const an = k / 32 * 6.2832, dx = Math.cos(an), dy = Math.sin(an); if (dx * nr[0] + dy * nr[1] < -.15) continue;   /* only out the front, not back through the shop */
-          for (let d = 4; d <= 70; d += 2) { const x = A[0] + dx * d, y = A[1] + dy * d; if (inRiver(x, y, 4)) break; if (roadTop(x, y) > 0) { if (!best || d < best.d) best = { d, dx, dy }; break; } } }
+          for (let d = 4; d <= 70; d += 2) { const x = A[0] + dx * d, y = A[1] + dy * d; if (inRiver(x, y, 4)) break; if (roadTop(x, y) > 0) { if (isHwy(x, y)) break; if (!best || d < best.d) best = { d, dx, dy }; break; } } }
         if (!best) continue; const { d: H, dx, dy } = best, nx = -dy * 3.2, ny = dx * 3.2;
         for (let u = 0; u < H - .5; u += 5) { const u1 = Math.min(H - .5, u + 5.05), p0 = [A[0] + dx * u, A[1] + dy * u], p1 = [A[0] + dx * u1, A[1] + dy * u1], z = cstHZ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2) + .06;
           FLAT.push({ P: [[p0[0] - nx, p0[1] - ny, z], [p0[0] + nx, p0[1] + ny, z], [p1[0] + nx, p1[1] + ny, z], [p1[0] - nx, p1[1] - ny, z]], col: '#3f3f44' }); } } } catch (e) { console.warn('autoshop drive', e); } }
@@ -34863,6 +34866,41 @@ window.JD_GAME_B64=window.__BIG[16];window.JD_GAME_DUR=247.78;
   } catch (e) { warn('init', e); }
 })();
 
+/* ── SKYLINE CAMS: a camera head on a mast above the tallest towers of Riverton (the Helix), Lakeport and Oak Hills. A 🏙️ Skyline app on the phone; tap a city to watch the game's own picture from up there,
+   slowly sweeping round, with buttons to turn it, tilt it, change city, and leave. ── */
+(function () {
+  'use strict';
+  const warn = (...a) => { try { console.error('[skycams]', ...a); } catch (e) { } };
+  try {
+    if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof fpvEye !== 'function') return;
+    const CITIES = [{ n: 'Riverton · The Helix', x: 225, y: -987, top: 256 }, { n: 'Lakeport', x: 2989, y: 506, top: 154 }, { n: 'Oak Hills', x: 724, y: 758, top: 157 }];
+    CITIES.forEach(c => { const O = new Obj();
+      O.cyl(0, 0, .22, 0, 7, '#8a8e96', { n: 8 }); O.cyl(0, 0, .6, 0, .5, '#6a6e76', { n: 8 });
+      O.box(-.55, .55, -.55, .55, 6.4, 7.2, '#2a2e36', { top: '#4a4e56' }); O.box(-.35, .35, .55, .8, 6.6, 7.0, '#101216'); O.ball(0, .8, 6.8, .22, '#1a2a4a', { n: 8 }); O.box(-.2, .2, -.55, -.5, 7.0, 7.1, '#e8e8e4');
+      O.box(.3, .9, -.2, .2, 6.9, 7.0, '#243a6a'); O.glowDot(0, 0, 7.45, .16, '#ff3a2a'); O.text(0, -.58, 6.8, 'SKYLINE CAM', { size: .12, col: '#ffffff', face: 'y', n: [0, -1] });
+      PLACES.push({ O, x: c.x, y: c.y, z: c.top, r: 6 }); });
+    const SC = { on: false, i: 0, yaw: 0, pitch: -.16, auto: true, E: null, was: null };
+    const hud = document.createElement('div'); hud.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:99960;display:none;font:700 14px system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000';
+    hud.innerHTML = '<div style="position:absolute;left:0;right:0;top:0;padding:42px 16px 10px 330px;background:linear-gradient(#000a,#0000);display:flex;gap:12px"><span id="sc-t"></span><span style="flex:1"></span><span style="color:#ff3a2a">● LIVE <span id="sc-c"></span></span></div><div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px;background:linear-gradient(#0000,#000a);display:flex;gap:8px;align-items:center;pointer-events:auto;flex-wrap:wrap"><button data-k="prev">◀ City</button><button data-k="next">City ▶</button><button data-k="l">⟲ Turn</button><button data-k="r">Turn ⟳</button><button data-k="up">▲ Tilt</button><button data-k="dn">▼ Tilt</button><button data-k="auto">Sweep</button><span style="flex:1"></span><button data-k="exit">✕ Exit</button></div><div style="position:absolute;inset:0;box-shadow:inset 0 0 120px #0008"></div>';
+    hud.querySelectorAll('button').forEach(b => b.style.cssText = 'font:inherit;color:#fff;background:#000a;border:1px solid #fff6;border-radius:8px;padding:7px 12px;cursor:pointer'); document.body.appendChild(hud);
+    const setE = () => { const c = CITIES[SC.i]; SC.E = { x: c.x, y: c.y, z: c.top + 7.4, yaw: SC.yaw, pitch: SC.pitch, roll: 0, tp: true }; };
+    const label = () => { hud.querySelector('#sc-t').textContent = '🏙️ SKYLINE CAM · ' + CITIES[SC.i].n; try { hud.querySelector('#sc-c').textContent = typeof skyClock === 'function' ? skyClock() : ''; } catch (e) { } };
+    function watch(i) { try { if (!SC.on) { SC.was = { on: FPV.on }; try { FPV.on = true; } catch (e) { } } SC.on = true; SC.i = (i + CITIES.length) % CITIES.length; setE(); hud.style.display = 'block'; try { PHONE.app = null; phoneRender(); const P = document.getElementById('phone'); if (P) P.hidden = true; } catch (e) { } label(); } catch (e) { warn('watch', e); } }
+    function stop() { if (!SC.on) return; SC.on = false; SC.E = null; hud.style.display = 'none'; try { if (SC.was) FPV.on = SC.was.on; } catch (e) { } }
+    hud.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const k = b.dataset.k;
+      if (k === 'exit') stop(); else if (k === 'next') watch(SC.i + 1); else if (k === 'prev') watch(SC.i - 1); else if (k === 'l') { SC.yaw -= .35; SC.auto = false; } else if (k === 'r') { SC.yaw += .35; SC.auto = false; } else if (k === 'up') SC.pitch = Math.min(.5, SC.pitch + .06); else if (k === 'dn') SC.pitch = Math.max(-.8, SC.pitch - .06); else if (k === 'auto') SC.auto = !SC.auto; setE(); });
+    let last = performance.now(); setInterval(() => { const t = performance.now(), dt = (t - last) / 1000; last = t; if (SC.on) { if (SC.auto) SC.yaw += dt * .12; setE(); label(); } }, 100);
+    window.addEventListener('keydown', e => { if (SC.on && e.key === 'Escape') { stop(); e.stopImmediatePropagation(); } }, true);
+    { const fe0 = fpvEye; fpvEye = function () { if (SC.on && SC.E) return SC.E; return fe0.apply(this, arguments); }; }
+    const open = () => { try { PHONE.app = 'skycam'; PHONE.v = {}; phoneRender(); const P = document.getElementById('phone'); if (P) P.hidden = false; } catch (e) { warn('open', e); } };
+    if (typeof PHAPPS !== 'undefined' && typeof phScreen === 'function' && typeof PHGRID !== 'undefined') {
+      PHAPPS.skycam = ['Skyline', '🏙️', '#0d47a1']; if (!PHGRID.includes('skycam')) PHGRID.push('skycam');
+      const bs = phScreen; phScreen = function (app) { if (app === 'skycam') return phApp('🏙️ Skyline cams', '#0d47a1', '<div style="color:#9ab;font-size:11px;margin-bottom:8px">Cameras on top of the tallest towers. Tap a city for the live 3D picture.</div>' + CITIES.map((c, i) => `<button onclick="window.SKYCAMS.watch(${i})" style="display:block;width:100%;margin-bottom:8px;padding:14px;border-radius:10px;border:1px solid #2c3a4e;background:#0c1a2e;color:#fff;font:700 14px system-ui;text-align:left">📹 ${c.n}<br><span style="font-weight:400;font-size:11px;color:#9ab">${Math.round(c.top)} m up</span></button>`).join('')); return bs(app); };
+    }
+    window.SKYCAMS = { cams: CITIES, watch, stop, open, SC };
+  } catch (e) { warn('init', e); }
+})();
+
 /* setback.js — no building, tower, shop or station stands on the asphalt: anything bigger than a pole whose footprint reaches a road
    is moved back off it until at least 0.31 m (a foot) of clear ground is left between its wall and the road's edge */
 (function () {
@@ -35834,7 +35872,7 @@ ${d.sz && d.sz.length > 1 ? `<small>Size</small><div class="row">${d.sz.map(s =>
     const road = (P, w, kind) => { ROADS.push(P.map(q => q.slice())); stripFaces(P, -w - 2.4, w + 2.4, '#c3c6cc', .104); stripFaces(P, -w, w, kind === 'main' ? '#262a30' : '#2c3036', .112); stripFaces(P, -.14, .14, '#38e0ff', .118); stripFaces(P, -w + .35, -w + .6, '#e8f6ff', .118); stripFaces(P, w - .6, w - .35, '#e8f6ff', .118); };
     road(ringPts(R_OUT, 0, TAU), 5.2, 'main'); road(ringPts(R_IN, 0, TAU), 4.6, 'main');
     ARMS.forEach(t => road(spiral(t, R_PL + 2, R_OUT + 14), 3.8));
-    { const A = [[CX, 480], [CX, 540], [CX, CY - R_OUT - 1]]; road(A, 5.2, 'main'); }                                   // Aurelia Way, from Route 40
+    { const A = [[CX, 600], [CX, 640], [CX, CY - R_OUT - 1]]; road(A, 5.2, 'main'); }                                   // Aurelia Way, from Route 40
     disc(CX, CY, R_PL, '#e9edf2', .105, 48); disc(CX, CY, R_PL - 4, '#d3dae2', .108, 48); disc(CX, CY, 25, '#3b86b8', .112, 40); disc(CX, CY, 22, '#53a7d6', .115, 40);
     for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; flatFace([[CX + Math.cos(a) * 26, CY + Math.sin(a) * 26, .118], [CX + Math.cos(a + .04) * 26, CY + Math.sin(a + .04) * 26, .118], [CX + Math.cos(a + .04) * R_PL - 2, CY + Math.sin(a + .04) * R_PL - 2, .118], [CX + Math.cos(a) * R_PL - 2, CY + Math.sin(a) * R_PL - 2, .118]], '#fdfdfd'); }
     /* ───────── the Nucleus: the Aurelia Spire in a pond ───────── */
@@ -35844,13 +35882,30 @@ ${d.sz && d.sz.length > 1 ? `<small>Size</small><div class="row">${d.sz.map(s =>
       O.cyl(0, 0, .5, 64.2, 78, '#e8edf2', { n: 8 }); O.glowDot(0, 0, 79, 1.6, '#9ffcff'); O.cyl(0, 0, 11, 52, 52.7, '#dfe8f0', { n: 28 }); O.cyl(0, 0, 9.8, 52.7, 52.9, '#38e0ff', { n: 28 });   // the halo
       for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; O.cyl(Math.cos(a) * 14, Math.sin(a) * 14, .6, 0, 1.6 + i % 2 * 1.2, '#cdd5dc', { n: 8 }); O.glowDot(Math.cos(a) * 14, Math.sin(a) * 14, 1.8 + i % 2 * 1.2, .35, '#7ff6ff'); }
       O.text(0, -12, 3.4, 'AURELIA', { size: 1.6, col: '#ffffff', face: 'y', n: [0, -1], bg: '#1d3a52' }); });
+
+    /* ───────── the slip roads: Route 40's south carriageway (eastbound) leaves by an off-ramp, drops to a Y with Aurelia Way, and the on-ramp climbs back and merges.
+       The freeway's guardrail is cut where the ramps leave and join it, and the ramps have their own rails ───────── */
+    try {
+      const Y0 = 480, OFF = [[1500, 490.8], [1560, 492.4], [1625, 502], [1680, 528], [1722, 566], [1745, 598], [CX, 606]], ON = [[CX, 606], [1775, 598], [1820, 560], [1872, 522], [1930, 497], [1990, 491.4], [2040, 490.8]];
+      [OFF, ON].forEach(P => { ROADS.push(P.map(q => q.slice())); const w = 3.6;
+        stripFaces(P, -w - 1.3, w + 1.3, '#c3c6cc', .109); stripFaces(P, -w, w, '#2a2e34', .113); stripFaces(P, w - .45, w - .25, '#e8f6ff', .118); stripFaces(P, -w + .25, -w + .45, '#e8f6ff', .118); });
+      /* cut the freeway's south guardrail where the ramps meet it */
+      for (let i = PLACES.length - 1; i >= 0; i--) { const q = PLACES[i]; if (Math.abs(q.y - (Y0 + 13.2)) < .01 && q.r === 11 && ((q.x > 1505 && q.x < 1690) || (q.x > 1905 && q.x < 2065))) PLACES.splice(i, 1); }
+      /* rails along both edges of each ramp, from where it clears the freeway to just short of the Y */
+      [OFF, ON].forEach(P => { const S = smoothLine(P), A = offsetLine(S, 5.2), B = offsetLine(S, -5.2);
+        [A, B].forEach(E => { for (let i = 0; i < E.length - 1; i += 2) { const j = Math.min(E.length - 1, i + 2), a = E[i], b = E[j]; if (a[1] < 499 || b[1] < 499 || a[1] > 592 || b[1] > 592) continue; const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2, O = new Obj();
+          beam(O, [a[0] - cx, a[1] - cy], [b[0] - cx, b[1] - cy], .12, .55, .85, '#b8bcc0', { top: '#d8dce0' }); const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 2.8));
+          for (let k = 0; k <= n; k++) { const t = k / n, px = a[0] - cx + (b[0] - a[0]) * t, py = a[1] - cy + (b[1] - a[1]) * t; beam(O, [px - .08, py], [px + .08, py], .16, 0, .75, '#7a7e84'); }
+          PLACES.push({ O, x: cx, y: cy, r: L / 2 + 3 }); } }); });
+      { const O = new Obj(); sbSign(O, 0, 0, 'EXIT · AURELIA ↘', '#2a7a44', '#f2f2ee', 2.4); PLACES.push({ O, x: 1480, y: Y0 + 15.5, r: 4 }); }
+    } catch (e) { warn('ramps', e); }
     /* ───────── the gate on Aurelia Way ───────── */
-    put(CX, 560, 24, O => { [-9, 9].forEach(s => { O.box(s - 1, s + 1, -1, 1, 0, 9, '#e8edf2'); O.glowDot(s, 0, 9.2, .5, '#6eefff'); }); O.box(-9, 9, -1.2, 1.2, 8.4, 9.6, '#1d2a38', { top: '#dfe8f0' }); O.box(-8.6, 8.6, -1.3, 1.3, 9.6, 9.75, '#38e0ff');
+    put(CX, 640, 24, O => { [-9, 9].forEach(s => { O.box(s - 1, s + 1, -1, 1, 0, 9, '#e8edf2'); O.glowDot(s, 0, 9.2, .5, '#6eefff'); }); O.box(-9, 9, -1.2, 1.2, 8.4, 9.6, '#1d2a38', { top: '#dfe8f0' }); O.box(-8.6, 8.6, -1.3, 1.3, 9.6, 9.75, '#38e0ff');
       O.text(0, -1.4, 8.8, 'AURELIA · hi-tech living', { size: .9, col: '#ffffff', face: 'y', n: [0, -1] }); });
     /* ───────── lamps: a glowing post every 22 m on both rings and the gate road ───────── */
     const lamp = (x, y, col) => { const O = new Obj(); O.cyl(0, 0, .09, 0, 5.4, '#4a505a', { n: 5 }); O.box(-.35, .35, -.1, .1, 5.4, 5.55, '#2a2e34'); O.glowDot(0, 0, 5.3, .22, col || '#c8f8ff'); PLACES.push({ O, x, y, r: 3 }); };
     [[R_IN + 6.8, 28], [R_OUT + 7.6, 54]].forEach(([r, n]) => { for (let i = 0; i < n; i++) { const a = (i + .5) / n * TAU; lamp(CX + Math.cos(a) * r, CY + Math.sin(a) * r); } });
-    for (let y = 500; y < CY - R_OUT - 8; y += 22) { lamp(CX - 8.2, y); lamp(CX + 8.2, y, '#ffe9b0'); }
+    for (let y = 624; y < CY - R_OUT - 8; y += 22) { lamp(CX - 8.2, y); lamp(CX + 8.2, y, '#ffe9b0'); }
     /* ───────── the homes ───────── */
     const GL = '#8fdcf2', GL2 = '#5fb8d6', WH = '#f2f4f6', PE = '#e3e0d8', GR = '#3a3f46', ACC = ['#38e0ff', '#ff6fd8', '#8aff9c', '#ffd24a'];
     const win = (O, A, col) => { O.face(A, col || GL, { bias: .2 }); O.face(A.slice().reverse(), col || GL, { bias: .2 }); };
@@ -35925,7 +35980,7 @@ ${d.sz && d.sz.length > 1 ? `<small>Size</small><div class="row">${d.sz.map(s =>
       const fleet = (P, closed, n, lim) => { const Pa = makePath(P, closed); Pa.lim = lim; const MIX = ['sedan', 'suv', 'hatch', 'sedan', 'suv', 'hatch']; for (let i = 0; i < n; i++) [1, -1].forEach(dir => { const kind = MIX[(i * 2 + (dir > 0 ? 0 : 1) + CARS.length) % MIX.length]; CARS.push(makeCar(kind, CARCOL[(i * 5 + CARS.length * 3) % CARCOL.length], Pa, 1.8, dir, (i + (dir > 0 ? .1 : .6)) * Pa.len / n)); }); };
       fleet(ringPts(R_OUT, 0, TAU, .1), true, 3, 9.5); fleet(ringPts(R_IN, 0, TAU, .1), true, 2, 9);
       ARMS.forEach(t => { const P = spiral(t, R_PL + 2, R_OUT + 14); fleet(P.concat(P.slice(0, -1).reverse()), true, 1, 8.5); });
-      fleet([[CX, 482], [CX, 540], [CX, CY - R_OUT - 1], [CX, 540], [CX, 482]].slice(0, 4).concat([[CX, 482]]), true, 1, 11);
+      fleet([[CX, 602], [CX, 640], [CX, CY - R_OUT - 1], [CX, 640], [CX, 602]].slice(0, 4).concat([[CX, 602]]), true, 1, 11);
     } } catch (e) { warn('traffic', e); }
     window.AURELIA = { homes: tagged.length, list: HOMES, cx: CX, cy: CY, menus: ACT, fade, roads: ROADS };
   } catch (e) { warn('init failed', e); }
@@ -36021,6 +36076,24 @@ ${d.sz && d.sz.length > 1 ? `<small>Size</small><div class="row">${d.sz.map(s =>
     setInterval(() => { try { let m = ''; if (WALK.on && !WALK.inBus) { const w = where(); m = w ? w.h : ''; } if (hint.textContent !== m) { hint.textContent = m; hint.style.display = m ? 'block' : 'none'; } } catch (e) { } }, 250);
   } catch (e) { warn('init failed', e); }
 })();
+
+/* ── Aurelia: nothing of it stands below the ground. The domes were whole spheres, the spire and the discs had parts under the lawn: the underground halves are cut away
+   (the faces wholly below the surface are dropped, the ones that cross it are cut off at the surface) so the earth layer hides nothing and shows nothing ── */
+(function () {
+  'use strict';
+  try {
+    if (typeof PLACES === 'undefined') return;
+    const seen = new Set(); let cut = 0;
+    const fix = () => { PLACES.forEach(q => { if (seen.has(q) || q.view || q.fview || !q.O || !q.O.F) return; if (Math.hypot(q.x - 1750, q.y - 790) > 450) return; seen.add(q);
+      let mn = 1e9; q.O.F.forEach(f => f.P.forEach(v => { if (v[2] < mn) mn = v[2]; })); if (mn > -.05) return;
+      const keep = [], drop = new Set(); q.O.F.forEach(f => { let mx = -1e9; f.P.forEach(v => { if (v[2] > mx) mx = v[2]; }); if (mx <= .04) { drop.add(f); cut++; } else { f.P.forEach(v => { if (v[2] < 0) v[2] = 0; }); keep.push(f); } });
+      q.O.F.length = 0; keep.forEach(f => q.O.F.push(f)); if (q.O.L) for (const k in q.O.L) q.O.L[k] = q.O.L[k].filter(f => !drop.has(f)); q._tl = undefined; }); };
+    fix(); setTimeout(fix, 3000); window.AURELIAFIX = { fix, cut: () => cut };
+  } catch (e) { try { console.error('[aureliafix]', e); } catch (_) { } }
+})();
+
+/* getting back in: the view is kept within half a turn of the car's heading, so it never unwinds a pile of whole turns (the 2241° spin) */
+(function () { try { const sd = setDrive; if (typeof sd !== 'function') return; setDrive = function (on) { try { if (on && typeof FPV !== 'undefined' && isFinite(FPV.look) && isFinite(DRV.h)) FPV.look = DRV.h + (((FPV.look - DRV.h) % 6.2832) + 9.4248) % 6.2832 - 3.1416; } catch (e) { } return sd.apply(this, arguments); }; } catch (e) { try { console.error('[cardrivefix]', e); } catch (_) { } } })();
 
 /* ── FM 102.7 CASHFAIRYS — a talk station: the Pretty Pink Room podcast, then its 10-second outro, round and round ───────────────────────────────────────────────────────────
    Slots into the normal radio (presets, O / Shift-O, volume, the now-playing line). Tune in and it starts the episode from the top; it plays gapless and loops. Audio is embedded
@@ -36386,8 +36459,6 @@ window.CF_TRACKS = [
     [-HU + .6, -HU + 8.4].forEach(u => B(u - .3, u + .3, -9.3, -8.7, 0, 7, '#2a2e36')); B(-HU + .3, -HU + 8.7, -9.3, -8.7, 6.4, 8.2, '#1e3a5a');
     O.text(-HU + 4.5, -8.65, 7.3, 'SKYVIEW CITY', Object.assign({ size: .62, col: '#ffd24a' }, { face: 'y', n: [0, 1] })); O.text(-HU + 4.5, -8.65, 6.7, 'TOURIST PARKING', { size: .3, col: '#ffffff', face: 'y', n: [0, 1] });
     B(-HU + 11, -HU + 14, -6, -3, 0, 2.8, '#e8e4d4', { top: '#c8322a' }); O.text(-HU + 12.5, -2.95, 2.0, 'INFO', { size: .5, col: '#1e3a5a', face: 'y', n: [0, 1] });
-    /* the coach bay */
-    B(HU - 14, HU - 3, 1, 12, .06, .075, '#e8c030'); O.text(HU - 8.5, 6.5, .1, 'TOUR BUS', Object.assign({ size: 1.0, col: '#ffffff' }, { face: 'y', n: [0, -1] }));
     /* light poles, and trees on the landward side */
     [[-HU + 1, 10], [-HU + 1, 28], [HU - 1, 10], [HU - 1, 28], [0, 10], [0, 27]].forEach(([x, y]) => { B(x - .1, x + .1, y - .1, y + .1, 0, 9, '#4a4e56'); B(x - 1.1, x + 1.1, y - .12, y + .12, 9, 9.2, '#4a4e56'); O.glowDot(x - 1.0, y, 8.9, .45, '#fff2c0'); O.glowDot(x + 1.0, y, 8.9, .45, '#fff2c0'); });
     /* the connector road: up from the lot's entrance to Westland Pkwy, a two-lane road with edge lines and a yellow centre line, meeting the Pkwy in a T */
@@ -36399,6 +36470,345 @@ window.CF_TRACKS = [
       R.box(-hw - .3, -hw, y0 + 22, y0 + 22.4, 0, 2.4, '#f2f2ee'); R.text(-hw - .4, y0 + 22.2, 3, 'SKYVIEW CITY PARKING', { size: .4, col: '#ffffff', bg: '#1e3a5a', face: 'x', n: [-1, 0] });
       PLACES.push({ O: R, x: RX, y: -490, r: 90 }); }
     PLACES.push({ O, x: CX, y: CY, r: 130 }); window.SKYLOT = { x: CX, y: CY + 20 };
+  } catch (e) { warn('init failed', e); }
+})();
+
+/* ── RMW cars in the Skyview City tourist lot, and Game Day: the Westland Stadium car park fills up, and Skyview takes the overflow ── */
+(function () {
+  'use strict';
+  const warn = (...a) => { try { console.error('[lotcars]', ...a); } catch (e) { } };
+  try {
+    if (typeof TYPES === 'undefined' || typeof rmType !== 'function' || !Array.isArray(window.SMPARKED)) return;
+    const CX = -298, CY = -408, HU = 50, SXO = -680, SYO = -795;
+    let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const cars = [];
+    const mk = (x, y, h, lot, keep, w) => { const c = { x, y, h, type: 'NB', lotcar: 1, hide: true, lot, keep, w, k: cars.length }; cars.push(c); window.SMPARKED.push(c); };
+    /* Skyview: every stall of the three rows */
+    [[3.75, Math.PI / 2], [16.25, -Math.PI / 2], [21.75, Math.PI / 2]].forEach(([v, h]) => { for (let u = -HU + 3.6 + 1.35; u <= HU - 3 - 1.35; u += 2.7) mk(CX + u, CY + v, h, 'sky', rnd() < .38, rnd()); });
+    /* the stadium's car park: three bands of back-to-back stalls, 5.5 m wide */
+    [[6, 24], [34, 52], [64, 82]].forEach(([y0, y1]) => { for (let x = 5; x + 5.5 <= 240; x += 5.5) { mk(SXO + x + 2.75, SYO + y0 + 4.8, Math.PI / 2, 'std', false, rnd()); mk(SXO + x + 2.75, SYO + y1 - 4.8, -Math.PI / 2, 'std', false, rnd()); } });
+    const fleet = () => { let M = []; try { M = RM.models.filter(m => m.st === 'released').map(m => m.D); } catch (e) { } if (!M.length) M = [RMDEMO]; return M; };
+    let key = '', list = [];
+    const retype = () => { const L = fleet(), k = L.map(D => D.id).join(','); if (k === key) return; key = k; list = [];
+      L.forEach(D => { try { if (!TYPES['RM' + D.id]) rmType(D); if (TYPES['RM' + D.id]) list.push('RM' + D.id); } catch (e) { } });
+      if (!list.length) list = ['NB']; cars.forEach(c => { c.type = list[(c.k * 7 + (c.lot === 'std' ? 3 : 0)) % list.length]; }); };
+    const tick = () => { try { retype(); const t = window.CAL ? window.CAL.t : 0, day = Math.floor(t / 1800), fr = (t % 1800) / 1800, gd = day % 8 === 2 || !window.CAL;
+      const stF = gd ? Math.min(1, Math.max(0, (fr - .3) / .22)) : 0;          // the stadium lot fills from about 7 to 12
+      const ovF = gd ? Math.min(1, Math.max(0, (stF - .75) / .25)) : 0;        // when it is nearly full the rest go to Skyview
+      cars.forEach(c => { c.hide = c.lot === 'std' ? !(c.w < .94 * stF) : !(c.keep || c.w < ovF); }); } catch (e) { } };
+
+    /* the old seeded traffic: the plain boxy sedans, SUVs, hatchbacks and pickups are gone — each one's place on the road is taken by a detailed RMW car */
+    const COLS = ['#c8322a', '#2a4a7a', '#e8e8e4', '#1e1e22', '#8a9098', '#3a5a3a', '#d8c8a0', '#2a6aa8'], OLD = new Set(['sedan', 'suv', 'hatch', 'pickup']), made = new Map();
+    const tkey = (D, ci) => { const k = 'rm' + D.id + 'c' + ci; if (!made.has(k)) { const V = Object.assign({}, D, { id: D.id + 'c' + ci, col: COLS[ci] }); VEH[k] = () => rmVeh(V); try { VSHARE.add(k); } catch (e) { } made.set(k, 1); } return k; };
+    const sweep = () => { try { const L = fleet(); let n = 0;
+      for (let i = 0; i < CARS.length && n < 25; i++) { const o = CARS[i]; if (o.rmw || !o.path || !OLD.has(o.kind)) continue;
+        const ci = Math.floor(((o.s * 13.7) % 1 + 1) % 1 * COLS.length), D = L[(i * 5 + ci) % L.length], k = tkey(D, ci); let c;
+        try { c = makeCar(k, COLS[ci], o.path, o.off, o.dir, o.s); } catch (e) { CARS.splice(i, 1); i--; continue; }
+        c.rmw = 1; c.v = o.v; c.vf = o.vf || c.vf; if (o.tr) c.tr = o.tr; CARS[i] = c; try { carPose(c); } catch (e) { } n++; } } catch (e) { warn('sweep', e); } };
+    setInterval(sweep, 1200);
+    /* ...and the plain cars in the drives */
+    const ps = () => { for (let i = PLACES.length - 1; i >= 0; i--) if (PLACES[i].carP) PLACES.splice(i, 1); };
+    try { driveCar = function () { return { O: new Obj(), x: 0, y: 0, r: 1 }; }; } catch (e) { warn('driveCar', e); }
+    ps(); setInterval(ps, 3000);
+    setInterval(tick, 1500); setTimeout(tick, 500);
+  } catch (e) { warn('init failed', e); }
+})();
+
+/* ── THE HELIX: the spiral tower downtown, finished — a 50-storey residential landmark. Its façade twists a few degrees on every storey; inside it is a real building: a walk-in lobby, a lift core, and on every
+   floor flats with real layouts (studios and one-beds low down, two- and three-beds in the middle, penthouses near the top), an amenity floor, a sky lounge and a roof garden. You see the real city through the glass. ── */
+(function () {
+  'use strict';
+  const warn = (...a) => { try { console.error('[helixtower]', ...a); } catch (e) { } };
+  try {
+    if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof walkStep !== 'function' || typeof humanBuild !== 'function') return;
+    const TX = 225, TY = -987, PITCH = 4.2, PT = .45, CH = 3.75, HP = 17, HO = 18.2, NF = 50, TW = .04;     // centre; floor pitch; plate thickness; clear height; plate half-width, with its terrace; storeys; twist per storey
+    const zf = i => i === 0 ? .15 : 7.45 + (i - 1) * PITCH, th = i => i === 0 ? 0 : (i - 1) * TW;
+    const H = window.HELIX = { in: false, floor: 0, cool: 0, faces: 0 };
+    const K = Math.PI;
+    /* turn an Obj by a about the origin (its points, wall normals, texts and lights), copying into dst */
+    function turnInto(src, a, dst) { const c = Math.cos(a), s = Math.sin(a);
+      src.F.forEach(f => { const P = f.P.map(p => [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]]); let n = f.n ? nInt(f.n[0] * c - f.n[1] * s, f.n[0] * s + f.n[1] * c) : undefined;
+        const nf = new FaceC(P, f.col, f.bias, n); ['glow', 'a', 'line', 'seam', 'wall', 'back', 'det', 'soft'].forEach(k => { if (f[k] !== undefined) nf[k] = f[k]; }); dst.F.push(nf); });
+      src.T.forEach(t => { const q = Object.assign({}, t); q.x = t.x * c - t.y * s; q.y = t.x * s + t.y * c; if (t.n) q.n = [t.n[0] * c - t.n[1] * s, t.n[0] * s + t.n[1] * c]; dst.T.push(q); });
+      src.G.forEach(g => dst.G.push(Object.assign({}, g, { x: g.x * c - g.y * s, y: g.x * s + g.y * c }))); return dst; }
+    const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+    window.HELIXLIB = { TX, TY, PITCH, PT, CH, HP, HO, NF, zf, th, turnInto, rot };
+    /* ───────── the outside: podium, then fifty floors each turned a little, glass between white plates with a terrace ring, a crown and a mast ───────── */
+    const GLASS = ['#2a4a6a', '#315577'], LITE = '#f4d8a0';
+    function extFloor(i) { const O = new Obj(), z0 = zf(i), z1 = z0 + CH, seed = i * 7919 % 1000;
+      const pc = i % 2 ? '#e6e8ee' : '#d8dee6', pt = { top: '#f2f4f8' }, hole = i === 48 || i === 49;
+      if (!hole) O.box(-HO, HO, -HO, HO, z0 - PT, z0, pc, pt); else { const h = [1.7, 8.1, -2.1, 1.1]; O.box(-HO, h[0], -HO, HO, z0 - PT, z0, pc, pt); O.box(h[1], HO, -HO, HO, z0 - PT, z0, pc, pt); O.box(h[0], h[1], -HO, h[2], z0 - PT, z0, pc, pt); O.box(h[0], h[1], h[3], HO, z0 - PT, z0, pc, pt); }                      // the plate with its terrace ring (open over the penthouse stair)
+      for (let sd = 0; sd < 4; sd++) { const sx = [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]][sd], nrm = [[0, -1], [1, 0], [0, 1], [-1, 0]][sd];
+        const ax = sx[0] * HP, ay = sx[1] * HP, bx = sx[2] * HP, by = sx[3] * HP, N = 12;
+        for (let k = 0; k < N; k++) { const t0 = k / N, t1 = (k + 1) / N, p = [ax + (bx - ax) * t0, ay + (by - ay) * t0], q = [ax + (bx - ax) * t1, ay + (by - ay) * t1], lit = ((seed + sd * 13 + k * 31) % 5) === 0;
+          O.face([[p[0], p[1], z0], [q[0], q[1], z0], [q[0], q[1], z1], [p[0], p[1], z1]], GLASS[(k + i) % 2], { n: nInt(nrm[0], nrm[1]), bias: .06, glow: lit ? LITE : undefined });
+          const mx = p[0], my = p[1]; O.box(mx - .07, mx + .07, my - .07, my + .07, z0, z1, '#9aa6b2', { noTop: 1 }); }
+        const rx0 = Math.min(ax, bx) * HO / HP, rx1 = Math.max(ax, bx) * HO / HP, ry0 = Math.min(ay, by) * HO / HP, ry1 = Math.max(ay, by) * HO / HP;       // the glass balustrade along the terrace edge
+        const e = [nrm[0] * (HO - .12), nrm[1] * (HO - .12)];
+        if (nrm[1]) O.face([[rx0, e[1], z0], [rx1, e[1], z0], [rx1, e[1], z0 + 1.15], [rx0, e[1], z0 + 1.15]], '#8fb8c8', { n: nInt(0, nrm[1]), a: .55, bias: .1 }); else O.face([[e[0], ry0, z0], [e[0], ry1, z0], [e[0], ry1, z0 + 1.15], [e[0], ry0, z0 + 1.15]], '#8fb8c8', { n: nInt(nrm[0], 0), a: .55, bias: .1 });
+        for (let k = 0; k <= 6; k++) { const t = k / 6, px = (nrm[1] ? rx0 + (rx1 - rx0) * t : e[0]), py = (nrm[1] ? e[1] : ry0 + (ry1 - ry0) * t); O.box(px - .05, px + .05, py - .05, py + .05, z0, z0 + 1.2, '#c8ced6', { top: '#e8ecf0' }); }
+        if (nrm[1]) O.box(rx0, rx1, e[1] - .04, e[1] + .04, z0 + 1.15, z0 + 1.22, '#d8dde4', { noTop: 1 }); else O.box(e[0] - .04, e[0] + .04, ry0, ry1, z0 + 1.15, z0 + 1.22, '#d8dde4', { noTop: 1 }); }
+      return O; }
+    const EXT = new Obj();
+    for (let i = 1; i < NF; i++) turnInto(extFloor(i), th(i), EXT);
+    { const top = zf(NF - 1) + CH, a = th(NF - 1);                                                    // the roof plate, a parapet, the crown fins and a lit mast
+      const R = new Obj(); { const h = [1.7, 8.1, -2.1, 1.1], pc = '#e6e8ee', pt = { top: '#cfd6de' }, z0 = top, z1 = top + PT; R.box(-HO, h[0], -HO, HO, z0, z1, pc, pt); R.box(h[1], HO, -HO, HO, z0, z1, pc, pt); R.box(h[0], h[1], -HO, h[2], z0, z1, pc, pt); R.box(h[0], h[1], h[3], HO, z0, z1, pc, pt); } R.box(-HO, HO, -HO, -HO + .3, top + PT, top + 1.4, '#c8ced6'); R.box(-HO, HO, HO - .3, HO, top + PT, top + 1.4, '#c8ced6'); R.box(-HO, -HO + .3, -HO, HO, top + PT, top + 1.4, '#c8ced6'); R.box(HO - .3, HO, -HO, HO, top + PT, top + 1.4, '#c8ced6');
+      for (let k = 0; k < 8; k++) { const q = k / 8 * K * 2; R.box(Math.cos(q) * 9 - .25, Math.cos(q) * 9 + .25, Math.sin(q) * 9 - .25, Math.sin(q) * 9 + .25, top + PT, top + 16 + (k % 2) * 6, '#dfe4ea'); }
+      R.cyl(0, 0, .5, top + PT, top + 42, '#c8322a', { n: 8 }); R.glowDot(0, 0, top + 42.5, 1.1, '#ff4a3a'); turnInto(R, a, EXT); }
+    /* ───────── the builder: boxes in a frame (furniture → unit → floor), with optional collision ───────── */
+    class Bld {
+      constructor(O, C, zo) { this.O = O; this.C = C; this.tf = []; this.zo = zo || 0; }
+      push(f) { this.tf.push(f); return this; } pop() { this.tf.pop(); return this; }
+      m(u, d) { let p = [u, d]; for (let i = this.tf.length - 1; i >= 0; i--) p = this.tf[i](p[0], p[1]); return p; }
+      box(u0, u1, d0, d1, z0, z1, col, o) { const a = this.m(u0, d0), b = this.m(u1, d1); const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]); this.O.box(x0, x1, y0, y1, z0 + this.zo, z1 + this.zo, col, o); if (o && o.sol && this.C) this.C.push([x0, x1, y0, y1]); return this; }
+      cyl(u, d, r, z0, z1, col, o) { const p = this.m(u, d); this.O.cyl(p[0], p[1], r, z0 + this.zo, z1 + this.zo, col, o); if (o && o.sol && this.C) this.C.push([p[0] - r, p[0] + r, p[1] - r, p[1] + r]); return this; }
+      ball(u, d, z, r, col, o) { const p = this.m(u, d); this.O.ball(p[0], p[1], z + this.zo, r, col, o); return this; }
+      glow(u, d, z, r, col) { const p = this.m(u, d); this.O.glowDot(p[0], p[1], z + this.zo, r, col); return this; }
+      quad(u0, u1, d0, d1, z, col, o) { const a = this.m(u0, d0), b = this.m(u1, d0), c = this.m(u1, d1), e = this.m(u0, d1); this.O.face([[a[0], a[1], z + this.zo], [b[0], b[1], z + this.zo], [c[0], c[1], z + this.zo], [e[0], e[1], z + this.zo]], col, Object.assign({ bias: .3 }, o)); return this; }
+    }
+    const qturn = (k, ox, oy) => (u, d) => { for (let i = 0; i < k; i++) { const t = u; u = -d; d = t; } return [u + ox, d + oy]; };
+    const rnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const PAL = [
+      { wall: '#efe9de', floor: '#b8946a', sofa: '#6a7480', acc: '#c8a040', wood: '#8a5a32', rug: '#d8d0c0', bed: '#e8e4dc', tile: '#e4e8ea' },
+      { wall: '#e8e8ea', floor: '#8a7a68', sofa: '#3a4252', acc: '#c85a3a', wood: '#5a4a3a', rug: '#a8aab0', bed: '#d8dce4', tile: '#d8dee2' },
+      { wall: '#f0ece4', floor: '#c8b898', sofa: '#8a6a52', acc: '#2a6a5a', wood: '#a07040', rug: '#e0d4c0', bed: '#f2ede4', tile: '#eceae4' },
+      { wall: '#e6e2da', floor: '#5a4a3e', sofa: '#2a2e36', acc: '#d8b060', wood: '#2a2420', rug: '#c8c0b0', bed: '#d0d4dc', tile: '#cfd4d8' }];
+    const F = {
+      sofa(b, u, d, len, pal, dir) { b.push(qturn(dir || 0, u, d)); b.box(-len / 2, len / 2, -.5, .5, 0, .4, pal.sofa, { sol: 1 }); b.box(-len / 2, len / 2, -.5, -.2, .4, .95, pal.sofa); b.box(-len / 2, -len / 2 + .22, -.5, .5, .4, .68, pal.sofa); b.box(len / 2 - .22, len / 2, -.5, .5, .4, .68, pal.sofa); const n = Math.max(2, Math.round(len / .8)); for (let k = 0; k < n; k++) b.box(-len / 2 + .24 + k * (len - .48) / n, -len / 2 + .22 + (k + 1) * (len - .48) / n - .02, -.2, .46, .4, .56, '#ece8e0'); b.box(-len / 2 + .3, -len / 2 + .75, -.35, -.15, .62, .9, pal.acc); b.pop(); },
+      armchair(b, u, d, pal, dir) { b.push(qturn(dir || 0, u, d)); b.box(-.45, .45, -.45, .45, 0, .4, pal.sofa, { sol: 1 }); b.box(-.45, .45, -.45, -.2, .4, .9, pal.sofa); b.box(-.45, -.3, -.45, .45, .4, .65, pal.sofa); b.box(.3, .45, -.45, .45, .4, .65, pal.sofa); b.pop(); },
+      coffee(b, u, d, pal) { b.box(u - .6, u + .6, d - .35, d + .35, .36, .42, pal.wood, { sol: 1 }); [[-.55, -.3], [.55, -.3], [-.55, .3], [.55, .3]].forEach(([x, y]) => b.box(u + x - .03, u + x + .03, d + y - .03, d + y + .03, 0, .36, '#2a2a2e')); b.box(u - .15, u + .15, d - .1, d + .1, .42, .5, '#e8e4dc'); b.cyl(u + .35, d + .05, .08, .42, .56, '#2a8a5a', { n: 6 }); },
+      rug(b, u, d, w, h, pal) { b.box(u - w / 2, u + w / 2, d - h / 2, d + h / 2, 0, .02, pal.rug); b.box(u - w / 2 + .15, u + w / 2 - .15, d - h / 2 + .15, d + h / 2 - .15, .02, .025, pal.acc); },
+      tvunit(b, u, d, len, dir, pal) { b.push(qturn(dir || 0, u, d)); b.box(-len / 2, len / 2, -.25, .25, 0, .5, pal.wood, { sol: 1 }); b.box(-.75, .75, -.04, .04, .9, 1.7, '#101216'); b.box(-.05, .05, -.1, .1, .5, .9, '#2a2a2e'); b.box(-.7, .7, -.05, -.04, .92, 1.68, '#1a2a4a', { glow: '#7aa0d0' }); b.pop(); },
+      dining(b, u, d, n, pal, dir) { b.push(qturn(dir || 0, u, d)); const L = n > 4 ? 2.4 : 1.8; b.box(-L / 2, L / 2, -.46, .46, .72, .78, pal.wood, { sol: 1 }); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, y]) => b.box(x * (L / 2 - .1) - .04, x * (L / 2 - .1) + .04, y * .38 - .04, y * .38 + .04, 0, .72, '#2a2a2e')); const cs = n > 4 ? 3 : 2; for (let k = 0; k < cs; k++) { const x = -L / 2 + .45 + k * (L - .9) / Math.max(1, cs - 1); [-1, 1].forEach(sd => { b.box(x - .22, x + .22, sd * .8 - .22, sd * .8 + .22, .42, .47, '#c8b898'); b.box(x - .22, x + .22, sd * 1.0 - .02, sd * 1.0 + .02, .47, .95, '#c8b898'); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([p, q]) => b.box(x + p * .2 - .02, x + p * .2 + .02, sd * .8 + q * .2 - .02, sd * .8 + q * .2 + .02, 0, .42, '#2a2a2e')); }); } b.cyl(0, 0, .12, .78, .92, '#e8e4dc', { n: 6 }); b.cyl(0, 0, .35, 1.55, 1.7, '#f0e8d0', { n: 10 }); b.pop(); },
+      kitchen(b, u0, u1, d, pal, island) { const L = u1 - u0; b.box(u0, u1, d, d + .62, 0, .88, pal.wood, { sol: 1 }); b.box(u0, u1, d - .02, d + .66, .88, .93, '#d8d8d4'); b.box(u0, u1, d, d + .03, .93, 1.15, '#d8dce0'); for (let x = u0; x < u1 - .5; x += .6) { b.box(x + .55, x + .57, d + .62, d + .64, .05, .85, '#3a3028'); b.box(x + .2, x + .38, d + .64, d + .67, .6, .66, '#c8c8c4'); } b.box(u0, u1, d, d + .35, 1.5, 2.3, pal.wood); for (let x = u0 + .6; x < u1 - .3; x += .6) b.box(x - .01, x + .01, d + .35, d + .37, 1.52, 2.28, '#3a3028');
+        b.box(u0 + L * .45, u0 + L * .45 + .6, d + .05, d + .55, .93, .96, '#1a1a1e'); b.box(u0 + L * .45 - .3, u0 + L * .45 + .9, d + .05, d + .3, 2.3, 2.6, '#9aa0a8'); b.box(u0 + L * .65, u0 + L * .65 + .24, d + .2, d + .4, .93, 1.25, '#c8c8c8'); b.box(u0 + L * .3, u0 + L * .3 + .5, d + .1, d + .5, .88, .93, '#aab0b8');
+        b.box(u1 - .9, u1 - .1, d - .05, d + .7, 0, 1.95, '#d8dce0', { sol: 1 });
+        if (island) { b.box(u0 + .5, u0 + .5 + island, d + 1.6, d + 2.5, 0, .92, pal.wood, { sol: 1 }); b.box(u0 + .4, u0 + .6 + island, d + 1.5, d + 2.6, .92, .98, '#e8e8e4'); for (let k = 0; k < 3; k++) { const x = u0 + .9 + k * .6; b.cyl(x, d + 2.95, .18, .4, .68, '#6a4a2a', { n: 8 }); b.cyl(x, d + 2.95, .03, 0, .4, '#2a2a2e', { n: 5 }); } } },
+      bed(b, u, d, w, pal, dir) { b.push(qturn(dir || 0, u, d)); b.box(-w / 2, w / 2, -1.1, 1.1, 0, .32, pal.wood, { sol: 1 }); b.box(-w / 2 + .04, w / 2 - .04, -1.05, 1.05, .32, .55, pal.bed); b.box(-w / 2 + .04, w / 2 - .04, -.1, 1.05, .55, .62, pal.acc); b.box(-w / 2, w / 2, -1.14, -1.0, 0, 1.25, pal.wood); [-1, 1].forEach(s => b.box(s * w * .22 - .3, s * w * .22 + .3, -.95, -.55, .55, .7, '#ffffff')); b.box(-w / 2 - .5, -w / 2 - .1, -1.05, -.65, 0, .5, pal.wood, { sol: 1 }); b.box(w / 2 + .1, w / 2 + .5, -1.05, -.65, 0, .5, pal.wood, { sol: 1 }); b.cyl(-w / 2 - .3, -.85, .12, .5, .75, '#f0e8d0', { n: 6 }); b.cyl(w / 2 + .3, -.85, .12, .5, .75, '#f0e8d0', { n: 6 }); b.box(-.4, .4, 1.1, 1.3, 0, .5, pal.sofa); b.pop(); },
+      wardrobe(b, u0, u1, d, depth, pal) { b.box(u0, u1, d, d + depth, 0, 2.5, pal.wood, { sol: 1 }); for (let x = u0 + .5; x < u1 - .2; x += .5) b.box(x - .01, x + .01, d + depth, d + depth + .02, .05, 2.45, '#3a3028'); },
+      desk(b, u, d, dir, pal) { b.push(qturn(dir || 0, u, d)); b.box(-.7, .7, -.35, .35, .72, .76, pal.wood, { sol: 1 }); b.box(-.68, -.62, -.33, .33, 0, .72, '#2a2a2e'); b.box(.62, .68, -.33, .33, 0, .72, '#2a2a2e'); b.box(-.35, .35, -.05, .05, .76, 1.2, '#101216'); b.box(-.34, .34, -.06, -.05, .78, 1.18, '#1a2a4a', { glow: '#7aa0d0' }); b.box(-.25, .25, .05, .25, .76, .78, '#c8c8c8'); b.box(-.25, .25, .6, 1.0, .42, .5, '#2a2e36'); b.box(-.25, .25, .95, 1.0, .5, 1.0, '#2a2e36'); b.pop(); },
+      plant(b, u, d, h) { b.box(u - .22, u + .22, d - .22, d + .22, 0, .35, '#7a5a42'); b.cyl(u, d, .04, .35, .35 + h * .6, '#5a4028', { n: 5 }); b.ball(u, d, .35 + h * .7, h * .28, '#3f8a3e', { n: 8 }); b.ball(u + .1, d - .1, .35 + h * .5, h * .2, '#4f9a4a', { n: 6 }); },
+      lamp(b, u, d, h) { b.cyl(u, d, .03, 0, h, '#2a2a2e', { n: 5 }); b.cyl(u, d, .17, h, h + .24, '#f6ecd0', { n: 8 }); b.glow(u, d, h + .12, .24, '#fff0c0'); },
+      art(b, u0, u1, d, z0, z1, col, col2) { b.box(u0, u1, d, d + .05, z0, z1, '#1a1a1e'); b.box(u0 + .04, u1 - .04, d + .05, d + .06, z0 + .04, z1 - .04, col); b.box(u0 + (u1 - u0) * .25, u0 + (u1 - u0) * .6, d + .06, d + .07, z0 + (z1 - z0) * .3, z0 + (z1 - z0) * .75, col2); },
+      toilet(b, u, d, dir) { b.push(qturn(dir || 0, u, d)); b.box(-.2, .2, -.35, .15, 0, .38, '#f4f4f2', { sol: 1 }); b.box(-.2, .2, .15, .3, 0, .8, '#f4f4f2'); b.box(-.18, .18, -.3, .1, .38, .42, '#e8e8e6'); b.pop(); },
+      vanity(b, u0, u1, d, pal) { b.box(u0, u1, d, d + .5, 0, .85, pal.wood, { sol: 1 }); b.box(u0 - .02, u1 + .02, d - .02, d + .52, .85, .9, '#e4e4e0'); const n = Math.max(1, Math.round((u1 - u0) / .8)); for (let k = 0; k < n; k++) { const c = u0 + (k + .5) * (u1 - u0) / n; b.box(c - .22, c + .22, d + .08, d + .42, .9, .93, '#f4f4f2'); b.box(c - .015, c + .015, d + .02, d + .06, .93, 1.2, '#b8bcc0'); } b.box(u0 + .1, u1 - .1, d, d + .03, 1.0, 1.9, '#cfd8dc', { glow: '#e8f0f4' }); },
+      tub(b, u, d, L, dir) { b.push(qturn(dir || 0, u, d)); b.box(-L / 2, L / 2, -.4, .4, 0, .55, '#f6f6f4', { sol: 1 }); b.box(-L / 2 + .06, L / 2 - .06, -.34, .34, .5, .56, '#c8dce8'); b.cyl(-L / 2 + .15, 0, .03, .56, .8, '#b8bcc0', { n: 5 }); b.pop(); },
+      shower(b, u0, u1, d0, d1, pal) { b.box(u0, u1, d0, d1, 0, .06, pal.tile); b.box(u1 - .03, u1, d0, d1, .06, 2.0, '#cfe4ee', { a: .5 }); b.box(u0, u1, d1 - .03, d1, .06, 2.0, '#cfe4ee', { a: .5 }); b.cyl((u0 + u1) / 2, d0 + .1, .03, 1.2, 2.2, '#b8bcc0', { n: 5 }); },
+      bookcase(b, u0, u1, d, depth, pal) { b.box(u0, u1, d, d + depth, 0, 2.3, pal.wood, { sol: 1 }); const r = rnd(Math.round(u0 * 100 + d * 10) + 7); for (let z = .3; z < 2.2; z += .38) for (let x = u0 + .05; x < u1 - .1; x += .13) { const h = .18 + r() * .16; b.box(x, x + .1, d + depth, d + depth + .02, z, z + h, ['#8a2a2a', '#2a4a8a', '#2a6a3a', '#c8a02a', '#5a2a6a', '#d8d0c0'][(r() * 6) | 0]); } }
+    };
+    /* ───────── walls with doorways, and a flat's plan ───────── */
+    const WT = .12, DH = 2.2, D = 9.6, R2 = 4.2, HALL = 1.4;
+    function wall(b, pal, ax, pos, a0, a1, gaps, o) { o = o || {}; const col = o.col || pal.wall, h = o.h || CH; const g = (gaps || []).slice().sort((p, q) => p[0] - q[0]); let c = a0;
+      const seg = (s, e) => { if (e - s < .01) return; if (ax === 'd') b.box(s, e, pos - WT / 2, pos + WT / 2, 0, h, col, { sol: 1 }); else b.box(pos - WT / 2, pos + WT / 2, s, e, 0, h, col, { sol: 1 }); };
+      g.forEach(([s, e]) => { seg(c, s); if (ax === 'd') { b.box(s, e, pos - WT / 2, pos + WT / 2, DH, h, col); b.box(s - .04, s, pos - .08, pos + .08, 0, DH, '#e8e4dc'); b.box(e, e + .04, pos - .08, pos + .08, 0, DH, '#e8e4dc'); } else { b.box(pos - WT / 2, pos + WT / 2, s, e, DH, h, col); b.box(pos - .08, pos + .08, s - .04, s, 0, DH, '#e8e4dc'); b.box(pos - .08, pos + .08, e, e + .04, 0, DH, '#e8e4dc'); } c = e; }); seg(c, a1); }
+    const floorQ = (b, u0, u1, d0, d1, col, z) => b.quad(u0, u1, d0, d1, z == null ? .02 : z, col);
+    const tileRoom = (b, pal, u0, u1, d0, d1) => { floorQ(b, u0, u1, d0, d1, pal.tile, .03); };
+    function bath(b, pal, u0, u1, d0, d1, master) { tileRoom(b, pal, u0, u1, d0, d1); const w = u1 - u0;
+      F.toilet(b, u0 + .5, d1 - .5, 2); F.vanity(b, u0 + .1, Math.min(u1 - .1, u0 + 1.7), d0 + .02, pal);
+      if (w > 2.6) F.tub(b, u1 - 1.1, d1 - .5, 1.6, 0); else F.shower(b, u1 - .9, u1 - .05, d1 - 1.2, d1 - .05, pal);
+      if (master && w > 3.4) F.shower(b, u0 + .1 + 1.8, u0 + 2.9, d0 + .1, d0 + 1.1, pal); b.box(u0 + .05, u0 + .5, d0 + 1.0, d0 + 1.04, .9, 1.9, '#e8e4dc'); }
+    /* spec: { u0, L (the far end), bedStart, door:[a,b], beds:[{u0,u1,master}], pal } — the living zone is u0…bedStart, the hall strip runs behind the bedrooms */
+    function flat(b, pal, spec) { const { u0, L, bedStart, beds, door } = spec;
+      floorQ(b, u0, L, 0, D, pal.floor);
+      wall(b, pal, 'd', 0, Math.max(u0, 9.6), L, [door], { col: '#dcd6ca' }); wall(b, pal, 'u', L, 0, D, [], { col: '#dcd6ca' });
+      const fc = (door[0] + door[1]) / 2; b.box(fc - .5, fc + .5, -.2, -.1, .1, DH - .1, '#5a3a26'); b.box(fc + .35, fc + .45, -.25, -.2, 1.0, 1.1, '#c8a040'); b.box(fc - .08, fc + .08, -.25, -.2, 1.55, 1.65, '#c8a040'); b.glow(fc, -.4, 2.5, .3, '#fff0c0');
+      /* the hall strip & the rooms row */
+      const hallG = [], rowG = [];
+      beds.forEach((bd, k) => { const w = bd.u1 - bd.u0, p0 = bd.u0 + .3, p1 = bd.u0 + 1.3; hallG.push([p0, p1]); rowG.push([p0, p1]);
+        floorQ(b, bd.u0, bd.u1, R2, D, bd.master ? pal.rug : pal.floor, .03); wall(b, pal, 'u', bd.u0 - .1, HALL, D, []);
+        const cx = bd.u0 + 1.5, ex = bd.u1 - .1, rw = ex - cx;                                                                    // the rooms row under this bedroom
+        wall(b, pal, 'u', bd.u0 + 1.4, HALL, R2, []);
+        if (bd.master && rw > 4.2) { const cw = 2.2; wall(b, pal, 'u', cx + cw, HALL, R2, []); rowG.push([cx + .6, cx + 1.6], [cx + cw + .6, cx + cw + 1.6]); floorQ(b, cx, cx + cw, HALL, R2, pal.floor, .03); F.wardrobe(b, cx + .1, cx + cw - .1, HALL + .06, .5, pal); b.box(cx + .1, cx + cw - .1, R2 - .6, R2 - .1, 0, .45, pal.wood); bath(b, pal, cx + cw + .1, ex, HALL + .06, R2 - .06, true); }
+        else if (!bd.master && rw >= 2.0 && !bd.util) { hallG.push([cx + rw / 2 - .5, cx + rw / 2 + .5]); bath(b, pal, cx, ex, HALL + .06, R2 - .06, false); }
+        else { hallG.push([cx + rw / 2 - .5, cx + rw / 2 + .5]); tileRoom(b, pal, cx, ex, HALL, R2); b.box(cx + .1, cx + .7, HALL + .1, HALL + .7, 0, .9, '#e8e8ec', { sol: 1 }); b.box(cx + .8, cx + 1.4, HALL + .1, HALL + .7, 0, .9, '#e8e8ec', { sol: 1 }); b.box(cx + .1, ex - .1, R2 - .6, R2 - .1, 0, 2.3, pal.wood); }
+        F.bed(b, (bd.u0 + bd.u1) / 2, R2 + 1.3, bd.master ? 1.9 : 1.5, pal, 0); F.wardrobe(b, bd.u1 - 2.3, bd.u1 - .2, D - .55, .5, pal); F.desk(b, bd.u0 + .9, D - .55, 2, pal); F.plant(b, bd.u1 - .5, R2 + .6, 1.2); F.lamp(b, bd.u0 + .4, D - .4, 1.5);
+        F.art(b, (bd.u0 + bd.u1) / 2 - .6, (bd.u0 + bd.u1) / 2 + .6, R2 + .08, 1.5, 2.3, ['#2a4a6a', '#6a2a3a', '#2a6a5a'][k % 3], pal.acc); if (bd.master) { F.sofa(b, bd.u0 + 1.4, D - 1.0, 1.4, pal, 2); b.box(bd.u0 + .7, bd.u0 + 2.1, D - 1.7, D - 1.1, 0, .02, pal.acc); } });
+      wall(b, pal, 'd', HALL, bedStart - .1, L - .1, hallG); wall(b, pal, 'd', R2, bedStart - .1, L - .1, rowG);
+      floorQ(b, bedStart, L, 0, HALL, pal.rug, .03);
+      /* the living zone: kitchen on the back wall, dining, the lounge facing a TV wall, a rug, plants, lamps, art */
+      const lw = bedStart - u0 - .2, lu = u0;
+      F.kitchen(b, lu + .15, lu + Math.min(lw - .2, 6.8), .05, pal, lw > 8 ? 2.2 : 0); tileRoom(b, pal, lu + .1, lu + Math.min(lw - .2, 6.8), 0, 3.2);
+      if (lw > 8) { F.dining(b, lu + 3.6, 6.9, 6, pal, 0); } else { F.dining(b, lu + 2.6, 6.2, 4, pal, 0); }
+      const lx = lu + lw - 2.4; F.rug(b, lx, lw > 8 ? 4.2 : 3.6, 3.4, 2.8, pal); F.sofa(b, lx, lw > 8 ? 6.0 : 5.5, 2.4, pal, 2); F.coffee(b, lx, lw > 8 ? 4.4 : 4.0, pal); F.tvunit(b, lx, lw > 8 ? 2.1 : 1.8, 2.0, 0, pal); F.armchair(b, lx - 1.7, 4.4, pal, 1); F.armchair(b, lx + 1.7, 4.4, pal, 3);
+      F.plant(b, lu + .4, D - .5, 1.6); F.plant(b, lu + lw - .4, D - .5, 1.8); F.lamp(b, lx + 1.8, 5.6, 1.5); F.art(b, lx - .8, lx + .8, .08, 1.5, 2.4, '#1a4a6a', pal.acc); F.bookcase(b, lu + lw - .6, lu + lw - .15, 1.0, .35, pal);
+    }
+    /* ───────── the floors ───────── */
+    const BAND = i => i === 0 ? 'lobby' : i === 1 ? 'amen' : i <= 14 ? 'split' : i <= 32 ? 'two' : i <= 46 ? 'three' : 'pent';
+    const NAMES = { 1: 'Amenities — pool · gym · spa · cinema · lounge', 47: 'Penthouse — entry', 48: 'Penthouse — bedrooms', 49: 'Penthouse — media & spa', 50: 'Roof — pool deck' };
+    const rectTf = k => (u, d) => { let x = -HP + u, y = -7.4 - d; for (let q = 0; q < k; q++) { const t = x; x = -y; y = t; } return [x, y]; };
+    function core(b, O, z0, pal, i) {
+      O.box(-5.4, 5.4, -5.4, 5.4, z0, z0 + CH, '#c4c8d0', { top: '#c4c8d0' }); b.C.push([-5.4, 5.4, -5.4, 5.4]);
+      for (let k = 0; k < 4; k++) { const x = -3.3 + k * 2.2; O.box(x - .5, x + .5, -5.46, -5.4, z0, z0 + 2.3, '#aab2ba'); O.box(x - .01, x + .01, -5.47, -5.46, z0, z0 + 2.3, '#4a4e56'); O.box(x - .5, x + .5, -5.5, -5.4, z0 + 2.3, z0 + 2.45, '#2a2e36'); O.glowDot(x, -5.52, z0 + 2.6, .12, k % 2 ? '#7fe8a0' : '#ff6a4a'); }
+      O.box(-.25, .25, -5.5, -5.4, z0 + 1.0, z0 + 1.25, '#e8e8e8', { glow: '#ffd24a' }); O.text(0, -5.52, z0 + 3.15, i === 0 ? 'LOBBY' : 'LEVEL ' + i, { size: .34, col: '#ffd24a', face: 'y', n: [0, -1] });
+      O.box(-5.5, -5.4, -1.0, 1.0, z0, z0 + 2.1, '#8a9098'); O.text(-5.52, 0, z0 + 2.3, 'STAIRS', { size: .22, col: '#ffffff', face: 'x', n: [-1, 0] }); O.box(5.4, 5.5, -1.0, 1.0, z0, z0 + 2.1, '#8a9098'); O.text(5.52, 0, z0 + 2.3, 'REFUSE', { size: .22, col: '#ffffff', face: 'x', n: [1, 0] }); }
+    function corridor(b, O, z0, pal, i) { const cc = ['#5a4a6a', '#3a4a5a', '#5a3a3a', '#3a5a4a'][i % 4];
+      [[-7.4, 7.4, -7.4, -5.4], [-7.4, 7.4, 5.4, 7.4], [-7.4, -5.4, -5.4, 5.4], [5.4, 7.4, -5.4, 5.4]].forEach(([x0, x1, y0, y1]) => { O.face([[x0, y0, z0 + .02], [x1, y0, z0 + .02], [x1, y1, z0 + .02], [x0, y1, z0 + .02]], cc, { bias: .3 }); });
+      for (let k = -3; k <= 3; k++) { [[k * 2, -6.4], [k * 2, 6.4], [-6.4, k * 2], [6.4, k * 2]].forEach(([x, y]) => O.glowDot(x, y, z0 + CH - .15, .35, '#fff4d8')); }
+      [[-7.3, 0], [7.3, 0], [0, 7.3]].forEach(([x, y]) => O.box(x - .4, x + .4, y - .3, y + .3, z0, z0 + .5, '#6a5a4a')); O.ball(-6.3, 6.3, z0 + .6, .5, '#3f8a3e', { n: 8 }); }
+    const HOLE = [1.7, 8.1, -2.1, 1.1];
+    function holeQuad(CE, z, hole) { const q = (x0, x1, y0, y1) => CE.face([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], '#f2eee6', { bias: .3 }); if (!hole) q(-HP, HP, -HP, HP); else { q(-HP, HOLE[0], -HP, HP); q(HOLE[1], HP, -HP, HP); q(HOLE[0], HOLE[1], -HP, HOLE[2]); q(HOLE[0], HOLE[1], HOLE[3], HP); } }
+    function mkFloor(i) { const O = new Obj(), CE = new Obj(), C = [], A = [], z0 = zf(i), pal = PAL[(i * 3) % 4], b = new Bld(O, C, z0), band = BAND(i), r = rnd(i * 977 + 13);
+      if (band === 'pent') { O.box(-4.6, -1.6, -5.4, -2.2, z0, z0 + CH, '#c4c8d0', { top: '#c4c8d0' }); C.push([-4.6, -1.6, -5.4, -2.2]); [-4.1, -2.1].forEach(x => { O.box(x - .5, x + .5, -5.46, -5.4, z0, z0 + 2.3, '#aab2ba'); }); O.box(-4.6, -1.6, -5.5, -5.4, z0 + 2.3, z0 + 2.45, '#2a2e36'); O.glowDot(-3.1, -5.52, z0 + 2.6, .12, '#7fe8a0'); O.text(-3.1, -5.52, z0 + 3.05, 'PENTHOUSE LIFT', { size: .22, col: '#ffd24a', face: 'y', n: [0, -1] }); A.push({ x: -3.1, y: -6.3, r: 2.6, h: '🛗 Press E — the lift', f: () => H.openLift() }); }
+      else { core(b, O, z0, pal, i); corridor(b, O, z0, pal, i); A.push({ x: 0, y: -6.4, r: 3.4, h: '🛗 Press E — the lifts', f: () => H.openLift() }); }
+      holeQuad(CE, z0 + CH, i >= 47 && i <= 49);
+      if (band === 'amen') amenity(b, O, C, A, z0, CE);
+      else if (band === 'pent') penthouse(b, O, C, A, z0, CE, i);
+      else for (let k = 0; k < 4; k++) { const pp = PAL[(i + k * 5 + (i >> 2)) % 4];
+        b.push(qturn(k, 0, 0)); b.push((u, d) => [-HP + u, -7.4 - d]);
+        if (band === 'split') { flat(b, pp, { u0: 0, L: 12.2, bedStart: 6.8, door: [10.4, 11.5], beds: [{ u0: 6.8, u1: 12.1 }] }); flat(b, PAL[(i + k * 5 + 1) % 4], { u0: 12.2, L: 24.4, bedStart: 19.0, door: [17.5, 18.6], beds: [{ u0: 19.0, u1: 24.3 }] }); }
+        else if (band === 'two') flat(b, pp, { u0: 0, L: 24.4, bedStart: 11.5, door: [12.4, 13.5], beds: [{ u0: 11.5, u1: 16.4 }, { u0: 16.6, u1: 24.3, master: true }] });
+        else flat(b, pp, { u0: 0, L: 24.4, bedStart: 9.6, door: [12.4, 13.5], beds: [{ u0: 9.6, u1: 14.0 }, { u0: 14.2, u1: 18.8, util: true }, { u0: 19.0, u1: 24.3, master: true }] });
+        b.pop(); b.pop(); }
+      const W = new Obj(), WC = new Obj(); turnInto(O, th(i), W); turnInto(CE, th(i), WC); return { i, O: W, CE: WC, C, A, faces: W.F.length + WC.F.length }; }
+    /* ───────── amenity floor ───────── */
+    function amenity(b, O, C, A, z0, CE) { const pal = PAL[1], S = .02;
+      /* S rect: the gym */
+      b.push(qturn(0, 0, 0)); b.push((u, d) => [-HP + u, -7.4 - d]);
+      floorQ(b, 0, 24.4, 0, D, '#2a2e34', S); wall(b, pal, 'd', 0, 9.6, 24.4, [[12.4, 14.0]], { col: '#dcd6ca' }); wall(b, pal, 'u', 24.4, 0, D, []);
+      for (let k = 0; k < 6; k++) { const u = 2 + k * 1.5; b.box(u - .35, u + .35, 6.6, 7.9, .0, .3, '#2a2a2e', { sol: 1 }); b.box(u - .3, u + .3, 7.3, 7.9, .3, 1.35, '#3a3e46'); b.box(u - .25, u + .25, 6.6, 6.7, 1.0, 1.35, '#101216', { glow: '#7aa0d0' }); b.box(u - .03, u + .03, 6.7, 6.8, .9, 1.0, '#c8c8c8'); }
+      for (let k = 0; k < 3; k++) { const u = 12 + k * 2.2; b.box(u - .6, u + .6, 5.6, 6.6, 0, .5, '#2a2e36', { sol: 1 }); b.box(u - .4, u + .4, 5.8, 6.4, .5, 1.1, '#c85a3a'); }
+      b.box(2, 11, 1.2, 1.4, .0, 1.9, '#c8ced6'); for (let k = 0; k < 8; k++) { const u = 2.3 + k * 1.1; b.cyl(u, 1.5, .24, 1.0 + (k % 3) * .1, 1.18 + (k % 3) * .1, '#1a1a1e', { n: 8 }); b.box(u - .03, u + .03, 1.4, 1.55, .9, 1.0, '#c8c8c8'); }
+      b.box(15, 22, 1.5, 4.5, 0, .02, '#7a4a2a'); [[16, 2], [18, 3], [20.2, 2.2], [21.2, 4]].forEach(([u, d]) => { b.box(u - .4, u + .4, d - .4, d + .4, 0, .45, '#3a3e46', { sol: 1 }); b.box(u - .3, u + .3, d - .3, d + .3, .45, .95, '#c85a3a'); });
+      b.box(.1, 12, D - .06, D, .0, 2.4, '#cfe0e8', { a: .3 }); b.box(2.5, 6.5, 8.0, 9.0, 0, .02, '#5a3a9a'); b.cyl(21, 8.5, .5, 0, .5, '#7a4a2a', { n: 8, sol: 1 }); b.pop(); b.pop();
+      /* E rect: the indoor pool and the spa */
+      b.push(qturn(1, 0, 0)); b.push((u, d) => [-HP + u, -7.4 - d]);
+      floorQ(b, 0, 24.4, 0, D, '#cfd8de', S); wall(b, pal, 'd', 0, 9.6, 24.4, [[12.4, 14.0]], { col: '#dcd6ca' }); wall(b, pal, 'u', 24.4, 0, D, []);
+      b.box(2, 18, 2.0, 7.0, -1.2, .0, '#e8f0f4'); b.quad(2.05, 17.95, 2.05, 6.95, -.1, '#3ab0e0', { a: .75, glow: '#8adcf8' }); b.box(1.7, 18.3, 1.7, 2.0, 0, .12, '#e8e4d8'); b.box(1.7, 18.3, 7.0, 7.3, 0, .12, '#e8e4d8'); b.box(1.7, 2.0, 2.0, 7.0, 0, .12, '#e8e4d8'); b.box(18.0, 18.3, 2.0, 7.0, 0, .12, '#e8e4d8'); C.push(...[[2, 18, 2, 7]].map(r => { const p = b.m(r[0], r[2]), q = b.m(r[1], r[3]); return [Math.min(p[0], q[0]), Math.max(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[1], q[1])]; }));
+      for (let k = 0; k < 5; k++) { const u = 3 + k * 3; b.box(u - .4, u + .4, 7.8, 9.2, 0, .35, '#f2f2ee', { sol: 1 }); b.box(u - .4, u + .4, 8.8, 9.2, .35, .85, '#f2f2ee'); }
+      b.cyl(21.5, 3, 1.5, -.5, .55, '#c8c8c4', { n: 12, sol: 1 }); b.cyl(21.5, 3, 1.3, .55, .56, '#5ac0e8', { n: 12 }); b.box(19.5, 24, 6.5, 9.2, 0, 2.3, '#a8784a', { sol: 1 }); b.box(19.6, 23.9, 6.6, 6.7, .2, 2.2, '#c8985a'); b.box(19.6, 20.6, 6.5, 7.6, .0, .5, '#7a5230');
+      b.pop(); b.pop();
+      /* N rect: lounge, library, coworking */
+      b.push(qturn(2, 0, 0)); b.push((u, d) => [-HP + u, -7.4 - d]);
+      floorQ(b, 0, 24.4, 0, D, '#b8946a', S); wall(b, pal, 'd', 0, 9.6, 24.4, [[12.4, 14.0]], { col: '#dcd6ca' }); wall(b, pal, 'u', 24.4, 0, D, []);
+      F.bookcase(b, 11, 22, .15, .4, pal); F.sofa(b, 6, 5.0, 2.8, PAL[0], 0); F.sofa(b, 10, 3.0, 2.4, PAL[0], 1); F.coffee(b, 6, 3.4, PAL[0]); F.rug(b, 7, 3.6, 4.5, 3.2, PAL[0]); F.armchair(b, 3.6, 3.4, PAL[0], 1); F.lamp(b, 8.8, 5.4, 1.5);
+      for (let k = 0; k < 3; k++) { F.desk(b, 13 + k * 3.2, 7.2, 2, PAL[2]); b.box(13 + k * 3.2 - .3, 13 + k * 3.2 + .3, 8.0, 8.6, .4, .5, '#2a2e36'); }
+      b.box(13, 23, 3.2, 5.4, .75, .8, '#8a5a32', { sol: 1 }); for (let k = 0; k < 5; k++) { [3.0, 5.6].forEach(d => b.box(13.6 + k * 1.9, 14.2 + k * 1.9, d, d + .5, .42, .47, '#2a2e36')); } F.plant(b, 1, 1.5, 1.8); F.plant(b, 23.5, 8.8, 1.8); b.pop(); b.pop();
+      /* W rect: the screening room and the yoga studio */
+      b.push(qturn(3, 0, 0)); b.push((u, d) => [-HP + u, -7.4 - d]);
+      floorQ(b, 0, 24.4, 0, D, '#3a2a3a', S); wall(b, pal, 'd', 0, 9.6, 24.4, [[12.4, 14.0]], { col: '#dcd6ca' }); wall(b, pal, 'u', 24.4, 0, D, []); wall(b, pal, 'u', 12.4, 0, D, [[4.4, 5.6]]);
+      b.box(13.5, 23.5, D - .8, D - .6, .5, 3.1, '#e8e8ec', { glow: '#a8c8f0' }); for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) { const u = 14.6 + k * 2.2, d = 1.4 + r * 1.9; b.box(u - .5, u + .5, d - .45, d + .45, 0 + r * .15, .5 + r * .15, '#6a1a2a', { sol: 1 }); b.box(u - .5, u + .5, d - .45, d - .2, .5 + r * .15, 1.1 + r * .15, '#6a1a2a'); }
+      b.box(.5, 11.5, 0, D, 0, .03, '#d8c8a8'); for (let k = 0; k < 6; k++) { b.box(1.5 + k * 1.5, 2.5 + k * 1.5, 2.5 + (k % 2) * 3, 4.5 + (k % 2) * 3, .03, .05, ['#5a8a6a', '#8a5a8a', '#5a7aa0'][k % 3]); } b.box(.1, 12.3, D - .06, D, 0, 2.4, '#cfe0e8', { a: .3 }); F.plant(b, 1, 1, 1.8); b.pop(); b.pop(); }
+    /* ───────── the penthouse: three levels, one home ───────── */
+    const SH = { x0: 2.2, x1: 7.6, y0: -1.6, y1: .6 };                                       // the staircase's footprint (floor frame); the plates above it are open by this much, plus a margin
+    function stairs(O, C, z0, up) { const n = 20, sw = SH.x1 - SH.x0, st = sw / n, rise = PITCH / n;
+      for (let k = 0; k < n; k++) O.box(SH.x0 + k * st, SH.x0 + (k + 1) * st, SH.y0, SH.y1, z0, z0 + (k + 1) * rise, k % 2 ? '#8a7a68' : '#9a8a78', { top: '#b8a890' });
+      [SH.y0 - .08, SH.y1].forEach(y => { O.box(SH.x0, SH.x1, y, y + .08, z0, z0 + PITCH + .1, '#6a5a48', { noTop: 0 }); for (let k = 0; k <= n; k += 4) O.box(SH.x0 + k * st - .03, SH.x0 + k * st + .03, y + (y < 0 ? -.01 : .02), y + (y < 0 ? .09 : .1), z0 + k * rise + .1, z0 + k * rise + 1.05, '#c8ced6'); O.face([[SH.x0, y, z0 + 1.0], [SH.x1, y, z0 + PITCH + 1.0], [SH.x1, y, z0 + PITCH + .1], [SH.x0, y, z0 + .1]], '#8fb8c8', { a: .5, n: nInt(0, y < 0 ? -1 : 1), bias: .1 }); });
+      if (up) { /* the landing rail round the opening on the floor above */ const zz = z0 + PITCH; [[SH.x0 - .5, SH.x1 + .5, SH.y0 - .5, SH.y0 - .45], [SH.x0 - .5, SH.x1 + .5, SH.y1 + .45, SH.y1 + .5], [SH.x0 - .5, SH.x0 - .45, SH.y0 - .5, SH.y1 + .5]].forEach(([a, b2, c, d]) => O.box(a, b2, c, d, zz, zz + 1.0, '#8fb8c8', { top: '#e8ecf0' })); }
+      C.push([SH.x0 - .1, SH.x1 + .1, SH.y0 - .15, SH.y0 - .02], [SH.x0 - .1, SH.x1 + .1, SH.y1 + .02, SH.y1 + .15]); }
+    function penthouse(b, O, C, A, z0, CE, i) { const pal = PAL[3], lv = i - 46;
+      /* a private lift shaft + the stair core instead of the standard core: the standard one was drawn already, so leave only a lift cab face */
+      O.face([[-HP, -HP, z0 + .02], [HP, -HP, z0 + .02], [HP, HP, z0 + .02], [-HP, HP, z0 + .02]], lv === 1 ? '#b8946a' : lv === 2 ? '#8a7a68' : '#a89878', { bias: .3 });
+      stairs(O, C, z0, true);
+      if (lv === 1) { /* entry level: great room */
+        O.face([[-6, -13, z0 + .03], [6, -13, z0 + .03], [6, -5.4, z0 + .03], [-6, -5.4, z0 + .03]], '#e8e4dc', { bias: .35 }); O.glowDot(0, -9, z0 + CH - .2, .8, '#fff4d8');
+        F.rug(b, -11, -12.5, 6, 4.4, PAL[0]); F.sofa(b, -11, -14.4, 3.4, PAL[0], 0); F.sofa(b, -14.8, -12, 2.6, PAL[0], 3); F.sofa(b, -7.2, -12, 2.6, PAL[0], 1); F.coffee(b, -11, -12.4, PAL[0]); F.tvunit(b, -11, -9.3, 3.0, 2, PAL[0]); F.armchair(b, -11, -10.6, PAL[0], 2);
+        F.dining(b, 11, -11, 8, pal, 1); F.rug(b, 11, -11, 5, 4, PAL[3]);
+        b.push(qturn(2, 0, 16.4)); F.kitchen(b, -7, 4, 0, pal, 3.4); b.pop(); F.bookcase(b, -16.6, -16.2, -4, .3, pal);
+        b.box(-16.8, -15.3, -2, 3.5, 0, 1.0, '#101216', { sol: 1 }); b.box(-16.6, -15.5, -1.8, 3.3, 1.0, 1.05, '#f2f2ee'); b.push(qturn(1, -14, 6.5)); b.box(-1.0, 1.0, -.6, .6, .0, .8, '#0e0e12', { sol: 1 }); b.box(-.9, .9, -1.0, -.5, .5, .8, '#f2f2ee'); b.box(-1.0, 1.0, .5, 1.2, .8, 1.6, '#0e0e12'); b.pop();            // the bar and the grand piano
+        b.box(-16.9, -16.6, 8.5, 13, .0, 2.8, '#2a2420', { sol: 1 }); b.box(-16.6, -16.5, 8.8, 12.7, .2, .9, '#ff9a3a', { glow: '#ffb060' }); F.plant(b, -15.6, 14.5, 2.2); F.plant(b, 15.6, 14.5, 2.2); F.plant(b, 15.6, -15.6, 2.2); F.art(b, 4, 8, 16.7, 1.6, 3.0, '#6a2a3a', '#d8b060'); F.art(b, -8, -4, -16.7, 1.6, 3.0, '#2a4a6a', '#d8d0c0'); }
+      if (lv === 2) { /* the four bedroom suites */
+        for (let k = 0; k < 4; k++) { const pp = PAL[(k + 1) % 4]; b.push(qturn(k, 0, 0)); b.push((u, d) => [-HP + u, -7.4 - d]);
+          floorQ(b, 0, 24.4, 0, D, pp.floor); wall(b, pp, 'd', 0, 9.6, 24.4, [[12.4, 13.6]], { col: '#dcd6ca' }); wall(b, pp, 'u', 24.4, 0, D, []); wall(b, pp, 'u', 12.4, 1.0, D, [[2.2, 3.3]]);
+          F.bed(b, 6.2, 5.2, 2.0, pp, 0); F.sofa(b, 3, 8.4, 2.0, pp, 2); F.desk(b, 10.4, 8.8, 2, pp); F.wardrobe(b, 1, 5, .1, .55, pp); F.plant(b, 11.5, 7.5, 1.6); F.rug(b, 6.2, 4.6, 3.4, 3.2, pp); F.lamp(b, 4.2, 3.4, 1.4); F.art(b, 5.2, 7.2, 1.2, 1.6, 2.5, '#2a6a5a', pp.acc);
+          bath(b, pp, 13.0, 18.5, .15, 4.5, true); tileRoom(b, pp, 13, 18.5, .1, 4.5); F.wardrobe(b, 18.8, 24.2, .1, .6, pp); F.wardrobe(b, 18.8, 24.2, 3.0, .6, pp); b.box(19.6, 23.4, 1.3, 2.6, 0, .45, pp.wood, { sol: 1 }); b.box(13, 24.2, 5.0, 9.0, 0, .02, pp.rug); F.sofa(b, 18.6, 8.0, 2.2, pp, 2); F.plant(b, 23.4, 8.8, 1.6);
+          b.pop(); b.pop(); } }
+      if (lv === 3) { /* media, spa, gym, the sky bar */
+        b.push(qturn(0, 0, 0)); b.push((u, d) => [-HP + u, -7.4 - d]); floorQ(b, 0, 24.4, 0, D, '#2a1a2a'); wall(b, pal, 'd', 0, 9.6, 24.4, [[12.4, 13.6]]); wall(b, pal, 'u', 24.4, 0, D, []); b.box(14, 24, D - .8, D - .6, .6, 3.2, '#e8e8ec', { glow: '#a8c8f0' }); for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) { const u = 15 + k * 2.6, d = 1.3 + r * 2.0; b.box(u - .6, u + .6, d - .5, d + .5, r * .18, .5 + r * .18, '#2a2a3a', { sol: 1 }); b.box(u - .6, u + .6, d - .5, d - .2, .5 + r * .18, 1.1 + r * .18, '#2a2a3a'); } b.pop(); b.pop();
+        b.push(qturn(1, 0, 0)); b.push((u, d) => [-HP + u, -7.4 - d]); floorQ(b, 0, 24.4, 0, D, '#cfd8de'); wall(b, pal, 'd', 0, 9.6, 24.4, [[12.4, 13.6]]); wall(b, pal, 'u', 24.4, 0, D, []); b.cyl(6, 5, 2.0, -.6, .6, '#c8c8c4', { n: 14, sol: 1 }); b.cyl(6, 5, 1.8, .6, .61, '#5ac0e8', { n: 14 }); b.box(14, 22, 1.5, 6, 0, 2.4, '#a8784a', { sol: 1 }); b.box(14.1, 21.9, 1.6, 1.7, .2, 2.3, '#c8985a'); b.pop(); b.pop();
+        b.push(qturn(2, 0, 0)); b.push((u, d) => [-HP + u, -7.4 - d]); floorQ(b, 0, 24.4, 0, D, '#3a3e46'); wall(b, pal, 'd', 0, 9.6, 24.4, [[12.4, 13.6]]); wall(b, pal, 'u', 24.4, 0, D, []); for (let k = 0; k < 5; k++) { const u = 2 + k * 1.6; b.box(u - .35, u + .35, 6.2, 7.6, 0, .3, '#2a2a2e', { sol: 1 }); b.box(u - .3, u + .3, 6.9, 7.6, .3, 1.35, '#3a3e46'); b.box(u - .25, u + .25, 6.2, 6.3, 1.0, 1.35, '#101216', { glow: '#7aa0d0' }); } for (let k = 0; k < 3; k++) { b.box(13 + k * 3 - .6, 13 + k * 3 + .6, 5.6, 6.6, 0, .5, '#2a2e36', { sol: 1 }); b.box(13 + k * 3 - .4, 13 + k * 3 + .4, 5.8, 6.4, .5, 1.1, '#c85a3a'); } b.pop(); b.pop();
+        b.push(qturn(3, 0, 0)); b.push((u, d) => [-HP + u, -7.4 - d]); floorQ(b, 0, 24.4, 0, D, '#4a3a2a'); wall(b, pal, 'd', 0, 9.6, 24.4, [[12.4, 13.6]]); wall(b, pal, 'u', 24.4, 0, D, []); b.box(2, 14, 1.0, 2.4, 0, 1.1, '#2a2420', { sol: 1 }); b.box(1.9, 14.1, .9, 2.5, 1.1, 1.18, '#e8e0d0'); for (let k = 0; k < 6; k++) { const u = 3 + k * 1.8; b.cyl(u, 3.4, .22, .35, .7, '#c85a3a', { n: 8 }); b.cyl(u, 3.4, .03, 0, .35, '#2a2a2e', { n: 5 }); } for (let k = 0; k < 4; k++) { const u = 5 + k * 3.5; b.box(u - .5, u + .5, 6.4, 7.4, 0, .4, '#6a4a2a', { sol: 1 }); b.box(u - .5, u + .5, 7.2, 7.4, .4, .95, '#6a4a2a'); } F.rug(b, 9, 7, 8, 3, PAL[3]); b.box(14, 24, 0.2, 1.0, 0, 2.3, '#2a2420', { sol: 1 }); for (let z = .5; z < 2.2; z += .45) for (let u = 14.3; u < 23.7; u += .35) b.box(u, u + .2, 1.0, 1.02, z, z + .3, ['#2a6a3a', '#8a2a2a', '#d8c070', '#e8e0d0'][((u * 7 + z * 11) | 0) % 4], { glow: undefined }); b.pop(); b.pop(); } }
+    /* ───────── the lobby (ground floor), its glass podium and the entrance ───────── */
+    const LH = 17.6, LZ = 7.0;
+    const LC = [], LA = [], LO = new Obj(), LCE = new Obj();
+    { const O = LO, b = new Bld(O, LC, 0), pal = PAL[2], mk = (x0, y0, x1, y1, nrm) => { const N = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 3)); for (let k = 0; k < N; k++) { const t0 = k / N, t1 = (k + 1) / N, px = x0 + (x1 - x0) * t0, py = y0 + (y1 - y0) * t0, qx = x0 + (x1 - x0) * t1, qy = y0 + (y1 - y0) * t1; O.face([[px, py, .15], [qx, qy, .15], [qx, qy, LZ - .1], [px, py, LZ - .1]], k % 2 ? '#2a4a6a' : '#315577', { n: nInt(nrm[0], nrm[1]), bias: .06, a: .72 }); O.box(px - .08, px + .08, py - .08, py + .08, .15, LZ, '#aab4bf', { noTop: 1 }); } };
+      O.box(-HO, HO, -HO, HO, -.05, .15, '#b8b4a8', { top: '#c8c4b8' });
+      /* the glass walls (a gap for the door on the south side) */
+      mk(-LH, -LH, -2.6, -LH, [0, -1]); mk(2.6, -LH, LH, -LH, [0, -1]); mk(LH, -LH, LH, LH, [1, 0]); mk(LH, LH, -LH, LH, [0, 1]); mk(-LH, LH, -LH, -LH, [-1, 0]);
+      [[-LH, -LH - .2, -2.6, -LH + .2], [2.6, -LH - .2, LH, -LH + .2], [LH - .2, -LH, LH + .2, LH], [-LH, LH - .2, LH, LH + .2], [-LH - .2, -LH, -LH + .2, LH]].forEach(([x0, y0, x1, y1]) => LC.push([Math.min(x0, x1), Math.max(x0, x1), Math.min(y0, y1), Math.max(y0, y1)]));
+      O.box(-2.9, -2.6, -LH - .2, -LH + .2, .15, LZ - .1, '#8a7a50'); O.box(2.6, 2.9, -LH - .2, -LH + .2, .15, LZ - .1, '#8a7a50'); O.box(-2.9, 2.9, -LH - .2, -LH + .2, 3.4, 3.7, '#8a7a50');
+      O.box(-4.5, 4.5, -LH - 3.6, -LH, 3.9, 4.2, '#e6e8ee', { top: '#f2f4f8' }); [-4.2, 4.2].forEach(x => O.box(x - .12, x + .12, -LH - 3.5, -LH - 3.3, .15, 3.9, '#c8ced6')); O.text(0, -LH - 3.65, 4.8, 'THE HELIX', { size: 1.0, col: '#1e3a5a', bg: '#e6e8ee', face: 'y', n: [0, -1] }); O.text(0, -LH - .3, 5.6, 'RESIDENCES · DOWNTOWN RIVERTON', { size: .3, col: '#ffffff', face: 'y', n: [0, -1] });
+      O.box(-3.2, 3.2, -LH - 6, -LH, .1, .2, '#c8bfa8', { top: '#d8d0bc' }); [-5, 5].forEach(x => { O.cyl(x, -LH - 4.5, .5, .2, 1.0, '#7a5a42', { n: 8 }); O.ball(x, -LH - 4.5, 1.8, .9, '#3f8a3e', { n: 8 }); });
+      /* inside */
+      for (let x = -HP; x < HP; x += 3) for (let y = -HP; y < HP; y += 3) O.face([[x, y, .17], [x + 3, y, .17], [x + 3, y + 3, .17], [x, y + 3, .17]], ((x + y) / 3 & 1) ? '#e6e2da' : '#5a5a60', { bias: .3 });
+      LCE.face([[-LH, -LH, LZ - .02], [LH, -LH, LZ - .02], [LH, LH, LZ - .02], [-LH, LH, LZ - .02]], '#f4f0e8', { bias: .3 });
+      core(b, O, .15, pal, 0); LC.push([-5.4, 5.4, -5.4, 5.4]);
+      O.box(-5.4, 5.4, -5.4, 5.4, LZ - 3.4, LZ - .1, '#c4c8d0');
+      for (let x = -14; x <= 14; x += 4.7) for (let y = -14; y <= 14; y += 4.7) O.glowDot(x, y, LZ - .3, .55, '#fff4d8');
+      /* the concierge desk, with two staff */
+      b.box(-6.5, 6.5, -12.4, -11.0, 0, 1.15, '#2a2420', { sol: 1 }); b.box(-6.7, 6.7, -12.6, -10.8, 1.15, 1.22, '#e8e4dc'); b.box(-6.5, 6.5, -11.0, -10.9, 0, 1.15, '#8a7a50'); b.box(-5, -3.4, -12.2, -11.4, 1.22, 1.5, '#101216'); O.text(0, -10.88, .6, 'CONCIERGE', { size: .3, col: '#d8b060', face: 'y', n: [0, 1] });
+      humanBuild(O, { k: 18, pose: 'stand', look: { top: 'jacket', bot: 'chinos', tc: '#1e3a5a', jc: '#1e3a5a', bc: '#1a1c20', f: true, H: 1.7 }, top: '#1e3a5a', x: -2.4, y: -13.0, z: .15, H: 1.7 });
+      humanBuild(O, { k: 41, pose: 'stand', look: { top: 'jacket', bot: 'chinos', tc: '#1e3a5a', jc: '#1e3a5a', bc: '#1a1c20', f: false, H: 1.82 }, top: '#1e3a5a', x: 2.8, y: -13.0, z: .15, H: 1.82 });
+      /* the lounges: east and west, a fireplace wall, a water wall, a sculpture */
+      for (const s of [-1, 1]) { b.push((u, d) => [s * 11.5 + u, 8.0 + d]); F.rug(b, 0, 0, 7, 5, PAL[s > 0 ? 1 : 3]); F.sofa(b, 0, -1.6, 3.4, PAL[s > 0 ? 1 : 3], 0); F.sofa(b, -2.9, .2, 2.6, PAL[s > 0 ? 1 : 3], 3); F.sofa(b, 2.9, .2, 2.6, PAL[s > 0 ? 1 : 3], 1); F.coffee(b, 0, .2, PAL[1]); F.armchair(b, 0, 2.0, PAL[1], 2); F.lamp(b, -4.2, -1.8, 1.6); F.lamp(b, 4.2, -1.8, 1.6); F.plant(b, -3.8, 3.2, 2.2); F.plant(b, 3.8, 3.2, 2.2); b.pop(); }
+      b.box(-6, 6, LH - 1.2, LH - .8, .15, 4.6, '#2a2e36', { sol: 1 }); b.box(-5.6, 5.6, LH - .8, LH - .75, .5, 4.4, '#7ac8e8', { a: .6, glow: '#a8e0f8' }); b.box(-6, 6, LH - .9, LH - .1, .15, .5, '#2a2e36'); O.text(0, LH - .74, 3.4, 'THE HELIX', { size: .5, col: '#ffffff', face: 'y', n: [0, -1] });
+      b.box(-1.0, 1.0, 5.4, 7.4, .15, .5, '#e8e4dc', { sol: 1 }); b.cyl(0, 6.4, .35, .5, 3.6, '#c8a040', { n: 8 }); b.ball(0, 6.4, 3.9, .7, '#d8b060', { n: 8 });
+      for (let k = 0; k < 24; k++) { const x = -15 + (k % 12) * 2.6, y = k < 12 ? -16.8 : 16.6; b.box(x, x + .7, y, y + .25, .9, 1.4, '#8a8e94'); }
+      [[-15.8, -15.8], [15.8, -15.8], [-15.8, 15.8], [15.8, 15.8], [-9, 0], [9, 0]].forEach(([x, y]) => { b.box(x - .4, x + .4, y - .4, y + .4, .15, .6, '#7a5a42'); b.ball(x, y, 2.0, 1.2, '#3f8a3e', { n: 8 }); b.cyl(x, y, .08, .6, 1.8, '#5a4028', { n: 5 }); });
+      LA.push({ x: 0, y: -6.6, r: 3.6, h: '🛗 Press E — the lifts', f: () => H.openLift() });
+    }
+    /* ───────── the roof: a pool deck ───────── */
+    const RC = [], RO = new Obj(); { const O = RO, b = new Bld(O, RC, zf(50)), pal = PAL[0];
+      const zr = zf(50);
+      for (let x = -HP; x < HP; x += 3) for (let y = -HP; y < HP; y += 3) { if (x + 3 > 1.7 && x < 8.1 && y + 3 > -2.1 && y < 1.1) continue; O.face([[x, y, zr + .02], [x + 3, y, zr + .02], [x + 3, y + 3, zr + .02], [x, y + 3, zr + .02]], ((x + y) / 3 & 1) ? '#cfc6b4' : '#bdb4a0', { bias: .3 }); }
+      O.box(-12.4, 6.4, 3.6, 10.4, zr - 1.4, zr + .02, '#e8f0f4'); O.face([[-12, 4, zr - .12], [6, 4, zr - .12], [6, 10, zr - .12], [-12, 10, zr - .12]], '#2fb0e8', { a: .82, glow: '#8adcf8', bias: .4 }); RC.push([-12.4, 6.4, 3.6, 10.4]);
+      [[-12.6, 6.6, 3.4, 3.7], [-12.6, 6.6, 10.3, 10.6], [-12.6, -12.3, 3.4, 10.6], [6.3, 6.6, 3.4, 10.6]].forEach(([x0, x1, y0, y1]) => O.box(x0, x1, y0, y1, zr, zr + .1, '#f0ece0', { top: '#fffcf4' }));
+      for (let k = 0; k < 8; k++) { const x = -11 + k * 2.2; O.box(x, x + .25, 3.5, 3.6, zr, zr + .01, '#fff'); } O.glowDot(-12.2, 7, zr - .6, .6, '#8adcf8'); O.glowDot(6.2, 7, zr - .6, .6, '#8adcf8');
+      /* loungers & umbrellas along the south side of the pool, a hot tub, a bar, a pergola, a fire pit, planters */
+      for (let k = 0; k < 6; k++) { const x = -11 + k * 3.1; b.box(x - .4, x + .4, 11.4, 13.4, 0, .35, '#f2f2ee', { sol: 1 }); b.box(x - .4, x + .4, 12.6, 13.4, .35, 1.0, '#f2f2ee'); b.box(x - .4, x + .4, 11.4, 12.6, .3, .42, '#e8f0f4'); if (k % 2 === 0) { b.cyl(x + 1.55, 12.4, .04, 0, 2.4, '#8a8e94', { n: 5 }); b.cyl(x + 1.55, 12.4, 1.6, 2.4, 2.65, ['#c8322a', '#2a6ab8', '#e8c030'][k / 2], { n: 8 }); } }
+      b.cyl(11.5, 8.5, 1.7, -.5, .6, '#c8c8c4', { n: 14, sol: 1 }); b.cyl(11.5, 8.5, 1.5, .6, .61, '#5ac0e8', { n: 14 }); b.glow(11.5, 8.5, .5, 1.3, '#8adcf8');
+      b.box(-3, 7, -12, -10.8, 0, 1.15, '#2a2420', { sol: 1 }); b.box(-3.2, 7.2, -12.2, -10.6, 1.15, 1.22, '#e8e4dc'); for (let k = 0; k < 6; k++) { const x = -2 + k * 1.6; b.cyl(x, -9.8, .2, .45, .72, '#6a4a2a', { n: 8 }); b.cyl(x, -9.8, .03, 0, .45, '#2a2a2e', { n: 5 }); } b.box(-3, 7, -12.4, -12, 1.22, 2.4, '#2a2420'); for (let k = 0; k < 10; k++) b.box(-2.6 + k * .9, -2.3 + k * .9, -12.3, -12.1, 1.4 + (k % 3) * .4, 1.7 + (k % 3) * .4, ['#2a6a3a', '#8a2a2a', '#d8c070'][k % 3]);
+      [-14, -6].forEach(x => [-14, -6].forEach(y => b.box(x - .15, x + .15, y - .15, y + .15, 0, 3.2, '#2a2420'))); for (let k = 0; k < 5; k++) b.box(-14.3 + k * 2.2, -13.9 + k * 2.2, -14.3, -5.7, 3.2, 3.35, '#2a2420'); for (let k = 0; k < 4; k++) b.box(-14.3, -5.7, -14.3 + k * 2.9, -13.9 + k * 2.9, 3.35, 3.45, '#3a3028');
+      F.sofa(b, -10, -10.4, 3.2, PAL[1], 0); F.sofa(b, -13, -8.2, 2.4, PAL[1], 3); F.coffee(b, -10, -8.4, PAL[1]); b.cyl(-9.5, -8.4, .6, 0, .35, '#2a2a2e', { n: 8 }); b.cyl(-9.5, -8.4, .5, .35, .38, '#ff8a2a', { n: 8, glow: '#ffa040' });
+      [[-15.5, -15.5], [15.5, -15.5], [15.5, 15.5], [-15.5, 15.5], [-15.5, 0], [15.5, 0]].forEach(([x, y]) => { b.box(x - .6, x + .6, y - .6, y + .6, 0, .7, '#7a5a42'); b.ball(x, y, 1.5, .9, '#3f8a3e', { n: 8 }); });
+      b.box(9, 14.6, 12.5, 15.5, 0, .02, '#7a5a3a'); F.sofa(b, 11.5, 14.4, 3.0, PAL[3], 2);
+      for (let k = 0; k < 24; k++) { const a = k / 24 * K * 2; /* festoon lights */ b.glow(Math.cos(a) * 15, Math.sin(a) * 15, 2.7, .3, '#fff0c0'); }
+      O.box(1.2, 8.7, -2.6, -2.5, zr, zr + 1.05, '#8fb8c8', { a: .55, top: '#e8ecf0' }); O.box(1.2, 8.7, 1.5, 1.6, zr, zr + 1.05, '#8fb8c8', { a: .55, top: '#e8ecf0' }); O.box(1.2, 1.3, -2.6, 1.6, zr, zr + 1.05, '#8fb8c8', { a: .55, top: '#e8ecf0' });
+      O.text(-3, -12.6, zr + 2.2, 'SKY POOL BAR', { size: .5, col: '#ffd24a', face: 'y', n: [0, -1] }); }
+    /* ───────── putting it in the world, walking it, the lift ───────── */
+    { const k = PLACES.findIndex(p => p.name === 'HELIX'); if (k >= 0) PLACES.splice(k, 1); }
+    PLACES.push({ O: EXT, x: TX, y: TY, r: 240, name: 'HELIX' });
+    PLACES.push({ O: LO, x: TX, y: TY, r: 60, name: 'HELIX-LOBBY' }); PLACES.push({ O: LCE, x: TX, y: TY, r: 60, view: () => false, fview: () => H.in && H.floor === 0 });
+    const ROOF = new Obj(); turnInto(RO, th(NF - 1), ROOF); PLACES.push({ O: ROOF, x: TX, y: TY, r: 60, name: 'HELIX-ROOF' });
+    const FL = new Map();
+    const floorOf = z => { if (z < 8.2) return 0; let i = Math.round((z - 7.45) / PITCH) + 1; return Math.max(1, Math.min(50, i)); };
+    function ensure(i) { if (i < 1 || i > NF - 1) return null; let f = FL.get(i); if (f) return f; try { f = mkFloor(i); } catch (e) { warn('floor ' + i, e); return null; } f.p1 = { O: f.O, x: TX, y: TY, r: 60, view: () => H.in && Math.abs(H.floor - i) <= 1, fview: () => H.in && Math.abs(H.floor - i) <= 1 };
+      f.p2 = { O: f.CE, x: TX, y: TY, r: 60, view: () => false, fview: () => H.in && H.floor === i }; PLACES.push(f.p1, f.p2); FL.set(i, f); H.faces = 0; FL.forEach(q => H.faces += q.faces); return f; }
+    function evict(c) { FL.forEach((f, i) => { if (Math.abs(i - c) > 2) { [f.p1, f.p2].forEach(p => { const k = PLACES.indexOf(p); if (k >= 0) PLACES.splice(k, 1); }); FL.delete(i); } }); }
+    const toLocal = (x, y, a) => { const dx = x - TX, dy = y - TY, c = Math.cos(-a), s = Math.sin(-a); return [dx * c - dy * s, dx * s + dy * c]; };
+    const toWorld = (x, y, a) => { const c = Math.cos(a), s = Math.sin(a); return [TX + x * c - y * s, TY + x * s + y * c]; };
+    const RAD = .32, inR = (R, x, y) => R.some(([x0, x1, y0, y1]) => x > x0 - RAD && x < x1 + RAD && y > y0 - RAD && y < y1 + RAD);
+    const slide = (R, nx, ny, px, py) => { if (inR(R, nx, ny) && !inR(R, px, py)) { if (!inR(R, nx, py)) ny = py; else if (!inR(R, px, ny)) nx = px; else { nx = px; ny = py; } } return [nx, ny]; };
+    const onStair = (i0, x, y) => x > SH.x0 - .05 && x < SH.x1 + .1 && y > SH.y0 + .05 && y < SH.y1 - .05;
+    { const ws = walkStep; walkStep = function (dt, vr) { const ox = WALK.x, oy = WALK.y; ws.apply(this, arguments); try { if (!WALK.on || WALK.inBus || H.lift) return;
+        const ddx = WALK.x - TX, ddy = WALK.y - TY;
+        if (WALK.z >= 8.2 && (Math.abs(ddx) > 30 || Math.abs(ddy) > 30)) { H.in = false; H.up = false; return; }
+        if (WALK.z < 8.2 && !H.up) { if (Math.abs(ddx) > 40 || Math.abs(ddy) > 40) { H.in = false; return; }
+          const inside = Math.abs(ddx) < LH + .4 && Math.abs(ddy) < LH + .4; H.in = inside && Math.abs(WALK.z) < 8; H.floor = 0;
+          const pl = [ddx, ddy], pp = [ox - TX, oy - TY], R = LC; const r = slide(R, pl[0], pl[1], pp[0], pp[1]); WALK.x = TX + r[0]; WALK.y = TY + r[1]; return; }
+        if (WALK.z >= 8.2 || H.up) { let i = floorOf(WALK.z); H.in = true; let a = th(i); const f = ensure(i); if (!f) return; if (H.floor !== i) { H.floor = i; evict(i); ensure(i + 1); ensure(i - 1); }
+          let [lx, ly] = toLocal(WALK.x, WALK.y, a), [px, py] = toLocal(ox, oy, a), z = WALK.z;
+          /* the penthouse stairs: on the footprint, height follows the way along */
+          for (const i0 of [i - 1, i]) if (i0 >= 47 && i0 <= 49) { const [sx, sy] = toLocal(WALK.x, WALK.y, th(i0)); if (onStair(i0, sx, sy) && z >= zf(i0) - .1 && z <= zf(i0 + 1) + .1) { z = zf(i0) + Math.max(0, Math.min(1, (sx - SH.x0) / (SH.x1 - SH.x0))) * PITCH; WALK.z = z; if (z > zf(i0) + PITCH - .05) { i = i0 + 1; } else if (z < zf(i0) + .05) i = i0; H.stairs = i0; H.up = (z > zf(i0) + .05 && z < zf(i0 + 1) - .05); if (H.up) { [lx, ly] = [sx, sy]; a = th(i0); } break; } else H.up = false; }
+          if (!H.up) { const R = i === 50 ? RC : f.C; const r = slide(R, lx, ly, px, py); lx = r[0]; ly = r[1]; lx = Math.max(-HO + .5, Math.min(HO - .5, lx)); ly = Math.max(-HO + .5, Math.min(HO - .5, ly)); const w = toWorld(lx, ly, a); WALK.x = w[0]; WALK.y = w[1]; WALK.z = i === 50 ? zf(50) : zf(i); H.floor = i === 50 ? 50 : i; }
+          else { const R = [[SH.x0 - .1, SH.x1 + .1, SH.y0 - .5, SH.y0 - .02], [SH.x0 - .1, SH.x1 + .1, SH.y1 + .02, SH.y1 + .5]]; const r = slide(R, lx, ly, px, py); const w = toWorld(r[0], r[1], a); WALK.x = w[0]; WALK.y = w[1]; }
+          if (i === 50 && !H.up) H.floor = 50; } } catch (e) { warn('walk', e); } }; }
+    /* the lift panel */
+    const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:70'; document.body.appendChild(veil);
+    const pan = document.createElement('div'); pan.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:86vh;overflow:auto;background:rgba(14,22,34,.96);color:#e8eef6;font:600 14px system-ui;border:1px solid #3a4a62;border-radius:16px;padding:16px;z-index:80;display:none';
+    document.body.appendChild(pan);
+    const lbl = i => i === 0 ? 'L' : String(i), sub = i => i === 0 ? 'Lobby' : i === 1 ? 'Amenities' : i >= 47 ? 'Penthouse' : i <= 14 ? 'Studios & 1-beds' : i <= 32 ? '2-beds' : '3-beds';
+    function arrive(n) { H.lift = true; veil.style.opacity = 1; setTimeout(() => { try { const i = n, a = th(i), pent = i >= 47, loc = pent ? [-3.1, -6.6] : [0, -6.6], w = toWorld(loc[0], loc[1], a); H.up = false; WALK.home = null; WALK.x = w[0]; WALK.y = w[1]; WALK.z = zf(i); H.floor = i; H.in = true; ensure(i); evict(i); ensure(i + 1); ensure(i - 1); const look = -K / 2 + a; WALK.face = look; try { if (FPV.on) { FPV.look = look; FPV.pitch = -.04; } } catch (e) { } try { PPL.eye = [WALK.x, WALK.y]; } catch (e) { } try { say('🛗 ' + (i === 0 ? 'Lobby' : 'Floor ' + i) + (NAMES[i] ? ' — ' + NAMES[i] : '')); } catch (e) { } } catch (e) { warn('arrive', e); } H.lift = false; setTimeout(() => { veil.style.opacity = 0; }, 150); }, 500); }
+    H.openLift = () => { let h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:17px">🛗 THE HELIX — lifts</b><span id="hx" style="cursor:pointer;padding:4px 10px;background:#2a3a52;border-radius:8px">close</span></div><div style="opacity:.7;font-size:12px;margin-bottom:8px">Floor ' + (H.floor || 'L') + ' · 49 residential floors, the penthouse on 47–49, the pool deck on the roof (by the stairs).</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">';
+      for (let i = 49; i >= 0; i--) h += '<div data-f="' + i + '" style="cursor:pointer;padding:8px 4px;text-align:center;border-radius:10px;background:' + (i === H.floor ? '#c8a040;color:#10151c' : i >= 47 ? '#4a2a5a' : '#22324a') + '"><div style="font-size:17px">' + lbl(i) + '</div><div style="font-size:10px;opacity:.8">' + sub(i) + '</div></div>'; h += '</div>'; pan.innerHTML = h; pan.style.display = 'block'; };
+    pan.addEventListener('click', e => { e.stopPropagation(); if (e.target.id === 'hx') { pan.style.display = 'none'; return; } const el = e.target.closest('[data-f]'); if (el) { pan.style.display = 'none'; arrive(+el.dataset.f); } }); pan.addEventListener('keydown', e => e.stopPropagation());
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && pan.style.display === 'block') { pan.style.display = 'none'; e.stopPropagation(); } }, true);
+    /* E and the hint */
+    const hint = document.createElement('div'); hint.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:120px;background:rgba(20,28,40,.88);color:#ffd24a;font:700 14px system-ui;padding:8px 14px;border-radius:12px;z-index:60;display:none;pointer-events:none'; document.body.appendChild(hint);
+    const where = () => { if (!H.in || !WALK.on || H.lift || pan.style.display === 'block') return null; const i = H.floor; if (i === 0) { for (const a of LA) if (Math.hypot(WALK.x - TX - a.x, WALK.y - TY - a.y) < a.r) return a; return null; } const f = FL.get(i); if (!f || i === 50) return null; const [lx, ly] = toLocal(WALK.x, WALK.y, th(i)); for (const a of f.A) if (Math.hypot(lx - a.x, ly - a.y) < a.r) return a; return null; };
+    document.addEventListener('keydown', e => { if ((e.key !== 'e' && e.key !== 'E') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; try { const w = where(); if (!w) return; e.stopImmediatePropagation(); e.preventDefault(); w.f(); } catch (er) { warn('E', er); } }, true);
+    setInterval(() => { try { const w = where(), m = w ? w.h : ''; if (hint.textContent !== m) { hint.textContent = m; hint.style.display = m ? 'block' : 'none'; } } catch (e) { } }, 250);
+    H.countAll = () => { let n = 0; const per = {}; for (let i = 1; i < NF; i++) { const f = mkFloor(i); per[i] = f.faces; n += f.faces; } return { floors: n, ext: EXT.F.length, lobby: LO.F.length + LCE.F.length, roof: ROOF.F.length, total: n + EXT.F.length + LO.F.length + LCE.F.length + ROOF.F.length, per }; };
+    H.go = arrive; H.ensure = ensure;
   } catch (e) { warn('init failed', e); }
 })();
 
