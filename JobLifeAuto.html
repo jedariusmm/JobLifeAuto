@@ -11780,7 +11780,7 @@ const GPSCH = [['⛽ Fuel & charging', /⛽|⚡|charg|fuel|gas/i], ['🏨 Hotels
 const GPSAL = { gas: 'fuel', petrol: 'fuel', ev: 'charg', charger: 'charg', hospital: 'hospital', doctor: 'hospital', cops: 'police', food: 'diner', eat: 'diner', bank: 'bank', home: 'house', flight: 'airport', plane: 'airport' };
 /* Riverton East's new buildings (the auto shop, the pool, the cinema, the courts…) are destinations the moment they are finished */
 const gpsDests = function () { const D = gpsDests0(); try { const IC = { auto: '🔧', pool: '🏊', hoop: '🏀', court: '🏀', trucks: '🚚', wash: '🧽', bowling: '🎳', chapel: '⛪', pizza: '🍕', laundry: '🧺', barber: '💈', coffee: '☕', cinema: '🎬', daycare: '🧒', hotel: '🏨', office: '🏢', park: '🌳', shops: '🛍️', town: '🏘️', apt: '🏢', house: '🏡' };
-    (window.AUTOSHOPS || []).forEach(a => D.push([a.n, a.x, a.y])); if (window.LPBANK) D.push(['🏦 Lakeport Bank & Trust · Lake Blvd, Lakeport', 2914, 468]); if (window.JDSTUDIO) D.push(['🎙 JD Speaks Tower · 103.9 FM · downtown Riverton', 420, -689]); for (const J of GROW.done) { const T = GTYPES[J.type]; if (!T || J.type === 'house') continue; const L = gLot(J), st = GSTREETS[GFRONT[J.fi].si]; D.push([`${IC[J.type] || '🏗️'} ${J.name || T.n}${st ? ' · ' + st.n : ''}`, L.P[0], L.P[1]]); } } catch (e) { console.error('gps grow', e); } return D; };
+    (window.AUTOSHOPS || []).forEach(a => D.push([a.n, a.x, a.y])); if (window.SKYLOT) D.push(['🅿 Skyview City Tourist Parking · west of the Riverton Bridge', -113, -188]); if (window.LPBANK) D.push(['🏦 Lakeport Bank & Trust · Lake Blvd, Lakeport', 2914, 468]); if (window.JDSTUDIO) D.push(['🎙 JD Speaks Tower · 103.9 FM · downtown Riverton', 420, -689]); for (const J of GROW.done) { const T = GTYPES[J.type]; if (!T || J.type === 'house') continue; const L = gLot(J), st = GSTREETS[GFRONT[J.fi].si]; D.push([`${IC[J.type] || '🏗️'} ${J.name || T.n}${st ? ' · ' + st.n : ''}`, L.P[0], L.P[1]]); } } catch (e) { console.error('gps grow', e); } return D; };
 function gpsFind(q) { const D = gpsDests(), S = DRV, a = WALK.on && !WALK.inBus ? [WALK.x, WALK.y] : [S.x, S.y], seen = new Set(); let L = D.map((d, i) => ({ i, n: String(d[0]), d: Math.hypot(d[1] - a[0], d[2] - a[1]) })).filter(o => { const k = o.n + Math.round(D[o.i][1] / 30) + Math.round(D[o.i][2] / 30); if (seen.has(k)) return false; seen.add(k); return true; });
   if (GPSF.chip != null) { const re = GPSCH[GPSF.chip][1]; L = L.filter(o => re.test(o.n)); }
   const toks = q.toLowerCase().split(/\s+/).filter(Boolean).map(t => GPSAL[t] || t);
@@ -36396,7 +36396,7 @@ window.CF_TRACKS = [
     /* light poles round the lot and a few trees on the landward side */
     [[-HX + 1, -30], [-HX + 1, 5], [-HX + 1, 26], [HX - 1, -30], [HX - 1, 5], [0, -20], [0, 13]].forEach(([x, y]) => { B(x - .1, x + .1, y - .1, y + .1, 0, 9, '#4a4e56'); B(x - 1.1, x + 1.1, y - .12, y + .12, 9, 9.2, '#4a4e56'); O.glowDot(x - 1.0, N(y), 8.9, .45, '#fff2c0'); O.glowDot(x + 1.0, N(y), 8.9, .45, '#fff2c0'); });
     [[-HX - 4, -40], [-HX - 4, -10], [-HX - 4, 20], [-HX - 4, 40], [HX + 4, -44]].forEach(([x, y]) => { B(x - .25, x + .25, y - .25, y + .25, 0, 3.2, '#6a4a2a'); O.ball(x, N(y), 5, 2.6, '#4f8a3e', { n: 8 }); });
-    PLACES.push({ O, x: CX, y: CY, r: 130 });
+    PLACES.push({ O, x: CX, y: CY, r: 130 }); window.SKYLOT = { x: CX, y: CY };
   } catch (e) { warn('init failed', e); }
 })();
 
