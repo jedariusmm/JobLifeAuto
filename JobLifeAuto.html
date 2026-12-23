@@ -85,6 +85,7 @@ button:focus-visible,.card:focus-visible{outline:2px solid var(--acc);outline-of
 #phone .app .ic{position:relative;width:50px;height:50px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 #phone .app:hover .ic{filter:brightness(1.15)}
 #phone .badge{position:absolute;top:-5px;right:-5px;background:#ff3b30;color:#fff;font-size:10px;min-width:16px;height:16px;border-radius:8px;line-height:16px;text-align:center}
+#phone .pgdots{position:absolute;left:0;right:0;bottom:104px;display:flex;justify-content:center;gap:7px}#phone .pgdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.4);cursor:pointer;display:block}#phone .pgdots i.on{background:#fff}
 #phone .dock{position:absolute;left:10px;right:10px;bottom:22px;height:74px;border-radius:26px;background:rgba(255,255,255,.25);backdrop-filter:blur(14px);display:flex;justify-content:space-around;align-items:center}
 #phone .homebar{position:absolute;bottom:6px;left:50%;width:100px;height:4px;margin-left:-50px;border-radius:2px;background:#fff;cursor:pointer;z-index:7;box-shadow:0 0 0 8px transparent}
 #phone .homebar.dark{background:#111}
@@ -7136,7 +7137,7 @@ function camNear(x, y, L) { if ((CAMG.n !== PLACES.length || CAMG.pv !== (G3.pv 
   if (M && M.v === CAMG.n + ':' + CAMG.pv && M.i0 === i0 && M.i1 === i1 && M.j0 === j0 && M.j1 === j1) return M.out;
   const out = new Set(); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const c = CAMG.cells.get(i + ',' + j); if (c) c.forEach(p => out.add(p)); } CAMG.memo = { v: CAMG.n + ':' + CAMG.pv, i0, i1, j0, j1, out }; return out; }
 function camClear(tx, ty, tz, cx, cy, cz) { let t = 1; const dx = cx - tx, dy = cy - ty, L = Math.hypot(dx, dy) + 2, rx0 = Math.min(tx, cx), rx1 = Math.max(tx, cx), ry0 = Math.min(ty, cy), ry1 = Math.max(ty, cy), rz0 = Math.min(tz, cz) - .3, rz1 = Math.max(tz, cz) + .3;
-  for (const p of camNear(tx, ty, L)) { if (Math.abs(p.x - tx) > p.r + L || Math.abs(p.y - ty) > p.r + L || (p.view && !p.view())) continue; const W = camWalls(p.O), oz = p.z || 0, px = p.x, py = p.y;
+  for (const p of camNear(tx, ty, L)) { if (Math.abs(p.x - tx) > p.r + L || Math.abs(p.y - ty) > p.r + L || ((FPV.on && p.fview ? p.fview : p.view) && !(FPV.on && p.fview ? p.fview : p.view)())) continue; const W = camWalls(p.O), oz = p.z || 0, px = p.x, py = p.y;
     for (const w of W) { const wx0 = w[0] + px, wx1 = w[2] + px; if ((wx0 < rx0 && wx1 < rx0) || (wx0 > rx1 && wx1 > rx1)) continue; const wy0 = w[1] + py, wy1 = w[3] + py; if ((wy0 < ry0 && wy1 < ry0) || (wy0 > ry1 && wy1 > ry1)) continue; if (w[5] + oz < rz0 || w[4] + oz > rz1) continue;   /* (a wall wholly to one side of the camera's line, or above or below it, can't be in the way: the cross products are only for the few that might) */
       const ax = wx0, ay = wy0, ex = w[2] - w[0], ey = w[3] - w[1], den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) continue; const qx = ax - tx, qy = ay - ty, s = (qx * ey - qy * ex) / den, u = (qx * dy - qy * dx) / den;
       if (s <= 0 || s >= t || u < 0 || u > 1) continue; const z = tz + (cz - tz) * s; if (z < w[4] + oz - .3 || z > w[5] + oz + .3) continue; t = s; } } return t; }
@@ -16487,17 +16488,25 @@ function phScreen(app) { const m = PHONE.m, v = PHONE.v;
     default: return phApp(esc((PHAPPS[app] || [app])[0]), '', '<div style="color:#888">Nothing here yet</div>'); } }
 const phEatPrice = (r, k) => 8 + ((r * 5 + k * 3 + PHEATS[r].m[k].length) % 12) + .99;
 function phIcon(k, dock) { const A = PHAPPS[k], u = k === 'messages' ? Object.values(PHONE.un).filter(Boolean).length : 0; return `<div class="app" data-a="app:${k}"><div class="ic" style="background:${A[2]}">${A[1]}${u ? `<span class="badge">${u}</span>` : ''}</div>${dock ? '' : A[0]}</div>`; }
+/* the home screen runs to several pages, 12 apps a page: swipe left / right (or the dots, or the arrow keys) to turn them, like a real phone */
+const PHPG = 12, phPages = () => Math.max(1, Math.ceil(PHGRID.length / PHPG)), phPage = () => { const n = phPages(); PHONE.pg = Math.max(0, Math.min(n - 1, PHONE.pg | 0)); return PHGRID.slice(PHONE.pg * PHPG, PHONE.pg * PHPG + PHPG); };
+function phTurn(d) { const n = phPages(), g = Math.max(0, Math.min(n - 1, (PHONE.pg | 0) + d)); if (g !== (PHONE.pg | 0)) { PHONE.pg = g; phoneRender(); } }
 function phDevice() { const m = PHONE.m, app = PHONE.app, light = app && !/stocks|music|camera/.test(app) && !(app === 'phone' && PHONE.call) && !(app === 'gallery');
   let h = `<div class="phone ${m}"><span class="btnL"></span><span class="btnR"></span>` + (m === 'se' ? '<span class="speaker"></span><span class="cam"></span><span class="home" data-a="home"></span>' : '');
   h += `<div class="screen" style="background:${app && light ? '#fff' : '#000'}">` + (m === 'pro' ? '<div class="island"></div>' : m === 'std' ? '<div class="notch"></div>' : '') + phSB(light, m) + '<div class="body">';
-  if (!app) h += `<div class="wall" style="background:${PHWALL[PHONE.wall]}"></div><div class="grid">${(m === 'se' ? PHGRID.slice(0, 8).concat(PHDOCK) : PHGRID).map(k => phIcon(k)).join('')}</div>` + (m === 'se' ? '' : `<div class="dock">${PHDOCK.map(k => phIcon(k, 1)).join('')}</div>`);
+  if (!app) h += `<div class="wall" style="background:${PHWALL[PHONE.wall]}"></div><div class="grid">${(m === 'se' ? PHGRID.slice(0, 8).concat(PHDOCK) : phPage()).map(k => phIcon(k)).join('')}</div>` + (m === 'se' ? '' : `<div class="pgdots">${Array.from({ length: phPages() }, (_, i) => `<i data-a="pg:${i}" class="${i === (PHONE.pg | 0) ? 'on' : ''}"></i>`).join('')}</div><div class="dock">${PHDOCK.map(k => phIcon(k, 1)).join('')}</div>`);
   else h += phScreen(app);
   if (PHONE.ban && PHONE.ban.until > performance.now()) { const b = PHONE.ban, A = PHAPPS[b.app] || PHAPPS.settings; h += `<div class="banner" data-a="app:${b.app}"><div class="nt" style="background:rgba(250,250,250,.95);box-shadow:0 6px 20px rgba(0,0,0,.25)"><div class="ic" style="background:${A[2]}">${A[1]}</div><div style="flex:1;min-width:0"><b>${esc(b.title)}</b>${esc(b.text)}</div></div></div>`; }
   if (m !== 'se') h += `<div class="homebar${light ? ' dark' : ''}" data-a="home"></div>`;
   return h + `</div></div><div class="label">${PHMODEL[m]}</div></div>`; }
 /* ── drawing it, and what the taps do ── */
 function phoneDraw(tab) { const P = document.getElementById('phone'); if (!P) return; if (tab) { const a = { people: 'messages', jobs: 'jobs', money: 'pay', homes: 'homes', city: 'city', glide: 'glide' }[tab] || tab; if (a === 'glide') { P.hidden = true; grOpen(); return; } if (PHAPPS[a]) { PHONE.app = a; PHONE.v = {}; } } phoneRender(); }
-function phoneRender() { const P = document.getElementById('phone'); if (!P) return; if (!P._mp) { P._mp = 1; P.addEventListener('click', phClick); P.addEventListener('keydown', phKey); P.addEventListener('keyup', e => { if (e.target.tagName === 'INPUT') e.stopPropagation(); }); P.addEventListener('input', e => { const t = e.target; if (t.id === 'ph-q') PHONE.v.q = t.value; else if (t.id === 'ph-m') PHONE.v.q = t.value; }); }
+function phoneRender() { const P = document.getElementById('phone'); if (!P) return; if (!P._mp) { P._mp = 1; { let sx = 0, sy = 0, sd = false, mv = false; P.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; sd = !PHONE.app && !!e.target.closest('.body'); mv = false; });
+      P.addEventListener('pointerup', e => { if (!sd) return; sd = false; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) { mv = true; phTurn(dx < 0 ? 1 : -1); } });
+      P.addEventListener('click', e => { if (mv) { e.stopPropagation(); e.preventDefault(); mv = false; } }, true);
+      let wl = 0; P.addEventListener('wheel', e => { if (PHONE.app || Math.abs(e.deltaX) < Math.abs(e.deltaY) || Math.abs(e.deltaX) < 8 || performance.now() - wl < 450) return; wl = performance.now(); e.preventDefault(); phTurn(e.deltaX > 0 ? 1 : -1); }, { passive: false});
+      addEventListener('keydown', e => { const Q = document.getElementById('phone'); if (!Q || Q.hidden || PHONE.app || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return; if (e.key === 'ArrowRight') phTurn(1); else if (e.key === 'ArrowLeft') phTurn(-1); }); }
+    P.addEventListener('click', phClick); P.addEventListener('keydown', phKey); P.addEventListener('keyup', e => { if (e.target.tagName === 'INPUT') e.stopPropagation(); }); P.addEventListener('input', e => { const t = e.target; if (t.id === 'ph-q') PHONE.v.q = t.value; else if (t.id === 'ph-m') PHONE.v.q = t.value; }); }
   const sc = Math.min(1, (window.innerHeight - 100) / 640), keep = document.activeElement && document.activeElement.id, sel = keep && document.activeElement.selectionStart;
   P.innerHTML = `<div class="mpw" style="transform:scale(${sc.toFixed(3)})"><div class="mph"><b>📱 Your phone</b><span class="x" data-a="close">✕</span></div>${phDevice()}</div>`; P.hidden = false;
   if (keep) { const e = document.getElementById(keep); if (e) { e.focus(); try { e.setSelectionRange(sel, sel); } catch (_) { } } }
@@ -16510,6 +16519,7 @@ function phAct(a, r) { r = r || []; const v = PHONE.v, P = document.getElementBy
   switch (a) {
     case 'close': P.hidden = true; phCamStop(); return;
     case 'home': PHONE.app = null; PHONE.v = {}; phCamStop(); break;
+    case 'pg': PHONE.pg = +r[0] || 0; break;
     case 'app': if (r[0] === 'glide') { P.hidden = true; grOpen(); return; } PHONE.app = r[0]; PHONE.v = {}; if (r[0] !== 'camera') phCamStop(); break;
     case 'open': PHONE.app = r[0]; PHONE.v = r[1] != null ? { with: r[1] } : {}; break;
     case 'send': { const k = v.with, txt = phIn('ph-in').trim(); if (k == null || !txt) return; phSend(k, txt); return; }
@@ -18701,7 +18711,7 @@ function blueGo(from, to) { document.getElementById('wshop').hidden = true; BLUE
    then out over the farmland 140 m north of Westland Pkwy (crossing it once, at right angles) and comes down at x −3000, with a connector road down to the Parkway. (It once landed on 3rd St at Harbor Ave.) Two lanes each way, 55 mph, no signals: Lakeport to downtown without the beltway. Steel all through: twin box girders
    under the deck, steel parapets with a top rail, two-column steel bents with cross-bracing, lamps along the parapets. */
 var RSKY = { Z: 16, hw: 9.4, rail: 9.0, up: 340, down: 400, lim: 55, cars: [] };
-RSKY.P = (() => { const C = [[1045, 470], [1045, -290], [740, -290], [740, -1320], [-300, -1320], [-300, -420], [-3000, -420]], R = [0, 110, 110, 150, 150, 100, 0], out = [C[0].slice()];   // its line: straight runs, each corner rounded
+RSKY.P = (() => { const C = [[1045, 470], [1045, -290], [1400, -290], [1400, -1320], [-300, -1320], [-300, -420], [-3000, -420]], R = [0, 110, 110, 150, 150, 100, 0], out = [C[0].slice()];   // its line: straight runs, each corner rounded
   for (let i = 1; i < C.length - 1; i++) { const a = C[i - 1], b = C[i], c = C[i + 1], u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]], lu = Math.hypot(...u), lv = Math.hypot(...v); u[0] /= lu; u[1] /= lu; v[0] /= lv; v[1] /= lv;
     const ang = Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1]))), t = R[i] * Math.tan(ang / 2), p0 = [b[0] - u[0] * t, b[1] - u[1] * t], turn = Math.sign(u[0] * v[1] - u[1] * v[0]), n = [-u[1] * turn, u[0] * turn], O = [p0[0] + n[0] * R[i], p0[1] + n[1] * R[i]], a0 = Math.atan2(p0[1] - O[1], p0[0] - O[0]);
     out.push(p0); const N = Math.ceil(R[i] * ang / 5); for (let k = 1; k <= N; k++) { const th = a0 + turn * ang * k / N; out.push([O[0] + Math.cos(th) * R[i], O[1] + Math.sin(th) * R[i]]); } }
@@ -18714,13 +18724,13 @@ function skyNear(x, y) { let B = null; for (let di = -1; di <= 1; di++) for (let
 /* ── the ramps in the middle: at Heron Ln (Maple Valley East, the Glide quarter) on and off towards downtown; at 2nd St (Riverside Dr,
    the airport, downtown's east side) off and on towards Route 40. Each runs beside the deck on its own steel, 9.4–17 m out from the middle:
    level with the deck where it joins (the gore, 60 m, the parapet open), then down to the street. sg: where it meets the street, sj: the deck ── */
-RSKY.R = (() => { const sH = skyNear(1045, -112).s, s2 = skyNear(740, -680).s, s3 = skyNear(-300, -920).s; return [{ n: 'Heron Ln on-ramp', sd: 1, sg: sH, sj: sH + 310, on: 1 }, { n: 'Heron Ln off-ramp', sd: -1, sg: sH, sj: sH + 310 }, { n: '2nd St off-ramp', sd: 1, sg: s2, sj: s2 - 330 }, { n: '2nd St on-ramp', sd: -1, sg: s2, sj: s2 - 330, on: 1 }, { n: 'West End off-ramp', sd: 1, sg: s3, sj: s3 - 330 }, { n: 'West End on-ramp', sd: -1, sg: s3, sj: s3 - 330, on: 1 }, { n: 'West End on-ramp (Countryside)', sd: 1, sg: s3, sj: s3 + 310, on: 1 }, { n: 'West End off-ramp (Countryside)', sd: -1, sg: s3, sj: s3 + 310 }]; })();
+RSKY.R = (() => { const sH = skyNear(1045, -112).s, s3 = skyNear(-300, -920).s; return [{ n: 'Heron Ln on-ramp', sd: 1, sg: sH, sj: sH + 310, on: 1 }, { n: 'Heron Ln off-ramp', sd: -1, sg: sH, sj: sH + 310 }, { n: 'West End off-ramp', sd: 1, sg: s3, sj: s3 - 330 }, { n: 'West End on-ramp', sd: -1, sg: s3, sj: s3 - 330, on: 1 }, { n: 'West End on-ramp (Countryside)', sd: 1, sg: s3, sj: s3 + 310, on: 1 }, { n: 'West End off-ramp (Countryside)', sd: -1, sg: s3, sj: s3 + 310 }]; })();
 RSKY.li = 9.4; RSKY.lo = 17;   // a ramp's two edges, out from the middle
 const rampIn = (R, s) => (s - R.sg) * (s - R.sj) <= 0, rampGore = R => R.sj - Math.sign(R.sj - R.sg) * 60;
 function rampZ(R, s) { const g = rampGore(R); if ((s - g) * Math.sign(R.sj - R.sg) >= 0) return rskyZ(s); return rskyZ(g) * vdSS((s - R.sg) / (g - R.sg)); }   // level with the deck in the gore; down to the street from there
 const skyGore = (sd, s) => RSKY.R.some(R => R.sd === sd && rampIn(R, s) && (s - rampGore(R)) * Math.sign(R.sj - R.sg) >= 0);   // the deck's parapet is open here, for a ramp
 /* the deck under a point, if it is on it — the Skyway's own or one of its ramps: its height over the ground there */
-function skyCand(x, y) { if (!RSKY || !RSKY.cells || x < -3050 || x > 1060 || y < -1400 || y > 500) return null; const N = skyNear(x, y); if (!N || N.d > RSKY.lo + .3 || N.s < 2 || N.s > RSKY.P.len - 2) return null;
+function skyCand(x, y) { if (!RSKY || !RSKY.cells || x < -3050 || x > 1420 || y < -1400 || y > 500) return null; const N = skyNear(x, y); if (!N || N.d > RSKY.lo + .3 || N.s < 2 || N.s > RSKY.P.len - 2) return null;
   if (N.d <= RSKY.hw + .05) { N.z = rskyZ(N.s); return N; } const R = RSKY.R.find(R => Math.sign(N.lat) === R.sd && rampIn(R, N.s)); if (!R || N.d < RSKY.li - .1 && !skyGore(R.sd, N.s)) return null; N.z = rampZ(R, N.s); N.ramp = R; return N; }
 const skyAlong = (K, h) => Math.abs(Math.cos(h - K.h)) > .5;
 const skyDist = (x, y) => { const N = skyNear(x, y); return N ? N.d : 1e9; };
@@ -18762,7 +18772,7 @@ const skyDist = (x, y) => { const N = skyNear(x, y); return N ? N.d : 1e9; };
   [[['SKYWAY ↑', 'Route 40 · Lakeport', 'NEXT LEFT'], [690, -688], [-1, 0]], [['SKYWAY ↓', 'Downtown · Riverside Dr', 'NEXT LEFT'], [1045, -104], [1, 0]], [['SKYWAY ↓', 'Downtown · Riverside Dr', 'NEXT RIGHT'], [975, -120], [-1, 0]]].forEach(([t, P, nr]) => placeDesign(exitSignDesign(...t), 5, 2.4, P, nr));   // the signs to the ramps, in the street
   /* the signs: on Route 40 each way before the turn; over its lanes at each end */
   [[[1145, 498], [1, 0], ['RIVERTON SKYWAY', 'Downtown · Riverside Dr', 'NEXT LEFT']], [[945, 462], [-1, 0], ['RIVERTON SKYWAY', 'Downtown · Riverside Dr', 'NEXT RIGHT']]].forEach(([P, nr, t]) => placeDesign(exitSignDesign(...t), 5, 2.4, P, nr));
-  [[70, 1, ['RIVERTON SKYWAY', 'WEST END · COUNTRYSIDE', 'SPEED LIMIT 55']], [L - 430, 1, ['SKYWAY ENDS ¼ MILE', 'WESTLAND PKWY', 'FARMS · COUNTRYSIDE']], [L - 70, -1, ['RIVERTON SKYWAY', 'WEST END · ROUTE 40', 'SPEED LIMIT 55']], [RSKY.R[4].sj - 380, 1, ['EXIT · WEST END AVE', 'RIVERTON WEST END', 'KEEP RIGHT ↘']], [RSKY.R[7].sj + 380, -1, ['EXIT · WEST END AVE', 'RIVERTON WEST END', 'KEEP RIGHT ↘']], [430, -1, ['SKYWAY ENDS ¼ MILE', 'ROUTE 40', 'LAKEPORT  ·  MAPLE VALLEY']], [RSKY.R[2].sj - 380, 1, ['EXIT · RIVERSIDE DR', 'AIRPORT · 2ND ST', 'KEEP RIGHT ↘']], [RSKY.R[1].sj + 380, -1, ['EXIT · HERON LN', 'MAPLE VALLEY EAST · GLIDE HQ', 'KEEP RIGHT ↘']]].forEach(([s, sd, t]) => {
+  [[70, 1, ['RIVERTON SKYWAY', 'WEST END · COUNTRYSIDE', 'SPEED LIMIT 55']], [L - 430, 1, ['SKYWAY ENDS ¼ MILE', 'WESTLAND PKWY', 'FARMS · COUNTRYSIDE']], [L - 70, -1, ['RIVERTON SKYWAY', 'WEST END · ROUTE 40', 'SPEED LIMIT 55']], [RSKY.R[2].sj - 380, 1, ['EXIT · WEST END AVE', 'RIVERTON WEST END', 'KEEP RIGHT ↘']], [RSKY.R[5].sj + 380, -1, ['EXIT · WEST END AVE', 'RIVERTON WEST END', 'KEEP RIGHT ↘']], [430, -1, ['SKYWAY ENDS ¼ MILE', 'ROUTE 40', 'LAKEPORT  ·  MAPLE VALLEY']], [RSKY.R[2].sj - 380, 1, ['EXIT · RIVERSIDE DR', 'AIRPORT · 2ND ST', 'KEEP RIGHT ↘']], [RSKY.R[1].sj + 380, -1, ['EXIT · HERON LN', 'MAPLE VALLEY EAST · GLIDE HQ', 'KEEP RIGHT ↘']]].forEach(([s, sd, t]) => {
     const G = new Obj(), z = rskyZ(s), w = 7.4, hh = t.length * .9 + .6, z1 = Math.max(6.2, 4.6 + hh);   // a gantry: its posts on the parapets, its beam, the panel over this way's lanes, facing the traffic coming
     [-1, 1].forEach(x => G.box(x * (rl + .2) - .15, x * (rl + .2) + .15, -.15, .15, 1.1, z1 + .4, steelL)); G.box(-rl - .2, rl + .2, -.12, .12, z1 + .1, z1 + .4, steelL); G.box(4.2 - w / 2, 4.2 + w / 2, -.1, 0, z1 - hh, z1, '#1e6a3a', { top: '#1e6a3a' });
     t.forEach((tx, i) => G.text(4.2, -.12, z1 - .6 - i * .9, tx, { size: .44, col: '#ffffff', face: 'y', n: [0, -1] })); const K = skyNear(...skyAt(s, 0).slice(0, 2)), hT = K.h + (sd > 0 ? 0 : Math.PI), q = skyAt(s, 0);
@@ -28150,15 +28160,17 @@ window.jlaPause=pause;window.jlaResume=resume;
           for (let v = 6; v < L - 4; v += 12) [-1, 1].forEach(sd => { const c = WP(po, sd * 4.7, v, 0), z = zAt(c[0], c[1]); O.cyl(c[0], c[1], .08, z, z + 3.6, IRONC, { n: 6 }); OB(po, z, sd * 4.7 - .18, sd * 4.7 + .18, v - .18, v + .18, 3.6, 4.15, '#e8dcb8', '#c9bd98'); O.glowDot(c[0], c[1], z + 3.9, .8, '#ffe2a0'); OB(po, z, sd * 4.7 - .3, sd * 4.7 + .3, v - .3, v + .3, 0, .35, '#b9ae92'); });
           for (let v = 12; v < L - 6; v += 12) [-1, 1].forEach(sd => { if (sd > 0 && v % 24 === 0) return; const c = WP(po, sd * 4.5, v, 0), z = zAt(c[0], c[1]); O.ball(c[0], c[1], z + .55, .65, '#2f6a38', { n: 7 }); }); }
         /* — the court in front of the steps: herringbone brick pavers in a stone kerb, a fountain in the middle — */
-        { const po = rel(262, 330), CU = 26, CV = 18, c0 = WP(po, CU / 2, CV / 2, 0), z0 = zAt(c0[0], c0[1]) + .2, BR = ['#9a5a44', '#8a4e3a', '#a86a50', '#7a4634'];
+        { const po = rel(262, 330), CU = 26, CV = 18, c0 = WP(po, CU / 2, CV / 2, 0), z0 = Math.max(...[[0, 0], [CU, 0], [0, CV], [CU, CV], [CU / 2, 0], [CU / 2, CV], [0, CV / 2], [CU, CV / 2], [CU / 2, CV / 2]].map(([cu, cv]) => { const c = WP(po, cu, cv, 0); return zAt(c[0], c[1]); })) + .2, BR = ['#9a5a44', '#8a4e3a', '#a86a50', '#7a4634'];
+          window.BLT_COURT = { po, CU, CV, z: z0 };   /* (the court is one level plane: walkers and cars stand on it, the hill is cut away under it) */
           for (let r = 0; r * .65 < CV - .3; r++) for (let q = 0; q * 1.3 < CU - .3; q++) { const u0 = q * 1.3 + (r % 2 ? .65 : 0), u1 = Math.min(CU, u0 + 1.26), a0 = Math.max(0, u0), v0 = r * .65, col = BR[(r * 2 + q * 3) % 4]; if (u1 - a0 < .2) continue; SQ(WP(po, a0, v0, z0), WP(po, u1, v0, z0), WP(po, u1, v0 + .61, z0), WP(po, a0, v0 + .61, z0), col); }
           for (let u = 0; u < CU; u += 1.3) [0, CV - .35].forEach(v => OB(po, z0 - .1, u, Math.min(CU, u + 1.26), v, v + .35, 0, .22, '#d9d0b8', '#b9ae92')); for (let v = 0; v < CV; v += 1.3) [0, CU - .35].forEach(u => OB(po, z0 - .1, u, u + .35, v, Math.min(CV, v + 1.26), 0, .22, '#d9d0b8', '#b9ae92'));
           const fc = WP(po, 5.0, CV / 2, 0), R = 2.6;   /* (the fountain stands to the west of the court, clear of the front steps and the drive's way in) */ O.cyl(fc[0], fc[1], R + .35, z0 - .1, z0 + .55, '#d9d0b8', { n: 24 }); O.cyl(fc[0], fc[1], R, z0 + .5, z0 + .56, '#6aa8c8', { n: 24 }); O.cyl(fc[0], fc[1], .45, z0, z0 + 1.5, '#cfc4a8', { n: 10 }); O.cyl(fc[0], fc[1], 1.1, z0 + 1.45, z0 + 1.75, '#d9d0b8', { n: 14 }); O.cyl(fc[0], fc[1], .22, z0 + 1.7, z0 + 2.5, '#cfc4a8', { n: 8 }); O.ball(fc[0], fc[1], z0 + 2.7, .32, '#9cc8e0', { n: 8 }); }
         /* — the carriage house: ten arched bays in limestone under a slate roof, on the east side of the drive, doors to the drive — */
         { const po = rel(430, 380), V = 40, U = 16, c0 = WP(po, U / 2, V / 2, 0), zg = zAt(c0[0], c0[1]) + .05, ST = '#e6dfca', ST2 = '#cfc4a8', ST3 = '#bdb298', WD = '#7a5230', WD2 = '#6a4526';
-          window.BLT_GAR = { po, U, V, z: zg + .47, eu, ev };   /* (the bays' floor level, so a walker or a car inside stands on the floor, not under it) */
+          window.BLT_GAR = { po, U, V, z: zg + .47, eu, ev };
+          { const RAMP = 2.6; for (let q = 0; q < 4; q++) { const u0 = -RAMP + q * RAMP / 4 - .001, u1 = u0 + RAMP / 4 + .002, h0 = (q * 1.0 / 4) * .47 - .02, h1 = ((q + 1) / 4) * .47 - .02; SQ(WP(po, u0, -.4, zg + h0), WP(po, u1, -.4, zg + h1), WP(po, u1, V + .4, zg + h1), WP(po, u0, V + .4, zg + h0), q % 2 ? '#cfc4a8' : '#d6ccb2'); }}   /* (the bays' floor level, so a walker or a car inside stands on the floor, not under it) */
           OB(po, zg, -.5, U + .4, -.5, V + .5, -.4, .45, ST2, ST3); OB(po, zg, .4, U, 0, V, 4.5, 4.8, ST, ST2); OB(po, zg, U - 1.0, U, 0, V, .45, 4.5, ST, ST2); OB(po, zg, .4, U, 0, .4, .45, 4.5, ST, ST2); OB(po, zg, .4, U, V - .4, V, .45, 4.5, ST, ST2);
-          for (let k = 1; k < 10; k++) OB(po, zg, 1.0, U - 1.0, k * 4 - .15, k * 4 + .15, .45, 4.5, ST, ST2);
+          /* (no walls between the bays: one long open garage hall, the pilasters on the doors' side stay) */
           const TWi = (a, b, c, d, col) => { O.face([a, b, c, d], col, { bias: 3 }); O.face([d, c, b, a], col, { bias: 3 }); };
           for (let k = 0; k < 10; k++) { const v0 = k * 4 + .15, v1 = k * 4 + 3.85, W2 = (u, v, h) => WP(po, u, v, zg + h);
             TWi(W2(.5, v0, .47), W2(U - 1, v0, .47), W2(U - 1, v1, .47), W2(.5, v1, .47), k % 2 ? '#8e8e94' : '#9a9aa0'); TWi(W2(.5, v0, 4.48), W2(U - 1, v0, 4.48), W2(U - 1, v1, 4.48), W2(.5, v1, 4.48), '#e0d8c0');
@@ -28320,10 +28332,11 @@ window.jlaPause=pause;window.jlaResume=resume;
           window.BLT_RING = { x: CXr + CX, y: CYr + CY, R: RB + 2.8, z: (x, y) => RINGFIT.z(x - CX, y - CY) }; }
         /* what a walker or a car stands on: the ring's plane inside the ring, the drive's own surface on the cobbles, easing back to the hill at their edges (mtnZ asks this first) */
         window.BLT_PAVEZ = (x, y) => { const q = window.BLT_RING; if (!q) return null;
+          { const ct = window.BLT_COURT; if (ct) { const px = x - CX - ct.po[0], py = y - CY - ct.po[1], u = px * RC + py * RS, v = -px * RS + py * RC; if (u >= -.2 && u <= ct.CU + .2 && v >= -.2 && v <= ct.CV + .2) return ct.z; } }
           const base = () => { window.__bltOff = 1; try { return mtnZ(x, y); } finally { window.__bltOff = 0; } };   /* (the ground as it is without this hook: the highway deck, the lane, the hill) */
           const rest = () => {
             const rt0 = window.BLT_ROUTE; if (rt0) { const B = rt0.P.box, rx = x - CX, ry = y - CY; if (rx > B[0] && rx < B[1] && ry > B[2] && ry < B[3]) { const r = rt0.P.near(rx, ry); if (r[0] < 6) { const e = r[0] < 4.4 ? 1 : 1 - (r[0] - 4.4) / 1.6; return e >= 1 ? r[1] : r[1] * e + base() * (1 - e); } } }
-            const gr = window.BLT_GAR; if (gr) { const px = x - CX - gr.po[0], py = y - CY - gr.po[1], u = px * gr.eu[0] + py * gr.eu[1], v = px * gr.ev[0] + py * gr.ev[1]; if (u >= .5 && u <= gr.U - 1 && v >= 0 && v <= gr.V) return gr.z; }
+            const gr = window.BLT_GAR; if (gr) { const px = x - CX - gr.po[0], py = y - CY - gr.po[1], u = px * gr.eu[0] + py * gr.eu[1], v = px * gr.ev[0] + py * gr.ev[1]; if (u >= .5 && u <= gr.U - 1 && v >= 0 && v <= gr.V) return gr.z; if (u > -2.6 && u < .5 && v >= -.4 && v <= gr.V + .4) { const t = (u + 2.6) / 3.1, g0 = base(); return g0 + (gr.z - g0) * Math.max(0, Math.min(1, t)); } }
             const d = window.BLT_DRV; if (d) { const px = x - CX - d.po[0], py = y - CY - d.po[1], u = px * d.eu[0] + py * d.eu[1], v = px * d.ev[0] + py * d.ev[1]; if (v >= -1 && v <= d.L + 1) { const au = Math.abs(u), vv = Math.max(0, Math.min(d.L, v)), e = au <= d.bw + .3 ? 1 : au < d.bw + 1.5 ? 1 - (au - d.bw - .3) / 1.2 : 0; if (e > 0) { const z = d.PZ(vv) + .1; return e >= 1 ? z : z * e + base() * (1 - e); } } }
             return null; };
           const dx = x - q.x, dy = y - q.y; if (Math.abs(dx) < 36 && Math.abs(dy) < 36) { const r = Math.hypot(dx, dy); if (r <= q.R) return q.z(x, y); if (r < q.R + 1.2) { const t = (r - q.R) / 1.2, o = rest(); return q.z(x, y) * (1 - t) + (o != null ? o : base()) * t; } }
@@ -28336,11 +28349,11 @@ window.jlaPause=pause;window.jlaResume=resume;
     let intReady = false;
     function buildInt() { if (intReady) return; intReady = true; const place = (O, view, fview) => { const P = sbPlaceRot(new Obj(), O, ROT, 0, 0); const pl = { O: P, x: CX, y: CY, z: 0, r: 260, view, fview: fview || view }; PLACES.push(pl); return pl; };
       for (let k = 0; k < 4; k++) { const [Oc, C] = buildLevel(k, true), Ocut = buildLevel(k, false)[0], Ofull = new Obj(); Ofull.F = Oc.F.concat(C.F); Ofull.T = Oc.T.concat(C.T); Ofull.G = Oc.G.concat(C.G); Ofull.B = Oc.B;
-        const shown = kk => BLT.in && BLT.near && (BLT.lv === kk || (BLT.st && !BLT.st.ramp && (BLT.st.lo === kk || BLT.st.hi === kk)));
-        place(Ocut, () => shown(k) && !FPV.on, () => false); place(Ofull, () => false, () => shown(k) && FPV.on); }
+        const shown = kk => BLT.in && BLT.near && (BLT.lv === kk || (BLT.st && !BLT.st.ramp && (BLT.st.lo === kk || BLT.st.hi === kk))), shownF = kk => BLT.in && BLT.near && Math.abs(BLT.lv - kk) <= 1 || shown(kk);   /* (on foot, the floor above and below show too: you see up the stairwell and down it) */
+        place(Ocut, () => shown(k) && !FPV.on, () => false); place(Ofull, () => false, () => shownF(k) && FPV.on); }
     }
     function build() { if (ready) return; ready = true; const place = (O, view, fview) => { const P = sbPlaceRot(new Obj(), O, ROT, 0, 0); const pl = { O: P, x: CX, y: CY, z: 0, r: 260, view, fview: fview || view }; PLACES.push(pl); return pl; };
-      const ext = buildOutside(); place(ext, () => !BLT.in && BLT.near); EXT = ext; const dist = () => { const q = WALK.on ? WALK : DRV; return Math.hypot(q.x - CX, q.y - CY); }; place(BLT.D, () => !BLT.in && BLT.near);
+      const ext = buildOutside(); place(ext, () => !BLT.in && BLT.near, () => BLT.near); EXT = ext; const dist = () => { const q = WALK.on ? WALK : DRV; return Math.hypot(q.x - CX, q.y - CY); }; place(BLT.D, () => !BLT.in && BLT.near, () => BLT.near);
       /* (the four floors' insides are built later, only once you are on foot close by: a drive-by costs the outside and the road, not the furniture) */
       const d = buildDrive(); PLACES.push({ O: d.O, x: CX, y: CY, z: 0, r: 420, view: () => BLT.near, fview: () => BLT.near }); const dpls = (window.__biltDoorB || []).map(fs => { const o = new Obj(); o.F = fs; const pl = { O: o, x: CX, y: CY, z: 0, r: 420, view: () => BLT.near, fview: () => BLT.near, dl: 0 }; PLACES.push(pl); return pl; }); window.__dpl = dpls[0];   /* each bay's door is its own: it rolls up only when you come to that bay */
       setInterval(() => { try { const q = WALK.on ? WALK : DRV, G = window.BLT_GAR; if (!G) return; const nw = performance.now(), dtm = Math.min(.5, (nw - (dpls.t0 || nw)) / 1000); dpls.t0 = nw; const dx = q.x - CX - G.po[0], dy = q.y - CY - G.po[1], u = dx * G.eu[0] + dy * G.eu[1], v = dx * G.ev[0] + dy * G.ev[1];
@@ -28790,6 +28803,10 @@ window.jlaPause=pause;window.jlaResume=resume;
     const shelterO = (() => { let O = null; return nm => { if (O) return O; O = new Obj(); O.box(-1.1, -1.0, -2, 2, 0, 2.5, '#9fb8c8', { a: .5 }); [-2, 2].forEach(y => O.box(-1.1, -.95, y - .05, y + .05, 0, 2.6, '#3a3e44')); O.box(-1.3, .6, -2.2, 2.2, 2.6, 2.7, '#3a3e44', { top: '#5a5e64' }); O.box(-.95, -.55, -1.6, 1.6, .45, .5, '#8a6a46');
       O.cyl(.55, 2.5, .05, 0, 2.9, '#5a5e64', { n: 6 }); O.box(.5, .6, 2.2, 2.8, 2.3, 2.9, '#1e4a6a'); O.text(.62, 2.5, 2.7, 'BUS', { size: .2, col: '#ffffff', face: 'x', n: [1, 0] }); O.text(-.94, 0, 1.9, 'COUNTY TRANSIT', { size: .2, col: '#1e3a6a', face: 'x', n: [1, 0] }); return O; }; })();
 
+    /* how far the road's edge is from its middle where the stop is (so the shelter stands on the pavement beside it, never in a lane) */
+    function roadHalf(x, y, ux, uy) { let best = 1e9, h = 4.5; try { for (const r of CITY.R) { if (!r.P || !r.h) continue; for (let i = 0; i < r.P.length - 1; i++) { const a = r.P[i], b = r.P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l2)), d = hyp(x - (a[0] + dx * t), y - (a[1] + dy * t)); if (ux !== undefined && Math.abs(dx * uy - dy * ux) / Math.sqrt(l2) > .35) continue; if (d < best) { best = d; h = r.h; } } } } catch (e) { } return best < 6 ? h : 13.5; }
+    /* is this point at a crossing (another road's centre line within 17 m, not running the same way)? */
+    function atCross(x, y, ux, uy) { try { for (const r of CITY.R) { if (!r.P || !r.h) continue; for (let i = 0; i < r.P.length - 1; i++) { const a = r.P[i], b = r.P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1; if (Math.abs(dx * uy - dy * ux) / Math.sqrt(l2) < .6) continue; const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l2)); if (hyp(x - (a[0] + dx * t), y - (a[1] + dy * t)) < 17) return true; } } } catch (e) { } return false; }
     function build(L) {
       L.built = 1;
       try {
@@ -28811,10 +28828,10 @@ window.jlaPause=pause;window.jlaResume=resume;
           P.forEach(p => pts.push([p[0], p[1]]));
         }
         const path = makePath(pts, true); path.lim = L.lim; path.trip = 1; path.limAt = (x, y) => Math.max(7, Math.min(L.lim + 6, limitAt(x, y, 0) * .447)); L.path = path; L.stopsO = [];
-        marks.forEach(([k, n]) => { const p = path[Math.min(k, path.length - 1)], q = path[Math.min(k + 2, path.length - 1)], r = path[Math.max(0, k - 2)]; let dx = q[0] - r[0], dy = q[1] - r[1]; const d = hyp(dx, dy) || 1; dx /= d; dy /= d;
-          const rx = dy, ry = -dx, st = { s: p[2], x: p[0] + rx * 3.4, y: p[1] + ry * 3.4, rx, ry, wait: [], n, line: L };
+        marks.forEach(([k, n]) => { let p = path[Math.min(k, path.length - 1)], q = path[Math.min(k + 2, path.length - 1)], r = path[Math.max(0, k - 2)]; let dx = q[0] - r[0], dy = q[1] - r[1]; const d = hyp(dx, dy) || 1; dx /= d; dy /= d;
+          const bk = atCross(p[0], p[1], dx, dy) ? 17 : 0; p = [p[0] - dx * bk, p[1] - dy * bk, p[2] - bk]; const rx = dy, ry = -dx, hw = roadHalf(p[0], p[1], dx, dy), lat = hw + 1.9, st = { s: p[2], x: p[0] + rx * (hw + .9), y: p[1] + ry * (hw + .9), rx, ry, wait: [], n, line: L };
           L.stopsO.push(st);
-          const hh = Math.atan2(-ry, -rx), O = shelterO(); try { const pl = { O: pplRot(O, hh), x: p[0] + rx * 5.2 - dx * .9, y: p[1] + ry * 5.2 - dy * .9, r: 4, rot: hh }; PLACES.push(pl); } catch (e) { } });
+          const hh = Math.atan2(-ry, -rx), O = shelterO(); try { const pl = { O: pplRot(O, hh), x: p[0] + rx * lat - dx * .9, y: p[1] + ry * lat - dy * .9, r: 4, rot: hh }; PLACES.push(pl); } catch (e) { } });
         const N = L.n; L.buses = [];
         for (let i = 0; i < N; i++) { const c = makeCar('citybus', L.col, path, 0, 1, (i + .5) * path.len / N); c.cty = L; c.vf = .8; c.riders = 3 + i * 4; CARS.push(c); if (typeof PPL !== 'undefined' && PPL.buses) PPL.buses.push(c); carPose(c); L.buses.push(c); }
         L.ok = 1;
@@ -34433,6 +34450,126 @@ window.JD_GAME_B64=window.__BIG[16];window.JD_GAME_DUR=247.78;
     STY.forEach(([id, n, cost, o]) => { WS[id] = typeof o === 'function' ? o : make(o); RMOPT.wheelStyle[id] = { n, cost }; });
     window.RMWS_N = STY.length;
   } catch (e) { try { console.error('[rmwheels]', e); } catch (e2) { } }
+})();
+
+/* ── TRAFFIC CAMERAS on the Route 9 Beltway: tall poles every 640 m round the loop (camera heads, a lit status lamp, a plate with the camera's number), and
+   a 📹 Traffic Cams panel: a live feed from each camera — the road under it and the cars driving there now, coloured by speed, with the count and the average. ── */
+(function () {
+  'use strict';
+  const warn = (...a) => { try { console.error('[trafficcams]', ...a); } catch (e) { } };
+  try {
+    if (typeof BELT === 'undefined' || typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof CARS === 'undefined') return;
+    const P = resample(BELT, 20), cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const tot = cum[cum.length - 1], C0 = [540, -100], CAMS = [], STEP = 640;
+    const at = s => { let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const a = P[i - 1], b = P[i], t = (s - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, tx: (b[0] - a[0]) / L, ty: (b[1] - a[1]) / L }; };
+    const dirName = (x, y) => { const a = Math.atan2(y - C0[1], x - C0[0]) * 180 / Math.PI, n = ['EAST', 'SOUTH-EAST', 'SOUTH', 'SOUTH-WEST', 'WEST', 'NORTH-WEST', 'NORTH', 'NORTH-EAST']; return n[Math.round(((a + 360) % 360) / 45) % 8]; };
+    for (let k = 0, s = 140; s < tot - 100; s += STEP, k++) { const q = at(s); let nx = -q.ty, ny = q.tx; if ((q.x + nx * 26 - C0[0]) * (q.x - C0[0]) + (q.y + ny * 26 - C0[1]) * (q.y - C0[1]) < 0) { nx = -nx; ny = -ny; }
+      CAMS.push({ n: k + 1, s, x: q.x + nx * 26, y: q.y + ny * 26, rx: q.x, ry: q.y, nx, ny, h: Math.atan2(q.ty, q.tx), side: dirName(q.x, q.y) }); }
+    /* the pole: 18 m, a curved arm over the shoulder, two camera heads, a solar panel, a plate, a blinking lamp */
+    CAMS.forEach(c => { const O = new Obj(), ax = -c.nx, ay = -c.ny;   // the arm reaches toward the road
+      O.cyl(0, 0, .55, 0, .6, '#6a6e76', { n: 8 }); O.cyl(0, 0, .26, 0, 18, '#8a8e96', { n: 10 }); O.cyl(0, 0, .2, 18, 18.8, '#8a8e96', { n: 8 });
+      for (let i = 1; i <= 5; i++) O.cyl(ax * i * .9, ay * i * .9, .13, 17.9 + i * .08, 18.3 + i * .08, '#7a7e86', { n: 6 });
+      const hx = ax * 5, hy = ay * 5; O.box(hx - .45, hx + .45, hy - .45, hy + .45, 17.5, 18.1, '#2a2e36', { top: '#4a4e56' }); O.box(hx - .3, hx + .3, hy - .3, hy + .3, 17.2, 17.5, '#101216');
+      O.ball(hx, hy, 17.1, .16, '#6ab0ff', { n: 6 }); O.box(-.9, .9, -.2, .2, 15.4, 16.3, '#1a2a4a', { top: '#2a4a7a' });
+      O.box(-.45, .45, -.08, .08, 12.4, 13.2, '#f2f2ee', { top: '#f2f2ee' }); O.text(0, -.1, 12.9, 'CAM ' + (c.n < 10 ? '0' : '') + c.n, { size: .34, col: '#1a1a1a', face: 'y', n: [0, -1] }); O.text(0, .1, 12.9, 'CAM ' + (c.n < 10 ? '0' : '') + c.n, { size: .34, col: '#1a1a1a', face: 'y', n: [0, 1] });
+      O.glowDot(0, 0, 18.95, .5, '#ff3a2a'); O.glowDot(hx, hy, 17.0, .35, '#6ab0ff');
+      PLACES.push({ O, x: c.x, y: c.y, r: 14 }); });
+    /* the feed */
+    const MPHC = 2.237, W = 232, H = 150, SC = 1.25;
+    let panel = null, timer = null;
+    const colOf = v => v > 22 ? '#4ae07a' : v > 11 ? '#ffd24a' : '#ff4a3a';
+    function drawCam(cv, c) { const g = cv.getContext('2d'); g.fillStyle = '#0c1410'; g.fillRect(0, 0, W, H); g.save(); g.translate(W / 2, H / 2); g.rotate(-c.h); g.scale(SC, SC);
+      const R = 110; g.lineCap = 'round';
+      const near = []; for (let i = 0; i < P.length - 1; i++) { if (Math.abs(P[i][0] - c.rx) < R + 30 && Math.abs(P[i][1] - c.ry) < R + 30) near.push(i); }
+      g.strokeStyle = '#2a2e34'; g.lineWidth = 34; g.beginPath(); near.forEach(i => { g.moveTo(P[i][0] - c.rx, P[i][1] - c.ry); g.lineTo(P[i + 1][0] - c.rx, P[i + 1][1] - c.ry); }); g.stroke();
+      g.strokeStyle = '#d8d8d0'; g.lineWidth = .8; g.setLineDash([4, 6]); [-6, 0, 6].forEach(o => { g.beginPath(); near.forEach(i => { const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, ox = -dy / l * o, oy = dx / l * o; g.moveTo(a[0] - c.rx + ox, a[1] - c.ry + oy); g.lineTo(b[0] - c.rx + ox, b[1] - c.ry + oy); }); g.stroke(); }); g.setLineDash([]);
+      g.fillStyle = '#6a7a8a'; g.fillRect(c.nx * 26 - 1.2, c.ny * 26 - 1.2, 2.4, 2.4);
+      let n = 0, sum = 0;
+      CARS.forEach(q => { if (!isFinite(q.x) || !isFinite(q.y)) return; const dx = q.x - c.rx, dy = q.y - c.ry; if (Math.abs(dx) > R || Math.abs(dy) > R || Math.hypot(dx, dy) > R) return; if (beltDist(q.x, q.y) > 22) return; n++; const v = (q.v || 0) * MPHC; sum += v;
+        g.save(); g.translate(dx, dy); g.rotate(q.h || 0); const big = /semi|box|bus|garbage|truck/.test(q.kind || ''); g.fillStyle = colOf(v / MPHC); g.fillRect(-(big ? 6 : 2.4), -1.1, big ? 12 : 4.8, 2.2); g.fillStyle = '#fff6d8'; g.fillRect(big ? 6 : 2.4, -.9, .8, 1.8); g.restore(); });
+      g.restore(); const avg = n ? sum / n : 0;
+      g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, W, 17); g.fillRect(0, H - 17, W, 17); g.font = '700 11px system-ui'; g.fillStyle = '#fff'; g.fillText('CAM ' + (c.n < 10 ? '0' : '') + c.n + ' · RTE 9 ' + c.side, 6, 12);
+      g.fillStyle = (Math.floor(performance.now() / 600) % 2) ? '#ff3a2a' : '#7a1a14'; g.beginPath(); g.arc(W - 38, 8.5, 4, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillText('LIVE', W - 30, 12);
+      g.fillStyle = n ? colOf(avg / MPHC) : '#9aa8b4'; g.fillText(n ? `${n} vehicle${n > 1 ? 's' : ''} · avg ${Math.round(avg)} mph` : 'no vehicles in view', 6, H - 5); g.fillStyle = '#9aa8b4'; g.textAlign = 'right'; try { g.fillText(typeof skyClock === 'function' ? skyClock() : '', W - 6, H - 5); } catch (e) { } g.textAlign = 'left'; }
+    /* the feed lives on the phone: a Traffic app (second home screen). The app's page holds an empty grid; this fills it with the live canvases and keeps them drawing */
+    const open = () => { try { const P = document.getElementById('phone'); PHONE.app = 'traffic'; PHONE.v = {}; phoneRender(); if (P) P.hidden = false; } catch (e) { warn('open', e); } };
+    const close = () => { try { PHONE.app = null; phoneRender(); } catch (e) { } };
+    let cvs = null;
+    setInterval(() => { try { const G = document.getElementById('ph-tcG'); if (!G) { cvs = null; return; } if (!G.firstChild) { cvs = CAMS.map(c => { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.style.cssText = 'width:100%;height:auto;border-radius:8px;border:1px solid #2c3a4e;display:block;margin-bottom:8px;background:#0c1410'; cv._c = c; G.appendChild(cv); return cv; }); }
+      (cvs || []).forEach(cv => drawCam(cv, cv._c)); } catch (e) { warn('draw', e); } }, 250);
+    if (typeof PHAPPS !== 'undefined' && typeof phScreen === 'function' && typeof PHGRID !== 'undefined') {
+      PHAPPS.traffic = ['Traffic', '🚦', '#1b5e20']; if (!PHGRID.includes('traffic')) PHGRID.push('traffic');
+      const bs = phScreen; phScreen = function (app) { if (app === 'traffic') return phApp('🚦 Traffic · Beltway cams', '#1b5e20', '<div style="color:#888;font-size:11px;margin-bottom:6px">Live from 12 camera poles on Route 9. Green moving · yellow slow · red crawling.</div><div id="ph-tcG"></div>'); return bs(app); };
+    }
+    window.TRAFFICCAMS = { cams: CAMS, open, close };
+  } catch (e) { warn('init', e); }
+})();
+
+/* setback.js — no building, tower, shop or station stands on the asphalt: anything bigger than a pole whose footprint reaches a road
+   is moved back off it until at least 0.31 m (a foot) of clear ground is left between its wall and the road's edge */
+(function () {
+  try {
+    const SB = window.SETBACK = { moved: 0, shared: 0, skipped: 0, log: [] };
+    const rects = [];
+    for (const r of CITY.R) { if (!r.P || !r.h) continue; for (let i = 0; i < r.P.length - 1; i++) { const a = r.P[i], b = r.P[i + 1], h = r.h; let q; if (Math.abs(a[0] - b[0]) < .01) q = [a[0] - h, a[0] + h, Math.min(a[1], b[1]), Math.max(a[1], b[1])]; else if (Math.abs(a[1] - b[1]) < .01) q = [Math.min(a[0], b[0]), Math.max(a[0], b[0]), a[1] - h, a[1] + h]; else continue; rects.push(q); } }
+    const GAP = .31, seen = new Map();
+    const bounds = (pl) => { const O = pl.O; if (!O || !O.F || !O.F.length) return null; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z1 = 0;
+      for (const f of O.F) for (const v of f.P) { if (v[0] < x0) x0 = v[0]; if (v[0] > x1) x1 = v[0]; if (v[1] < y0) y0 = v[1]; if (v[1] > y1) y1 = v[1]; if (v[2] > z1) z1 = v[2]; }
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, world = Math.hypot(cx - pl.x, cy - pl.y) <= Math.hypot(cx, cy);
+      if (!world) { x0 += pl.x; x1 += pl.x; y0 += pl.y; y1 += pl.y; }
+      return { x0, x1, y0, y1, z1, world }; };
+    const shiftObj = (O, dx, dy) => { const done = new Set(); const mv = (v) => { if (done.has(v)) return; done.add(v); v[0] += dx; v[1] += dy; };
+      O.F.forEach(f => f.P.forEach(mv)); (O.B || []).forEach(b => { b[0] += dx; b[1] += dx; b[2] += dy; b[3] += dy; });
+      (O.T || []).forEach(t => { if (t && typeof t.x === 'number') { t.x += dx; t.y += dy; } else if (Array.isArray(t)) { if (typeof t[0] === 'number') { t[0] += dx; t[1] += dy; } } });
+      (O.G || []).forEach(g => { if (g && typeof g.x === 'number') { g.x += dx; g.y += dy; } else if (Array.isArray(g) && typeof g[0] === 'number') { g[0] += dx; g[1] += dy; } }); };
+    for (const pl of PLACES) {
+      const bb = bounds(pl); if (!bb || bb.z1 < 1.5) continue; const w = bb.x1 - bb.x0, d = bb.y1 - bb.y0, sign = !!(pl.O.T && pl.O.T.length) && w * d < 500 && bb.z1 >= 1.5 && bb.z1 < 30 && !(w > 14 || d > 14);
+      if (!sign && (bb.z1 < 3 || Math.min(w, d) < 6 || w * d < 80 || w > 400 || d > 400)) continue;
+      if (typeof inRiver === 'function' && inRiver(pl.x, pl.y, 40)) continue;
+      let mx = 0, my = 0;
+      for (let it = 0; it < 4; it++) { let hit = false;
+        for (const q of rects) { const X0 = bb.x0 + mx, X1 = bb.x1 + mx, Y0 = bb.y0 + my, Y1 = bb.y1 + my, ox = Math.min(X1, q[1]) - Math.max(X0, q[0]), oy = Math.min(Y1, q[3]) - Math.max(Y0, q[2]);
+          if (ox > -GAP && oy > -GAP) { if (sign && w > 3 && d > 3 && ox >= w - .01 && oy >= d - .01) break; hit = true; const cx = (X0 + X1) / 2, cy = (Y0 + Y1) / 2, rcx = (q[0] + q[1]) / 2, rcy = (q[2] + q[3]) / 2;
+            if (ox + GAP <= oy + GAP) mx += (cx >= rcx ? 1 : -1) * (ox + GAP); else my += (cy >= rcy ? 1 : -1) * (oy + GAP); break; } }
+        if (!hit) break; }
+      if (!mx && !my) continue;
+      if (Math.hypot(mx, my) > (sign ? 4 : 6)) { SB.skipped++; continue; }
+      if (seen.has(pl.O)) { SB.shared++; continue; } seen.set(pl.O, 1);
+      if (bb.world) shiftObj(pl.O, mx, my);
+      pl.x += mx; pl.y += my; SB.moved++; if (SB.log.length < 40) SB.log.push([Math.round(pl.x), Math.round(pl.y), +mx.toFixed(1), +my.toFixed(1), bb.world ? 'w' : 'l']);
+    }
+  } catch (e) { console.error('setback', e); }
+})();
+
+/* floorplan.js — inside a building the corner minimap becomes a 2D floor plan of the storey you stand on (walls, doorways, you and the way you face),
+   so nobody gets lost in a home. It reads the same wall list the camera uses, so it fits any interior, whoever built it */
+(function () {
+  try {
+    const C0 = document.querySelector('canvas'); if (typeof camNear !== 'function' || typeof camWalls !== 'function') return;
+    const par = (typeof C !== 'undefined' && C && C.parentNode) || C0.parentNode;
+    const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.id = 'flplan';
+    cv.style.cssText = 'position:absolute;z-index:5;border-radius:50%;pointer-events:none;display:none;box-shadow:0 0 0 3px rgba(240,200,80,.9),0 6px 18px #000a';
+    par.appendChild(cv);
+    const FP = window.FLOORPLAN = { on: false, ind: false, walls: 0 }, RAYS = 16, RANGE = 24;
+    const wallsNear = (x, y, z, R) => { const out = []; for (const p of camNear(x, y, R)) { if (Math.abs(p.x - x) > p.r + R || Math.abs(p.y - y) > p.r + R) continue; const vf = FPV.on && p.fview ? p.fview : p.view; try { if (vf && !vf()) continue; } catch (e) { continue; }
+        const oz = p.z || 0; for (const w of camWalls(p.O)) { const x0 = w[0] + p.x, y0 = w[1] + p.y, x1 = w[2] + p.x, y1 = w[3] + p.y; if (Math.min(x0, x1) > x + R || Math.max(x0, x1) < x - R || Math.min(y0, y1) > y + R || Math.max(y0, y1) < y - R) continue; if (w[4] + oz > z + 1.6 || w[5] + oz < z + .9) continue; out.push([x0, y0, x1, y1]); } } return out; };
+    const rayHit = (W, x, y, a) => { const dx = Math.cos(a) * RANGE, dy = Math.sin(a) * RANGE; let t = 1; for (const w of W) { const ex = w[2] - w[0], ey = w[3] - w[1], den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) continue; const qx = w[0] - x, qy = w[1] - y, s = (qx * ey - qy * ex) / den, u = (qx * dy - qy * dx) / den; if (s > 0 && s < t && u >= 0 && u <= 1) t = s; } return t < 1; };
+    const hide = () => { if (FP.on) { FP.on = false; cv.style.display = 'none'; } };
+    setInterval(() => { try {
+      if (!WALK.on || WALK.inBus || (typeof PILOT !== 'undefined' && PILOT.on)) { FP.ind = false; return hide(); }
+      const x = WALK.x, y = WALK.y, z = WALK.z || 0, W = wallsNear(x, y, z, RANGE + 2); FP.walls = W.length;
+      let hits = 0; if (W.length > 3) for (let i = 0; i < RAYS; i++) if (rayHit(W, x, y, i / RAYS * Math.PI * 2)) hits++;
+      FP.hits = hits; FP.ind = (window.BLT && BLT.in) || (FP.ind ? hits >= 6 : hits >= 9);   /* (walls all round you: in; the doorway or the garden lets you out again) */
+      if (!FP.ind) return hide();
+      const hh = C.clientHeight, H = Math.min(198, hh * .33), x0 = 12, y0 = hh - H - 12, dpr = window.devicePixelRatio || 1;
+      if (cv.width !== Math.round(H * dpr)) { cv.width = cv.height = Math.round(H * dpr); } cv.style.width = cv.style.height = H + 'px'; cv.style.left = x0 + 'px'; cv.style.top = y0 + 'px'; cv.style.display = 'block'; FP.on = true;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, H, H); const sc = H / 2 / (RANGE * .8), cx = H / 2, cy = H / 2, X = wx => cx + (wx - x) * sc, Y = wy => cy - (wy - y) * sc;
+      g.fillStyle = '#10161f'; g.fillRect(0, 0, H, H); g.fillStyle = '#1d2733'; g.beginPath(); g.arc(cx, cy, H / 2 - 2, 0, 7); g.fill(); g.save(); g.beginPath(); g.arc(cx, cy, H / 2 - 2, 0, 7); g.clip();
+      g.lineCap = 'round'; g.strokeStyle = '#e9e2cf'; g.lineWidth = Math.max(2, .32 * sc); g.beginPath(); for (const w of W) { g.moveTo(X(w[0]), Y(w[1])); g.lineTo(X(w[2]), Y(w[3])); } g.stroke();
+      const a = typeof WALK.face === 'number' ? WALK.face : (FPV.look || 0); g.translate(cx, cy); g.rotate(-a); g.fillStyle = '#ffcf40'; g.strokeStyle = '#000'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(8, 0); g.lineTo(-5, 5.5); g.lineTo(-2.5, 0); g.lineTo(-5, -5.5); g.closePath(); g.fill(); g.stroke(); g.restore();
+      g.font = '700 10px system-ui,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#f0c850'; g.fillText('FLOOR PLAN', cx, 14); const rm = window.BLT && BLT.in && BLT.room; if (rm) { g.fillStyle = '#fff'; g.fillText(String(rm).slice(0, 28), cx, H - 8); } g.fillStyle = '#9fb0c4'; g.fillText('N', cx, 26);
+    } catch (e) { } }, 160);
+  } catch (e) { console.warn('floorplan', e); }
 })();
 
 /*FARMEND*/
