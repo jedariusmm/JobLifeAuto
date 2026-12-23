@@ -2805,7 +2805,7 @@ function rmBody(D, show) { const H = rmSh(D); D = Object.assign({}, D, { col: rm
       if (H.screen === 'tesla') B.box(x1 - .43, x1 - .41, W * .27, W * .73, zb + belt - .42, zb + belt - .04, '#0a0b0d');   // the one big screen, in its black bezel
       (H.screen === 'hyper' ? [[.04, .34], [.35, .65], [.66, .96]] : H.screen === 'pillar' || H.screen === 'curved' || H.screen === 'shared' ? [[.08, .33], [.345, .585], [.62, .86]] : [{ small: [.44, .56], wide: [.4, .6], full: [.1, .57], tesla: [.3, .7], luxury: [.44, .56], sport: [.3, .7], ribbon: [.3, .62] }[H.screen] || [.4, .6]]).forEach(([s0, s1]) => { B.face([[x1 - .435, W * s1, zb + belt - tz[0]], [x1 - .435, W * s0, zb + belt - tz[0]], [x1 - .435, W * s0, zb + belt - tz[1]], [x1 - .435, W * s1, zb + belt - tz[1]]], '#1a2a4a', { glow: '#4a8af8', n: [-1, 0] }); if (H.screen === 'tesla' || H.screen === 'luxury' || H.screen === 'sport' || H.screen === 'ribbon') B.F[B.F.length - 1].img = () => rmDash('nav'); });   // (the one big screen shows its live picture)   // the screen (pillar-to-pillar: the driver's, the middle and the passenger's, side by side across the dash)
       if (H.sound === 'premium') [.22, W - .3].forEach(y => B.box(x1 - .36, x1 - .26, y, y + .08, zb + belt - .04, zb + belt - .01, '#8a8e94'));   // the tweeters on the dash
-      const n0 = B.F.length, wst = H.wheelStyle; for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283, c = Math.cos(a), sn = Math.sin(a); if (wst === 'flat' && sn < -.6) continue; if (wst === 'yoke' && (sn > .45 || Math.abs(c) < .5)) continue; const y = W * .68 + c * .17, z = zb + belt - .1 + sn * .17; B.box(x1 - .62, x1 - .58, y - .03, y + .03, z - .03, z + .03, '#2a2a2e'); } if (wst !== 'round') { const zz = zb + belt - .1 + (wst === 'flat' ? -.15 : 0); B.box(x1 - .62, x1 - .58, W * .68 - .15, W * .68 + .15, zz - .015, zz + .015, '#2a2a2e'); } B.box(x1 - .6, x1 - .4, W * .68 - .03, W * .68 + .03, zb + belt - .13, zb + belt - .07, '#2a2a2e'); B.F.slice(n0).forEach(f => f.wheel = 1);   // the steering wheel and its column
+      const n0 = B.F.length, wst = H.wheelStyle, wsNew = window.RMWS && window.RMWS[wst]; if (wsNew) wsNew(B, x1 - .6, W * .68, zb + belt - .1); for (let k = 0; k < 12 && !wsNew; k++) { const a = k / 12 * 6.283, c = Math.cos(a), sn = Math.sin(a); if (wst === 'flat' && sn < -.6) continue; if (wst === 'yoke' && (sn > .45 || Math.abs(c) < .5)) continue; const y = W * .68 + c * .17, z = zb + belt - .1 + sn * .17; B.box(x1 - .62, x1 - .58, y - .03, y + .03, z - .03, z + .03, '#2a2a2e'); } if (wst !== 'round' && !wsNew) { const zz = zb + belt - .1 + (wst === 'flat' ? -.15 : 0); B.box(x1 - .62, x1 - .58, W * .68 - .15, W * .68 + .15, zz - .015, zz + .015, '#2a2a2e'); } B.box(x1 - .6, x1 - .4, W * .68 - .03, W * .68 + .03, zb + belt - .13, zb + belt - .07, '#2a2a2e'); B.F.slice(n0).forEach(f => f.wheel = 1);   // the steering wheel and its column
       const ns = +H.seats, ss = H.seatStyle, fx = x1 - 1.05, nr = ns <= 2 ? 1 : ns === 9 ? 4 : ns === 7 ? 3 : 2, gap = nr > 1 ? Math.min(1.0, Math.max(.7, (fx - x0 - .45) / (nr - 1))) : 1, rows = Array.from({ length: nr }, (_, i) => fx - i * gap); (window.RMROWS = window.RMROWS || {})[D.id] = rows.slice();
       const chair = (x, y, w) => { const bk = ss === 'bucket' ? .66 : .55, rc = ss === 'lounge' ? .12 : 0; B.box(x - .25, x + .25, y - w, y + w, zf, zs, seat, { top: seat }); B.box(x - .33 - rc, x - .22 - rc, y - w, y + w, zs, zs + bk, seat, { top: seat });
         if (ss === 'bucket') [-1, 1].forEach(g => B.box(x - .3, x - .18, y + g * (w - .03) - .03, y + g * (w - .03) + .03, zs, zs + bk + .04, '#1c1c1e')); if (ss === 'lounge') B.box(x + .25, x + .4, y - w, y + w, zf, zf + .14, seat, { top: seat }); if (H.seatMat === 'quilted') for (let q = 1; q < 4; q++) { const zq = zs + bk * q / 4, xq = x - .218 - rc; B.face([[xq, y - w + .03, zq - .006], [xq, y + w - .03, zq - .006], [xq, y + w - .03, zq + .006], [xq, y - w + .03, zq + .006]], '#1c1c1e', { n: [1, 0], bias: .6 }); } };   // a bucket's bolsters, a lounge's legrest
@@ -11754,7 +11754,7 @@ const GPSCH = [['⛽ Fuel & charging', /⛽|⚡|charg|fuel|gas/i], ['🏨 Hotels
 const GPSAL = { gas: 'fuel', petrol: 'fuel', ev: 'charg', charger: 'charg', hospital: 'hospital', doctor: 'hospital', cops: 'police', food: 'diner', eat: 'diner', bank: 'bank', home: 'house', flight: 'airport', plane: 'airport' };
 /* Riverton East's new buildings (the auto shop, the pool, the cinema, the courts…) are destinations the moment they are finished */
 const gpsDests = function () { const D = gpsDests0(); try { const IC = { auto: '🔧', pool: '🏊', hoop: '🏀', court: '🏀', trucks: '🚚', wash: '🧽', bowling: '🎳', chapel: '⛪', pizza: '🍕', laundry: '🧺', barber: '💈', coffee: '☕', cinema: '🎬', daycare: '🧒', hotel: '🏨', office: '🏢', park: '🌳', shops: '🛍️', town: '🏘️', apt: '🏢', house: '🏡' };
-    (window.AUTOSHOPS || []).forEach(a => D.push([a.n, a.x, a.y])); if (window.JDSTUDIO) D.push(['🎙 JD Speaks Tower · 103.9 FM · downtown Riverton', 420, -689]); for (const J of GROW.done) { const T = GTYPES[J.type]; if (!T || J.type === 'house') continue; const L = gLot(J), st = GSTREETS[GFRONT[J.fi].si]; D.push([`${IC[J.type] || '🏗️'} ${J.name || T.n}${st ? ' · ' + st.n : ''}`, L.P[0], L.P[1]]); } } catch (e) { console.error('gps grow', e); } return D; };
+    (window.AUTOSHOPS || []).forEach(a => D.push([a.n, a.x, a.y])); if (window.LPBANK) D.push(['🏦 Lakeport Bank & Trust · Lake Blvd, Lakeport', 2914, 468]); if (window.JDSTUDIO) D.push(['🎙 JD Speaks Tower · 103.9 FM · downtown Riverton', 420, -689]); for (const J of GROW.done) { const T = GTYPES[J.type]; if (!T || J.type === 'house') continue; const L = gLot(J), st = GSTREETS[GFRONT[J.fi].si]; D.push([`${IC[J.type] || '🏗️'} ${J.name || T.n}${st ? ' · ' + st.n : ''}`, L.P[0], L.P[1]]); } } catch (e) { console.error('gps grow', e); } return D; };
 function gpsFind(q) { const D = gpsDests(), S = DRV, a = WALK.on && !WALK.inBus ? [WALK.x, WALK.y] : [S.x, S.y], seen = new Set(); let L = D.map((d, i) => ({ i, n: String(d[0]), d: Math.hypot(d[1] - a[0], d[2] - a[1]) })).filter(o => { const k = o.n + Math.round(D[o.i][1] / 30) + Math.round(D[o.i][2] / 30); if (seen.has(k)) return false; seen.add(k); return true; });
   if (GPSF.chip != null) { const re = GPSCH[GPSF.chip][1]; L = L.filter(o => re.test(o.n)); }
   const toks = q.toLowerCase().split(/\s+/).filter(Boolean).map(t => GPSAL[t] || t);
@@ -18925,7 +18925,7 @@ const FB = (() => {
     [[l1, 18.4, 1.1, '#ffd24a'], [l2, 16.1, .85, '#ffffff'], [l3, 13.6, .85, '#7ad87a']].forEach(([t, z, sz, col]) => { if (t) O.text(0, -.5, z, t, { size: sz, col, face: 'y', n: [0, -1] }); }); sbO = O; return O; }
   function things(out) { const [ex, ey] = PPL.eye; if (Math.hypot(ex - SX, ey - SY) > 520) return; const d0 = Math.hypot(ex - SX, ey - SY);
     P.forEach(p => { const x = SX + p.u, y = SY + p.v, d = Math.hypot(x - ex, y - ey), m = fbModel(p.team, p.pose, p.pose === 'walk' || p.pose === 'carry' ? Math.floor(p.ph) % 8 : 0, d < 45); if (m) out.push([m, x, y, p.f, 0]); });
-    if (ball.mode !== 'held') out.push([BALL, SX + ball.u, SY + ball.v, ball.f || 0, ball.z]); out.push([board(), SX + 72, SY, -K / 2, 0]);
+    if (ball.mode !== 'held') out.push([BALL, SX + ball.u, SY + ball.v, ball.f || 0, ball.z]); out.push([board(), SX + 76, SY, -K / 2, 9]);
     if (d0 < 200) for (let i = 0, nn = 0; i < seats.length && nn < 140; i++) { const q = seats[i], d = Math.hypot(q[0] - ex, q[1] - ey); if (d > 100) continue; nn++; out.push([pplModel(q[4], G.cheer > 0 && i % 2 ? 'hail' : 'sit', 0, d < 55 ? '' : 'L'), q[0], q[1], q[3], q[2] - .1]); } }
   const pt0 = pplThings; pplThings = function () { const out = pt0(); try { things(out); } catch (e) { } return out; };
   let last = performance.now(); setInterval(() => { const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now; if (document.hidden || !PPL.eye || Math.hypot(PPL.eye[0] - SX, PPL.eye[1] - SY) > 900) return; try { step(dt); if (FBM.size < POSES.length * 6) { const now2 = performance.now(); if (now2 - FBB.t > 12) { FBB.t = now2; FBB.n = 0; } } } catch (e) { console.error('stadium', e); } }, 50);
@@ -34233,6 +34233,206 @@ window.JD_GAME_B64=window.__BIG[16];window.JD_GAME_DUR=247.78;
     setInterval(() => { try { let m = ''; if (menu || !WALK.on || WALK.inBus) m = ''; else if (HI.k) m = HINT[where()] || ''; else { const d = doorOut(); m = d ? '🏨 Press E — go inside ' + (d.name || d.n) : ''; } if (hint.textContent !== m) { hint.textContent = m; hint.style.display = m ? 'block' : 'none'; } } catch (e) { } }, 250);
     window.HOTELINSIDE = { HI, getLobby, getSuite, enter, act, cur };
   } catch (e) { warn('init', e); }
+})();
+
+/* ── WESTLAND STADIUM, NFL class: over the old high-school bowl go a ring of club suites, a steep upper deck on all four sides (the corners left open for the
+   gates and the corner video towers), a facade, a cantilevered roof with its truss and light line, ribbon boards, a second videoboard, and ten thousand more fans.
+   The field, the game and the scoreboard's score are the old ones. ── */
+(function () {
+  'use strict';
+  try {
+    if (typeof FB === 'undefined' || !FB.seats || typeof PLACES === 'undefined' || typeof Obj === 'undefined') return;
+    const SX = -560, SY = -860, K = Math.PI, seats = FB.seats;
+    let sk = 91; const rnd = () => (sk = (sk * 16807) % 2147483647) / 2147483647;
+    const put = (cx, cy, r, fn) => { const o = new Obj(); fn(o); PLACES.push({ O: o, x: SX + cx, y: SY + cy, r }); };
+    const ROWS = 17, RW = .9, RISE = .52, ZC = 13.4, ZD = 14, ZR = 33;   // rows, row depth, rise per row, the suite roof, the deck's first row, the canopy
+    /* one 12-metre section of one side: axis 'y' (a sideline, sgn -1 south / +1 north) or 'x' (an end); c = its centre along the side, hw its half-width */
+    function section(axis, sgn, c, hw, d0, col, hero) {
+      const dm = d0 + 11, cx = axis === 'y' ? c : sgn * dm, cy = axis === 'y' ? sgn * dm : c;
+      put(cx, cy, 24, o => {
+        const L = d => sgn * d - (axis === 'y' ? cy : cx), rg = (a, b) => [Math.min(L(a), L(b)), Math.max(L(a), L(b))];
+        const bx = (da, db, z0, z1, cs, op) => { const [lo, hi] = rg(da, db); axis === 'y' ? o.box(-hw, hw, lo, hi, z0, z1, cs, op) : o.box(lo, hi, -hw, hw, z0, z1, cs, op); };
+        const bw = (a0, a1, da, db, z0, z1, cs, op) => { const [lo, hi] = rg(da, db); axis === 'y' ? o.box(a0, a1, lo, hi, z0, z1, cs, op) : o.box(lo, hi, a0, a1, z0, z1, cs, op); };
+        const fq = (d, z0, z1, a0, a1, cs, nOut, op) => { const D = L(d), P = axis === 'y' ? [[a0, D, z0], [a1, D, z0], [a1, D, z1], [a0, D, z1]] : [[D, a0, z0], [D, a1, z0], [D, a1, z1], [D, a0, z1]];
+          const n = axis === 'y' ? [0, nOut * sgn] : [nOut * sgn, 0]; o.face(P, cs, Object.assign({ n, bias: .3 }, op || {})); };
+        const gd = (a, d, z, r, cs) => axis === 'y' ? o.glowDot(a, L(d), z, r, cs) : o.glowDot(L(d), a, z, r, cs);
+        const dS = d0 + 6, dF = dS + ROWS * RW + .3;            // the suite band ends, the facade stands
+        const dC = d0 - 6.2;                                     // the canopy's front edge
+        /* suites: concrete below, a dark glazed band above, lit */
+        bx(d0, dS, 0, 9.4, '#b4b0a8', { top: '#b4b0a8' }); bx(d0, dS, 9.4, ZC, '#2a3a4e', { top: '#c8c4bc' });
+        for (let a = -5; a <= 5; a += 2) { gd(a, d0 + .1, 11.4, 1.1, '#ffe6b0'); fq(d0 + .02, 9.8, 13.0, a - .8, a + .8, '#ffd890', -1); }
+        bx(dS - .25, dS, ZC, ZD + 1.1, '#101216', { top: '#101216' });                              // the ribbon board along the deck's front edge
+        for (let a = -5.5; a <= 5.5; a += 1.5) gd(a, dS - .3, ZD + .55, .5, col === '#8e2028' ? '#ff6a5a' : col === '#223f88' ? '#6aa0ff' : '#ffd24a');
+        /* the upper deck: seventeen steep rows */
+        for (let r = 0; r < ROWS; r++) { const a = dS + r * RW, top = ZD + r * RISE + RISE; bx(a, a + RW, ZC, top, '#6a6e76', { top: col });
+          for (let q = 0; q < 10; q++) if (rnd() < .24) { const w = -5.4 + q * 1.15 + rnd() * .3, d = a + .45; seats.push(axis === 'y' ? [SX + c + w, SY + sgn * d, top - .1, sgn < 0 ? K / 2 : -K / 2, Math.floor(rnd() * 64)] : [SX + sgn * d, SY + c + w, top - .1, sgn < 0 ? 0 : K, Math.floor(rnd() * 64)]); } }
+        /* the facade, its glass and ribs, the columns holding the roof */
+        bx(dF, dF + .6, 0, 31, '#e0d8c6', { top: '#9aa0a8' }); bx(dF - .05, dF + 1.2, 0, 1.3, '#8a8478', { top: '#8a8478' });
+        fq(dF + .62, 3, 9, -hw + .4, hw - .4, '#2a5a9a', 1); fq(dF + .62, 12, 17.5, -hw + .4, hw - .4, '#2a5a9a', 1); fq(dF + .62, 20, 26, -hw + .4, hw - .4, '#2a5a9a', 1);
+        for (let a = -hw + 1.5; a < hw; a += 3) bw(a - .25, a + .25, dF + .6, dF + 1.15, 0, 29, '#b8ae98', { top: '#b8ae98' });
+        bx(dF - .05, dF + 1.3, 28.6, 31.2, col === '#8e2028' ? '#a01e2a' : col === '#223f88' ? '#1e3f8a' : '#4a5060', { top: '#c8ccd4' });
+        { const F = new Obj(); const q = (d0_, d1_) => axis === 'y' ? [[-hw, L(d0_), .14], [hw, L(d0_), .14], [hw, L(d1_), .14], [-hw, L(d1_), .14]] : [[L(d0_), -hw, .14], [L(d0_), hw, .14], [L(d1_), hw, .14], [L(d1_), -hw, .14]]; o.face(q(dF + 1.2, dF + 16), '#a8a49a', { bias: .3 }); }
+        [-hw + .3, hw - .3].forEach(a => bw(a - .3, a + .3, dF - .5, dF + .9, 0, ZR, '#8a8e96', { top: '#9aa0a8' }));
+        if (hero && axis === 'y') { fq(dF + .64, 0, 7.2, -3, 3, '#14181f', 1); for (let a = -2.4; a <= 2.4; a += 1.2) gd(a, dF + .7, 7.5, .5, '#ffe6b0'); o.text(0, L(dF + .66), 26.6, 'WESTLAND STADIUM', { size: 1.5, col: '#ffffff', face: 'y', n: [0, sgn] }); }
+        /* the roof: plate, truss, front fascia, the line of lights under it */
+        bx(dC, dF + .9, ZR - .25, ZR + .35, '#6a6f78', { top: '#aab0b8' }); bx(dC, dC + .5, ZR - 1.3, ZR + 1.1, col === '#8e2028' ? '#a01e2a' : col === '#223f88' ? '#1e3f8a' : '#4a5060', { top: '#c8ccd4' });
+        for (let a = -4; a <= 4; a += 4) bw(a - .15, a + .15, dC + .5, dF, ZR - .85, ZR - .25, '#4a4e56', { top: '#4a4e56' });
+        for (let a = -5.5; a <= 5.5; a += 1.8) gd(a, dC + 1.4, ZR - .95, .5, '#fff6d8');
+        if (hero && axis === 'y') o.text(0, L(dC - .02), ZR - .2, sgn < 0 ? 'RIVERTON RAMS' : 'WOLVES', { size: 1.1, col: '#ffffff', face: 'y', n: [0, -sgn] });
+      }); }
+    for (let sv of [-1, 1]) for (let k = 0; k < 11; k++) section('y', sv, -60 + k * 12, 6, 46.2, sv < 0 ? '#8e2028' : '#223f88', k === 5);
+    for (let sx of [-1, 1]) for (let j = 0; j < 5; j++) section('x', sx, -24.8 + j * 12.4, 6.2, 71.8, j % 2 ? '#5a6272' : '#6a7282', 0);
+    /* the corner video towers: a pylon, a screen facing the field, a bank of lights */
+    [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sv]) => put(sx * 86, sv * 60, 16, o => {
+      o.cyl(0, 0, 1.1, 0, 30, '#7a7f88', { n: 8 }); o.box(-4.2, 4.2, -.6, .6, 20, 33, '#0c0e12', { top: '#2a2e36' });
+      o.face([[-4, -sv * .61, 20.4], [4, -sv * .61, 20.4], [4, -sv * .61, 32.6], [-4, -sv * .61, 32.6]], '#16345e', { n: [0, -sv] });
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) o.glowDot(-3 + i * 1.5, -sv * .7, 22.4 + j * 3.6, .5, (i + j) % 2 ? '#5aa0ff' : '#ffd24a');
+      o.text(0, -sv * .66, 31, 'WESTLAND', { size: .9, col: '#ffffff', face: 'y', n: [0, -sv] });
+      o.box(-3.4, 3.4, -1.1, 1.1, 33, 35, '#2a2e36', { top: '#4a4e56' }); for (let a = -2.4; a <= 2.4; a += 1.2) for (let b = 0; b < 2; b++) o.glowDot(a, -sv * 1.2, 33.5 + b * .8, .4, '#fff6d8'); }));
+    /* a second videoboard over the west end (the score board hangs over the east), static */
+    const WB = (() => { const O = new Obj(); [-8.5, 8.5].forEach(x => O.cyl(x, 0, .4, 0, 13, '#4a4e56', { n: 8 })); O.box(-11, 11, -.45, .45, 12, 21, '#101216', { top: '#2a2e36' }); O.box(-10.7, 10.7, -.47, -.45, 12.3, 20.7, '#16345e');
+      O.text(0, -.5, 18.4, 'RIVERTON RAMS', { size: 1.4, col: '#ffd24a', face: 'y', n: [0, -1] }); O.text(0, -.5, 15.6, 'WESTLAND STADIUM', { size: 1.0, col: '#ffffff', face: 'y', n: [0, -1] }); O.text(0, -.5, 13.2, 'HOME OF THE RAMS', { size: .8, col: '#7ad8ff', face: 'y', n: [0, -1] }); return O; })();
+    { const pt = pplThings; pplThings = function () { const out = pt(); try { const [ex, ey] = PPL.eye; if (Math.hypot(ex - SX, ey - SY) < 600) out.push([WB, SX - 76, SY, K / 2, 9]); } catch (e) { } return out; }; }
+    window.NFLSTADIUM = { seats: seats.length };
+  } catch (e) { try { console.error('[nflstadium]', e); } catch (e2) { } }
+})();
+
+/* ── RIVERTON LANDMARKS: fourteen one-off skyscrapers on the empty lots of downtown Riverton, Welcome / Now Leaving signs at the town's entrances,
+   and digital billboards (ads that change) along the roads. ── */
+(function () {
+  'use strict';
+  const warn = (...a) => { try { console.error('[rvland]', ...a); } catch (e) { } };
+  try {
+    if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof pplThings !== 'function') return;
+    const K = Math.PI, ngon = (cx, cy, r, n, rot, ry) => Array.from({ length: n }, (_, i) => { const a = (rot || 0) + i / n * 2 * K; return [cx + Math.cos(a) * r, cy + Math.sin(a) * (ry || r)]; });
+    const rotp = (pts, a) => pts.map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]);
+    const lights = (O, pts, z, col) => pts.forEach(p => O.glowDot(p[0], p[1], z, .7, col || '#ff4a3a'));
+    /* a glass shaft, banded every 12 m in two tones with a light spandrel between */
+    function glassBox(O, x0, x1, y0, y1, z0, z1, c1, c2, sp) { for (let z = z0, i = 0; z < z1 - .01; z += 12, i++) { const t = Math.min(z + 12, z1); O.box(x0, x1, y0, y1, z, t, i % 2 ? c2 : c1, { top: c1 }); if (t < z1) O.box(x0 - .25, x1 + .25, y0 - .25, y1 + .25, t - .3, t + .3, sp || '#d8dde4'); } }
+    function glassPrism(O, pts, z0, z1, c1, c2, sp) { for (let z = z0, i = 0; z < z1 - .01; z += 12, i++) { const t = Math.min(z + 12, z1); O.prism(pts, z, t, i % 2 ? c2 : c1, { top: c1 }); } }
+    const D = [];   // the towers: [centre x, centre y, half-room, name, build(O)]
+    D.push([47, -740, 24, 'STACK', O => { O.box(-6, 6, -6, 6, 0, 108, '#4a4e56'); for (let i = 0; i < 7; i++) { const ox = ((i * 13) % 5 - 2) * 4.2, oy = ((i * 7) % 5 - 2) * 2.6, z0 = i * 15; O.box(ox - 14, ox + 14, oy - 10, oy + 10, z0, z0 + 13.4, i % 2 ? '#7aa4c4' : '#c8a47a', { top: i % 2 ? '#a8c4d8' : '#e0c8a8' }); O.box(ox - 14.3, ox + 14.3, oy - 10.3, oy + 10.3, z0 + 13.4, z0 + 14, '#e8e8ee'); }
+      O.text(0, -17, 5, 'THE STACK', { size: 2.2, col: '#fff', face: 'y', n: [0, -1] }); lights(O, [[0, 0]], 112); }]);
+    D.push([45, -857, 22, 'FIRST RIVERTON BANK', O => { O.box(-20, 20, -16, 16, 0, 70, '#e6dcc4', { top: '#cfc4a8' }); O.box(-21, 21, -17, 17, 0, 2, '#b4aa90'); O.box(-21, 21, -17, 17, 68, 71, '#d8cfb4');
+      for (let i = 0; i < 8; i++) O.cyl(-16 + i * 4.6, -19, 1.1, 0, 26, '#f2ecda', { n: 10 }); O.box(-19, 19, -21, -16, 26, 28.5, '#d8cfb4');
+      O.face([[-20, -21, 28.5], [20, -21, 28.5], [0, -21, 36]], '#e6dcc4', { n: [0, -1] }); O.box(-20, 20, -16, -14, 28, 29, '#d8cfb4');
+      [[-20, -16, 20, -16], [20, -16, 20, 16], [20, 16, -20, 16], [-20, 16, -20, -16]].forEach(([ax, ay, bx, by]) => { const nx = (by - ay), ny = -(bx - ax), l = Math.hypot(nx, ny); O.face([[ax, ay, 71], [bx, by, 71], [0, 0, 98]], '#3f7a64', { n: [nx / l, ny / l] }); });
+      O.text(0, -21.2, 33, 'FIRST RIVERTON BANK', { size: 1.7, col: '#5a4a2a', face: 'y', n: [0, -1] }); O.cyl(0, 0, .5, 98, 108, '#c8a040', { n: 6 }); }]);
+    D.push([50, -967, 27, 'TWIN GATE', O => { [-1, 1].forEach(s => glassBox(O, s * 7, s * 27, -10, 10, 0, 112, '#5a8aa8', '#4a7a98')); O.box(-27, 27, -10, 10, 98, 114, '#cfd6de', { top: '#e8ecf0' }); O.box(-7, 7, -8, 8, 74, 82, '#cfd6de', { top: '#e8ecf0' }); O.box(-7, 7, -8.1, -7.9, 74.2, 81.8, '#2a4a6a');
+      for (let x = -4; x <= 4; x += 2) O.glowDot(x, 0, 97.5, 1, '#ffe6b0'); O.text(0, -10.2, 106, 'TWIN GATE', { size: 3, col: '#1a2a3a', face: 'y', n: [0, -1] }); lights(O, [[-17, 0], [17, 0]], 118); }]);
+    D.push([230, -862, 27, 'THE HALO', O => { glassPrism(O, ngon(0, 0, 16, 20), 0, 110, '#6a9ab8', '#5a8aa8'); O.cyl(0, 0, 8, 110, 120, '#cfd6de', { n: 16 }); const R0 = 20.5, R1 = 25;
+      for (let i = 0; i < 20; i++) { const a0 = i / 20 * 2 * K, a1 = (i + 1) / 20 * 2 * K, q = [[R0 * Math.cos(a0), R0 * Math.sin(a0)], [R1 * Math.cos(a0), R1 * Math.sin(a0)], [R1 * Math.cos(a1), R1 * Math.sin(a1)], [R0 * Math.cos(a1), R0 * Math.sin(a1)]]; O.prism(q, 94, 101, '#f2f2f6', { top: '#ffffff' }); O.glowDot((R0 + R1) / 2 * Math.cos(a0), (R0 + R1) / 2 * Math.sin(a0), 101.4, .8, '#7ad8ff'); }
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([x, y]) => O.box(x * 16 - (y ? 1.2 : 2), x * 16 + (y ? 1.2 : 2) + x * 4.5, y * 16 - (x ? 1.2 : 2), y * 16 + (x ? 1.2 : 2) + y * 4.5, 94, 101, '#f2f2f6')); O.text(0, -16.4, 60, 'HALO', { size: 4, col: '#fff', face: 'y', n: [0, -1] }); }]);
+    D.push([225, -987, 22, 'HELIX', O => { O.box(-14, 14, -14, 14, 0, 7, '#2a3a4a', { top: '#3a4a5a' }); O.cyl(0, 0, 9, 0, 153, '#2a4a6a', { n: 16 }); for (let i = 0; i < 34; i++) { const z = 7 + i * 4.2; O.prism(rotp([[-18, -18], [18, -18], [18, 18], [-18, 18]], i * .055), z, z + 2.4, i % 2 ? '#e6e8ee' : '#cdd5de', { top: '#f6f6fa' }); }
+      O.cyl(0, 0, .7, 153, 178, '#c8c8d0', { n: 6 }); lights(O, [[0, 0]], 179); }]);
+    D.push([485, -632, 32, 'THE CRESCENT', O => { const N = 9, cy = -26, R0 = 42, R1 = 55; for (let i = 0; i < N; i++) { const a0 = (-.62 + i / N * 1.24), a1 = (-.62 + (i + 1) / N * 1.24), h = 70 + 50 * Math.cos((i + .5 - N / 2) / (N / 2) * 1.45); const p = (r, a) => [r * Math.sin(a), cy + r * Math.cos(a)]; glassPrism(O, [p(R0, a0), p(R1, a0), p(R1, a1), p(R0, a1)], 0, h, i % 2 ? '#7a6a9a' : '#6a5a8a', i % 2 ? '#6a5a8a' : '#5a4a7a'); O.glowDot(p(R1, a0)[0], p(R1, a0)[1], h + 1.2, .7, '#ff4a3a'); }
+      O.text(0, cy + R1 + .3, 22, 'CRESCENT', { size: 4, col: '#f0e8ff', face: 'y', n: [0, 1] }); }]);
+    D.push([480, -727, 27, 'PRISM ONE', O => { const A = [-22, -17], B = [22, -17], C = [0, 23], H = [135, 118, 100]; const P = [A, B, C]; glassPrism(O, P, 0, 100, '#3a78b0', '#4a88c0');
+      [[0, 1], [1, 2], [2, 0]].forEach(([i, j]) => { const a = P[i], b = P[j], nx = b[1] - a[1], ny = -(b[0] - a[0]), l = Math.hypot(nx, ny); O.face([[a[0], a[1], 100], [b[0], b[1], 100], [b[0], b[1], H[j]], [a[0], a[1], H[i]]], '#5a98d0', { n: [nx / l, ny / l] }); });
+      O.face(P.map((p, i) => [p[0], p[1], H[i]]), '#cfe4f4'); lights(O, [A], 137); O.text(0, -17.3, 45, 'PRISM ONE', { size: 3.4, col: '#fff', face: 'y', n: [0, -1] }); }]);
+    D.push([397, -980, 14, 'THE NEEDLE', O => { O.box(-11, 11, -11, 11, 0, 18, '#3a3e46', { top: '#4a4e56' }); glassBox(O, -5, 5, -5, 5, 18, 160, '#8ab0c8', '#7aa0b8'); O.ball(0, 0, 150, 9, '#c8d0d8', { n: 12 }); O.cyl(0, 0, 9.4, 146, 148, '#101216', { n: 16 }); O.cyl(0, 0, 1.1, 160, 205, '#d8d8de', { n: 6 }); for (let z = 170; z < 205; z += 12) O.cyl(0, 0, 1.2, z, z + 6, '#c8322a', { n: 6 }); lights(O, [[0, 0]], 206); }]);
+    D.push([217, -740, 14, 'THE CAPSULE', O => { const E = ngon(0, 0, 13, 28, 0, 9); glassPrism(O, E, 0, 105, '#a0b8c8', '#8aa4b6'); O.prism(ngon(0, 0, 13.6, 28, 0, 9.6), 86, 98, '#0c0e12', { top: '#1c1f26' }); O.text(0, -9.7, 90.5, 'RIVERTON', { size: 4.4, col: '#ffd24a', face: 'y', n: [0, -1] }); O.text(0, 9.7, 90.5, 'RIVERTON', { size: 4.4, col: '#ffd24a', face: 'y', n: [0, 1] });
+      O.ball(0, 0, 105, 9, '#cfd8e0', { n: 12 }); lights(O, [[0, 0]], 116); for (let i = 0; i < 12; i++) O.glowDot(13.7 * Math.cos(i / 12 * 2 * K), 9.7 * Math.sin(i / 12 * 2 * K), 92, .6, '#ffd24a'); }]);
+    D.push([217, -525, 14, 'HEX CROWN', O => { glassPrism(O, ngon(0, 0, 12.5, 6, 0), 0, 112, '#58a088', '#4a9078'); glassPrism(O, ngon(0, 0, 9, 6, 0), 112, 136, '#78c0a8', '#68b098'); O.cyl(0, 0, 7, 136, 136.8, '#2a2a2e', { n: 20 }); for (let i = 0; i < 20; i++) O.glowDot(6.8 * Math.cos(i / 20 * 2 * K), 6.8 * Math.sin(i / 20 * 2 * K), 137.2, .35, '#fff6d8'); O.cyl(0, 0, .45, 137, 160, '#d8d8de', { n: 6 }); lights(O, [[0, 0]], 161);
+      O.text(0, -10.9, 40, 'HEX CROWN', { size: 2.6, col: '#fff', face: 'y', n: [0, -1] }); }]);
+    D.push([145, -647, 12, 'CROSSWAY', O => { glassBox(O, -12, 12, -4, 4, 0, 120, '#c87a4a', '#b86a3a'); glassBox(O, -4, 4, -12, 12, 0, 120, '#c87a4a', '#b86a3a'); O.box(-5, 5, -5, 5, 120, 130, '#f2d8b8', { top: '#fff0d8' }); O.cyl(0, 0, .6, 130, 150, '#d8d8de', { n: 6 }); lights(O, [[-11, 0], [11, 0], [0, -11], [0, 11]], 122); lights(O, [[0, 0]], 151); O.text(0, -12.2, 70, 'CROSSWAY', { size: 2.4, col: '#fff', face: 'y', n: [0, -1] }); }]);
+    D.push([215, -647, 12, 'THE DIAMOND', O => { const Rr = [8, 10, 12, 12, 11, 10, 8, 6, 4, 2.5]; Rr.forEach((r, k) => O.prism(ngon(0, 0, r, 8, .39), k * 11, k * 11 + 11, k % 2 ? '#7ac0d8' : '#5aa8c4', { top: '#cfeaf4' })); O.cyl(0, 0, .5, 110, 135, '#d8d8de', { n: 6 }); lights(O, [[0, 0]], 136); O.text(0, -12.3, 28, 'DIAMOND', { size: 2.6, col: '#fff', face: 'y', n: [0, -1] }); }]);
+    D.push([35, -502, 12, 'MERIDIAN', O => { [[11, 0, 55], [9, 55, 95], [7, 95, 125], [5, 125, 145], [3, 145, 158]].forEach(([h, z0, z1], i) => { O.box(-h, h, -h, h, z0, z1, '#e2d4ac', { top: '#bcae84' }); for (let s = -h + 1.5; s < h; s += 3) { O.box(s - .35, s + .35, -h - .35, -h, z0, z1, '#f4ead0'); O.box(s - .35, s + .35, h, h + .35, z0, z1, '#f4ead0'); } O.box(-h - .4, h + .4, -h - .4, h + .4, z1 - 1.2, z1, '#d8b030'); });
+      O.box(-.7, .7, -.7, .7, 158, 190, '#d8b030'); lights(O, [[0, 0]], 191, '#ffd24a'); O.text(0, -11.5, 40, 'MERIDIAN', { size: 2.6, col: '#7a5a1a', face: 'y', n: [0, -1] }); }]);
+    D.push([395, -502, 12, 'GREENHOUSE', O => { for (let i = 0; i < 6; i++) { const x0 = -12 + i * 1.6, z0 = i * 14; O.box(x0, 12, -10, 10, z0, z0 + 12.6, '#ece8dc', { top: '#4a8a4a' }); O.box(x0, 12, -10.2, -10, z0 + 3, z0 + 9, '#7a5a3a'); for (let j = 0; j < 4; j++) O.ball(x0 + 1.4 + j * 2.4 * (i % 2 ? .7 : 1), -8 + (j % 2) * 3.5, z0 + 12.6 + .9, 1.5, j % 2 ? '#3a8a3a' : '#2a7a3a', { n: 6 }); }
+      O.text(0, -10.4, 6, 'THE GREENHOUSE', { size: 1.7, col: '#2a6a2a', face: 'y', n: [0, -1] }); }]);
+    D.forEach(([x, y, h, name, fn]) => { try { const O = new Obj(); fn(O); let zt = 0; O.F.forEach(f => f.P.forEach(p => { if (p[2] > zt) zt = p[2]; })); PLACES.push({ O, x, y, r: Math.max(h * 1.5, zt * .5), name }); } catch (e) { warn('tower', name, e); } });
+    /* ── the Welcome / Now Leaving signs ── */
+    function OR(O, ax, s) { return { box: (a0, a1, d0, d1, z0, z1, c, t) => ax === 'y' ? O.box(a0, a1, d0, d1, z0, z1, c, { top: t || c }) : O.box(d0, d1, a0, a1, z0, z1, c, { top: t || c }),
+      text: (a, d, z, t, size, col) => ax === 'y' ? O.text(a, d + s * .03, z, t, { size, col, face: 'y', n: [0, s] }) : O.text(d + s * .03, a, z, t, { size, col, face: 'x', n: [s, 0] }),
+      glow: (a, d, z, r, c) => ax === 'y' ? O.glowDot(a, d, z, r, c) : O.glowDot(d, a, z, r, c) }; }
+    function limitSign(ax, s, leave) { const O = new Obj(), q = OR(O, ax, s), bg = leave ? '#1c3a6a' : '#14503a', ln = leave ? '#d8e4f4' : '#e8d8a0';
+      [-7, 7].forEach(a => q.box(a - .3, a + .3, -.3, .3, 0, 3.4, '#5a4a3a')); q.box(-9, 9, -.45, .45, 3, 8.4, ln); q.box(-8.7, 8.7, -.5, .5, 3.3, 8.1, bg);
+      q.text(0, s * .5, 7.2, leave ? 'NOW LEAVING' : 'WELCOME TO', 1.0, '#ffffff'); q.text(0, s * .5, 5.5, 'RIVERTON', 2.0, leave ? '#9ad0ff' : '#ffd24a'); q.text(0, s * .5, 3.9, leave ? 'Thanks for visiting · Drive safe · Come back soon' : 'Where the river meets the city · Pop. 84,000', .5, '#e8eef4');
+      [-5.5, -3.2, -1, 1.4, 3.6, 5.8].forEach((a, i) => q.box(a - .6, a + .6, -.2, .2, 3.1, 3.1 + 1 + (i * 37) % 5 * .12, ln));
+      [-8, 8].forEach(a => q.glow(a, s * 1.2, .6, .6, '#fff6d8')); return O; }
+    [[360, -1075, 'y', -1, 0], [334, -1100, 'y', 1, 1], [1090, -466, 'x', 1, 0], [1060, -466, 'x', -1, 1], [-175, -534, 'x', -1, 0], [-205, -534, 'x', 1, 1], [24, -464, 'y', 1, 0], [-24, -464, 'y', -1, 1], [384, -464, 'y', 1, 0], [336, -464, 'y', -1, 1], [949, -600, 'y', -1, 0], [901, -600, 'y', 1, 1]]
+      .forEach(([x, y, ax, s, lv]) => { try { PLACES.push({ O: limitSign(ax, s, lv), x, y, r: 12 }); } catch (e) { warn('sign', e); } });
+    /* ── digital billboards: a monopole, an LED screen each way, a different ad on each face, changing every eight seconds ── */
+    const ADS = [['JD SPEAKS · FM 103.9', 'The voice of Riverton', '#24104a', '#ffd24a'], ['LAKEPORT BANK & TRUST', 'Loans · Savings · Lake Blvd', '#0e3a5a', '#9ad0ff'], ['GAME DAY · WESTLAND STADIUM', 'Rams vs Wolves · tonight', '#5a0e18', '#ffffff'], ['RIVERTON REGIONAL', 'Maple Air · fly home', '#0e4a4a', '#bff4ea'],
+      ['AUTO SHOP · RIVERTON EAST', 'Tires · rims · rubber', '#2a2a30', '#ff8a3a'], ['THE BILTMORE', 'Tours of the estate', '#3a2a14', '#f4e0a8'], ['GLIDE', 'Driverless rides · on demand', '#10305a', '#7ad8ff'], ['VOLTWAY', '350 kW fast charging', '#0e4a2a', '#7aff9a']];
+    const BASE = {}, SCR = {};
+    const base = ax => BASE[ax] || (BASE[ax] = (() => { const O = new Obj(), q = OR(O, ax, 1); O.cyl(0, 0, .9, 0, 12, '#7a7f88', { n: 10 }); q.box(-9.3, 9.3, -1.1, 1.1, 11.6, 19.4, '#1c1f26'); q.box(-9.6, 9.6, -1.3, 1.3, 11.2, 11.7, '#4a4e56'); q.box(-9.5, 9.5, -1.2, 1.2, 19.4, 19.8, '#4a4e56');
+      [-7, -3.5, 0, 3.5, 7].forEach(a => { q.glow(a, 1.9, 20.2, .5, '#fff6d8'); q.glow(a, -1.9, 20.2, .5, '#fff6d8'); }); return O; })());
+    const scr = (ax, ia, ib) => { const k = ax + ia + '_' + ib; if (SCR[k]) return SCR[k]; const O = new Obj(), q = OR(O, ax, 1);
+      [[1, ia], [-1, ib]].forEach(([s, i]) => { const [t1, t2, bg, fg] = ADS[i], d = s * 1.12, P = (a0, a1, z0, z1) => ax === 'y' ? [[a0, d, z0], [a1, d, z0], [a1, d, z1], [a0, d, z1]] : [[d, a0, z0], [d, a1, z0], [d, a1, z1], [d, a0, z1]]; const n = ax === 'y' ? [0, s] : [s, 0];
+        O.face(P(-9, 9, 12, 19), bg, { n, bias: .3 }); O.face(P(-9, 9, 12, 12.5), fg, { n, bias: .4 }); O.face(P(-9, 9, 18.5, 19), fg, { n, bias: .4 });
+        const a0 = s * (ax === 'y' ? 1 : 1); if (ax === 'y') { O.text(0, d + s * .04, 16.2, t1, { size: t1.length > 20 ? 1.05 : 1.5, col: fg, face: 'y', n }); O.text(0, d + s * .04, 13.7, t2, { size: .8, col: '#ffffff', face: 'y', n }); } else { O.text(d + s * .04, 0, 16.2, t1, { size: t1.length > 20 ? 1.05 : 1.5, col: fg, face: 'x', n }); O.text(d + s * .04, 0, 13.7, t2, { size: .8, col: '#ffffff', face: 'x', n }); } });
+      return (SCR[k] = O); };
+    const BB = [[1650, 454, 'x'], [2050, 506, 'x'], [2400, 454, 'x'], [860, -470, 'x'], [-420, -534, 'x'], [390, -1085, 'y'], [951, -540, 'y'], [-40, -470, 'y'], [-590, -700, 'y']].map(([x, y, ax], i) => ({ x, y, ax, ph: i * 1.7 }));
+    PLACES.push(...BB.map(b => ({ O: base(b.ax), x: b.x, y: b.y, r: 12 })));
+    { const pt = pplThings; pplThings = function () { const out = pt(); try { const [ex, ey] = PPL.eye, t = performance.now() / 8000; BB.forEach(b => { if (Math.hypot(ex - b.x, ey - b.y) > 650) return; const i = Math.floor(t + b.ph) % ADS.length; out.push([scr(b.ax, i, (i + 3) % ADS.length), b.x, b.y, 0, 0]); }); } catch (e) { } return out; }; }
+    window.RVLAND = { towers: D.length, signs: 12, billboards: BB.length };
+  } catch (e) { warn('init', e); }
+})();
+
+/* ── STEERING WHEELS for the car designer: the old round / flat-bottom / yoke, and now twenty-six more, from a brass-era tiller through the fifties' chrome
+   and the seventies' wood to airbag wheels and the supercars'. Each is built as thin faces round the wheel's own centre in the dash. ── */
+(function () {
+  'use strict';
+  try {
+    if (typeof RMOPT === 'undefined' || !RMOPT.wheelStyle) return;
+    const TAU = Math.PI * 2, WS = window.RMWS = {}, rad = d => d * Math.PI / 180;
+    function make(o) {
+      return (B, xs, cy, cz) => {
+        const p = o.p || 2, ax = o.ax || 1, az = o.az || 1, th = o.th || .03, w = o.w || .02, R = .17, N = 36, kin = 1 - w / R, xf = xs - th / 2, xb = xs + th / 2;
+        const rr = (u, v) => Math.pow(Math.pow(Math.abs(u), p) + Math.pow(Math.abs(v), p), -1 / p);
+        const pt = (a, k, x) => { const u = Math.sin(a), v = Math.cos(a), r = rr(u, v) * R * k; let y = ax * r * u, z = az * r * v; if (o.flat && v < -o.flat) z = -o.flat * az * R * rr(u, v) * k * 0 + Math.max(z, -o.flat * R * az); return [x, cy + y, cz + z]; };
+        const quad = (a, b, c, d, col) => B.face([a, b, c, d], col);
+        for (let i = 0; i < N; i++) { const a0 = i / N * TAU, a1 = (i + 1) / N * TAU, am = (a0 + a1) / 2; const deg = am * 180 / Math.PI;
+          if (o.gap && deg >= o.gap[0] && deg <= o.gap[1]) continue;
+          const top = o.col2 && (deg < o.top || deg > 360 - o.top), col = top ? o.col2 : o.col, shd = top ? o.col2 : o.col;
+          quad(pt(a0, 1, xf), pt(a1, 1, xf), pt(a1, kin, xf), pt(a0, kin, xf), col); quad(pt(a0, 1, xb), pt(a1, 1, xb), pt(a1, kin, xb), pt(a0, kin, xb), col);
+          quad(pt(a0, 1, xf), pt(a1, 1, xf), pt(a1, 1, xb), pt(a0, 1, xb), shd); quad(pt(a0, kin, xf), pt(a1, kin, xf), pt(a1, kin, xb), pt(a0, kin, xb), shd); }
+        const hr = (o.hub && o.hub.r || .035), k0 = hr / R;
+        (o.sp || []).forEach(sd => { const a = rad(sd), u = Math.sin(a), v = Math.cos(a), sw = (o.spw || .02) / 2, A = pt(a, k0, 0), Z = pt(a, kin + .01, 0), px = v * sw * (ax), pz = -u * sw;
+          const mk = x => [[x, A[1] + px, A[2] + pz], [x, A[1] - px, A[2] - pz], [x, Z[1] - px, Z[2] - pz], [x, Z[1] + px, Z[2] + pz]], F = mk(xf + .005), Bk = mk(xb - .005);
+          B.face(F, o.spc || o.col); B.face(Bk, o.spc || o.col); for (let e = 0; e < 4; e++) B.face([F[e], F[(e + 1) % 4], Bk[(e + 1) % 4], Bk[e]], o.spc || o.col); });
+        if (o.ring) { const r0 = o.ring.r0 / R, r1 = o.ring.r1 / R; for (let i = 0; i < 24; i++) { const a0 = i / 24 * TAU, a1 = (i + 1) / 24 * TAU; quad(pt(a0, r1, xf - .004), pt(a1, r1, xf - .004), pt(a1, r0, xf - .004), pt(a0, r0, xf - .004), o.ring.c); } }
+        if (o.hub && o.hub.pad) { const [hw, hh] = o.hub.pad; B.box(xf - .03, xb, cy - hw, cy + hw, cz - hh, cz + hh, o.hub.c || '#1c1c1e'); }
+        else { const P = Array.from({ length: 16 }, (_, i) => pt(i / 16 * TAU, k0, xf - .012)); B.face(P, o.hub && o.hub.c || '#c8c8d0'); B.face(P.map(q => [xb + .005, q[1], q[2]]), o.hub && o.hub.c || '#c8c8d0'); }
+        if (o.stripe) { const a = 0; quad(pt(-.07, 1.02, xf - .006), pt(.07, 1.02, xf - .006), pt(.07, kin - .02, xf - .006), pt(-.07, kin - .02, xf - .006), o.stripe); }
+        if (o.badge) B.face(Array.from({ length: 12 }, (_, i) => [xf - .035, cy + Math.sin(i / 12 * TAU) * .022, cz + Math.cos(i / 12 * TAU) * .022]), o.badge);
+      }; }
+    function tiller(B, xs, cy, cz) { const q = (a, b, c, d, col) => B.face([a, b, c, d], col); const L = .3, ex = xs - .02, A = [cy, cz], Z = [cy - .1, cz + L];
+      for (let s = 0; s < 2; s++) { const x = ex + s * .03; q([x, A[0] - .016, A[1]], [x, A[0] + .016, A[1]], [x, Z[0] + .016, Z[1]], [x, Z[0] - .016, Z[1]], '#6a4a2a'); }
+      B.ball(xs - .02, Z[0], Z[1] + .02, .05, '#b8864a', { n: 8 }); B.box(xs - .03, xs + .03, cy - .04, cy + .04, cz - .05, cz + .01, '#b89038'); }
+    const STY = [
+      ['tiller', 'Brass-era tiller lever (1896)', 400, tiller],
+      ['t4', 'Four-spoke wood rim (1908)', 600, { col: '#a8642a', w: .02, sp: [45, 135, 225, 315], spw: .014, spc: '#2a2a2e', hub: { r: .03, c: '#c8a040' } }],
+      ['a4', 'Thin black four-spoke (1928)', 500, { col: '#17181a', w: .013, sp: [0, 90, 180, 270], spw: .016, hub: { r: .03, c: '#b8b8c0' } }],
+      ['deco', 'Deco red wheel with horn ring (1936)', 900, { col: '#b02a2a', w: .018, sp: [90, 270], spw: .024, hub: { r: .05, c: '#c8c8d0' }, ring: { r0: .05, r1: .058, c: '#c8c8d0' } }],
+      ['cream', 'Cream wheel, full horn ring (1948)', 1100, { col: '#e8dcc0', w: .018, sp: [90, 180, 270], spw: .02, spc: '#d8ccb0', hub: { r: .035, c: '#8a8e94' }, ring: { r0: .105, r1: .122, c: '#c8c8d0' } }],
+      ['fin', 'Red & chrome horn bar (1957)', 1200, { col: '#c8322a', w: .02, sp: [90, 270], spw: .02, spc: '#c8c8d0', hub: { r: .04, c: '#c8c8d0' }, ring: { r0: .115, r1: .128, c: '#c8c8d0' } }],
+      ['turq', 'Turquoise three-spoke, chrome bar (1959)', 1200, { col: '#2aa0b8', w: .02, sp: [90, 180, 270], spw: .022, spc: '#c8c8d0', hub: { r: .04, c: '#c8c8d0' } }],
+      ['white3', 'White & chrome three-spoke (1961)', 1100, { col: '#ece8de', w: .02, sp: [90, 180, 270], spw: .02, spc: '#c8c8d0', hub: { r: .035, c: '#c8c8d0' } }],
+      ['orange', 'Orange sport three-spoke (1963)', 1300, { col: '#e0702a', w: .022, sp: [90, 180, 270], spw: .022, spc: '#d8d8de', hub: { r: .04, c: '#2a2a2e' } }],
+      ['blue3', 'Candy-blue three-spoke (1964)', 1200, { col: '#3a8ab0', w: .022, sp: [90, 180, 270], spw: .02, spc: '#c8c8d0', hub: { r: .038, c: '#d8d8de' } }],
+      ['wood3', 'Wood rim, slotted alloy spokes (1969)', 1800, { col: '#7a4a2a', w: .022, sp: [90, 180, 270], spw: .026, spc: '#b8bcc4', hub: { r: .045, c: '#2a2a2e' }, badge: '#c8a040' }],
+      ['olive', 'Olive two-spoke slab (1974)', 800, { col: '#6a7a4a', w: .02, sp: [90, 270], spw: .04, spc: '#5a6a3a', hub: { r: .04, c: '#2a2a2e' } }],
+      ['ta', 'Black three-spoke, gold disc (1978)', 1500, { col: '#17181a', w: .024, sp: [90, 180, 270], spw: .028, hub: { r: .05, c: '#d8a030' } }],
+      ['c4', 'Squared airbag wheel (1984)', 1700, { col: '#1a1b1e', p: 3.2, w: .024, sp: [90, 270], spw: .04, hub: { pad: [.06, .055], c: '#1c1c1e' } }],
+      ['burl', 'Cream leather & burl wood (1996)', 2600, { col: '#e8dcc0', col2: '#a0703a', top: 70, w: .024, sp: [90, 270], spw: .03, spc: '#e0d4b8', hub: { pad: [.06, .055], c: '#e8dcc0' } }],
+      ['gt', 'Flat-bottom supercar wheel (2005)', 2800, { col: '#1a1b1e', flat: .55, p: 2.4, w: .024, sp: [90, 270], spw: .03, hub: { pad: [.06, .05], c: '#202226' }, stripe: '#c8322a' }],
+      ['slim', 'Minimal two-spoke, flat pad (2012)', 2200, { col: '#1c1d20', p: 2.2, w: .02, sp: [90, 270], spw: .05, hub: { pad: [.055, .04], c: '#2a2c31' } }],
+      ['wide', 'Wide rectangle wheel (2024)', 3400, { col: '#1a1b1e', p: 5, ax: 1.4, az: .8, w: .024, hub: { pad: [.07, .05], c: '#202226' }, gap: [320, 360] }],
+      ['zr', 'Squared flat-top, flat-bottom (2026)', 3600, { col: '#17181a', p: 4, az: .9, ax: 1.1, w: .028, sp: [90, 270], spw: .035, hub: { pad: [.06, .045], c: '#1c1c1e' }, stripe: '#e8d02a' }],
+      ['museum2', 'Classic grey two-spoke bar', 600, { col: '#6a6e74', w: .02, sp: [90, 270], spw: .02, hub: { r: .035, c: '#2a2a2e' } }],
+      ['alloy3', 'Alloy sport three-spoke, wood rim', 2000, { col: '#6a3e22', w: .022, sp: [90, 180, 270], spw: .03, spc: '#b8bcc4', hub: { r: .04, c: '#c8c8d0' } }],
+      ['grey4', 'Four-spoke airbag, grey leather', 1500, { col: '#5a5e64', w: .026, sp: [60, 120, 240, 300], spw: .03, hub: { pad: [.06, .05], c: '#4a4e54' } }],
+      ['twotone', 'Two-tone leather, black & stone', 1900, { col: '#202226', col2: '#cfc8b8', top: 60, w: .026, sp: [90, 270, 180], spw: .03, hub: { pad: [.055, .05], c: '#2a2c31' } }],
+      ['tan', 'Luxury tan leather, alloy spokes', 3000, { col: '#b8742a', w: .026, sp: [90, 270], spw: .03, spc: '#c8ccd0', hub: { pad: [.06, .05], c: '#a8642a' } }],
+      ['red', 'Supercar red leather, yellow disc', 4200, { col: '#c8222a', flat: .6, p: 2.3, w: .028, sp: [90, 270], spw: .035, hub: { r: .05, c: '#e8c820' }, stripe: '#f2f2f6' }],
+      ['maybach', 'Cream leather, chrome spokes', 4800, { col: '#e8dcc0', w: .028, sp: [90, 270, 180], spw: .026, spc: '#c8ccd0', hub: { pad: [.06, .05], c: '#d8ccb0' } }]
+    ];
+    STY.forEach(([id, n, cost, o]) => { WS[id] = typeof o === 'function' ? o : make(o); RMOPT.wheelStyle[id] = { n, cost }; });
+    window.RMWS_N = STY.length;
+  } catch (e) { try { console.error('[rmwheels]', e); } catch (e2) { } }
 })();
 
 /*FARMEND*/
