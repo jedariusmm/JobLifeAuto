@@ -37,6 +37,19 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, headers);
     return res.end(gz ? htmlGz : html);
   }
+  if (/^\/jl_audio_\d+\.js$/.test(url)) {
+    const f = path.join(__dirname, url.slice(1));
+    if (fs.existsSync(f)) {
+      if (!global.__jsCache) global.__jsCache = {};
+      let c = global.__jsCache[url];
+      if (!c) { const raw = fs.readFileSync(f); c = global.__jsCache[url] = { raw, gz: zlib.gzipSync(raw, { level: 6 }) }; }
+      const gz = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+      const h = { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache', 'Vary': 'Accept-Encoding' };
+      if (gz) h['Content-Encoding'] = 'gzip';
+      res.writeHead(200, h);
+      return res.end(gz ? c.gz : c.raw);
+    }
+  }
   res.writeHead(404, { 'Content-Type': 'text/plain' });
   res.end('Not found');
 });
