@@ -436,19 +436,21 @@ const K0 = 2.2;   // px per metre at zoom 1
 function scr(x, y, z) { const k = K0 * vp.s; return { x: (y - x) * k + vp.x, y: (x + y) * k * .5 - z * k * 1.0 + vp.y }; }
 function hx(h, f) { const n = parseInt(h.slice(1), 16); let [r, g, b] = litRGB((n >> 16 & 255) * f, (n >> 8 & 255) * f, (n & 255) * f); r = Math.max(0, r); g = Math.max(0, g); b = Math.max(0, b); return `rgb(${Math.min(255, r | 0)},${Math.min(255, g | 0)},${Math.min(255, b | 0)})`; }
 function hx2(h, f) { const n = parseInt(h.slice(1), 16), c = v => Math.max(0, Math.min(255, Math.round(v * f))).toString(16).padStart(2, '0'); return '#' + c(n >> 16 & 255) + c(n >> 8 & 255) + c(n & 255); }
+const BOXN = [[0, -1], [-1, 0], [1, 0], [0, 1]];
 class Obj { constructor() { this.F = []; this.T = []; this.G = []; this.B = []; }   // B: the footprint of every box and prism, so a walker can bump into them
   // n: which way a wall faces (x, y); a face with one is skipped when it is turned away from you. back: a face only ever seen from the far side
   face(P, col, o) { o = o || {}; this.F.push({ P, col, glow: o.glow, a: o.a, line: o.line, seam: o.seam, wall: o.wall, bias: o.bias || 0, back: o.back, n: o.n, det: o.det, soft: o.soft }); return this; }
-  box(x0, x1, y0, y1, z0, z1, col, o) { o = o || {}; const tc = o.top || col, w = (n) => Object.assign({}, o, { n }); this.B.push([Math.min(x0, x1), Math.max(x0, x1), Math.min(y0, y1), Math.max(y0, y1), z0, z1, o.solid ? 1 : 0]);
-    this.face([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], col, w([0, -1])); this.face([[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]], col, w([-1, 0]));
-    this.face([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], col, w([1, 0])); this.face([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], col, w([0, 1]));
-    if (!o.noTop) this.face([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], tc, Object.assign({}, o, { top: 1 })); return this; }
+  box(x0, x1, y0, y1, z0, z1, col, o) { o = o || {}; const tc = o.top || col; this.B.push([Math.min(x0, x1), Math.max(x0, x1), Math.min(y0, y1), Math.max(y0, y1), z0, z1, o.solid ? 1 : 0]);
+    /* (perf: a box's six faces share their eight corner points, and its four wall normals are shared constants — the city holds millions of faces, and the points were most of what it held. Code that moves points in place moves a shared one once — see shiftObj's `done` set) */
+    const a = [x0, y0, z0], b = [x1, y0, z0], c = [x1, y1, z0], d = [x0, y1, z0], e = [x0, y0, z1], f = [x1, y0, z1], g = [x1, y1, z1], h = [x0, y1, z1];
+    const w = n => Object.assign({}, o, { n }); this.face([a, b, f, e], col, w(BOXN[0])); this.face([a, d, h, e], col, w(BOXN[1])); this.face([b, c, g, f], col, w(BOXN[2])); this.face([d, c, g, h], col, w(BOXN[3]));
+    if (!o.noTop) this.face([e, f, g, h], tc, Object.assign({}, o, { top: 1 })); return this; }
   prism(pts, z0, z1, col, o) { o = o || {}; const n = pts.length; let gx = 0, gy = 0; pts.forEach(p => { gx += p[0]; gy += p[1]; }); gx /= n; gy /= n; if (!o.floor) this.B.push([Math.min(...pts.map(p => p[0])), Math.max(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[1])), z0, z1, o.solid ? 1 : 0]);
     for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; let nx = b[1] - a[1], ny = -(b[0] - a[0]); if (((a[0] + b[0]) / 2 - gx) * nx + ((a[1] + b[1]) / 2 - gy) * ny < 0) { nx = -nx; ny = -ny; } const l = Math.hypot(nx, ny) || 1;
       this.face([[a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1]], col, Object.assign({}, o, { n: o.a == null ? [nx / l, ny / l] : null })); }
     if (!o.noTop) this.face(pts.map(p => [p[0], p[1], z1]), o.top || col, Object.assign({}, o, { top: 1, n: null })); return this; }
   cyl(cx, cy, r, z0, z1, col, o) { const P = []; const n = (o && o.n) || 14; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } return this.prism(P, z0, z1, col, Object.assign({}, o, { n: undefined })); }
-  ball(cx, cy, cz, r, col, o) { const L = 5; for (let i = 0; i < L; i++) { const a0 = -Math.PI / 2 + i / L * Math.PI, a1 = -Math.PI / 2 + (i + 1) / L * Math.PI, rr = Math.max(Math.cos(a0), Math.cos(a1)) * r; this.cyl(cx, cy, rr * .98, cz + Math.sin(a0) * r, cz + Math.sin(a1) * r, col, Object.assign({ n: 10 }, o)); } return this; }
+  ball(cx, cy, cz, r, col, o) { const L = (o && o.L) || 5; for (let i = 0; i < L; i++) { const a0 = -Math.PI / 2 + i / L * Math.PI, a1 = -Math.PI / 2 + (i + 1) / L * Math.PI, rr = Math.max(Math.cos(a0), Math.cos(a1)) * r; this.cyl(cx, cy, rr * .98, cz + Math.sin(a0) * r, cz + Math.sin(a1) * r, col, Object.assign({ n: 10 }, o)); } return this; }
   sideX(prof, y0, y1, col, o) { o = o || {}; const n = prof.length; for (let i = 0; i < n; i++) { const a = prof[i], b = prof[(i + 1) % n]; this.face([[a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]]], col, o); } return this; }
   text(x, y, z, t, o) { this.T.push(Object.assign({ x, y, z, t }, o || {})); return this; }
   glowDot(x, y, z, r, col) { this.G.push({ x, y, z, r, col }); return this; }
@@ -4416,9 +4418,9 @@ function sbPlaceRot(O, src, a, dx, dy) { const c = Math.cos(a), s = Math.sin(a),
 function sbTree(O, x, y, h, col) {   /* a tree: a tapering trunk and a crown of lobes, each its own shade — darker beneath, sunlit on top — different every time */
   const c = col || '#4f8a3e', sh = (hex, f) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.substr(i, 2), 16) * f))).toString(16).padStart(2, '0')).join(''), rn = Math.random, R = h * .3, a0 = rn() * 6.283;
   O.cyl(x, y, .27, 0, h * .3, '#5a3e26', { n: 6 }); O.cyl(x, y, .19, h * .3, h * .56, '#6a4a2e', { n: 6 });
-  O.ball(x, y, h * .62, R * 1.05, sh(c, .78), { n: 8 });
-  for (let k = 0; k < 3; k++) { const a = a0 + k * 2.094 + (rn() - .5) * .5, d = R * (.5 + rn() * .2); O.ball(x + Math.cos(a) * d, y + Math.sin(a) * d, h * (.66 + rn() * .1), R * (.7 + rn() * .12), sh(c, .92 + rn() * .16), { n: 8 }); }
-  O.ball(x + (rn() - .5) * R * .3, y + (rn() - .5) * R * .3, h * .84, R * .7, sh(c, 1.16), { n: 8 }); }
+  O.ball(x, y, h * .62, R * 1.05, sh(c, .78), { n: 7, L: 3 });
+  for (let k = 0; k < 3; k++) { const a = a0 + k * 2.094 + (rn() - .5) * .5, d = R * (.5 + rn() * .2); O.ball(x + Math.cos(a) * d, y + Math.sin(a) * d, h * (.66 + rn() * .1), R * (.7 + rn() * .12), sh(c, .92 + rn() * .16), { n: 7, L: 3 }); }
+  O.ball(x + (rn() - .5) * R * .3, y + (rn() - .5) * R * .3, h * .84, R * .7, sh(c, 1.16), { n: 7, L: 3 }); }
 function sbSign(O, x, y, text, bg, col, z, face, n) { O.cyl(x, y, .04, 0, z || 2.4, '#9aa0a6', { n: 5 }); O.text(x, y, (z || 2.4) + .15, text, { size: .28, col: col || '#1a1a1a', bg: bg || '#f2f2ee', face, n }); }
 /* the neighbourhood stop */
 function stopDesign() { const O = new Obj(); O.box(0, 12, 0, 2.2, 0, .14, '#c8c4bc', { top: '#d4d0c8' }); O.box(0, 12, -.15, 0, 0, .15, '#b8b4ac'); O.box(0, 12, 2.2, 7, 0, .06, '#6a9a4a', { bias: -10 });
@@ -4871,7 +4873,7 @@ const FLATT = new Obj();   // words painted on the road
 /* the town's doors: where people live (an apartment lobby, the street door to a flat) and where they work or shop (a shop, an office lobby,
    a hotel) — each with the point on the pavement just outside it, the point just inside, and the building it opens into with how many are in it */
 const DOORS = [], DOORN = { apt: 14, flat: 2, shop: 3, office: 8, hotel: 6 };
-function doorAdd(d, out, inn) { const B = d.B || { k: d.k, name: d.n, n: Math.round((DOORN[d.k] || 2) * (d.fl || 1) * (.6 + Math.random() * .5)) }; DOORS.push({ k: d.k, name: d.n, out, in: inn, B }); return B; }
+function doorAdd(d, out, inn) { const B = d.B || { k: d.k, name: d.n, n: Math.round((DOORN[d.k] || 2) * (d.fl || 1) * (.6 + Math.random() * .5)) }; DOORS.push({ k: d.k, name: d.n, out, in: inn, B, fl: d.fl }); return B; }
 /* set a design down on the town: its street edge (the middle of its y = 0 side) at P, facing the road along nr */
 function placeDesign(src, w, d, P, nr, keepFlat) { const a = Math.atan2(nr[1], nr[0]) + Math.PI / 2, c = Math.cos(a), s = Math.sin(a), dx = P[0] - (w / 2) * c, dy = P[1] - (w / 2) * s, C = [P[0] - nr[0] * d / 2, P[1] - nr[1] * d / 2];
   let tmp = sbPlaceRot(new Obj(), src, a, dx, dy); const O = new Obj(); O.L = src.L; if (src.L) { const ix = new Map(src.F.map((f, i) => [f, i])); O.L = {}; for (const j in src.L) O.L[j] = src.L[j].map(f => tmp.F[ix.get(f)]).filter(Boolean); }   /* its lamps: the placed copies, so they light up where it stands */
@@ -16587,7 +16589,7 @@ function relText(k) { const r = LIFE.rel[k]; if (!r) return; if (DRV.tSim - r.tx
 /* ── E on foot: a house for sale, or someone to talk to ── */
 function socialE() { if (!WALK.on || WALK.inBus) return false; if (glideE() || garageE()) return true; if (LIFE.talk) { talkClose(); return true; }
   if (nwShopE() || wflShopE() || miaRentE()) return true;
-  for (const H of HOMES4S) { if (H.ok && !H.ok()) continue; const b = H.b; if (Math.hypot(WALK.x - H.sign[0], WALK.y - H.sign[1]) > 2.6 && Math.hypot(WALK.x - b.porch[0], WALK.y - b.porch[1]) > 2.2) continue; const o = homeOwner(H);
+  for (const H of HOMES4S) { if (H.ok && !H.ok()) continue; const b = H.b, hs = H.pk ? H.pk.s : H.sign, hp = H.pk ? H.pk.p : b.porch; if (Math.hypot(WALK.x - hs[0], WALK.y - hs[1]) > 2.6 && Math.hypot(WALK.x - hp[0], WALK.y - hp[1]) > 2.2) continue;   /* (an apartment's sign is on the wall inside its door — H.pk — and its H.sign is the street door, for the GPS) */ const o = homeOwner(H);
     if (o === 'you') { if (window.estOwnedE) return estOwnedE(H); say(`🏠 ${H.addr} — home.` + (LIFE.fam.partner ? ` ${LIFE.fam.partner.n} is home.` : '')); return true; } if (o === 'friend') { if (window.offerStart) { offerStart(H); return true; } say(`🏠 ${H.addr} belongs to one of your friends.`); return true; }
     if (LIFE.buy === H && DRV.tSim - LIFE.buyT < 8 && H.price >= 1e6 && window.mortOffer) { LIFE.buy = null; mortOffer(H); return true; }
     if (LIFE.buy === H && DRV.tSim - LIFE.buyT < 8) { LIFE.buy = null; if (!spend(H.price, 'bought ' + H.addr)) return true; LIFE.homes.push(H.id); say(`🔑 ${H.addr} is yours! The SOLD sign goes up. Welcome home.` + (window.estBoughtNote ? estBoughtNote(H) : '')); return true; }
@@ -33075,9 +33077,9 @@ window.HSL_DRONE={"A": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD
   try {
     const PH0 = window.HSL_PHOTOS || {}, DR = window.HSL_DRONE || {}, dkey = P => P.river ? P.dz : P.i >= 68 ? 'E' : P.i >= 34 ? (P.i % 2 ? 'C' : 'D') : (P.i % 2 ? 'A' : 'B');
     const PH = new Proxy(PH0, { get: (t, k) => { if (t[k]) return t[k]; const P = +k >= 700 && window.RGROW ? RGROW.PARC[+k - 700] : null; return P ? DR[dkey(P)] : undefined; } });
-    const REG = id => id >= 700 ? ['Beltway', '#2e7d32'] : id < 100 ? ['Riverton', '#00897b'] : id < 200 ? ['Atlanta', '#e65100'] : id < 500 ? ['New Willow', '#5e35b1'] : id < 600 ? ['Summit Hill Estates', '#8d6e63'] : id === 600 ? ['Brooklyn', '#546e7a'] : ['Summit Highway', '#6a1b9a'];
-    const FILT = [['all', 'All'], ['belt', 'Beltway'], ['rf', 'Riverfront'], ['est', 'Estates'], ['riv', 'Riverton'], ['atl', 'Atlanta'], ['nw', 'New Willow']];
-    const inF = (H, f) => f === 'all' || (f === 'belt' && H.id >= 700 && !(H.bp && H.bp.river)) || (f === 'rf' && H.bp && H.bp.river) || (H.id < 700 && ((f === 'est' && H.price >= 5e6) || (f === 'riv' && H.id < 100) || (f === 'atl' && H.id >= 100 && H.id < 200) || (f === 'nw' && H.id >= 400 && H.id < 500)));
+    const REG = id => id >= 3000 ? ['Downtown apartments', '#1565c0'] : id >= 700 ? ['Beltway', '#2e7d32'] : id < 100 ? ['Riverton', '#00897b'] : id < 200 ? ['Atlanta', '#e65100'] : id < 500 ? ['New Willow', '#5e35b1'] : id < 600 ? ['Summit Hill Estates', '#8d6e63'] : id === 600 ? ['Brooklyn', '#546e7a'] : ['Summit Highway', '#6a1b9a'];
+    const FILT = [['all', 'All'], ['belt', 'Beltway'], ['rf', 'Riverfront'], ['est', 'Estates'], ['riv', 'Riverton'], ['atl', 'Atlanta'], ['nw', 'New Willow'], ['apt', 'Apartments']];
+    const inF = (H, f) => f === 'all' || (f === 'apt' && H.id >= 3000) || (f === 'belt' && H.id >= 700 && H.id < 3000 && !(H.bp && H.bp.river)) || (f === 'rf' && H.bp && H.bp.river) || (H.id < 700 && ((f === 'est' && H.price >= 5e6) || (f === 'riv' && H.id < 100) || (f === 'atl' && H.id >= 100 && H.id < 200) || (f === 'nw' && H.id >= 400 && H.id < 500)));
     const PSTY = (i, P) => P && P.river ? (P.dz === 'F' ? 'glass house on the water · infinity pool, dock and runabout, 2-car garage, study, primary suite' : 'lake house · screened porch on the water, dock with pontoon and jet ski, 2-car garage, guest suite') : i >= 68 ? 'château estate · steep slate roof, glass tower, fountain wall, cobble court' : i >= 34 ? (i % 2 ? 'brick colonial · bay window, columned entry, garage' : 'grey two-storey · stone porch, black shutters, garage') : (i % 2 ? 'brick traditional · arched entry, garage' : 'barn-style · metal roof, stone garage wing');
     const parcelList = () => { try { return (window.RGROW ? RGROW.PARC : []).filter(P => P.by === 'you' || P.st === 0 || P.st >= 2).map(P => { const pb = P.river ? (P.dz === 'F' ? 1200000 : 700000) : P.i >= 68 ? 800000 : 360000, home = P.st >= 2 && P.by !== 'you'; return { id: 700 + P.i, addr: P.river ? 'Riverfront Home ' + (P.i - 87) + ', Maple River' : (home ? 'Beltway Home ' : 'Beltway Lot ') + (P.i + 1) + ', Riverton Beltway', price: P.st === 0 ? P.price : home ? Math.round((P.price + pb) * 1.1 / 1000) * 1000 : P.price + pb, sign: [P.x, P.y], b: { walk: [P.x, P.y] }, bp: P, spec: (P.st === 0 ? '56 × 40 m lot on the Beltway frontage road · build ' + (P.i >= 68 ? '$800K' : '$360K') + ' · designs: ' : home ? (P.st === 4 ? 'finished home · ' : 'being built · ') : 'yours · ') + PSTY(P.i, P) }; }); } catch (e) { return []; } };
     const all = () => HOMES4S.filter(H => !H.ok || H.ok()).concat(parcelList());
@@ -33093,7 +33095,9 @@ window.HSL_DRONE={"A": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD
     /* a drawn picture for the ones nobody has photographed yet */
     const art = H => { const hu = (H.id * 47) % 360, w = `hsl(${hu},35%,72%)`, rf = `hsl(${(hu + 200) % 360},30%,32%)`;
       return `<svg viewBox="0 0 320 200" style="width:100%;height:100%;display:block"><defs><linearGradient id="s${H.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3ff"/><stop offset="1" stop-color="#eef7ff"/></linearGradient></defs><rect width="320" height="200" fill="url(#s${H.id})"/><rect y="150" width="320" height="50" fill="#7fb069"/><rect x="95" y="85" width="130" height="68" fill="${w}"/><polygon points="85,88 160,38 235,88" fill="${rf}"/><rect x="146" y="112" width="26" height="41" fill="#6d4c41"/><rect x="108" y="102" width="24" height="22" fill="#cfe8ff"/><rect x="188" y="102" width="24" height="22" fill="#cfe8ff"/><text x="160" y="190" font-size="10" fill="#fff" text-anchor="middle" opacity=".85">photo coming soon</text></svg>`; };
-    const pic = (H, i) => { const a = PH[H.id]; return a && a.length ? `<img src="${a[Math.max(0, Math.min(a.length - 1, i || 0))]}" style="width:100%;height:100%;object-fit:cover;display:block" alt="">` : art(H); };
+    const artH = (art0 => H => { if (!H.apt) return art0(H); const hu = (H.id * 37) % 40, fl = Math.min(10, H.apt.b.top), br = `hsl(${hu + 5},38%,${42 + (H.id % 4) * 3}%)`; let w = ''; for (let r = 0; r < fl; r++) for (let c = 0; c < 8; c++) w += `<rect x="${92 + c * 17}" y="${28 + r * 12}" width="9" height="7" fill="${(r * 5 + c * 3 + H.id) % 4 === 0 ? '#f6d88a' : '#2e3a48'}"/>`;
+      return `<svg viewBox="0 0 320 200" style="width:100%;height:100%;display:block"><rect width="320" height="200" fill="#bfe3ff"/><rect y="168" width="320" height="32" fill="#8a8e94"/><rect x="84" y="${150 - fl * 12}" width="152" height="${18 + fl * 12}" fill="${br}"/>${w}<rect x="150" y="146" width="20" height="22" fill="#2a3440"/><text x="160" y="190" font-size="9" text-anchor="middle" fill="#fff" font-family="system-ui">photo coming soon</text></svg>`; })(art);
+    const pic = (H, i) => { const a = PH[H.id]; return a && a.length ? `<img src="${a[Math.max(0, Math.min(a.length - 1, i || 0))]}" style="width:100%;height:100%;object-fit:cover;display:block" alt="">` : artH(H); };
     const badge = H => { const o = who(H), c = o === 'you' ? ['#2e7d32', 'YOU OWN IT'] : o === 'friend' ? ['#c62828', 'SOLD'] : ['#0074e4', 'FOR SALE']; return `<span style="padding:3px 7px;border-radius:5px;background:${c[0]};color:#fff">${c[1]}</span>`; };
     const fmtP = H => { try { return money(H.price); } catch (e) { return '$' + H.price.toLocaleString('en-US'); } };
     const dist = H => { try { const a = phAt(), p = pos(H); return phMi(Math.hypot(p[0] - a[0], p[1] - a[1])); } catch (e) { return ''; } };
@@ -33116,7 +33120,7 @@ window.HSL_DRONE={"A": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD
       <div style="position:relative;height:200px;border-radius:12px;overflow:hidden;background:#dde"><div style="position:absolute;inset:0">${pic(H, i)}</div>${np > 1 ? `<span data-a="hsl:ph:${(i + np - 1) % np}" style="position:absolute;left:6px;top:80px;background:rgba(0,0,0,.45);color:#fff;border-radius:50%;width:30px;height:30px;line-height:28px;text-align:center;cursor:pointer;font-size:20px">‹</span><span data-a="hsl:ph:${(i + 1) % np}" style="position:absolute;right:6px;top:80px;background:rgba(0,0,0,.45);color:#fff;border-radius:50%;width:30px;height:30px;line-height:28px;text-align:center;cursor:pointer;font-size:20px">›</span><span style="position:absolute;right:8px;bottom:6px;background:rgba(0,0,0,.55);color:#fff;border-radius:8px;padding:1px 7px;font-size:11px">${i + 1} / ${np}</span>` : ''}</div>${thumbs}
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:8px"><div style="font-size:24px;font-weight:900">${fmtP(H)}</div><div style="font-size:10px;font-weight:800">${badge(H)}</div></div>
       <div style="font-size:14px;font-weight:700;margin-top:2px">${esc(H.addr)}</div><div style="font-size:12px;color:#667;margin:2px 0 8px">${esc(REG(H.id)[0])} · ${dist(H)} from you</div>
-      <div style="font-size:12.5px;line-height:1.5;color:#333;margin-bottom:10px">${esc(SPEC(H))}.<br>${H.price >= 5e6 ? 'Walk up to the gate or sign and press <b>E</b> to buy it — cash, or a bank mortgage. Or make an offer to the owner if a friend has it.' : 'Walk up to the sign out front and press <b>E</b> to buy it.'}</div>
+      <div style="font-size:12.5px;line-height:1.5;color:#333;margin-bottom:10px">${esc(SPEC(H))}.<br>${H.apt ? 'Go in through the lobby door (press <b>E</b>), take the lift to floor ' + H.apt.lv + ', press <b>E</b> at the door of unit ' + H.apt.no + ' to tour it, then press <b>E</b> at the sale placard inside to buy it.' : H.price >= 5e6 ? 'Walk up to the gate or sign and press <b>E</b> to buy it — cash, or a bank mortgage. Or make an offer to the owner if a friend has it.' : 'Walk up to the sign out front and press <b>E</b> to buy it.'}</div>
       ${o === 'friend' ? '<div style="background:#fdecea;color:#b71c1c;border-radius:8px;padding:7px 10px;font-size:12px;margin-bottom:8px">A friend owns this one — visit them, or ask for an offer.</div>' : ''}
       <div data-a="hsl:ask:${H.id}" style="cursor:pointer;background:#0074e4;color:#fff;border-radius:12px;padding:12px;text-align:center;font-weight:800;font-size:15px">🧭 GPS to this house</div>
       <div style="font-size:10.5px;color:#889;text-align:center;margin-top:5px">It will ask you first. Nothing starts until you say yes.</div>`;
@@ -34260,6 +34264,205 @@ window.JD_GAME_B64=window.__BIG[16];window.JD_GAME_DUR=247.78;
       try { if (menu) { closePan(); e.stopImmediatePropagation(); e.preventDefault(); return; } if (!WALK.on || WALK.inBus) return; if (HI.k) { const w = where(); if (w) { act(w); e.stopImmediatePropagation(); e.preventDefault(); } return; } const d = doorOut(); if (d) { enter(d); e.stopImmediatePropagation(); e.preventDefault(); } } catch (er) { warn('E', er); } }, true);
     setInterval(() => { try { let m = ''; if (menu || !WALK.on || WALK.inBus) m = ''; else if (HI.k) m = HINT[where()] || ''; else { const d = doorOut(); m = d ? '🏨 Press E — go inside ' + (d.name || d.n) : ''; } if (hint.textContent !== m) { hint.textContent = m; hint.style.display = m ? 'block' : 'none'; } } catch (e) { } }, 250);
     window.HOTELINSIDE = { HI, getLobby, getSuite, enter, act, cur };
+  } catch (e) { warn('init', e); }
+})();
+
+/* ════════ APARTMENT INTERIORS ════════
+   Every apartment building in the game that has a door in the book of doors (DOORS, k 'apt' or 'flat': the brick blocks, the residential towers) can be walked into.
+   Press E at the lobby door: a lobby (concierge desk, leasing and sales desk, mailboxes, lounge, two lifts, the stairs), then up by the lift or the stairs (a menu, as in
+   the hotels) to the floors — a hall with six flats a floor, the lifts in the middle, a stairwell at each end — and, at the top, the residents' club
+   (lounge and bar, cinema, gym, game room, library). Each interior is a pocket of sky like the hotels' (no rotation, nothing to line up with the street).
+   Flats for sale are on Housely: take the lift to the floor, E at the door to tour it, and the sale placard inside the flat buys it like any other home.
+   Every other door is locked — residents only. ════════ */
+;(function () {
+  'use strict';
+  const warn = (...a) => { try { console.error('[apartments]', ...a); } catch (e) { } };
+  try {
+    if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof walkStep !== 'function' || typeof DOORS === 'undefined' || typeof HOMES4S === 'undefined') return;
+    const PX0 = 6400, PY0 = -6900, PZ = 340, RAD = .3, SX = 40, SY = 30;
+    const AP = window.APTIN = { k: '', b: null, lv: 0, u: null, ret: null, listed: [] };
+    const fmt = v => { try { return money(v); } catch (e) { return '$' + Math.round(v).toLocaleString('en-US'); } };
+
+    /* ── the buildings: one per apartment door ── */
+    const BL = [], byDoor = new Map();
+    DOORS.forEach(d => { if ((d.k === 'apt' || d.k === 'flat') && d.out && d.fl >= 3 && !byDoor.has(d)) { const b = { d, x: d.out[0], y: d.out[1], fl: Math.min(40, d.fl) }; BL.push(b); byDoor.set(d, b); } });
+    BL.sort((a, b) => a.x - b.x || a.y - b.y); BL.forEach((b, i) => { b.i = i; const nm = String(b.d.name || 'Apartments'); b.title = (/^\d+$/.test(nm) ? nm + ' APARTMENTS' : nm).toUpperCase(); b.top = b.fl >= 3 ? b.fl : 0; });
+    const lvName = (b, lv) => lv === 0 ? 'Lobby' : lv === b.top ? 'Residents\u2019 club' : 'Floor ' + lv;
+    const unitNo = (lv, u) => lv * 100 + u + 1;
+
+    /* ── a pocket ── */
+    const shade = (hex, k) => { const n = parseInt(String(hex).slice(1), 16), f = c => Math.max(0, Math.min(255, Math.round(c * k))); return '#' + ((1 << 24) | (f(n >> 16 & 255) << 16) | (f(n >> 8 & 255) << 8) | f(n & 255)).toString(16).slice(1); };
+    function mk(label, W, D, H, b, slot) { const O = new Obj(), CE = new Obj(), C = [], R = [], Z = [], P = { label, W, D, H, b, OX: PX0 + slot * SX, OY: PY0 - b.i * SY, O, CE, C, R, Z, Z0: PZ, name: b.title }, Z0 = PZ;
+      const box = (x0, x1, y0, y1, z0, z1, col, o) => O.box(x0, x1, y0, y1, Z0 + z0, Z0 + z1, col, o), sol = (x0, x1, y0, y1, z0, z1, col, o) => { box(x0, x1, y0, y1, z0, z1, col, o); C.push([x0, x1, y0, y1]); };
+      const glow = (x, y, z, r, c) => O.glowDot(x, y, Z0 + z, r, c), q2 = (Oo, A, col, o) => { Oo.face(A, col, o); Oo.face(A.slice().reverse(), col, o); };
+      const ceil = col => { q2(CE, [[0, 0, Z0 + H], [W, 0, Z0 + H], [W, D, Z0 + H], [0, D, Z0 + H]], col || '#f2eee4', { bias: .3 }); };
+      const lbl = (x, y, z, t, face, n, size, col) => O.text(x, y, Z0 + z, t, { size: size || .22, col: col || '#e8e0c8', face, n });
+      const zone = (x, y, r, id, extra) => Z.push(Object.assign({ x, y, r, id }, extra || {}));
+      const light = (x, y, w, d) => { box(x - w / 2, x + w / 2, y - d / 2, y + d / 2, H - .05, H, '#fffaf0'); glow(x, y, H - .12, .9, '#fffaf0'); };
+      Object.assign(P, { box, sol, glow, q2, ceil, lbl, zone, light }); return P; }
+
+    /* the pieces of furniture shared by the rooms */
+    const sofa = (P, x, y, w, d, col, dir) => { const { box, sol } = P, b = shade(col, .8); sol(x, x + w, y, y + d, 0, .45, col); if (dir === 'n') { box(x, x + w, y + d - .25, y + d, .45, .95, b); box(x, x + .25, y, y + d, .45, .7, b); box(x + w - .25, x + w, y, y + d, .45, .7, b); } else if (dir === 's') { box(x, x + w, y, y + .25, .45, .95, b); box(x, x + .25, y, y + d, .45, .7, b); box(x + w - .25, x + w, y, y + d, .45, .7, b); } else if (dir === 'e') { box(x + w - .25, x + w, y, y + d, .45, .95, b); box(x, x + w, y, y + .25, .45, .7, b); box(x, x + w, y + d - .25, y + d, .45, .7, b); } else { box(x, x + .25, y, y + d, .45, .95, b); box(x, x + w, y, y + .25, .45, .7, b); box(x, x + w, y + d - .25, y + d, .45, .7, b); } };
+    const plant = (P, x, y, s) => { const { O, Z0, C } = P; O.cyl(x, y, .3 * (s || 1), Z0, Z0 + .5 * (s || 1), '#8a5a3a', { n: 8 }); O.ball(x, y, Z0 + 1.0 * (s || 1), .55 * (s || 1), '#2f6a38', { n: 7 }); C.push([x - .35, x + .35, y - .35, y + .35]); };
+    const person = (P, x, y, shirt, face) => { const { box, O, Z0 } = P; box(x - .16, x - .02, y - .1, y + .1, 0, .8, '#1a1a2a'); box(x + .02, x + .16, y - .1, y + .1, 0, .8, '#1a1a2a'); box(x - .2, x + .2, y - .13, y + .13, .8, 1.45, shirt); box(x - .3, x - .2, y - .1, y + .1, .85, 1.4, shirt); box(x + .2, x + .3, y - .1, y + .1, .85, 1.4, shirt); O.ball(x, y, Z0 + 1.65, .2, '#d8a888', { n: 8 }); box(x - .2, x + .2, y - .2, y + .2, 1.78, 1.9, '#2a1a0a'); };
+    const lift = (P, cx, y) => { const { box, glow } = P, y0 = y - .09;   /* the lift doors on a wall that faces -y: two cars, a call panel, the lantern over each */
+      [[cx - 1.55, cx - .45], [cx + .45, cx + 1.55]].forEach(([a, b]) => { box(a, b, y0, y, 0, 2.2, '#b8bcc4'); box((a + b) / 2 - .012, (a + b) / 2 + .012, y0 - .02, y, 0, 2.2, '#7a7e86'); glow((a + b) / 2, y0 - .05, 2.45, .2, '#7aff9a'); });
+      box(cx - 1.75, cx + 1.75, y0, y, 2.2, 2.4, '#8a8e96'); box(cx - 1.75, cx - 1.6, y0, y, 0, 2.2, '#8a8e96'); box(cx + 1.6, cx + 1.75, y0, y, 0, 2.2, '#8a8e96'); box(cx - .08, cx + .08, y0 - .02, y, 1.0, 1.35, '#2a2a30'); glow(cx, y0 - .05, 1.2, .08, '#ff5a3a'); };
+
+    /* ── the lobby ── */
+    function lobbyP(b) { const P = mk('lobby', 26, 16, 4.4, b, 0), { W, D, H, box, sol, O, Z0, C, R, glow, lbl, q2, zone, ceil, light } = P, WC = '#e6dcc6';
+      R.push([.3, W - .3, .3, D - .3]);
+      for (let i = 0; i < 13; i++) for (let j = 0; j < 8; j++) q2(O, [[i * 2, j * 2, Z0 + .02], [i * 2 + 2, j * 2, Z0 + .02], [i * 2 + 2, j * 2 + 2, Z0 + .02], [i * 2, j * 2 + 2, Z0 + .02]], (i + j) % 2 ? '#e8e2d6' : '#bdb5a2', { bias: .3 });
+      q2(O, [[10.5, 0, Z0 + .04], [15.5, 0, Z0 + .04], [15.5, 11, Z0 + .04], [10.5, 11, Z0 + .04]], '#7a1f2a', { bias: .35 });
+      box(0, W, D - .2, D, 0, H, WC); box(0, .2, 0, D, 0, H, WC); box(W - .2, W, 0, D, 0, H, WC); box(0, 11.2, 0, .2, 0, H, WC); box(14.8, W, 0, .2, 0, H, WC); box(11.2, 14.8, 0, .2, 3.1, H, WC);
+      box(11.1, 11.25, -.05, .25, 0, 3.1, '#2a2a30'); box(14.75, 14.9, -.05, .25, 0, 3.1, '#2a2a30'); box(11.1, 14.9, -.05, .25, 3.05, 3.15, '#2a2a30'); P.O.face([[11.25, .1, Z0], [14.75, .1, Z0], [14.75, .1, Z0 + 3.05], [11.25, .1, Z0 + 3.05]], '#9fc4e8', { a: .35, glow: '#bfe0ff', n: [0, 1], bias: .2 }); lbl(13, .24, 3.5, 'EXIT', 'y', [0, 1], .22, '#c8322a');
+      lbl(13, .24, 3.9, b.title, 'y', [0, 1], .3, '#c8a850');
+      ceil('#f2ecdc'); [[5, 4], [13, 4], [21, 4], [5, 11], [13, 11], [21, 11]].forEach(([x, y]) => light(x, y, 1.6, 1.6)); box(0, W, D - .22, D, 3.9, 4.0, '#c8a850');
+      /* the concierge desk, with the concierge */
+      sol(4.6, 10.4, 8.6, 9.8, 0, 1.15, '#d8d0c0', { top: '#f2ecdc' }); box(4.6, 10.4, 8.55, 8.6, 0, 1.15, '#6a4a2a'); box(6.6, 8.2, 9.0, 9.5, 1.15, 1.45, '#2a2a2e'); person(P, 7.4, 10.4, '#2a3a5a'); box(7.0, 7.8, 10.1, 10.2, 1.2, 1.4, '#c8a850'); lbl(7.5, 8.52, 1.45, 'CONCIERGE', 'y', [0, -1], .16, '#6a4a2a'); P.concierge = [7.4, 7.3]; zone(7.4, 7.6, 2.0, 'desk');
+      /* the leasing and sales desk */
+      sol(16.4, 21.6, 8.6, 9.8, 0, 1.1, '#3a4a5a', { top: '#d8d0c0' }); box(16.4, 21.6, 8.55, 8.6, 0, 1.1, '#2a3a4a'); person(P, 19, 10.4, '#6a2a3a'); box(16.4, 21.6, D - .25, D, 1.3, 3.2, '#2a3a4a'); lbl(19, 8.5, 1.5, 'LEASING & SALES', 'y', [0, -1], .18, '#e8e0c8'); zone(19, 7.5, 2.2, 'lease');
+      /* the lifts, and the stairs */
+      lift(P, 13, D - .2); zone(13, D - 1.9, 2.4, 'lift'); lbl(13, D - .24, 2.65, 'ELEVATORS', 'y', [0, -1], .2, '#e8e0c8');
+      box(W - .26, W - .2, 2.2, 3.6, 0, 2.2, '#8a2a2a'); lbl(W - .28, 2.9, 2.5, 'STAIRS', 'x', [-1, 0], .2, '#ff6a5a'); zone(W - 1.3, 2.9, 1.5, 'stair');
+      /* the mailboxes */
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) box(.2, .36, 4.5 + c * .4, 4.85 + c * .4, .9 + r * .38, 1.2 + r * .38, '#a8acb4'); lbl(.38, 6.1, 2.6, 'MAIL', 'x', [1, 0], .22, '#e8e0c8'); zone(1.2, 6.1, 1.6, 'mail');
+      /* package lockers */
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) box(W - .5, W - .2, 7.4 + c * .55, 7.9 + c * .55, .3 + r * .7, .9 + r * .7, c % 2 ? '#3a5a8a' : '#2a4a7a'); lbl(W - .52, 9.1, 2.6, 'PACKAGES', 'x', [-1, 0], .22, '#e8e0c8'); zone(W - 1.3, 9.1, 1.6, 'lockers');
+      /* the lounge, front left, and the plants */
+      sofa(P, 1.2, 1.4, 3.4, 1.0, '#6a3a4a', 'n'); sofa(P, 1.2, 4.2, 1.0, 2.8, '#6a3a4a', 'w'); sol(2.8, 4.2, 3.0, 3.8, 0, .4, '#8a6a46'); sofa(P, 17.4, 1.4, 3.4, 1.0, '#3a5a6a', 'n'); sol(18.2, 19.6, 3.0, 3.8, 0, .4, '#8a6a46');
+      [[.8, 1.0], [25.2, 1.0], [.8, 14.8], [25.2, 14.8], [9.4, 1.0], [16.6, 1.0]].forEach(([x, y]) => plant(P, x, y)); O.cyl(13, 6.4, .06, Z0 + H - 1.4, Z0 + H, '#c8a850', { n: 6 }); O.ball(13, 6.4, Z0 + H - 1.7, .7, '#e8d890', { n: 8 }); glow(13, 6.4, H - 1.7, 4, '#ffe2a0');
+      zone(13, 1.3, 1.5, 'exit'); P.stW = P.stE = [W - 2.4, 2.9, Math.PI]; P.spawn = [13, 1.8, Math.PI / 2]; return P; }
+
+    /* ── a floor of flats ── */
+    const SU = [[.2, 8.6, 0], [8.6, 17, 0], [17, 25.4, 0], [25.4, 33.8, 0], [3.9, 13.9, 1], [20.1, 30.1, 1]];   /* the six flats: x from, x to, which side of the hall */
+    function floorP(b, lv) { const P = mk('floor', 34, 18, 3.0, b, lv), { W, D, H, box, sol, O, Z0, R, glow, lbl, zone, ceil, light } = P, WC = '#f4f2ec', TR = '#cfc6b2', dc = ['#6a4a2a', '#4a3a5a', '#2a4a4a', '#5a2a2a', '#3a4a6a', '#6a5a2a'];
+      P.lv = lv; R.push([.2, W - .2, 7.8, 10.2]);
+      box(0, W, 7.6, 10.4, -.3, 0, '#4a3c3a', { top: '#6a2a3a' }); box(.7, W - .7, 8.7, 9.3, 0, .012, '#8a3a4a', { noTop: 0 });
+      box(0, W, 7.6, 7.8, 0, H, WC); box(0, W, 10.2, 10.4, 0, H, WC); box(0, .2, 7.6, 10.4, 0, H, WC); box(W - .2, W, 7.6, 10.4, 0, H, WC); box(.2, W - .2, 7.8, 7.84, .9, .96, TR); box(.2, W - .2, 10.16, 10.2, .9, .96, TR); box(.2, W - .2, 7.8, 7.83, 0, .12, '#4a3a2a'); box(.2, W - .2, 10.17, 10.2, 0, .12, '#4a3a2a');
+      ceil('#f2eee4'); for (let x = 2.1; x < W; x += 4.25) light(x, 9, 1.2, .5);
+      SU.forEach(([x0, x1, side], u) => { const cx = (x0 + x1) / 2, no = unitNo(lv, u), H0 = AP.listed.find(h => h.apt.b === b && h.apt.lv === lv && h.apt.u === u), open = !!H0;
+        if (!side) { box(cx - .55, cx + .55, 7.8, 7.87, 0, 2.2, dc[u]); box(cx - .64, cx - .55, 7.8, 7.9, 0, 2.3, TR); box(cx + .55, cx + .64, 7.8, 7.9, 0, 2.3, TR); box(cx - .64, cx + .64, 7.8, 7.9, 2.2, 2.3, TR); box(cx + .35, cx + .45, 7.87, 7.92, 1.0, 1.1, '#c8a850'); lbl(cx, 7.9, 1.85, String(no), 'y', [0, 1], .2, '#c8a850'); if (x0 > 5) { box(cx - 4.1, cx - 3.3, 7.8, 7.85, 1.3, 1.9, ['#3a5a7a', '#7a4a3a', '#4a6a4a'][u % 3]); } zone(cx, 8.6, 1.15, 'unit', { u, no }); }
+        else { box(cx - .55, cx + .55, 10.13, 10.2, 0, 2.2, dc[u]); box(cx - .64, cx - .55, 10.1, 10.2, 0, 2.3, TR); box(cx + .55, cx + .64, 10.1, 10.2, 0, 2.3, TR); box(cx - .64, cx + .64, 10.1, 10.2, 2.2, 2.3, TR); box(cx + .35, cx + .45, 10.08, 10.13, 1.0, 1.1, '#c8a850'); lbl(cx, 10.1, 1.85, String(no), 'y', [0, -1], .2, '#c8a850'); zone(cx, 9.4, 1.15, 'unit', { u, no }); }
+        if (open) glow(cx, side ? 9.9 : 8.1, 2.5, .22, '#7aff9a'); });
+      lift(P, 17, 10.2); lbl(17, 10.1, 2.65, 'ELEVATORS', 'y', [0, -1], .2, '#e8e0c8'); zone(17, 9.0, 2.1, 'lift'); lbl(17, 10.1, 3.0 - .1, 'FLOOR ' + lv, 'y', [0, -1], .16, '#c8a850');
+      box(.2, .26, 8.4, 9.6, 0, 2.2, '#8a2a2a'); lbl(.28, 9, 2.5, 'STAIRS', 'x', [1, 0], .2, '#ff6a5a'); zone(1.2, 9, 1.5, 'stair'); box(W - .26, W - .2, 8.4, 9.6, 0, 2.2, '#8a2a2a'); lbl(W - .28, 9, 2.5, 'STAIRS', 'x', [-1, 0], .2, '#ff6a5a'); zone(W - 1.2, 9, 1.5, 'stair');
+      plant(P, 1.0, 8.2); plant(P, W - 1.0, 8.2); plant(P, 1.0, 9.8); plant(P, W - 1.0, 9.8);
+      P.ret = (u) => { const [x0, x1, side] = SU[u], cx = (x0 + x1) / 2; return [cx, side ? 9.4 : 8.7, side ? -Math.PI / 2 : Math.PI / 2]; }; P.spawn = [17, 9, -Math.PI / 2]; P.stW = [1.7, 9, 0]; P.stE = [W - 1.7, 9, Math.PI]; return P; }
+
+    /* ── the residents' club, on the top floor ── */
+    function clubP(b, lv) { const P = mk('club', 34, 18, 3.6, b, lv), { W, D, H, box, sol, O, Z0, C, R, glow, lbl, zone, ceil, light, q2 } = P, WC = '#f2f0ea';
+      P.lv = lv; R.push([.3, W - .3, .3, D - .3]);
+      box(0, W, 0, D, -.3, 0, '#5a4a3a', { top: '#b89a70' }); box(0, W, 0, .2, 0, H, WC); box(0, W, D - .2, D, 0, H, WC); box(0, .2, 0, D, 0, H, WC); box(W - .2, W, 0, D, 0, H, WC); ceil('#f6f2ea');
+      for (let x = 2; x < W - 1; x += 4) for (let y = 3; y < D; y += 6) light(x, y, 1.2, 1.2);
+      for (let k = 0; k < 8; k++) { const x0 = 1.6 + k * 4, f = [[x0, .21, Z0 + .9], [x0 + 2.8, .21, Z0 + .9], [x0 + 2.8, .21, Z0 + 2.7], [x0, .21, Z0 + 2.7]]; O.face(f, '#9fc4e8', { a: .5, glow: '#9fc0e0', n: [0, 1], bias: .2 }); }   /* windows along the front: the city */
+      [[.21, 1], [W - .21, -1]].forEach(([x, s]) => { for (let k = 0; k < 3; k++) { const y0 = 1.4 + k * 5.5; O.face(s > 0 ? [[x, y0, Z0 + .9], [x, y0 + 3.2, Z0 + .9], [x, y0 + 3.2, Z0 + 2.7], [x, y0, Z0 + 2.7]] : [[x, y0 + 3.2, Z0 + .9], [x, y0, Z0 + .9], [x, y0, Z0 + 2.7], [x, y0 + 3.2, Z0 + 2.7]], '#9fc4e8', { a: .5, glow: '#9fc0e0', n: [s, 0], bias: .2 }); } });
+      lbl(17, .26, 3.1, 'RESIDENTS\u2019 CLUB', 'y', [0, 1], .4, '#c8a850');
+      lift(P, 17, D - .2); zone(17, D - 1.9, 2.4, 'lift'); box(.2, .26, D - 4, D - 2.8, 0, 2.2, '#8a2a2a'); lbl(.28, D - 3.4, 2.5, 'STAIRS', 'x', [1, 0], .2, '#ff6a5a'); zone(1.2, D - 3.4, 1.5, 'stair'); box(W - .26, W - .2, D - 4, D - 2.8, 0, 2.2, '#8a2a2a'); lbl(W - .28, D - 3.4, 2.5, 'STAIRS', 'x', [-1, 0], .2, '#ff6a5a'); zone(W - 1.2, D - 3.4, 1.5, 'stair');
+      /* the lounge and the bar, west */
+      sofa(P, 1.4, 2.0, 4.0, 1.1, '#3a5a6a', 'n'); sofa(P, 1.4, 5.8, 4.0, 1.1, '#3a5a6a', 's'); sofa(P, 6.4, 2.0, 1.1, 4.9, '#3a5a6a', 'w'); sol(2.6, 4.2, 3.6, 4.6, 0, .4, '#8a6a46'); box(.2, .3, 3.0, 5.6, .9, 2.0, '#101014', { glow: '#8ab8ff' }); zone(2.4, 4.1, 2.2, 'tv');
+      sol(2.4, 10.4, 12.6, 13.7, 0, 1.1, '#4a2a18', { top: '#8a5a3a' }); for (let i = 0; i < 6; i++) { O.cyl(2.9 + i * 1.4, 11.9, .22, Z0 + .6, Z0 + .68, '#6a2a3a', { n: 8 }); O.cyl(2.9 + i * 1.4, 11.9, .04, Z0, Z0 + .6, '#c8a850', { n: 5 }); } for (let r = 0; r < 3; r++) for (let i = 0; i < 14; i++) box(2.5 + i * .55, 2.8 + i * .55, D - .5, D - .2, 1.3 + r * .5, 1.7 + r * .5, ['#2a6a3a', '#8a3a1a', '#c8c8a0', '#6a2a6a'][(i + r) % 4]); zone(6.4, 11.3, 2.2, 'bar'); lbl(6.4, 13.8, 1.4, 'THE CLUB BAR', 'y', [0, 1], .18, '#c8a850');
+      /* the library, north-west */
+      for (let k = 0; k < 4; k++) { sol(.2, .9, 8.2 + k * 1.3, 9.2 + k * 1.3, 0, 2.3, '#5a3a22'); for (let r = 0; r < 4; r++) box(.9, .95, 8.3 + k * 1.3, 9.1 + k * 1.3, .3 + r * .5, .7 + r * .5, ['#8a2a2a', '#2a4a8a', '#2a5a3a', '#c8a02a'][(k + r) % 4]); } zone(1.6, 10.8, 1.8, 'books');
+      /* the cinema: a room of its own */
+      box(12.4, 12.6, .2, 8.6, 0, H, '#4a3a4a'); box(21.4, 21.6, .2, 8.6, 0, H, '#4a3a4a'); box(12.4, 15.6, 8.4, 8.6, 0, H, '#4a3a4a'); box(18.4, 21.6, 8.4, 8.6, 0, H, '#4a3a4a'); C.push([12.4, 12.6, .2, 8.6], [21.4, 21.6, .2, 8.6], [12.4, 15.6, 8.4, 8.6], [18.4, 21.6, 8.4, 8.6]);
+      box(12.6, 21.4, .2, .3, .5, 2.9, '#e8e8f0', { glow: '#aab8d8' }); lbl(17, .32, 3.15, 'CINEMA', 'y', [0, 1], .2, '#c8a850'); for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) sofa(P, 13.4 + c * 2.0, 3.0 + r * 2.2, 1.5, 1.2, '#5a2a3a', 'n'); zone(17, 5, 3.0, 'cinema');
+      /* the gym, east */
+      for (let i = 0; i < 3; i++) { sol(23.6 + i * 2.6, 24.6 + i * 2.6, 1.4, 3.4, 0, .5, '#2a2a30'); box(23.7 + i * 2.6, 24.5 + i * 2.6, 1.5, 3.3, .5, .56, '#101014'); box(23.6 + i * 2.6, 24.6 + i * 2.6, 1.3, 1.5, .5, 1.5, '#2a2a30'); box(23.8 + i * 2.6, 24.4 + i * 2.6, 1.2, 1.3, 1.1, 1.5, '#101014', { glow: '#7ad8ff' }); } zone(25.1, 4.0, 2.2, 'gym');
+      sol(28.4, 31.4, 6.0, 6.8, 0, .45, '#2a2a30'); box(28.5, 28.8, 5.8, 7.0, .45, 1.3, '#8a2a2a'); box(31.0, 31.3, 5.8, 7.0, .45, 1.3, '#8a2a2a'); box(28.6, 31.2, 6.3, 6.5, 1.25, 1.35, '#c8c8c8'); sol(23.4, 25.4, 8.4, 9.2, 0, 1.0, '#2a2a30'); for (let i = 0; i < 6; i++) box(23.5 + i * .3, 23.7 + i * .3, 8.5, 9.1, 1.0, 1.15 + (i % 2) * .08, '#4a4a54'); zone(30, 7.8, 2.0, 'gym2'); box(W - .5, W - .2, 1.0, 9.0, .3, 2.4, '#dbe6ee', { glow: '#aac4d4' }); q2(O, [[22.6, 1.0, Z0 + .02], [33.4, 1.0, Z0 + .02], [33.4, 10.0, Z0 + .02], [22.6, 10.0, Z0 + .02]], '#2a3a2a', { bias: .35 });
+      /* the game room, south-east */
+      sol(24.6, 28.8, 12.8, 14.6, 0, .9, '#2a5a3a', { top: '#2f7a46' }); box(24.4, 29.0, 12.6, 14.8, .85, 1.0, '#5a3a22'); [[24.9, 12.9], [28.5, 14.3]].forEach(([x, y]) => box(x - .2, x + .2, y - .2, y + .2, 1.0, 1.1, '#f2f2ee')); zone(26.7, 11.8, 2.4, 'pool');
+      sol(31.2, 33.6, 14.0, 15.0, 0, 1.8, '#1a1a3a'); box(33.0, 33.5, 14.1, 14.9, 1.1, 1.7, '#101014', { glow: '#ff6ad8' }); lbl(32.4, 13.95, 2.0, 'ARCADE', 'y', [0, -1], .18, '#ff6ad8'); zone(32.4, 13.0, 1.8, 'arcade');
+      [[.8, .9], [W - .8, .9], [.8, D - .8], [W - .8, D - .8], [11.5, 8.0], [22.2, 11.5]].forEach(([x, y]) => plant(P, x, y)); P.spawn = [17, D - 2.4, -Math.PI / 2]; P.stW = [1.8, D - 3.4, 0]; P.stE = [W - 1.8, D - 3.4, Math.PI]; return P; }
+
+    /* ── a flat ── */
+    function unitP(b, H0) { const { lv, u, j } = H0.apt, P = mk('unit', 10, 8, 2.8, b, 60 + j), { W, D, H, box, sol, O, Z0, C, R, glow, lbl, zone, ceil, light, q2 } = P, hv = (lv * 7 + u * 3 + b.i) % 3, pal = [['#e8e0d0', '#9a7a52', '#4a6a8a'], ['#dfe6ea', '#7a6a5a', '#8a4a4a'], ['#ece4d8', '#5a4a40', '#4a7a5a']][hv], [WC, FL, SC] = pal, no = unitNo(lv, u);
+      P.unit = H0; R.push([.2, W - .2, .2, D - .2]);
+      box(0, W, 0, D, -.3, 0, '#4a3c3a', { top: FL }); box(0, W, 0, .2, 0, H, WC); box(0, .2, 0, D, 0, H, WC); box(W - .2, W, 0, D, 0, H, WC); box(0, W, D - .2, D, 0, H, WC); ceil('#f6f2ea');
+      for (let k = 0; k < 4; k++) { const x0 = .8 + k * 2.3, f = [[x0, D - .21, Z0 + .6], [x0 + 1.9, D - .21, Z0 + .6], [x0 + 1.9, D - .21, Z0 + 2.4], [x0, D - .21, Z0 + 2.4]]; O.face(f, '#9fc4e8', { a: .5, glow: '#9fc0e0', n: [0, -1], bias: .2 }); box(x0 - .06, x0, D - .24, D - .2, .6, 2.4, '#f2f2ee'); box(x0 + 1.9, x0 + 1.96, D - .24, D - .2, .6, 2.4, '#f2f2ee'); }
+      [[2.5, 2.2], [7.5, 2.2], [2.5, 6.0], [7.5, 6.0]].forEach(([x, y]) => light(x, y, .9, .9));
+      /* the front door, the bathroom and the hall */
+      box(.8, 1.9, -.05, .27, 0, 2.2, '#5a3418'); box(.7, 2.0, -.05, .27, 2.2, 2.3, '#cfc6b2'); lbl(1.35, .29, 2.0, String(no), 'y', [0, 1], .2, '#c8a850'); P.exit = [1.35, .9]; zone(1.35, .9, 1.2, 'exit');
+      box(2.7, 2.9, 0, 3.4, 0, H, WC); box(0, 2.7, 3.2, 3.4, 0, H, WC); C.push([2.7, 2.9, 0, .6], [2.7, 2.9, 1.9, 3.4], [0, 2.7, 3.2, 3.4]); box(2.7, 2.9, .6, 1.9, 2.2, H, WC);
+      sol(.3, .8, 1.7, 3.1, 0, 2.2, '#cfc6b2'); sol(.2, 1.2, 2.4, 3.1, 0, .9, '#f2f2ee'); sol(1.9, 2.6, 2.5, 3.1, 0, .85, '#f2f2ee', { top: '#dfe6ea' }); box(1.95, 2.55, 3.05, 3.2, 1.0, 1.9, '#9fb8c8', { glow: '#bfd8e8' });   /* the tub, the vanity and its mirror */
+      sol(1.9, 2.6, 1.2, 1.7, 0, .4, '#f2f2ee'); box(1.95, 2.55, 1.6, 1.7, .4, 1.0, '#f2f2ee');
+      /* the kitchen: along the front wall, and an island */
+      sol(5.6, 9.8, .2, .9, 0, .9, '#f2f2ee', { top: '#3a3a3e' }); box(5.6, 9.8, .2, .35, 1.5, 2.2, '#f2f2ee'); sol(5.6, 6.5, .2, .9, 0, 1.9, '#dcdcdc'); box(7.3, 8.1, .3, .8, .9, .95, '#1a1a1e'); [7.5, 7.9].forEach(x => O.cyl(x, .5, .12, Z0 + .9, Z0 + .94, '#4a4a4e', { n: 6 })); box(8.9, 9.8, .3, .8, .9, .92, '#c8d0d8'); sol(6.6, 9.2, 2.1, 2.9, 0, .92, SC, { top: '#e8e4dc' }); [7.0, 7.9, 8.8].forEach(x => { O.cyl(x, 3.4, .2, Z0 + .6, Z0 + .66, '#3a3a3e', { n: 8 }); O.cyl(x, 3.4, .03, Z0, Z0 + .6, '#9a9aa0', { n: 4 }); }); P.kitchen = [7.8, 1.6]; zone(7.8, 1.5, 1.6, 'kitchen');
+      /* the living room: the sofa facing the TV, the rug, the table */
+      q2(O, [[1.2, 4.4, Z0 + .02], [5.4, 4.4, Z0 + .02], [5.4, 7.4, Z0 + .02], [1.2, 7.4, Z0 + .02]], shade(SC, 1.25), { bias: .35 }); sofa(P, 2.2, 4.0, 2.8, 1.0, SC, 's'); sol(2.8, 4.4, 5.4, 6.2, 0, .4, '#8a6a46'); sol(.3, .8, 4.6, 6.8, 0, .5, '#2a2a30'); box(.25, .32, 4.8, 6.6, .9, 1.9, '#101014', { glow: '#8ab8ff' }); zone(2.4, 5.6, 2.0, 'tv');
+      sol(3.6, 5.6, 6.9, 7.8, 0, .4, '#8a6a46'); box(4.0, 4.4, 7.0, 7.4, .4, 1.4, '#2f6a38'); sol(1.0, 1.6, 7.0, 7.6, 0, .6, '#8a5a3a'); O.ball(1.3, 7.3, Z0 + 1.1, .5, '#2f6a38', { n: 7 }); zone(3.0, 7.0, 1.6, 'window');
+      /* the bedroom, east: bed, nightstands, wardrobe */
+      box(6.6, 6.8, 3.8, 5.3, 0, H, WC); box(6.6, 6.8, 6.3, 8, 0, H, WC); box(6.6, 10, 3.6, 3.8, 0, H, WC); C.push([6.6, 6.8, 3.8, 5.3], [6.6, 6.8, 6.3, 8], [6.6, 10, 3.6, 3.8]); box(6.6, 6.8, 5.3, 6.3, 2.2, H, WC);
+      sol(8.0, 9.9, 4.2, 6.9, 0, .5, '#4a3220'); box(8.05, 9.85, 4.3, 6.8, .5, .8, '#f2f2ee'); box(8.05, 9.85, 4.3, 5.4, .8, .88, SC); sol(8.0, 9.9, 6.9, 7.9, 0, 1.2, '#4a3220'); [[8.05, 8.75], [9.2, 9.9]].forEach(([a, c]) => box(a, c, 6.0, 6.8, .88, 1.0, '#fffaf0')); P.bed = [7.7, 5.6]; zone(7.7, 5.6, 1.7, 'bed');
+      [[7.4, 7.9], [7.4, 4.1]].forEach(([y0, y1]) => sol(7.3, 8.0, Math.min(y0, y1) - .2, Math.min(y0, y1) + .4, 0, .55, '#5a3a22')); sol(6.9, 7.4, 3.9, 4.3, 0, .5, '#5a3a22'); glow(7.15, 4.1, 1.0, 1.0, '#ffe2a0'); sol(8.6, 10, 3.8, 4.3, 0, 2.3, '#6a4a2a'); box(8.6, 10, 4.3, 4.34, .2, 2.1, '#8a6a46');
+      /* the sale placard on the east wall */
+      box(W - .3, W - .2, 3.0, 3.8, 1.3, 2.0, '#1e3a6a'); P.pk = [W - 1.0, 3.3]; return P; }
+
+    /* ── the pockets: built the first time they are wanted ── */
+    const reg = (P, vis) => { PLACES.push({ O: P.O, x: P.OX, y: P.OY, z: 0, r: 48, view: vis, fview: vis }); PLACES.push({ O: P.CE, x: P.OX, y: P.OY, z: 0, r: 48, view: () => false, fview: () => vis() && typeof FPV !== 'undefined' && FPV.on }); };
+    const PK = new Map();
+    const get = (kind, b, lv, H0) => { const key = kind + ':' + b.i + ':' + (kind === 'unit' ? H0.apt.j : lv); let P = PK.get(key); if (P) return P;
+      P = kind === 'lobby' ? lobbyP(b) : kind === 'club' ? clubP(b, lv) : kind === 'unit' ? unitP(b, H0) : floorP(b, lv); P.kind = kind; P.key = key; PK.set(key, P);
+      reg(P, () => AP.k && PK.get(AP.key) === P);
+      if (kind === 'unit') [false, true].forEach(sold => { const O2 = new Obj(), vf = () => AP.k === 'unit' && PK.get(AP.key) === P && (LIFE.homes.includes(H0.id) === sold); O2.text(P.W - .34, 3.4, PZ + 1.72, sold ? 'YOURS' : 'FOR SALE', { size: .2, col: '#ffffff', face: 'x', n: [-1, 0] }); if (!sold) O2.text(P.W - .34, 3.4, PZ + 1.45, fmt(H0.price), { size: .17, col: '#f2c230', face: 'x', n: [-1, 0] }); else O2.text(P.W - .34, 3.4, PZ + 1.45, 'press E', { size: .14, col: '#f2c230', face: 'x', n: [-1, 0] }); PLACES.push({ O: O2, x: P.OX, y: P.OY, z: 0, r: 48, view: vf, fview: vf }); });
+      return P; };
+    const cur = () => AP.k ? PK.get(AP.key) : null;
+    const floorOf = (b, lv) => lv === 0 ? get('lobby', b) : lv === b.top ? get('club', b, lv) : get('floor', b, lv);
+
+    /* ── the flats for sale, on Housely ── */
+    try { const near = BL.map(b => [Math.hypot(b.x - 270, b.y + 740), b]).filter(a => a[0] < 4000).sort((a, b) => a[0] - b[0]).slice(0, 14).map(a => a[1]); let n = 0;
+      near.forEach(b => { const span = Math.max(1, b.top - 1); [0, 1].forEach(j => { const lv = 1 + ((b.i * 3 + j * 5 + 1) % span), u = (b.i * 5 + j * 3 + 2) % 6; if (AP.listed.some(h => h.apt.b === b && h.apt.lv === lv && h.apt.u === u)) return; const no = unitNo(lv, u), nm = String(b.d.name || ''), street = /^\d+$/.test(nm) ? 'Apartments ' + nm : nm.replace(/^Flats /i, 'Flats ');
+          let city = 'Riverton'; try { const c = window.GX && GX.cityOf && GX.cityOf(b.x, b.y); city = c === 'nw' ? 'New Willow' : c === 'atl' ? 'Atlanta' : 'Riverton'; } catch (e) { }
+          const price = Math.round((1500 + lv * 140 + u * 60 + (b.i % 5) * 90 + (lv >= b.top - 1 ? 400 : 0)) / 50) * 50, P = { OX: PX0 + (60 + j) * SX, OY: PY0 - b.i * SY };
+          const H = { id: 3000 + n++, b: { num: no, street, addr: `Unit ${no}, ${street}, ${city}`, walk: b.d.out, porch: b.d.out, h: 0, x: b.x, y: b.y }, addr: `Unit ${no}, ${street}, ${city}`, price, sign: b.d.out, pk: { s: [P.OX + 9.0, P.OY + 3.3], p: [P.OX + 9.0, P.OY + 3.3] }, apt: { b, lv, u, j, no },
+            spec: `${[1, 2, 2, 1, 2, 3][u]} bed · ${1 + (u % 2)} bath · floor ${lv} of ${b.top} · ${b.title.toLowerCase()} · lobby with concierge, two lifts, residents' club on the top floor (gym, cinema, bar, game room, library)` };
+          HOMES4S.push(H); AP.listed.push(H); }); }); } catch (e) { warn('listings', e); }
+
+    /* ── the panel, the hint, the fade ── */
+    const css = 'position:fixed;left:50%;transform:translateX(-50%);';
+    const hint = document.createElement('div'); hint.style.cssText = css + 'bottom:120px;background:rgba(20,28,40,.88);color:#ffd24a;font:700 14px system-ui;padding:8px 14px;border-radius:12px;z-index:60;display:none;pointer-events:none'; document.body.appendChild(hint);
+    const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:70'; document.body.appendChild(veil);
+    const pan = document.createElement('div'); pan.style.cssText = css + 'top:90px;background:rgba(16,20,26,.96);border:2px solid #7ab8e8;border-radius:14px;padding:12px 14px;z-index:80;display:none;min-width:300px;max-height:70vh;overflow:auto;font:14px system-ui;color:#e8eef4;box-shadow:0 10px 40px #000a'; document.body.appendChild(pan);
+    let menu = null; const closePan = () => { menu = null; pan.style.display = 'none'; };
+    const openMenu = (title, items, sub) => { menu = { items }; pan.innerHTML = `<div style="font-weight:800;color:#9ad0ff;margin-bottom:2px">${title}</div>${sub ? `<div style="color:#9aa8b4;margin-bottom:6px;font-size:12.5px">${sub}</div>` : ''}` + items.map((it, i) => `<div style="margin:4px 0"><button data-i="${i}" style="cursor:pointer;width:100%;text-align:left;border-radius:8px;border:1px solid #4a6a8a;background:${it.cur ? '#2a4a6a' : '#1c2a3a'};color:#e8eef4;padding:7px 11px;font:600 13.5px system-ui">${it.t}</button></div>`).join('') + '<div style="text-align:right;margin-top:8px"><button data-i="x" style="cursor:pointer;border-radius:7px;border:1px solid #556;background:transparent;color:#aab;padding:3px 12px">Close</button></div>'; pan.style.display = 'block'; };
+    pan.addEventListener('click', e => { const bt = e.target.closest('button'); if (!bt || !menu) return; e.stopPropagation(); const i = bt.dataset.i; if (i === 'x') { closePan(); return; } const it = menu.items[+i]; closePan(); try { it.fn && it.fn(); } catch (er) { warn('menu', er); } });
+    const fade = fn => { veil.style.opacity = 1; setTimeout(() => { try { fn(); } catch (e) { warn('fade', e); } setTimeout(() => { veil.style.opacity = 0; }, 150); }, 380); };
+    const place = (P, x, y, face) => { WALK.x = P.OX + x; WALK.y = P.OY + y; WALK.z = PZ; if (face != null) { WALK.face = face; try { if (FPV.on) FPV.look = face; } catch (e) { } } };
+    const goto = (kind, b, lv, how, H0) => { const P = kind === 'unit' ? get('unit', b, lv, H0) : floorOf(b, lv); AP.k = P.kind; AP.b = b; AP.lv = lv; AP.key = P.key; AP.u = H0 || null; const sp = how === 'W' ? P.stW : how === 'E' ? P.stE : P.spawn; if (kind === 'unit') place(P, P.exit[0], 1.6, Math.PI / 2); else place(P, sp[0], sp[1], sp[2]); say('🏢 ' + b.title + ' · ' + lvName(b, lv)); };
+
+    /* ── what E does ── */
+    const dist = (P, z) => Math.hypot(WALK.x - P.OX - z.x, WALK.y - P.OY - z.y);
+    const where = () => { const P = cur(); if (!P) return null; let best = null, bd = 1e9; for (const z of P.Z) { const d = dist(P, z); if (d < z.r && d < bd) { bd = d; best = z; } } return best; };
+    const nearDoor = () => { if (!WALK.on || WALK.inBus || AP.k) return null; let best = null, bd = 3.4; for (const b of BL) { const dd = Math.hypot(WALK.x - b.x, WALK.y - b.y); if (dd < bd) { bd = dd; best = b; } } return best; };
+    const listedAt = (b, lv, u) => AP.listed.find(h => h.apt.b === b && h.apt.lv === lv && h.apt.u === u);
+    const HINT = { desk: '🛎 Press E — the concierge', lease: '🏷 Press E — leasing & sales', lift: '🛗 Press E — the lift', stair: '🪜 Press E — the stairs', mail: '📬 Press E — your mailbox', lockers: '📦 Press E — package lockers', tv: '📺 Press E — watch TV', bar: '🍸 Press E — the bar', books: '📚 Press E — the library', cinema: '🎬 Press E — the cinema', gym: '🏋 Press E — work out', gym2: '🏋 Press E — lift weights', pool: '🎱 Press E — shoot some pool', arcade: '🕹 Press E — play', kitchen: '☕ Press E — the kitchen', window: '🌆 Press E — look out', bed: '🛏 Press E — sleep', exit: '🚪 Press E — out to the hall' };
+    const hintFor = z => { const P = cur(); if (z.id === 'unit') { const H = listedAt(P.b, P.lv, z.u); return H ? (LIFE.homes.includes(H.id) ? '🔑 Press E — your flat, ' + z.no : '🏷 Press E — tour flat ' + z.no + ' · for sale ' + fmt(H.price)) : '🔒 Flat ' + z.no + ' — residents only'; } if (z.id === 'exit' && P.kind === 'lobby') return '🚪 Press E — out to the street'; if (z.id === 'exit' && P.kind === 'unit') return '🚪 Press E — out to the hall'; return HINT[z.id] || ''; };
+    const stairMenu = (P, z) => { const b = P.b, lv = P.lv != null ? P.lv : 0, how = z.x < P.W / 2 ? 'W' : 'E', it = [];
+      if (lv < b.top) it.push({ t: '⬆ Up to ' + lvName(b, lv + 1), fn: () => fade(() => goto('floor', b, lv + 1, how)) }); if (lv > 0) it.push({ t: '⬇ Down to ' + lvName(b, lv - 1), fn: () => fade(() => goto('floor', b, lv - 1, how)) }); if (lv > 0) it.push({ t: '🏁 All the way down to the lobby', fn: () => fade(() => goto('floor', b, 0, how)) }); openMenu('🪜 The stairs', it, 'You are on ' + lvName(b, lv).toLowerCase() + '.'); };
+    const liftMenu = P => { const b = P.b, lv = P.lv != null ? P.lv : 0, it = []; for (let k = b.top; k >= 0; k--) it.push({ cur: k === lv, t: (k === 0 ? '🏛 ' : k === b.top ? '🍸 ' : '🏢 ') + lvName(b, k) + (k === lv ? '  (you are here)' : ''), fn: () => { if (k !== lv) fade(() => goto('floor', b, k)); } }); openMenu('🛗 Which floor?', it, b.title); };
+    const flavor = { tv: ['📺 You put on the news, then a ball game. Comfortable.', 'Sports highlights, a cooking show. You could stay all night.'], bar: ['🍸 The bar is self-serve for residents — you pour yourself something cold.', '🥃 A club soda with lime. Not bad.'], books: ['📚 A shelf of paperbacks and city histories. You flip through one.', '📚 You find a worn atlas of the county.'], cinema: ['🎬 The cinema room: reclining seats, a big screen. Tonight: a double feature of old road movies.', '🍿 Popcorn from the machine in the corner.'], gym: ['🏋 Twenty minutes on the treadmill. You feel good.'], gym2: ['🏋 A set on the bench. Your arms are jelly.'], pool: ['🎱 You break — and sink two. Not bad.', '🎱 A scratch on the eight. Rematch?'], arcade: ['🕹 High score: yours, for now.'], mail: ['📬 Your box is empty. Only flyers.', '📬 A flyer for the pizza place, a coupon book.'], lockers: ['📦 No packages for you today.'], window: ['🌆 The city lights, far below.'], kitchen: ['☕ You brew a coffee in the kitchen.'] };
+    const say1 = id => { const A = flavor[id]; if (A) say(A[Math.floor(Math.random() * A.length)]); };
+    function act(z) { const P = cur(), b = P.b;
+      if (z.id === 'exit' && P.kind === 'lobby') { fade(() => { const r = AP.ret; AP.k = ''; AP.key = ''; if (r) { WALK.x = r.x; WALK.y = r.y; WALK.z = r.z; WALK.face = r.face + Math.PI; try { if (FPV.on) FPV.look = r.face + Math.PI; } catch (e) { } } say('👋 Back out on the street.'); }); return; }
+      if (z.id === 'exit' && P.kind === 'unit') { const H = P.unit, fp = floorOf(b, H.apt.lv), r = fp.ret(H.apt.u); fade(() => { AP.k = fp.kind; AP.lv = H.apt.lv; AP.key = fp.key; AP.u = null; place(fp, r[0], r[1], r[2]); say('🚪 Out in the hall.'); }); return; }
+      if (z.id === 'lift') { liftMenu(P); return; } if (z.id === 'stair') { stairMenu(P, z); return; }
+      if (z.id === 'desk') { say('🛎 Concierge: "Good day. Lifts are behind me. Flats for sale? Ask at leasing and sales, to the right."'); return; }
+      if (z.id === 'lease') { const L = AP.listed.filter(h => h.apt.b === b); say(L.length ? '🏷 For sale in this building: ' + L.map(h => 'Unit ' + h.apt.no + ' (' + lvName(b, h.apt.lv).toLowerCase() + ') ' + fmt(h.price)).join(' · ') + '. Take the lift to the floor — the door shows a green light — and press E to tour it.' : '🏷 "Nothing for sale in this building right now. Check Housely on your phone for other flats."'); return; }
+      if (z.id === 'unit') { const H = listedAt(b, P.lv, z.u); if (!H) { say('🔒 Flat ' + z.no + ' — the door is locked. Residents only.'); return; } fade(() => { AP.k = 'unit'; AP.lv = P.lv; AP.key = 'unit:' + b.i + ':' + H.apt.j; AP.u = H; get('unit', b, P.lv, H); place(PK.get(AP.key), 1.35, 1.6, Math.PI / 2); say(LIFE.homes.includes(H.id) ? '🔑 Welcome home — flat ' + z.no + '.' : '🏷 Flat ' + z.no + ' — for sale, ' + fmt(H.price) + '. The sale placard is on the east wall: press E there to buy.'); }); return; }
+      if (z.id === 'bed') { fade(() => { try { if (LIFE.nw) LIFE.nw.energy = 100; } catch (e) { } say('😴 You sleep soundly… and wake up feeling great.'); }); return; }
+      say1(z.id); }
+    function enter(b) { fade(() => { AP.ret = { x: WALK.x, y: WALK.y, z: WALK.z, face: WALK.face || 0 }; AP.b = b; const P = get('lobby', b); AP.k = 'lobby'; AP.lv = 0; AP.key = P.key; AP.u = null; place(P, 13, 1.8, Math.PI / 2); say('🏢 ' + b.title + ' — the concierge is at the desk; the lifts are at the back.'); }); }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && menu) { closePan(); e.stopImmediatePropagation(); return; } if ((e.key !== 'e' && e.key !== 'E') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+      try { if (menu) { closePan(); e.stopImmediatePropagation(); e.preventDefault(); return; } if (!WALK.on || WALK.inBus) return; if (AP.k) { const z = where(); if (z) { act(z); e.stopImmediatePropagation(); e.preventDefault(); } return; } const b = nearDoor(); if (b) { enter(b); e.stopImmediatePropagation(); e.preventDefault(); } } catch (er) { warn('E', er); } }, true);
+    setInterval(() => { try { let m = ''; if (menu || !WALK.on || WALK.inBus) m = ''; else if (AP.k) { const z = where(); m = z ? hintFor(z) : ''; } else { const b = nearDoor(); m = b ? '🏢 Press E — go inside ' + b.title : ''; } if (hint.textContent !== m) { hint.textContent = m; hint.style.display = m ? 'block' : 'none'; } } catch (e) { } }, 250);
+
+    /* ── walking: inside the pocket you can stand in the rooms' open floor, not in the furniture ── */
+    const ok = (P, x, y) => P.R.some(r => x > r[0] + RAD && x < r[1] - RAD && y > r[2] + RAD && y < r[3] - RAD) && !P.C.some(([x0, x1, y0, y1]) => x > x0 - RAD && x < x1 + RAD && y > y0 - RAD && y < y1 + RAD);
+    { const ws = walkStep; walkStep = function (dt, vr) { const P = cur(), ox = WALK.x, oy = WALK.y; ws.apply(this, arguments); try { if (!P || !WALK.on) return; const px = ox - P.OX, py = oy - P.OY; let nx = WALK.x - P.OX, ny = WALK.y - P.OY;
+      if (!ok(P, nx, ny)) { if (ok(P, nx, py)) ny = py; else if (ok(P, px, ny)) nx = px; else { nx = px; ny = py; } }
+      WALK.x = P.OX + nx; WALK.y = P.OY + ny; WALK.z = PZ; } catch (e) { warn('walk', e); } }; }
+    window.APARTMENTS = { AP, BL, PK, get, enter, goto, floorOf, act, where, listed: AP.listed, PZ };
   } catch (e) { warn('init', e); }
 })();
 
