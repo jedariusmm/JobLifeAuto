@@ -36980,13 +36980,13 @@ window.CF_TRACKS = [
 
 /* ── FIRST RIVERTON BANK: a real glass door in the front of the downtown tower. Walk into it and you are in the banking hall (no key to press); walk back to the
    door mat and you are out on the street. Inside: marble, a teller counter with three tellers, a vault, a guard, waiting customers; E at the counter opens the Lakeport
-   Bank & Trust teller panel (wallet, savings, loans). The hall is a pocket of sky at (6400, -19000, z340); nothing of the street is touched. ── */
+   Bank & Trust teller panel (wallet, savings, loans). The hall is built INSIDE the tower's ground floor at street coordinates (no teleport, no fade). ── */
 (function () {
   'use strict';
   const warn = (...a) => { try { console.error('[rivertonbank]', ...a); } catch (e) { } };
   try {
     if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof walkStep !== 'function' || typeof humanBuild !== 'function') return;
-    const BX = 45, BY = -857, FY = BY - 16, OX = 6400, PY = -19000, PZ = 340, RAD = .3, W = 22, D = 16, H = 4.6;
+    const BX = 45, BY = -857, FY = BY - 16, OX = BX - 11, PY = FY, PZ = .13, RAD = .3, W = 22, D = 16, H = 4.6;
     const RB = window.RIVBANK = { in: false, cool: 0 };
     const say = m => { try { window.say(m); } catch (e) { } };
     const q2 = (O, A, col, o) => { O.face(A, col, o); O.face(A.slice().reverse(), col, o); };
@@ -36994,8 +36994,7 @@ window.CF_TRACKS = [
     { const O = new Obj(), gl = '#143a44';
       O.box(-4.2, 4.2, FY - BY - .5, FY - BY, 0, .3, '#c8bfa4');                         // the step
       O.box(-3.6, -3.2, FY - BY - .35, FY - BY, 0, 4.8, '#8a7a50'); O.box(3.2, 3.6, FY - BY - .35, FY - BY, 0, 4.8, '#8a7a50'); O.box(-3.6, 3.6, FY - BY - .35, FY - BY, 4.4, 4.8, '#8a7a50');   // the frame
-      O.box(-3.2, -.1, FY - BY - .2, FY - BY, .3, 4.4, gl); O.box(.1, 3.2, FY - BY - .2, FY - BY, .3, 4.4, gl);   // two doors of dark glass
-      O.box(-.1, .1, FY - BY - .3, FY - BY, .3, 4.4, '#8a7a50'); [-.5, .5].forEach(s => O.box(s - .06, s + .06, FY - BY - .4, FY - BY - .25, 1.9, 2.8, '#e8c860'));
+      O.box(-3.2, 3.2, FY - BY - .12, FY - BY - .08, .3, 4.4, "#143a44", { a: .3 });   // dark glass you walk through
       O.glowDot(0, FY - BY - .6, 5.3, .5, '#fff2c0'); O.text(0, FY - BY - .45, 5.9, 'WALK IN', { size: .45, col: '#8a6a20', face: 'y', n: [0, -1] });
       O.box(-4.8, 4.8, FY - BY - 3.2, FY - BY, 6.2, 6.6, '#3f7a64'); O.box(-4.8, 4.8, FY - BY - 3.2, FY - BY - 3.0, 4.8, 6.2, '#3f7a64');   // the canopy
       O.text(0, FY - BY - 3.25, 5.45, 'OPEN · WELCOME', { size: .5, col: '#f2ecda', face: 'y', n: [0, -1] });
@@ -37005,13 +37004,11 @@ window.CF_TRACKS = [
     const box = (x0, x1, y0, y1, z0, z1, c, o) => O.box(x0, x1, y0, y1, PZ + z0, PZ + z1, c, o), sol = (x0, x1, y0, y1, z0, z1, c, o) => { box(x0, x1, y0, y1, z0, z1, c, o); C.push([x0, x1, y0, y1]); };
     const wallQ = (ax, at, a0, a1, z0, z1, c) => q2(O, ax === 'h' ? [[a0, at, PZ + z0], [a1, at, PZ + z0], [a1, at, PZ + z1], [a0, at, PZ + z1]] : [[at, a0, PZ + z0], [at, a1, PZ + z0], [at, a1, PZ + z1], [at, a0, PZ + z1]], c, { bias: .3 });
     for (let x = 0, k = 0; x < W; x += 2, k++) for (let y = 0, j = 0; y < D; y += 2, j++) q2(O, [[x, y, PZ + .02], [x + 2, y, PZ + .02], [x + 2, y + 2, PZ + .02], [x, y + 2, PZ + .02]], (k + j) % 2 ? '#d8d2c2' : '#a49c88', { bias: .3 });
-    wallQ('h', D, 0, W, 0, H, '#e6dcc4'); wallQ('h', 0, 0, W, 0, H, '#e6dcc4'); wallQ('v', 0, 0, D, 0, H, '#e6dcc4'); wallQ('v', W, 0, D, 0, H, '#e6dcc4');
-    [['h', D, 0, W], ['h', 0, 0, W], ['v', 0, 0, D], ['v', W, 0, D]].forEach(([ax, at, a0, a1]) => { wallQ(ax, at + (at ? -.02 : .02), a0, a1, 0, 1.1, '#6a5a38'); wallQ(ax, at + (at ? -.02 : .02), a0, a1, 1.1, 1.2, '#c8a040'); });
+    wallQ('h', D, 0, W, 0, H, '#e6dcc4'); wallQ('h', 0, 0, 7.8, 0, H, '#e6dcc4'); wallQ('h', 0, 14.2, W, 0, H, '#e6dcc4'); wallQ('h', 0, 7.8, 14.2, 3.9, H, '#e6dcc4'); wallQ('v', 0, 0, D, 0, H, '#e6dcc4'); wallQ('v', W, 0, D, 0, H, '#e6dcc4');
+    [['h', D, 0, W], ['h', 0, 0, W], ['v', 0, 0, D], ['v', W, 0, D]].forEach(([ax, at, a0, a1]) => { const gap = ax === 'h' && at === 0; (gap ? [[0, 7.8], [14.2, W]] : [[a0, a1]]).forEach(([b0, b1]) => { wallQ(ax, at + (at ? -.02 : .02), b0, b1, 0, 1.1, '#6a5a38'); wallQ(ax, at + (at ? -.02 : .02), b0, b1, 1.1, 1.2, '#c8a040'); }); });
     q2(CE, [[0, 0, PZ + H], [W, 0, PZ + H], [W, D, PZ + H], [0, D, PZ + H]], '#f2eee0', { bias: .3 });
     for (let x = 3; x < W; x += 4.5) for (let y = 3.5; y < D; y += 4.5) O.glowDot(x, y, PZ + H - .1, .5, '#fff2d0');
-    /* the door you walked in by: glass in the east wall, daylight beyond */
-    box(W - .3, W, 5.6, 10.4, 0, 3.6, '#143a44'); box(W - .35, W, 5.4, 5.6, 0, 3.8, '#8a7a50'); box(W - .35, W, 10.4, 10.6, 0, 3.8, '#8a7a50'); box(W - .35, W, 5.4, 10.6, 3.6, 3.8, '#8a7a50'); O.glowDot(W - .5, 8, PZ + 3.1, .3, '#7ff0ff');
-    box(W - 2.6, W - .4, 5.6, 10.4, .02, .06, '#3f7a64');                                // the mat
+    box(7.8, 14.2, .02, 1.6, .02, .06, '#3f7a64');   // the mat inside the front door
     /* the counter, with three teller windows, and the glass over it */
     sol(5, 6.6, 1.5, 14.5, 0, 1.15, '#6a4a2a', { top: '#d8d2c2' }); box(5.1, 5.3, 1.5, 14.5, 1.15, 2.3, '#9ad0e0', { solid: false }); box(5, 5.4, 1.5, 14.5, 2.3, 2.4, '#c8a040');
     [4.5, 8, 11.5].forEach((y, k) => { box(5, 5.4, y - 1.1, y - .9, 1.15, 2.3, '#6a4a2a'); box(5, 5.4, y + .9, y + 1.1, 1.15, 2.3, '#6a4a2a'); O.text(5.45, y, 2.7, 'TELLER ' + (k + 1), { size: .22, col: '#ffe9a0', face: 'x', n: [1, 0] }); box(3.6, 4.3, y - .45, y + .45, 0, .75, '#3a3a40'); box(5.5, 6.4, y - .3, y + .3, 1.15, 1.2, '#2a2a30'); });
@@ -37030,23 +37027,18 @@ window.CF_TRACKS = [
     humanBuild(O, { k: 7, pose: 'stand', look: { top: 'jacket', bot: 'chinos', tc: '#1a1c24', jc: '#1a1c24', bc: '#1a1c24', f: false, bulk: 1.15, hs: 'crop', H: 1.88 }, top: '#1a1c24', x: W - 3.4, y: 11.4, z: PZ, H: 1.88 });
     [[13.7, 3.4, 61], [13.7, 4.7, 70], [13.7, 12.1, 83]].forEach(([x, y, k]) => humanBuild(O, { k, pose: 'sit', look: { top: 'tee', bot: 'jeans', f: k % 2 === 0, H: 1.7 }, x, y, z: PZ, H: 1.7 }));
     const R = { C, A, O, CE }; RB.R = R;
-    PLACES.push({ O, x: OX, y: PY, z: 0, r: 80, view: () => RB.in, fview: () => RB.in }); PLACES.push({ O: CE, x: OX, y: PY, z: 0, r: 80, view: () => false, fview: () => RB.in && typeof FPV !== 'undefined' && FPV.on });
+    PLACES.push({ O, x: OX, y: PY, z: 0, r: 40 }); PLACES.push({ O: CE, x: OX, y: PY, z: 0, r: 40, view: () => false, fview: () => RB.in && typeof FPV !== 'undefined' && FPV.on });
     /* ── in and out: walking does it ── */
-    const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .3s;z-index:70'; document.body.appendChild(veil);
-    const fade = fn => { veil.style.opacity = 1; setTimeout(() => { try { fn(); } catch (e) { warn('fade', e); } setTimeout(() => { veil.style.opacity = 0; }, 120); }, 300); };
-    const eyeTo = () => { try { PPL.eye = [WALK.x, WALK.y]; } catch (e) { } };
-    const look = a => { WALK.face = a; try { if (FPV.on) { FPV.look = a; FPV.pitch = -.04; } } catch (e) { } };
-    const busy = () => RB.cool > performance.now();
-    function enter() { if (busy()) return; RB.cool = performance.now() + 1800; fade(() => { RB.in = true; WALK.home = null; WALK.x = OX + W - 3.2; WALK.y = PY + 8; WALK.z = PZ; look(Math.PI); eyeTo(); }); }
-    function leave() { if (busy()) return; RB.cool = performance.now() + 1800; fade(() => { RB.in = false; WALK.x = BX; WALK.y = FY - 3.2; WALK.z = 0; look(-Math.PI / 2); eyeTo(); }); }
     const blockedR = (x, y) => C.some(([x0, x1, y0, y1]) => x > x0 - RAD && x < x1 + RAD && y > y0 - RAD && y < y1 + RAD);
-    { const ws = walkStep; walkStep = function (dt, vr) { const ox = WALK.x, oy = WALK.y; ws.apply(this, arguments); try { if (!WALK.on || WALK.inBus) return;
-        if (RB.in) { let nx = WALK.x - OX, ny = WALK.y - PY; const px = ox - OX, py = oy - PY; if (blockedR(nx, ny) && !blockedR(px, py)) { if (!blockedR(nx, py)) ny = py; else if (!blockedR(px, ny)) nx = px; else { nx = px; ny = py; } } const out = nx > W - 1.4 && ny > 5.4 && ny < 10.6; nx = Math.max(.4, Math.min(out ? W + .3 : W - .4, nx)); ny = Math.max(.35, Math.min(D - .4, ny)); WALK.x = OX + nx; WALK.y = PY + ny; WALK.z = PZ; if (out) leave(); return; }
-        if (WALK.z > 3 || Math.abs(WALK.x - BX) > 60 || Math.abs(WALK.y - BY) > 60) return;
-        const x = WALK.x, y = WALK.y, inDoor = Math.abs(x - BX) < 2.9 && y > FY - 1.4 && y < FY + .6 && oy < y + .01;
-        if (inDoor && !busy()) { enter(); return; }
-        const inF = (px, py) => Math.abs(px - BX) < 20.6 && Math.abs(py - BY) < 16.4;
-        if (inF(x, y) && !inF(ox, oy)) { if (!inF(x, oy)) WALK.y = oy; else if (!inF(ox, y)) WALK.x = ox; else { WALK.x = ox; WALK.y = oy; } }
+    const inF = (px, py) => Math.abs(px - BX) < 20.6 && Math.abs(py - BY) < 16.4;
+    const inH = (x, y) => x > OX + .35 && x < OX + W - .35 && y > PY + .35 && y < PY + D - .35;
+    const slot = (x, y) => Math.abs(x - BX) < 2.9 && y > FY - 2 && y <= PY + .6;
+    const okAt = (x, y) => !inF(x, y) || slot(x, y) || (inH(x, y) && !blockedR(x - OX, y - PY));
+    { const ws = walkStep; walkStep = function (dt, vr) { const ox = WALK.x, oy = WALK.y; ws.apply(this, arguments); try { if (!WALK.on || WALK.inBus || WALK.z > 3 || Math.abs(WALK.x - BX) > 60 || Math.abs(WALK.y - BY) > 60) { RB.in = false; return; }
+        const x = WALK.x, y = WALK.y;
+        if (okAt(ox, oy) && !okAt(x, y)) { if (okAt(x, oy)) WALK.y = oy; else if (okAt(ox, y)) WALK.x = ox; else { WALK.x = ox; WALK.y = oy; } }
+        const was = RB.in; RB.in = inH(WALK.x, WALK.y);
+        if (RB.in && !was) { try { if (typeof setFPV === 'function' && !FPV.on) setFPV(true); } catch (e) { } }   // inside the tower you see the hall from first person
       } catch (e) { warn('walk', e); } }; }
     /* E at the counter */
     const hint = document.createElement('div'); hint.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:120px;background:rgba(20,28,40,.88);color:#ffd24a;font:700 14px system-ui;padding:8px 14px;border-radius:12px;z-index:60;display:none;pointer-events:none'; document.body.appendChild(hint);
