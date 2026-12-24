@@ -7686,10 +7686,9 @@ function g3BuildStart(list, glass, cull, car, minA) { return { list, glass, cull
 const g3Area = f => { if (f._ar == null) { const P = f.P; let nx = 0, ny = 0, nz = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; nx += (p[1] - q[1]) * (p[2] + q[2]); ny += (p[2] - q[2]) * (p[0] + q[0]); nz += (p[0] - q[0]) * (p[1] + q[1]); } f._ar = Math.hypot(nx, ny, nz) / 2; } return f._ar; };   // a face's area, kept
 function g3Flush(S) { const B = S.B, grp = S.grp;   /* a big block's buffers are cut into meshes of about 30,000 corners as it is built, so no one buffer is a 30 ms job at the end */
   for (const k of ['lit', 'paint', 'glass', 'glow', 'alpha']) { if (B[k].V * 3 < 90000) continue; const G = g3Geo(B[k]); if (G) { const m = new THREE.Mesh(G, k === 'lit' ? G3.M.lit : k === 'paint' ? G3.M.paint : k === 'alpha' ? G3.M.alpha : G3.M.glass); const sh = k !== 'alpha'; m.castShadow = sh; m.receiveShadow = sh; m.g3 = { k, fi: null }; grp.add(m); } B[k] = g3Bucket(k === 'glow' || k === 'alpha' ? k : undefined); } }
-const g3Inner = (O, f) => { let B = O._bb; if (B && B.n !== O.F.length) B = null; if (!B) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z1 = -1e9; const F = O.F; for (let i = 0; i < F.length; i++) { const P = F[i].P; for (let j = 0; j < P.length; j++) { const v = P[j]; if (v[0] < x0) x0 = v[0]; if (v[0] > x1) x1 = v[0]; if (v[1] < y0) y0 = v[1]; if (v[1] > y1) y1 = v[1]; if (v[2] > z1) z1 = v[2]; } } B = O._bb = { n: F.length, x0: x0 + .5, x1: x1 - .5, y0: y0 + .5, y1: y1 - .5, z: z1 - .6 }; } const P = f.P; let roof = true; for (let j = 0; j < P.length; j++) { const v = P[j]; if (!(v[0] > B.x0 && v[0] < B.x1 && v[1] > B.y0 && v[1] < B.y1)) return false; if (v[2] <= B.z) roof = false; } return !roof; };
 function g3BuildStep(S, until) { const { list, glass, cull, car, B, grp, lamps, minA } = S; let work = 0;
   for (let placesDone = 0; S.i < list.length; S.i++, S.fi = 0) { if (S.fi === 0 && placesDone++ > 0 && performance.now() > until) return false;   /* (the budget is looked at between places too: a block of 60 small places, each with its lamps, never reached the check inside the face loop) */ const [O, xf] = list[S.i]; if (!S.LS || S.LS.O !== O) S.LS = { O, v: O.L ? new Set([].concat(...Object.values(O.L))) : null }; const LS = S.LS.v, F = O.F;
-    for (; S.fi < F.length; S.fi++) { if ((++work & 127) === 0 && performance.now() > until) return false; if (S.tb && (work & 127) === 0) g3Flush(S);   /* a single big place (tens of thousands of faces) is itself built over several frames */ const f = F[S.fi]; if (minA && F.length > 150 && !(LS && LS.has(f)) && !f.hinge && !f.img && g3Inner(O, f)) continue;   /* far off: the inside of a big building (its floors, walls and furniture) is not built, only the shell */
+    for (; S.fi < F.length; S.fi++) { if ((++work & 127) === 0 && performance.now() > until) return false; if (S.tb && (work & 127) === 0) g3Flush(S);   /* a single big place (tens of thousands of faces) is itself built over several frames */ const f = F[S.fi];
       if (minA && !f.hinge && !(LS && LS.has(f)) && (g3Area(f) < minA || (f.det && minA >= .012))) continue;   /* far off: too small to see (the lamps always kept) */
       if (cull && f.n && !(f.col === SB.yellow || f.col === SB.yellowD || f.wall) && f.n[0] * (cull[0] - f.P[0][0]) + f.n[1] * (cull[1] - f.P[0][1]) < -1e-3) continue;   /* from your seat: the panels turned away from you are left out, as they are in the painted view */ if (f.hinge && xf === null && !minA) { g3HingeFace(S, f, glass, car); continue; }   /* (far off, shut and part of the body) */ const P = xf === null ? f.P : f.mapP ? f.mapP(xf) : f.P.map(xf); if (f.img) { grp.add(g3Img(f, xf || (p => p))); continue; } if (LS && LS.has(f)) { g3Face(B.lamp, P, f.col, null, null, f); lamps.push(f); continue; }
       const a = glass && (f.col === SB.glass || f.glassF) ? .16 : f.a;   /* from inside, glass is seen through — a car of your own design's tinted glass too */ if (a != null && a < .999) g3Face(B.alpha, P, f.col, a); else if (f.glow) g3Face(B.glow, P, f.col, null, f.glow); else g3Face(g3Glassy(f.col) && !f.sn ? B.glass : car && g3Lum(f.col) > .12 ? B.paint : B.lit, P, f.col, null, null, null, 0, 0, f.sn); }   /* (a person's clothes are never glass, whatever their blue) */
@@ -7707,7 +7706,7 @@ function g3Build(list, glass, cull, car, minA) { const S = g3BuildStart(list, gl
 /* a design built once and placed wherever it is needed this frame */
 const g3DisMat = m => { if (!m) return; if (m.map) m.map.dispose(); m.dispose(); };   /* (a dropped design's own textures: every live-picture mesh gets its own canvas texture per copy, and a text sheet its own — never freed, the texture count climbed all session) */
 const g3Drop = T => { T.insts.forEach(g => { G3.S.remove(g); g.children.forEach(m => { if (m.g3 && m.g3.k === 'lamp') m.geometry.dispose(); if (m.g3 && m.g3.img) g3DisMat(m.material); }); }); T.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.g3 && (o.g3.img || o.g3.tb) && o.material) g3DisMat(o.material); }); };
-const G3LOD = [0, .006, .03, .1];   // the smallest face kept (m²) at each distance: under 45 m everything; to 120 m; to 280 m; beyond
+const G3LOD = [0, .0025, .016, .07];   // the smallest face kept (m²) at each distance: under 45 m everything; to 120 m; to 280 m; beyond
 function g3Tpl(O, glass, cull, car, lod) { lod = lod || 0; const key = (cull ? 2 : glass ? 1 : 0) + 3 * lod, ck = cull ? Math.round(cull[0] * 10) + ',' + Math.round(cull[1] * 10) : ''; let E = G3.tpl.get(O); if (!E) { E = new Array(12).fill(null); G3.tpl.set(O, E); } let T = E[key]; if (T && T.ck !== ck) { g3Drop(T); T = E[key] = null; }
   if (!T && !cull) { if (G3.bF !== G3.frame) { G3.bF = G3.frame; G3.bN = 0; G3.bT = 0; } if (G3.bN >= 1 && lod >= 2) { for (let l = 0; l < 4; l++) { const F = E[(glass ? 1 : 0) + 3 * l]; if (F) { F.last = G3.frame; return F; } } } }   /* (a new design is built one to a frame: while the next waits, one already built at another distance stands in — the hitches came from several cars' wheel poses being built at once) */
   if (!T) { const _t0 = performance.now();
@@ -7788,7 +7787,7 @@ const g3Tall = p => { if (p._tl !== undefined) return p._tl; let t = 0; try { co
 function g3Chunks(E) { if (PLACES.length !== G3.plen || G3.pver !== (G3.pv || 0)) { G3.plen = PLACES.length; G3.pver = G3.pv || 0; const cells = new Map();
     for (const p of PLACES) { if (!g3Static(p)) continue; const k = Math.floor(p.x / G3CELL) + ',' + Math.floor(p.y / G3CELL); let c = cells.get(k); if (!c) cells.set(k, c = []); c.push(p); }
     G3.cells = cells; if (G3.pend) G3.pend.clear(); G3.chunks.forEach((ch, k) => { const now = cells.get(k) || [], same = now.length === ch.ps.length && now.every((p, i) => p === ch.ps[i]); if (!now.length) { G3.S.remove(ch.grp); g3Free(ch.grp); G3.chunks.delete(k); } else if (!same) ch.stale = 1; }); }
-  const cx = Math.floor(E.x / G3CELL), cy = Math.floor(E.y / G3CELL), far = g3Far(E), R = Math.ceil(far / G3CELL), want = [];   /* the higher you are the further you see: from the mountain, the whole city */ for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const k = (cx + i) + ',' + (cy + j); if (!G3.cells || !G3.cells.has(k)) continue; const d = Math.hypot((cx + i + .5) * G3CELL - E.x, (cy + j + .5) * G3CELL - E.y), ch = G3.chunks.get(k), tg = d < 90 ? 0 : d < 420 ? 1 : d < 1000 ? 2 : 3, lo = ch && Math.min(Math.abs(d - 90), Math.abs(d - 420), Math.abs(d - 1000)) < 25 ? ch.lod : tg; if (!ch || ch.stale || ch.lod !== lo) want.push([i * i + j * j + (ch ? 6 : 0), k, lo]); }   /* (a block in full within 220 m; plainer to 500 m; plainer still beyond — with 40 m either side of each line before it changes back) */
+  const cx = Math.floor(E.x / G3CELL), cy = Math.floor(E.y / G3CELL), far = g3Far(E), R = Math.ceil(far / G3CELL), want = [];   /* the higher you are the further you see: from the mountain, the whole city */ for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const k = (cx + i) + ',' + (cy + j); if (!G3.cells || !G3.cells.has(k)) continue; const d = Math.hypot((cx + i + .5) * G3CELL - E.x, (cy + j + .5) * G3CELL - E.y), ch = G3.chunks.get(k), tg = d < 260 ? 0 : d < 550 ? 1 : d < 1300 ? 2 : 3, lo = ch && Math.min(Math.abs(d - 260), Math.abs(d - 550), Math.abs(d - 1300)) < 40 ? ch.lod : tg; if (!ch || ch.stale || ch.lod !== lo) want.push([i * i + j * j + (ch ? 6 : 0), k, lo]); }   /* (a block in full within 220 m; plainer to 500 m; plainer still beyond — with 40 m either side of each line before it changes back) */
   want.sort((a, b) => a[0] - b[0]); const pend = G3.pend || (G3.pend = new Map()), until = performance.now() + 5;   /* about 5 ms a frame on new ground, nearest first; a big block is built over several frames instead of all at once */
   if (pend.size) { const w = new Set(want.map(q => q[1])); pend.forEach((_, k) => { if (!w.has(k)) pend.delete(k); }); }
   for (const [, k, lo] of want) { if (performance.now() > until) break; const ps = G3.cells.get(k); let S = pend.get(k); if (!S || S.ps !== ps || S.lo !== lo) { S = g3BuildStart((lo === 3 ? ps.filter(g3Tall) : ps).map(p => [p.O, q => [q[0] + p.x, q[1] + p.y, q[2] + (p.z || 0)]]), false, null, false, [0, .012, .05, .05][lo]); S.tb = []; S.ps = ps; S.lo = lo; pend.set(k, S); }
@@ -33448,7 +33447,7 @@ window.HSL_DRONE={"A": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD
   window.__autoShopFaces = () => LVD.auto.mk(1).F.length;
 })();
 
-/* ── East Auto Repair, three to a town: spots around every major town and city, spaced out, built when you come near and listed in the GPS ── */
+/* ── East Auto Repair, two to a town: spots around every major town and city, spaced out, built when you come near and listed in the GPS ── */
 (function () {
   if (typeof LVD === 'undefined' || !LVD.auto || typeof placeDesign !== 'function') return;
   const CITIES = [['Riverton', 270, -740], ['Maple Valley', 400, -75], ['Uptown', 740, 850], ['Lakeport', 2870, 540]];
@@ -33473,7 +33472,7 @@ window.HSL_DRONE={"A": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD
         for (let u = 0; u < H - .5; u += 5) { const u1 = Math.min(H - .5, u + 5.05), p0 = [A[0] + dx * u, A[1] + dy * u], p1 = [A[0] + dx * u1, A[1] + dy * u1], z = cstHZ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2) + .06;
           FLAT.push({ P: [[p0[0] - nx, p0[1] - ny, z], [p0[0] + nx, p0[1] + ny, z], [p1[0] + nx, p1[1] + ny, z], [p1[0] - nx, p1[1] - ny, z]], col: '#3f3f44' }); } } } catch (e) { console.warn('autoshop drive', e); } }
   function plan() { for (const [name, cx, cy] of CITIES) { const h = hash(name); let got = 0;
-      for (let k = 0; k < 3; k++) { let done = false; for (let r = 90; r <= 420 && !done; r += 30) for (let da = 0; da <= 70 && !done; da += 7) for (const sg of da ? [1, -1] : [1]) { const a = (h % 360) * Math.PI / 180 + k * 2.0944 + sg * da * Math.PI / 180, P = [cx + Math.cos(a) * r, cy + Math.sin(a) * r], nr = [-Math.cos(a), -Math.sin(a)];
+      for (let k = 0; k < 2; k++) { let done = false; for (let r = 90; r <= 420 && !done; r += 30) for (let da = 0; da <= 70 && !done; da += 7) for (const sg of da ? [1, -1] : [1]) { const a = (h % 360) * Math.PI / 180 + k * 3.1416 + sg * da * Math.PI / 180, P = [cx + Math.cos(a) * r, cy + Math.sin(a) * r], nr = [-Math.cos(a), -Math.sin(a)];
             if (okSpot(P, nr)) { const C = frame(P, nr)(W / 2, D / 2); SPOTS.push({ city: name, x: C[0], y: C[1], P, nr, built: false }); done = true; got++; break; } } } }
     window.AUTOSHOPS = SPOTS.map(s => ({ n: '🔧 East Auto Repair · ' + s.city, x: s.P[0], y: s.P[1] })); }
   /* a shop that is far behind you is let go (its faces were the heap's biggest single item once all the shops had been visited), and built again when you come back */
@@ -36255,13 +36254,15 @@ ${d.sz && d.sz.length > 1 ? `<small>Size</small><div class="row">${d.sz.map(s =>
       for (let c = 0; c < 4; c += 2) { const a = c / 4 * TAU + .4; O.box(lx + Math.cos(a) * 1.1 - .2, lx + Math.cos(a) * 1.1 + .2, ly + Math.sin(a) * 1.1 - .2, ly + Math.sin(a) * 1.1 + .2, 0, .5, '#3a3e44'); O.box(lx + Math.cos(a) * 1.3 - .2, lx + Math.cos(a) * 1.3 + .2, ly + Math.sin(a) * 1.3 - .2, ly + Math.sin(a) * 1.3 + .2, .5, .9, '#3a3e44'); }
       O.cyl(lx + 2.6, ly, .5, 0, .45, '#2a2e34', { n: 8 }); O.glowDot(lx + 2.6, ly, .5, .22, '#ff8a3a'); for (let c = 0; c < 6; c += 6) O.box(lx + 2.6 + Math.cos(c) * .6 - .15, lx + 2.6 + Math.cos(c) * .6 + .15, ly + Math.sin(c) * .6 - .1, ly + Math.sin(c) * .6 + .1, 0, .3, '#6a6e74');
       hedge(O, 6, side * 9.4, 17, side * 9.4, .9); hedge(O, 6, -side * 9.4, 17, -side * 9.4, .9); for (let i = 0; i < 3; i++) plant(O, 5 + i * 4.5, -side * 8.2, .8 + (i % 3) * .1, ACC[(h.k + i) % 4]); };
-    let made = 0, pods = []; const queue = [];
+    let made = 0, pods = []; const queue = [], all = []; let away = 0;
     /* the grounds are built only when you are near (and one home at a time), so the other 79 homes' 690k faces are not in memory, or in the boot, until you go there */
-    const buildDetail = h => { try { const O = new Obj(), P = new Obj(); (kindDetail[h.kind] || kindDetail.dome)(P, h.k); grounds(P, h); sbPlaceRot(O, P, h.face, 0, 0); PLACES.push({ O, x: h.x, y: h.y, r: 26 }); made += O.F.length; if (window.HITECH) window.HITECH.homes = made; } catch (e) { warn('detail', e); } };
+    /* about half the faces: the smallest bits of detail (never lights or lettering) are left out, so the neighbourhood totals ~50,000 faces */
+    const thin = P => { try { const F = P.F, ar = F.map(f => (f.glow || f.a < 1) ? 1e9 : g3Area(f)), so = ar.filter(v => v < 1e9).sort((x, y) => x - y), cut = so.length ? so[Math.floor(so.length * .46)] : 0; P.F = F.filter((f, i) => ar[i] >= cut); } catch (e) { warn('thin', e); } };
+    const buildDetail = h => { try { const O = new Obj(), P = new Obj(); (kindDetail[h.kind] || kindDetail.dome)(P, h.k); grounds(P, h); thin(P); sbPlaceRot(O, P, h.face, 0, 0); const pl = { O, x: h.x, y: h.y, r: 26 }; PLACES.push(pl); h.pl = pl; h.nF = O.F.length; made += h.nF; if (window.HITECH) window.HITECH.homes = made; } catch (e) { warn('detail', e); } };
     const pos = () => { try { return WALK.on && !WALK.inBus ? [WALK.x, WALK.y] : [DRV.x, DRV.y]; } catch (e) { return [0, 0]; } };
-    setInterval(() => { try { if (!queue.length) return; const [px, py] = pos(); if (Math.hypot(px - CX, py - CY) > 650) return; let bi = 0, bd = 1e9; queue.forEach((h, i) => { const d = Math.hypot(h.x - px, h.y - py); if (d < bd) { bd = d; bi = i; } }); buildDetail(queue.splice(bi, 1)[0]); try { if (typeof G3 !== 'undefined') G3.pv = (G3.pv || 0) + 1; } catch (e) { } } catch (e) { warn('tick', e); } }, 200);
+    setInterval(() => { try { const [px, py] = pos(), dc = Math.hypot(px - CX, py - CY); if (dc > 480) { if (!away) return; for (const h of all) if (h.pl) { const i = PLACES.indexOf(h.pl); if (i >= 0) PLACES.splice(i, 1); made -= h.nF || 0; h.pl = null; queue.push(h); } away = 0; try { if (typeof G3 !== 'undefined') G3.pv = (G3.pv || 0) + 1; } catch (e) { } if (window.HITECH) window.HITECH.homes = made; return; } if (dc > 300 || !queue.length) return; away = 1; let bi = 0, bd = 1e9; queue.forEach((h, i) => { const d = Math.hypot(h.x - px, h.y - py); if (d < bd) { bd = d; bi = i; } }); buildDetail(queue.splice(bi, 1)[0]); try { if (typeof G3 !== 'undefined') G3.pv = (G3.pv || 0) + 1; } catch (e) { } } catch (e) { warn('tick', e); } }, 200);
     AURELIA.list.forEach((h, idx) => { try {
-      queue.push(h);
+      queue.push(h); all.push(h);
       const f = [Math.cos(h.face), Math.sin(h.face)], t = [-f[1], f[0]], side = h.k % 2 ? 1 : -1, L = (lx, ly) => [h.x + f[0] * lx + t[0] * ly, h.y + f[1] * lx + t[1] * ly];
       if (rn() < .72) { const c = L(14.2, side * 6.0); pods.push({ x: c[0], y: c[1], h: h.face + Math.PI, type: 'NB', hitech: 1, w: h.k }); }
       /* the listing */
@@ -36571,205 +36572,6 @@ window.HSL_PHOTOS=window.HSL_PHOTOS||{};const run=()=>{try{if(!window.AURELIA||!
   } catch (e) { warn('init failed', e); }
 })();
 
-/* ── YACHT LAB ── Miami, Bayfront Marina: "Billionaires' Pier". Design a yacht, outside and in (length, beam, decks, hull style, colours, the rooms and toys aboard), see her
-   built live at the lab berth, walk her decks and her saloons, then buy her and she is moored in Miami for good.
-   Her frame: x forward from midships, y to port, z up from the waterline. All the walking is worked out in her own frame (like the Sparrow jet's). */
-(function () { try {
-  if (typeof Obj === 'undefined' || typeof miaT !== 'function' || typeof PLACES === 'undefined') return;
-  const TAU = Math.PI * 2, KEY = 'jla_yachts_v1', warn = (w, e) => { try { console.warn('yachtlab ' + w, e); } catch (er) { } };
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  /* ── where she lies: a pier of her own out in the bay, west of the old marina ── */
-  const PU = -1170, [PX, PYL] = miaT(PU, -706), PY0 = PYL, PY1 = PYL - 330;   /* pier centre x; its land end; its sea end (y goes down into the sea) */
-  const BERTH = [{ s: -1, vc: 90 }, { s: 1, vc: 90 }, { s: -1, vc: 235 }, { s: 1, vc: 235 }].map(b => ({ s: b.s, cy: PYL - b.vc }));   /* s: the side her pier-side is on (−1: starboard to the pier) */
-  const DEF = { name: 'Sovereign', L: 80, bm: 20, nd: 3, style: 'classic', hull: '#f2f2ee', sup: '#ffffff', trim: '#1d3557', theme: 'wood', pool: 1, heli: 1, beach: 1, jac: 1, cinema: 1, spa: 1, gym: 1, sub: 0, tender: 1 };
-  let ST = { cur: Object.assign({}, DEF), owned: [] }; try { ST = Object.assign(ST, JSON.parse(localStorage.getItem(KEY) || '{}')); ST.cur = Object.assign({}, DEF, ST.cur); } catch (e) { }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { } };
-  const THEME = { wood: { fl: '#9a6b3c', wl: '#efe6d4', ac: '#5a3a1e', so: '#d8c8a8' }, marble: { fl: '#e8e4dc', wl: '#f7f4ee', ac: '#8a7a5a', so: '#bfc6cf' }, modern: { fl: '#5a6068', wl: '#e9edf0', ac: '#2a2e34', so: '#3a424c' } };
-  const price = D => { const ex = D.pool * 3 + D.heli * 2 + D.beach * 4 + D.jac * 1 + D.cinema * 2 + D.spa * 3 + D.gym * 1 + D.sub * 8 + D.tender * 2; return Math.round((18000 * D.L * D.L * (D.style === 'sport' ? 1.15 : D.style === 'explorer' ? 1.08 : 1) * (D.bm / 20) + D.nd * 4e6 + ex * 1e6) * ({ wood: 1, marble: 1.15, modern: 1.1 }[D.theme] || 1) / 1e5) * 1e5; };
-  const stats = D => ({ kt: Math.round((D.style === 'sport' ? 34 : D.style === 'explorer' ? 17 : 24) * (1.08 - D.L / 600)), rng: Math.round((D.style === 'explorer' ? 9000 : 4500) * (D.L / 80)), guests: 4 + Math.round((D.L - 40) / 8) * 2 + D.nd, crew: 6 + Math.round(D.L / 6) });
-
-  /* ── the yacht, in her own metres ── */
-  function yachtObj(D) {
-    const O = new Obj(), L = D.L, B = Math.round(L * D.bm / 10) / 10, H0 = .04 * L + .4, dr = .045 * L, th = THEME[D.theme] || THEME.wood, nd = clamp(D.nd | 0, 2, 5), DH = 3.05;
-    const info = { L, B, H0, dr, nd, decks: [], lv: [], stairs: [], name: D.name };
-    const pw = { classic: 1.7, explorer: 2.8, sport: 1.25 }[D.style] || 1.7;
-    const bh = u => { const h = B / 2; if (u < -.42) return h * (.9 + .1 * clamp((u + .5) / .08, 0, 1)); if (u > .18) return h * Math.sqrt(Math.max(0, 1 - Math.pow((u - .18) / .32, pw))); return h; };
-    const rise = u => Math.max(0, u - .06) / .44 * (.03 * L), top = u => H0 + .9 + rise(u);
-    const US = [-.5, -.47, -.42, -.35, -.25, -.1, .05, .18, .26, .34, .41, .46, .495], N = US.length;
-    const S = US.map(u => { const b = Math.max(.25, bh(u)), t = top(u); return { x: u * L, b, t, p: [[0, -dr], [b * .5, -dr * .92], [b * .9, -dr * .4], [b, 0], [b, .4], [b * 1.01, t]] }; });
-    const ANT = '#7a1f1f', WL = D.trim;
-    for (let i = 0; i < N - 1; i++) { const a = S[i], c = S[i + 1]; for (let j = 0; j < 5; j++) { const col = j < 3 ? ANT : j === 3 ? WL : D.hull;
-      [1, -1].forEach(s => { const P = [[a.x, s * a.p[j][0], a.p[j][1]], [a.x, s * a.p[j + 1][0], a.p[j + 1][1]], [c.x, s * c.p[j + 1][0], c.p[j + 1][1]], [c.x, s * c.p[j][0], c.p[j][1]]]; O.face(s > 0 ? P : P.slice().reverse(), col, { n: [0, s] }); }); }
-      /* the main deck: teak; the bulwark's inner face; its cap */
-      const ya = a.b - .2, yc = c.b - .2; O.face([[a.x, -ya, H0], [c.x, -yc, H0], [c.x, yc, H0], [a.x, ya, H0]], '#b58a52', { n: [0, 0, 1] });
-      [1, -1].forEach(s => { O.face(s > 0 ? [[a.x, ya, H0], [c.x, yc, H0], [c.x, yc, c.t], [a.x, ya, a.t]] : [[a.x, -ya, a.t], [c.x, -yc, c.t], [c.x, -yc, H0], [a.x, -ya, H0]], '#e6e4de', { n: [0, -s] }); O.face([[a.x, s * ya, a.t], [c.x, s * yc, c.t], [c.x, s * (yc + .2), c.t + .02], [a.x, s * (ya + .2), a.t + .02]], '#c9a672', { n: [0, 0, 1] }); }); }
-    /* the transom and the bow's closing */
-    { const a = S[0]; O.face([[a.x, -a.b, a.p[3][1]], [a.x, a.b, 0], [a.x, a.b, a.t], [a.x, -a.b, a.t]], D.hull, { n: [-1, 0, 0] }); O.face([[a.x, -a.b, -dr], [a.x, a.b, -dr], [a.x, a.b, 0], [a.x, -a.b, 0]], ANT, { n: [-1, 0, 0] }); O.text(a.x - .06, 0, 1.6, D.name.toUpperCase(), { size: Math.min(1.1, L * .016), col: D.trim, face: 'x', n: [-1, 0] }); }
-    /* the decks above: walls (low solid, a band of glass, a solid top), a roof, a floor, rooms, furniture, a stair up */
-    const ROOMS = [['saloon', 'dining', 'galley'], [D.cinema ? 'cinema' : 'cabin', 'master', 'cabin'], [D.spa ? 'spa' : 'lounge', D.gym ? 'gym' : 'lounge', 'lounge'], ['lounge', 'study'], ['bridge']];
-    const XA = [-.40, -.34, -.28, -.21, -.14], XB = [.14, .06, 0, -.05, -.07], BW = [.84, .77, .70, .63, .56];
-    const wallR = [], furnR = [], partR = []; for (let k = 0; k <= nd; k++) { wallR.push([]); furnR.push([]); partR.push([]); }
-    const box = (k, x0, x1, y0, y1, z0, z1, c, o, solid) => { O.box(x0, x1, y0, y1, z0, z1, c, o); if (solid) furnR[k].push([x0, x1, y0, y1]); };
-    for (let k = 1; k <= nd; k++) {
-      const xa = XA[k - 1] * L, xb = XB[k - 1] * L, hw = B * BW[k - 1] / 2, z = H0 + (k - 1) * DH, zt = z + DH; info.decks.push({ k, xa, xb, hw, z, zt }); info.lv.push(z);
-      const stU = k < nd; let hole = null; if (stU) { const nxa = XA[k] * L, nhw = B * BW[k] / 2; hole = { x0: nxa + 1.0, x1: nxa + 1.0 + 4.8, y0: nhw - 2.4, y1: nhw - 1.2, zA: z, zB: zt }; info.stairs.push(hole); }
-      /* the floor and the roof slab (the roof of this deck is the floor of the next: cut for its stairwell) */
-      const slab = (z0, z1, col, topc, hh) => { if (!hh) { O.box(xa, xb, -hw, hw, z0, z1, col, { top: topc }); return; } O.box(xa, hh.x0, -hw, hw, z0, z1, col, { top: topc }); O.box(hh.x1, xb, -hw, hw, z0, z1, col, { top: topc }); O.box(hh.x0, hh.x1, -hw, hh.y0, z0, z1, col, { top: topc }); O.box(hh.x0, hh.x1, hh.y1, hw, z0, z1, col, { top: topc }); };
-      slab(z - .1, z, th.fl, th.fl, null); slab(zt - .2, zt, k === nd ? D.sup : th.wl, k === nd ? '#e6e8ea' : th.fl, stU ? hole : null);
-      /* walls with their doors: a door each side near the aft end of the deck (deck 1), one in the fore wall (the rest) */
-      const dg = (k === 1) ? [xa + (xb - xa) * .22, 1.4] : null, wallBand = (x0, x1, y0, y1, thin) => { if (x1 - x0 < .05 && y1 - y0 < .05) return; O.box(x0, x1, y0, y1, z, z + 1.0, D.sup); O.box(x0, x1, y0, y1, z + 1.0, z + 2.55, '#9fd0e8', { a: .32 }); O.box(x0, x1, y0, y1, z + 2.55, zt - .2, D.sup); wallR[k].push([x0, x1, y0, y1]); };
-      [1, -1].forEach(s => { const y0 = s > 0 ? hw - .14 : -hw, y1 = s > 0 ? hw : -hw + .14; if (dg) { const g0 = dg[0] - dg[1] / 2, g1 = dg[0] + dg[1] / 2; wallBand(xa, g0, y0, y1); wallBand(g1, xb, y0, y1); O.box(g0, g1, y0, y1, z + 2.0, zt - .2, D.sup); O.box(g0 - .06, g0, y0, y1, z, z + 2.0, D.trim); O.box(g1, g1 + .06, y0, y1, z, z + 2.0, D.trim); } else wallBand(xa, xb, y0, y1); });
-      wallBand(xa, xa + .14, -hw, hw);   /* the aft wall */
-      { const fx = xb - .14; if (k > 1) { const g0 = -.7, g1 = .7; wallBand(fx, xb, -hw, g0); wallBand(fx, xb, g1, hw); O.box(fx, xb, g0, g1, z + 2.0, zt - .2, D.sup); } else wallBand(fx, xb, -hw, hw); }
-      /* the rooms: partitions along the deck with a doorway in each */
-      const R = ROOMS[k - 1].slice(), n = R.length, xs = [xa + .14]; for (let i = 1; i < n; i++) xs.push(xa + (xb - xa) * (i / n + (i === 1 && n === 3 ? .12 : 0))); xs.push(xb - .14);
-      for (let i = 1; i < n; i++) { const xp = xs[i], g = .75; O.box(xp - .06, xp + .06, -hw, -g, z, zt - .2, th.wl); O.box(xp - .06, xp + .06, g, hw, z, zt - .2, th.wl); O.box(xp - .06, xp + .06, -g, g, z + 2.1, zt - .2, th.wl); partR[k].push([xp - .06, xp + .06, -hw, -g], [xp - .06, xp + .06, g, hw]); }
-      R.forEach((rt, i) => furnish(k, rt, xs[i] + .15, xs[i + 1] - .15, hw - .3, z, hole));
-      /* the lights */
-      for (let x = xa + 2; x < xb - 1; x += 3.5) O.glowDot(x, 0, zt - .3, .1, '#fff4d8');
-      /* the stair up: sixteen steps along the port side of the deck above */
-      if (hole) { const nS = 16, dx = (hole.x1 - hole.x0) / nS, dz = DH / nS; for (let i = 0; i < nS; i++) O.box(hole.x0 + i * dx, hole.x0 + (i + 1) * dx, hole.y0, hole.y1, z, z + (i + 1) * dz, '#cfc8b8', { top: th.ac }); [hole.y0, hole.y1].forEach(y => { O.box(hole.x0, hole.x1, y - .02, y + .02, zt + .0, zt + 1.0, '#cfe8f2', { a: .35 }); }); O.box(hole.x1 - .02, hole.x1 + .02, hole.y0, hole.y1, zt, zt + 1.0, '#cfe8f2', { a: .35 }); }
-      /* the rails round the terrace this deck leaves on the one below */
-      const rail = (x0, x1, y0, y1, zz) => O.box(x0, x1, y0, y1, zz, zz + 1.0, '#cfe8f2', { a: .3 });
-    }
-    function furnish(k, rt, x0, x1, hy, z, hole) { const cx = (x0 + x1) / 2, F = (a, b, c, d, e, f, col, o) => box(k, a, b, c, d, z + e, z + f, col, o, true), L = x1 - x0, ac = th.ac, so = th.so;
-      const clear = (a, b, c, d) => !hole || b < hole.x0 - .3 || a > hole.x1 + .3 || d < hole.y0 - .4 || c > hole.y1 + .4;
-      if (rt === 'saloon') { const sx = Math.max(x0 + 1.6, cx - 6.2); F(sx - 1.4, sx + 1.4, -hy + .2, -hy + 1.1, 0, .45, so); box(k, sx - 1.4, sx + 1.4, -hy + .2, -hy + .4, z + .45, z + 1.0, so, null, false); F(sx - 1.4, sx + 1.4, hy - 1.1, hy - .2, 0, .45, so); F(cx - .6, cx + .6, -.4, .4, 0, .4, ac, { top: '#e8e4dc' }); F(x1 - .7, x1 - .3, -1.6, 1.6, 0, .5, '#2a2e34', { top: ac }); O.box(x1 - .06, x1, -1.4, 1.4, z + .8, z + 2.0, '#08121c', { glow: '#3a8aff' }); if (L > 7) F(x0 + .4, x0 + 2.4, -.9, .9, 0, .9, ac, { top: '#e8e4dc' }); }
-      else if (rt === 'dining') { F(cx - 1.6, cx + 1.6, -.6, .6, 0, .75, ac, { top: '#f0ece4' }); for (let i = 0; i < 4; i++) { const x = cx - 1.2 + i * .8; box(k, x - .22, x + .22, -1.2, -.76, z, z + .5, so, null, false); box(k, x - .22, x + .22, .76, 1.2, z, z + .5, so, null, false); } }
-      else if (rt === 'galley') { F(x0 + .1, x1 - .1, -hy + .1, -hy + .8, 0, .95, '#c8ccd0', { top: '#f0f0f0' }); F(x0 + .1, x1 - .1, hy - .8, hy - .1, 0, .95, '#c8ccd0', { top: '#f0f0f0' }); F(cx - .9, cx + .9, -.5, .5, 0, .95, '#2a2e34', { top: '#e8e4dc' }); }
-      else if (rt === 'master') { F(cx - 1.1, cx + 1.1, -1.0, 1.0, 0, .55, '#f4f0e8'); box(k, cx - 1.15, cx - .95, -1.0, 1.0, z + .55, z + 1.5, ac, null, false); F(cx - 1.0, cx + 1.0, -hy + .1, -hy + .7, 0, 2.0, ac); F(x1 - 1.3, x1 - .3, hy - 1.7, hy - .3, 0, .6, '#f8f8f8'); O.glowDot(cx, 0, z + 2.5, .12, '#ffe6b0'); }
-      else if (rt === 'cabin') { F(cx - 1.0, cx + 1.0, -.9, .9, 0, .5, '#f4f0e8'); box(k, cx - 1.05, cx - .9, -.9, .9, z + .5, z + 1.3, ac, null, false); F(x1 - .7, x1 - .1, -hy + .1, -hy + 1.2, 0, 1.9, ac); }
-      else if (rt === 'cinema') { for (let r = 0; r < 2; r++) [-1.1, 0, 1.1].forEach(y => { const x = cx - 1.0 + r * 1.3; F(x - .4, x + .4, y - .4, y + .4, r * .25, .45 + r * .25, '#5a1e2a'); }); O.box(x1 - .06, x1, -2, 2, z + .5, z + 2.4, '#08121c', { glow: '#ffd24a' }); }
-      else if (rt === 'spa') { F(cx - 1.4, cx + 1.4, -1.2, 1.2, 0, .8, '#cfe8f2', { top: '#6ac8e8' }); F(x0 + .1, x0 + .9, hy - 1.6, hy - .1, 0, .5, so); }
-      else if (rt === 'gym') { F(cx - 1.6, cx - .6, -.5, .5, 0, 1.1, '#2a2e34'); F(cx + .2, cx + 1.4, -1.6, -.8, 0, 1.2, '#2a2e34'); F(cx + .2, cx + 1.4, .8, 1.6, 0, .5, '#3a3e44'); }
-      else if (rt === 'study') { F(cx - .9, cx + .9, -.5, .5, 0, .75, ac, { top: '#2a2e34' }); F(x0 + .1, x0 + .5, -hy + .2, hy - .2, 0, 2.2, ac); }
-      else if (rt === 'bridge') { F(xb0(k) - 1.2, xb0(k) - .4, -hy + .6, hy - .6, 0, 1.0, '#1a1e24', { top: '#2a2e34' }); [-1, 1].forEach(y => F(cx, cx + .6, y * 1.0 - .3, y * 1.0 + .3, 0, .5, '#1e2630')); O.box(xb0(k) - .45, xb0(k) - .4, -hy + .8, hy - .8, z + 1.0, z + 1.5, '#08121c', { glow: '#38e0ff' }); }
-      else { F(cx - 1.2, cx + 1.2, -hy + .2, -hy + 1.0, 0, .45, so); F(cx - 1.2, cx + 1.2, hy - 1.0, hy - .2, 0, .45, so); F(cx - .5, cx + .5, -.4, .4, 0, .4, ac, { top: '#e8e4dc' }); } }
-    function xb0(k) { return info.decks[k - 1].xb - .6; }
-    /* the outside: the pool, the jacuzzi, the helipad, the mast, the beach club, sun pads, the tender garage, the funnel */
-    const tp = info.decks[nd - 1], d1 = info.decks[0], d2 = info.decks[1];
-    if (D.pool) { const z = d2.z, x0 = d1.xa + 1.0, x1 = d2.xa - .6; if (x1 - x0 > 4) { O.box(x0, x1, -2.2, 2.2, z - .6, z - .02, '#cfe8f2'); O.face([[x0 + .1, -2.1, z - .08], [x1 - .1, -2.1, z - .08], [x1 - .1, 2.1, z - .08], [x0 + .1, 2.1, z - .08]], '#38b8e0', { glow: '#38b8e0', n: [0, 0, 1] }); } }
-    if (D.jac && nd >= 3) { const t = info.decks[nd - 2], z = t.zt, cx = t.xa + 3; O.cyl(cx, 0, 1.3, z, z + .5, '#cfe8f2', { n: 10 }); O.cyl(cx, 0, 1.15, z + .45, z + .5, '#38b8e0', { n: 10, glow: '#38b8e0' }); }
-    if (D.heli) { const z = tp.zt, cx = (tp.xa + tp.xb) / 2, r = Math.min(tp.hw - .4, 4.2), P = []; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; P.push([cx + Math.cos(a) * r, Math.sin(a) * r, z + .03]); } O.face(P, '#3a3f46', { n: [0, 0, 1] }); const Q = P.map(p => [cx + (p[0] - cx) * .86, p[1] * .86, z + .05]); O.face(Q, '#e8c020', { n: [0, 0, 1] }); const R2 = P.map(p => [cx + (p[0] - cx) * .8, p[1] * .8, z + .06]); O.face(R2, '#3a3f46', { n: [0, 0, 1] }); O.box(cx - .6, cx - .4, -1.0, 1.0, z + .07, z + .09, '#ffffff'); O.box(cx + .4, cx + .6, -1.0, 1.0, z + .07, z + .09, '#ffffff'); O.box(cx - .6, cx + .6, -.1, .1, z + .07, z + .09, '#ffffff'); }
-    { const z = tp.zt, x = tp.xa + 1.2; if (!D.heli) { O.cyl(x + 2, 0, .12, z, z + 5, '#cfd3d7', { n: 6 }); O.box(x + 1.4, x + 2.6, -.05, .05, z + 4.0, z + 4.1, '#cfd3d7'); } else { O.cyl(x, 0, .1, z, z + 3.6, '#cfd3d7', { n: 6 }); } O.glowDot(x, 0, z + (D.heli ? 3.7 : 5.1), .12, '#ff2020'); }
-    if (D.beach) { const xs = -.5 * L; O.box(xs - 3.2, xs + .2, -S[0].b * .8, S[0].b * .8, .55, .75, '#c9a672', { top: '#c9a672' }); for (let i = 0; i < 3; i++) O.box(xs - 3.4 + i * .5, xs - 3.0 + i * .5, -1.2, 1.2, .35 - i * .25, .55 - i * .25, '#c9a672'); [-2, 2].forEach(y => O.box(xs - 2.4, xs - .6, y - .5, y + .5, .75, .95, '#f4f0e8')); }
-    if (D.tender) { [1, -1].forEach(s => O.box(d1.xa + 1, d1.xa + 6, s * (S[3].b + .01), s * (S[3].b + .03), 1.0, H0 - .2, '#3a3f46', { glow: null })); }
-    for (let x = -.45 * L; x < .26 * L; x += 2.6) [1, -1].forEach(s => { const b = bh(x / L) - .25; if (x < d1.xa - .3 || x > d1.xb + .3) O.box(x - .03, x + .03, s * b - .03, s * b + .03, H0, H0 + .9, '#cfd3d7'); });
-    info.hull = S;
-    info.walls = wallR; info.furn = furnR; info.part = partR; info.bh = bh;
-    return { O, info };
-  }
-  window.YACHTLAB = { yachtObj, price, stats, ST: () => ST, BERTH };
-
-  /* ── the pier, the lab building, and the berths ── */
-  const PL = { lab: null, boats: [] }, put = (O, x, y, r) => { const e = { O, x, y, r: r || 60 }; PLACES.push(e); return e; };
-  { const O = new Obj(), len = PY0 - PY1, cy = (PY0 + PY1) / 2 - PYL; O.box(-3, 3, -len / 2 + cy, len / 2 + cy, .35, .6, '#8a6a46', { top: '#a58a5e' }); for (let v = -len / 2 + cy + 6; v < len / 2 + cy; v += 12) { [-3, 3].forEach(x => { O.cyl(x, v, .22, .6, 1.4, '#3a3f46', { n: 6 }); }); O.glowDot(-3, v, 3.2, .16, '#ffe6b0'); O.cyl(-3, v, .06, .6, 3.1, '#3a3f46', { n: 5 }); }
-    for (let v = -len / 2 + cy + 2; v < len / 2 + cy; v += 3) [-1.5, 1.5].forEach(x => O.box(x - .8, x + .8, v, v + .06, .6, .62, '#7a5e3a'));
-    O.box(-3, 3, len / 2 + cy, len / 2 + cy + 4, 0, .6, '#a58a5e');   /* the land end: a landing from the street level */
-    O.text(0, len / 2 + cy - 1, 2.6, "BILLIONAIRES' PIER", { size: .6, col: '#ffd24a', face: 'y', n: [0, 1] });
-    put(O, PX, PYL, 190); PL.pier = O; }
-  /* the Yacht Lab: a glass pavilion at the pier's foot, with the design desk */
-  const LABP = [PX, PYL + 12];
-  { const O = new Obj(), W = 8, Dp = 6; O.box(-W, W, -Dp, Dp, 0, .2, '#d8d4cc'); O.box(-W - .1, W + .1, -Dp - .1, Dp + .1, 3.8, 4.2, '#1d3557'); [[-W, -W + .12, -Dp, Dp], [W - .12, W, -Dp, Dp], [-W, W, Dp - .12, Dp]].forEach(([a, b, c, d]) => O.box(a, b, c, d, .2, 3.8, '#9fd0e8', { a: .3 })); O.box(-W, -2, -Dp, -Dp + .12, .2, 3.8, '#9fd0e8', { a: .3 }); O.box(2, W, -Dp, -Dp + .12, .2, 3.8, '#9fd0e8', { a: .3 });
-    O.box(-1.5, 1.5, 1.5, 2.6, .2, 1.05, '#1d3557', { top: '#e8e4dc' }); O.box(-.9, .9, 1.55, 2.0, 1.05, 1.5, '#08121c', { glow: '#38e0ff' });
-    for (let i = 0; i < 3; i++) O.box(-6 + i * 3, -4 + i * 3, 4.2, 5.6, .2, .6 + i * .2, '#cfd3d7');   /* the display models */
-    O.text(0, -Dp - .15, 3.3, 'YACHT LAB', { size: 1.0, col: '#ffffff', face: 'y', n: [0, -1] }); O.text(0, -Dp - .15, 2.5, 'DESIGN · BUILD · MOOR IN MIAMI', { size: .32, col: '#ffd24a', face: 'y', n: [0, -1] });
-    put(O, LABP[0], LABP[1], 30); }
-  const DESK = [LABP[0], LABP[1] + 2.0];
-
-  /* ── a berth: her place, her walking ── */
-  const wpos = (b, lx, ly) => [b.cx + ly, b.cy - lx], lpos = (b, x, y) => [b.cy - y, x - b.cx];
-  function moor(i, D, labelled) { try {
-    const B = BERTH[i]; if (PL.boats[i] && PL.boats[i].e) { const k = PLACES.indexOf(PL.boats[i].e); if (k >= 0) PLACES.splice(k, 1); } PL.boats[i] = null; if (!D) { try { G3.pv = (G3.pv || 0) + 1; } catch (e) { } return; }
-    const Y = yachtObj(D), hb = Y.info.B / 2; const cx = PX + B.s * -1 * -1 * 0 + (-B.s) * (-(3 + 2.0 + hb)) * 1; /* east side (s=-1): yacht centre at +x */ const sx = B.s < 0 ? 1 : -1; const bx = PX + sx * (3 + 2.0 + hb);
-    const b = { i, cx: bx, cy: B.cy, s: B.s, info: Y.info, D }, J = new Obj(); sbPlaceRot(J, Y.O, -Math.PI / 2, 0, 0);
-    /* the gangway on her pier side: a plank from her deck down to the pier */
-    const G = new Obj(), gx = Y.info.decks[0].xa + (Y.info.decks[0].xb - Y.info.decks[0].xa) * .22, s = B.s, yA = s * (hb - .2), yB = s * (hb + 2.2); G.face([[gx - .55, yA, Y.info.H0 + .02], [gx + .55, yA, Y.info.H0 + .02], [gx + .55, yB, .62], [gx - .55, yB, .62]], '#d8d4cc', { n: [0, 0, 1], bias: .3 }); [-.55, .55].forEach(dx => { G.face([[gx + dx, yA, Y.info.H0 + .02], [gx + dx, yB, .62], [gx + dx, yB, 1.55], [gx + dx, yA, Y.info.H0 + 1.0]], '#cfe8f2', { a: .35 }); });
-    const J2 = new Obj(); sbPlaceRot(J2, G, -Math.PI / 2, 0, 0);
-    b.e = put(J, bx, B.cy, Y.info.L * .6); b.e2 = put(J2, bx, B.cy, 20); const r = { e: b.e, e2: b.e2, b }; PL.boats[i] = b; b.e.O.__yacht = 1;
-    try { G3.pv = (G3.pv || 0) + 1; } catch (e) { }
-    return b; } catch (e) { warn('moor', e); } }
-  const MOOR = () => { moor(0, ST.cur); ST.owned.forEach((o, k) => moor(k + 1, o.D)); };
-  setTimeout(MOOR, 1200);
-
-  /* ── walking: the pier, the gangway, her decks ── */
-  const inPier = (x, y) => Math.abs(x - PX) < 3 && y < PY0 + 4 && y > PY1;
-  const ws = walkStep; walkStep = function (dt, vr) { const ox = WALK.x, oy = WALK.y, oz = WALK.z || 0; ws.apply(this, arguments);
-    try { if (!WALK.on || WALK.inBus) return; if (Math.abs(WALK.x - PX) > 60 || WALK.y > PY0 + 8 || WALK.y < PY1 - 20) { if (Math.abs(ox - PX) > 60 || oy > PY0 + 8 || oy < PY1 - 20) return; }
-      const boats = PL.boats.filter(Boolean); let bt = null; for (const b of boats) if (Math.abs(WALK.x - b.cx) < b.info.B / 2 + 6 && Math.abs(WALK.y - b.cy) < b.info.L / 2 + 6 || Math.abs(ox - b.cx) < b.info.B / 2 + 6 && Math.abs(oy - b.cy) < b.info.L / 2 + 6) { bt = b; break; }
-      const pierOk = (x, y) => Math.abs(x - PX) < 2.6 && y < PY0 + 3.5 && y > PY1 + 1;
-      /* on a yacht (or her gangway)? worked in her frame */
-      if (bt) { const I = bt.info, [olx, oly] = lpos(bt, ox, oy); let [nx, ny] = lpos(bt, WALK.x, WALK.y); const rr = .22; const lvl = z => { let k = 0, bd = 99; I.lv.forEach((zz, i) => { const d = Math.abs(z - zz); if (d < bd) { bd = d; k = i + 1; } }); return k; };
-        const gd = I.decks[0], gx = gd.xa + (gd.xb - gd.xa) * .22, s = bt.s, hb = I.B / 2;
-        const onGang = (lx, ly) => Math.abs(lx - gx) < .6 && s * ly > hb - .3 && s * ly < hb + 2.4;
-        const zG = ly => { const t = clamp((s * ly - (hb - .2)) / 2.4, 0, 1); return (I.H0 + .02) + (.62 - I.H0 - .02) * t; };
-        const hullB = lx => Math.max(0, I.bh(lx / I.L) - .2);
-        const stair = (lx, ly, k) => { const h = I.stairs[k - 1]; return h && lx > h.x0 && lx < h.x1 && ly > h.y0 && ly < h.y1 ? h : null; };
-        const oz0 = oz, k0 = lvl(oz0), oldSt = (() => { for (let k = 1; k < I.nd; k++) if (stair(olx, oly, k) && oz0 > I.lv[k - 1] - .3 && oz0 < I.lv[k] + .3) return k; return 0; })();
-        const hit = (arr, lx, ly) => arr.some(([x0, x1, y0, y1]) => lx > x0 - rr && lx < x1 + rr && ly > y0 - rr && ly < y1 + rr);
-        const ok = (lx, ly) => { if (onGang(lx, ly)) return true; if (Math.abs(ly) > hullB(lx) + .3) { const [qx, qy] = wpos(bt, lx, ly); return oz0 < 1.4 && pierOk(qx, qy); } if (oz0 < 1.4 && !oldSt) return false;   /* (from the pier, onto the yacht only by the gangway) */
-          /* the stairs: entered only at the foot (this deck) or the head (the deck above) */
-          for (let k = 1; k < I.nd; k++) { const h = stair(lx, ly, k); if (h) { if (oldSt === k) return true; if (olx <= h.x0 + .06 && oz0 < I.lv[k - 1] + .5) return true; if (olx >= h.x1 - .06 && oz0 > I.lv[k] - .5) return true; return false; } }
-          if (oldSt) return false;
-          if (k0 === 1) { if (Math.abs(ly) > hullB(lx) - .1 || lx < -.5 * I.L + .6 || lx > .26 * I.L) return false; }
-          else { const dd = I.decks[k0 - 2]; if (lx < dd.xa + .25 || lx > dd.xb - .25 || Math.abs(ly) > dd.hw - .25) return false; }
-          if (hit(I.walls[k0] || [], lx, ly) || hit(I.furn[k0] || [], lx, ly) || hit(I.part[k0] || [], lx, ly)) return false;
-          if (k0 < I.nd) { const h = I.stairs[k0 - 1]; if (h && lx > h.x0 - .2 && lx < h.x1 + .2 && ly > h.y0 - .2 && ly < h.y1 + .2 && !(oz0 < I.lv[k0 - 1] + .5 && false)) { /* the stairwell hole on the deck above is a stair for the one below */ } }
-          if (k0 > 1) { const h = I.stairs[k0 - 2]; if (h && lx > h.x0 - rr && lx < h.x1 + rr && ly > h.y0 - rr && ly < h.y1 + rr) return false; }   /* the opening in this deck's floor, to the stair below it (entered only from its head, above) */
-          return true; };
-        if (!ok(nx, ny)) { if (ok(nx, oly)) ny = oly; else if (ok(olx, ny)) nx = olx; else { nx = olx; ny = oly; } }
-        const [wx, wy] = wpos(bt, nx, ny); WALK.x = wx; WALK.y = wy; let z = null;
-        for (let k = 1; k < I.nd; k++) { const h = stair(nx, ny, k); if (h && (oldSt === k || (nx - h.x0 < .3 && oz0 < I.lv[k - 1] + .5) || (h.x1 - nx < .3 && oz0 > I.lv[k] - .5))) { z = I.lv[k - 1] + (I.lv[k] - I.lv[k - 1]) * clamp((nx - h.x0) / (h.x1 - h.x0), 0, 1); break; } }
-        if (z == null) z = onGang(nx, ny) ? zG(ny) : (Math.abs(ny) > hullB(nx) + .3 ? .6 : (k0 === 1 || Math.abs(ny) > 0 ? I.lv[k0 - 1] : I.lv[k0 - 1]));
-        if (Math.abs(nx) > I.L * .6 + 3 || Math.abs(ny) > hb + 8) { /* off the boat altogether */ }
-        WALK.z = z; return; }
-      /* on the pier, or its landing */
-      if (pierOk(WALK.x, WALK.y)) { WALK.z = clamp(.6 - (WALK.y - (PY0 - 1)) * .15, 0, .6); WALK.z = WALK.y > PY0 + 1 ? clamp(.6 * (1 - (WALK.y - PY0 - 1) / 2.5), 0, .6) : .6; return; }
-      if (inPier(ox, oy) || oz > .3) { if (WALK.y > PY0 + 4) { WALK.z = 0; return; } WALK.x = clamp(WALK.x, PX - 2.6, PX + 2.6); WALK.y = Math.min(WALK.y, PY0 + 6); WALK.y = Math.max(WALK.y, PY1 + 1); WALK.z = .6; }
-    } catch (e) { warn('walk', e); } };
-
-  /* ── the Yacht Lab desk and its panel ── */
-  const css = 'position:fixed;inset:0;z-index:99980;background:rgba(4,8,14,.78);display:flex;align-items:center;justify-content:center;font:13.5px system-ui,sans-serif;color:#e8eef5';
-  const money = n => { try { return '$' + Math.round(n).toLocaleString('en-US'); } catch (e) { return '$' + n; } };
-  let M = null; const closeM = () => { if (M) { M.remove(); M = null; } };
-  const hint = document.createElement('div'); hint.style.cssText = 'position:fixed;left:50%;bottom:130px;transform:translateX(-50%);z-index:99940;padding:8px 16px;border-radius:20px;background:rgba(10,20,34,.9);color:#fff;border:1px solid #38e0ff;font:600 14px system-ui;display:none'; document.body.appendChild(hint);
-  const nearDesk = () => WALK.on && !WALK.inBus && !driving && !M && Math.hypot(WALK.x - DESK[0], WALK.y - DESK[1]) < 5;
-  setInterval(() => { try { const n = nearDesk(); hint.style.display = n ? 'block' : 'none'; if (n) hint.textContent = '🛥️ Press E — the Yacht Lab: design a yacht'; } catch (e) { } }, 250);
-  const sideSVG = D => { const L = D.L, B = L * D.bm / 10, H0 = .04 * L + .4, s = 560 / (L * 1.1), nd = D.nd, W = 600, H = 190, X = x => 20 + (x / L + .5) * 560, Z = z => 150 - z * s * .9 * 1 - 0; let p = ''; const bow = D.style === 'sport' ? .04 : D.style === 'explorer' ? .0 : .02;
-    p += `<path d="M${X(-.5 * L)},${Z(0)} L${X(-.5 * L)},${Z(H0 + .9)} L${X(.2 * L)},${Z(H0 + .9)} L${X((.5 + bow) * L)},${Z(H0 + .9 + .03 * L)} L${X(.46 * L)},${Z(0)} L${X(.3 * L)},${Z(-.045 * L)} L${X(-.45 * L)},${Z(-.03 * L)} Z" fill="${D.hull}" stroke="#223" stroke-width="1"/><rect x="${X(-.5 * L)}" y="${Z(.4)}" width="${X(.46 * L) - X(-.5 * L)}" height="${Z(0) - Z(.4)}" fill="${D.trim}" opacity=".9"/>`;
-    const XA = [-.40, -.34, -.28, -.21, -.14], XB = [.14, .06, 0, -.05, -.07]; for (let k = 0; k < nd; k++) { const z0 = H0 + k * 3.05; p += `<rect x="${X(XA[k] * L)}" y="${Z(z0 + 3.05)}" width="${X(XB[k] * L) - X(XA[k] * L)}" height="${Z(z0) - Z(z0 + 3.05)}" fill="${D.sup}" stroke="#223"/><rect x="${X(XA[k] * L) + 4}" y="${Z(z0 + 2.5)}" width="${X(XB[k] * L) - X(XA[k] * L) - 8}" height="${Z(z0 + 1.0) - Z(z0 + 2.5)}" fill="#7fb8d8" opacity=".7"/>`; }
-    if (D.heli) p += `<ellipse cx="${(X(XA[nd - 1] * L) + X(XB[nd - 1] * L)) / 2}" cy="${Z(H0 + nd * 3.05 + .2)}" rx="22" ry="3" fill="#e8c020"/>`; return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;background:linear-gradient(#cfe8f6,#7fb8d8 78%,#2a6aa0 78%);border-radius:10px">${p}</svg>`; };
-  let deb = 0;
-  function labPanel() { const D = ST.cur, mine = ST.owned.length, full = mine >= 3;
-    const ck = (k, t, p) => `<label style="display:inline-block;margin:3px 10px 3px 0;white-space:nowrap"><input type="checkbox" data-k="${k}" ${D[k] ? 'checked' : ''}> ${t} <span style="color:#7f93a8">(${p})</span></label>`, sl = (k, t, a, b, st, u) => `<div style="margin:6px 0"><div style="display:flex;justify-content:space-between"><span>${t}</span><b id="v_${k}">${D[k]}${u || ''}</b></div><input data-k="${k}" type="range" min="${a}" max="${b}" step="${st}" value="${D[k]}" style="width:100%"></div>`;
-    const html = () => { const P = price(D), S = stats(D); return `<div style="width:min(760px,96vw);max-height:92vh;overflow:auto;background:#0f1824;border:1px solid #4a5d78;border-radius:14px;padding:16px 18px">
-      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:20px;font-weight:800">🛥️ Yacht Lab <span style="color:#7f93a8;font-weight:400;font-size:13px">· Billionaires' Pier, Miami</span></div><button data-a="x" style="all:unset;cursor:pointer;font-size:20px;padding:2px 8px">✕</button></div>
-      <div id="ys" style="margin:8px 0">${sideSVG(D)}</div>
-      <div style="display:flex;gap:18px;flex-wrap:wrap"><div style="flex:1;min-width:260px">
-        <div style="margin:4px 0">Name <input data-k="name" value="${D.name}" maxlength="18" style="margin-left:6px;background:#18222f;border:1px solid #3a4a60;border-radius:6px;color:#fff;padding:4px 8px"></div>
-        ${sl('L', 'Length', 40, 140, 2, ' m')}${sl('bm', 'Beam (% of length)', 17, 24, 1, '%')}${sl('nd', 'Decks above the waterline', 2, 5, 1, '')}
-        <div style="margin:6px 0">Hull <select data-k="style" style="background:#18222f;color:#fff;border:1px solid #3a4a60;border-radius:6px;padding:3px"><option value="classic" ${D.style === 'classic' ? 'selected' : ''}>Classic motor yacht</option><option value="explorer" ${D.style === 'explorer' ? 'selected' : ''}>Explorer</option><option value="sport" ${D.style === 'sport' ? 'selected' : ''}>Sport (fast)</option></select>
-          &nbsp; Interior <select data-k="theme" style="background:#18222f;color:#fff;border:1px solid #3a4a60;border-radius:6px;padding:3px"><option value="wood" ${D.theme === 'wood' ? 'selected' : ''}>Teak &amp; leather</option><option value="marble" ${D.theme === 'marble' ? 'selected' : ''}>Marble &amp; silk</option><option value="modern" ${D.theme === 'modern' ? 'selected' : ''}>Dark modern</option></select></div>
-        <div style="margin:6px 0">Colours: hull <input type="color" data-k="hull" value="${D.hull}"> upper <input type="color" data-k="sup" value="${D.sup}"> stripe <input type="color" data-k="trim" value="${D.trim}"></div></div>
-      <div style="flex:1;min-width:260px"><div style="margin:4px 0 2px;color:#9fb2c6">Aboard</div>${ck('pool', 'Pool deck', '$3M')}${ck('jac', 'Jacuzzi', '$1M')}${ck('heli', 'Helipad', '$2M')}${ck('beach', 'Beach club', '$4M')}${ck('tender', 'Tender garage', '$2M')}${ck('cinema', 'Cinema', '$2M')}${ck('spa', 'Spa', '$3M')}${ck('gym', 'Gym', '$1M')}${ck('sub', 'Submarine', '$8M')}
-        <div id="yst" style="margin-top:10px;padding:10px;border-radius:10px;background:#18222f;line-height:1.6">${stat(D, P, S)}</div></div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button data-a="buy" style="${BT}${full ? ';opacity:.45' : ''}"><b>🔑 Buy &amp; moor in Miami</b> · ${money(P)}</button><button data-a="walk" style="${BT}"><b>🚶 Go aboard the lab yacht</b></button>${mine ? `<button data-a="sell" style="${BT}"><b>💸 Sell my last yacht</b></button>` : ''}</div>
-      <div style="color:#7f93a8;font-size:12px;margin-top:8px">The yacht at the lab berth changes as you do. Buy her and she is moored at Billionaires' Pier for good (${mine}/3 berths). You have ${money(LIFE.cash)}.</div></div>`; };
-    const BT = 'all:unset;cursor:pointer;padding:10px 14px;border:1px solid #3a4a60;border-radius:10px;background:#1d2b3c;';
-    const stat = (D, P, S) => `<b style="font-size:16px">${money(P)}</b><br>${D.L} m · beam ${(D.L * D.bm / 100).toFixed(1)} m · ${D.nd} decks<br>${S.kt} kt cruise · ${S.rng.toLocaleString('en-US')} nm range<br>${S.guests} guests · ${S.crew} crew`;
-    closeM(); M = document.createElement('div'); M.style.cssText = css; M.innerHTML = html(); document.body.appendChild(M);
-    const refresh = () => { try { const sv = M.querySelector('#ys'); if (sv) sv.innerHTML = sideSVG(D); const st = M.querySelector('#yst'); if (st) st.innerHTML = stat(D, price(D), stats(D)); ['L', 'bm', 'nd'].forEach(k => { const e = M.querySelector('#v_' + k); if (e) e.textContent = D[k] + (k === 'L' ? ' m' : k === 'bm' ? '%' : ''); }); const b = M.querySelector('button[data-a="buy"]'); if (b) b.innerHTML = '<b>🔑 Buy &amp; moor in Miami</b> · ' + money(price(D)); } catch (e) { } clearTimeout(deb); deb = setTimeout(() => { save(); moor(0, ST.cur); }, 350); };
-    M.querySelectorAll('[data-k]').forEach(el => { const k = el.dataset.k, f = () => { D[k] = el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.type === 'range' ? +el.value : el.value; refresh(); }; el.addEventListener(el.type === 'range' || el.type === 'text' || el.type === 'color' ? 'input' : 'change', f); });
-    M.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => { const a = b.dataset.a;
-      if (a === 'x') closeM();
-      else if (a === 'buy') { if (ST.owned.length >= 3) { say('🛥️ All three of your berths at Billionaires\' Pier are taken. Sell one first.'); return; } const P = price(D); if (!spend(P, 'bought the yacht ' + D.name)) return; ST.owned.push({ D: Object.assign({}, D), p: P }); save(); moor(ST.owned.length, ST.owned[ST.owned.length - 1].D); say(`🛥️ ${D.name} is yours — moored at Billionaires' Pier, Miami, berth ${ST.owned.length + 1}. Walk her decks.`); closeM(); }
-      else if (a === 'walk') { closeM(); const bt = PL.boats[0]; if (bt) { const I = bt.info, gd = I.decks[0], gx = gd.xa + (gd.xb - gd.xa) * .22; const w = [PX, bt.cy - gx]; WALK.x = w[0]; WALK.y = w[1]; WALK.z = .6; WALK.face = bt.s < 0 ? 0 : Math.PI; try { PPL.eye = [WALK.x, WALK.y]; FPV.look = WALK.face; } catch (e) { } } }
-      else if (a === 'sell') { const o = ST.owned.pop(); if (o) { try { earn(Math.round(o.p * .8), 'sold the yacht ' + o.D.name); } catch (e) { } moor(ST.owned.length + 1, null); save(); say('💸 Sold ' + o.D.name + ' for ' + money(o.p * .8) + '.'); } closeM(); } });
-  }
-  window.addEventListener('keydown', e => { if ((e.key !== 'e' && e.key !== 'E') || e.repeat || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return; if (!nearDesk()) return; e.stopImmediatePropagation(); e.preventDefault(); labPanel(); }, true);
-  window.YACHTLAB.panel = labPanel; window.YACHTLAB.pier = [PX, PY0, PY1]; window.YACHTLAB.desk = DESK; window.YACHTLAB.boats = () => PL.boats;
-} catch (e) { try { console.warn('yachtlab failed', e); } catch (er) { } } })();
-
 /* ── PARKED CARS' MODELS, BUILT AHEAD ──  A parked car's model is built the first time its type comes into view (up to 280 ms in your log, "fpv_parked"). Now the ones within 350 m are built a few at a time while the game is idle,
    and in a frame itself only one new type is built per 100 ms (a second one waits, that car appears a frame or two later, inside the same try that already skips a car that fails). */
 (function () { try {
@@ -36989,7 +36791,6 @@ window.CF_TRACKS = [
       if (SL.deck) { if (WALK.home && WALK.home.id === 'stseat') return null; const D = SL.deck, S = D.S, d = dep(S, u, v); if (d < S.dS + 3.2) return { h: '⬇ Press E — down the stairs', f: descend }; return { h: '💺 Press E — sit down', f: sit }; }
       if (Math.abs(u) > 120 || Math.abs(v) > 100) return null;
       for (const st of STAIRS) { const p = loc(st.S, st.a, st.S.d0 - 1.6); if (Math.hypot(u - p[0], v - p[1]) < 3) return { h: '🏟 Press E — up to the stands (section ' + st.n + ')', f: () => climb(st) }; }
-      for (const t of TUN) { const p = loc(t.S, t.a, t.S.d0 - 2.2); if (Math.hypot(u - p[0], v - p[1]) < 3.4) return { h: '🏈 Press E — the ' + T[t.team].name + ' locker room', f: () => enterRoom(t.team, t) }; }
       return null; };
     document.addEventListener('keydown', e => { if ((e.key !== 'e' && e.key !== 'E') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
       try { if (!WALK.on || WALK.inBus) return; if (SL.in < 0 && ((window.HOTELIN && HOTELIN.k) || (window.HOUSEIN && HOUSEIN.k) || (window.APTIN && APTIN.k) || (window.PPIN && PPIN.in) || (window.TECHIN && TECHIN.k) || (window.GALIN && GALIN.in) || (window.URBANIN && URBANIN.in) || (window.AURELIAIN && AURELIAIN.in))) return; const w = where(); if (!w) return; e.stopImmediatePropagation(); e.preventDefault(); w.f(); } catch (er) { warn('E', er); } }, true);
@@ -37028,7 +36829,7 @@ window.CF_TRACKS = [
       const R = { i, W, D, H, C, A, O, CE, ox: OXR[i] }; ROOM[i] = R;
       PLACES.push({ O, x: OXR[i], y: PY, z: 0, r: 80, view: () => SL.in === i, fview: () => SL.in === i }); PLACES.push({ O: CE, x: OXR[i], y: PY, z: 0, r: 80, view: () => false, fview: () => SL.in === i && typeof FPV !== 'undefined' && FPV.on });
       return R; }
-    lockerRoom(0); lockerRoom(1);
+    /* locker rooms removed (they were pocket rooms) */
     function enterRoom(i, t) { fade(() => { SL.ret = { x: WALK.x, y: WALK.y, z: 0, t }; SL.in = i; const R = ROOM[i]; WALK.home = null; WALK.x = R.ox + 13; WALK.y = PY + 1.8; WALK.z = PZ; WALK.face = Math.PI / 2; try { if (FPV.on) { FPV.look = Math.PI / 2; FPV.pitch = -.05; } } catch (e) { } eyeTo(); say('🏈 ' + T[i].name + ' locker room — the squad is suiting up. Playbook on the right wall.'); }); }
     function leaveRoom() { fade(() => { const r = SL.ret; SL.in = -1; if (r) { const S = r.t.S, p = loc(S, r.t.a, S.d0 - 3.2); WALK.x = SX + p[0]; WALK.y = SY + p[1]; WALK.z = 0; WALK.face = toField(S); try { if (FPV.on) FPV.look = WALK.face; } catch (e) { } eyeTo(); } }); }
     const blockedR = (R, x, y) => R.C.some(([x0, x1, y0, y1]) => x > x0 - RAD && x < x1 + RAD && y > y0 - RAD && y < y1 + RAD);
@@ -37503,7 +37304,8 @@ window.CF_TRACKS = [
     const ROOF = new Obj(); turnInto(RO, th(NF - 1), ROOF); PLACES.push({ O: ROOF, x: TX, y: TY, r: 60, name: 'HELIX-ROOF' });
     const FL = new Map();
     const floorOf = z => { if (z < 8.2) return 0; let i = Math.round((z - 7.45) / PITCH) + 1; return Math.max(1, Math.min(50, i)); };
-    function ensure(i) { if (i < 1 || i > NF - 1) return null; let f = FL.get(i); if (f) return f; try { f = mkFloor(i); } catch (e) { warn('floor ' + i, e); return null; } f.p1 = { O: f.O, x: TX, y: TY, r: 60, view: () => H.in && Math.abs(H.floor - i) <= 1, fview: () => H.in && Math.abs(H.floor - i) <= 1 };
+    function ensure(i) { if (i < 47 || i > NF - 1) return null;   /* floors 1–46 have no interior any more: just the glass tower */
+      let f = FL.get(i); if (f) return f; try { f = mkFloor(i); } catch (e) { warn('floor ' + i, e); return null; } f.p1 = { O: f.O, x: TX, y: TY, r: 60, view: () => H.in && Math.abs(H.floor - i) <= 1, fview: () => H.in && Math.abs(H.floor - i) <= 1 };
       f.p2 = { O: f.CE, x: TX, y: TY, r: 60, view: () => false, fview: () => H.in && H.floor === i }; PLACES.push(f.p1, f.p2); FL.set(i, f); H.faces = 0; FL.forEach(q => H.faces += q.faces); return f; }
     function evict(c) { FL.forEach((f, i) => { if (Math.abs(i - c) > 2) { [f.p1, f.p2].forEach(p => { const k = PLACES.indexOf(p); if (k >= 0) PLACES.splice(k, 1); }); FL.delete(i); } }); }
     const toLocal = (x, y, a) => { const dx = x - TX, dy = y - TY, c = Math.cos(-a), s = Math.sin(-a); return [dx * c - dy * s, dx * s + dy * c]; };
@@ -37531,7 +37333,7 @@ window.CF_TRACKS = [
     const lbl = i => i === 0 ? 'L' : String(i), sub = i => i === 0 ? 'Lobby' : i === 1 ? 'Amenities' : i >= 47 ? 'Penthouse' : i <= 14 ? 'Studios & 1-beds' : i <= 32 ? '2-beds' : '3-beds';
     /* the lift is a real ride now: the cab climbs the shaft with you in it, no black fade and no cut. Floors are built as you pass them. */
     function place(i, loc) { const a = th(i), w = toWorld(loc[0], loc[1], a); WALK.x = w[0]; WALK.y = w[1]; try { PPL.eye = [WALK.x, WALK.y]; } catch (e) { } }
-    function arrive(n) { if (H.lift) return; const i0 = H.in ? H.floor : 0, pent = n >= 47, locEnd = pent ? [-3.1, -6.6] : [0, -6.6], locStart = (i0 >= 47) ? [-3.1, -6.6] : [0, -6.6];
+    function arrive(n) { if (H.lift || (n > 0 && n < 47)) return; const i0 = H.in ? H.floor : 0, pent = n >= 47, locEnd = pent ? [-3.1, -6.6] : [0, -6.6], locStart = (i0 >= 47) ? [-3.1, -6.6] : [0, -6.6];
       if (n === i0) { try { place(n, locEnd); WALK.z = zf(n); } catch (e) { } return; }
       H.lift = true; H.up = false; WALK.home = null; H.in = true; const z0 = i0 === 0 ? 0 : zf(i0), z1 = n === 0 ? 0 : zf(n), dur = Math.min(9, 1.6 + Math.abs(n - i0) * .16), t0 = performance.now(); try { say('🛗 Going to ' + (n === 0 ? 'the lobby' : 'floor ' + n) + '…'); } catch (e) { }
       const look = -K / 2 + th(n); let lastI = -1;
@@ -37540,8 +37342,8 @@ window.CF_TRACKS = [
           const a = th(Math.round(fi)), w = toWorld(loc[0], loc[1], a); WALK.x = w[0]; WALK.y = w[1]; WALK.z = z; try { PPL.eye = [WALK.x, WALK.y]; } catch (e2) { }
           const cf = z < 8.2 ? 0 : floorOf(z); if (cf !== lastI) { lastI = cf; H.floor = cf; try { if (cf > 0) { ensure(cf); evict(cf); ensure(cf + 1); ensure(cf - 1); } } catch (e3) { } }
           if (t >= 1) { clearInterval(iv); place(n, locEnd); WALK.z = z1; H.floor = n; H.in = true; if (n > 0) { ensure(n); evict(n); ensure(n + 1); ensure(n - 1); } WALK.face = look; try { if (FPV.on) { FPV.look = look; FPV.pitch = -.04; } } catch (e4) { } try { say('🛗 ' + (n === 0 ? 'Lobby' : 'Floor ' + n) + (NAMES[n] ? ' — ' + NAMES[n] : '')); } catch (e5) { } H.lift = false; } } catch (e) { clearInterval(iv); H.lift = false; warn('ride', e); } }, 16); }
-    H.openLift = () => { let h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:17px">🛗 THE HELIX — lifts</b><span id="hx" style="cursor:pointer;padding:4px 10px;background:#2a3a52;border-radius:8px">close</span></div><div style="opacity:.7;font-size:12px;margin-bottom:8px">Floor ' + (H.floor || 'L') + ' · 49 residential floors, the penthouse on 47–49, the pool deck on the roof (by the stairs).</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">';
-      for (let i = 49; i >= 0; i--) h += '<div data-f="' + i + '" style="cursor:pointer;padding:8px 4px;text-align:center;border-radius:10px;background:' + (i === H.floor ? '#c8a040;color:#10151c' : i >= 47 ? '#4a2a5a' : '#22324a') + '"><div style="font-size:17px">' + lbl(i) + '</div><div style="font-size:10px;opacity:.8">' + sub(i) + '</div></div>'; h += '</div>'; pan.innerHTML = h; pan.style.display = 'block'; };
+    H.openLift = () => { let h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:17px">🛗 THE HELIX — lifts</b><span id="hx" style="cursor:pointer;padding:4px 10px;background:#2a3a52;border-radius:8px">close</span></div><div style="opacity:.7;font-size:12px;margin-bottom:8px">Floor ' + (H.floor || 'L') + ' · lobby and the penthouse on 47–49.</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">';
+      for (const i of [49, 48, 47, 0]) h += '<div data-f="' + i + '" style="cursor:pointer;padding:8px 4px;text-align:center;border-radius:10px;background:' + (i === H.floor ? '#c8a040;color:#10151c' : i >= 47 ? '#4a2a5a' : '#22324a') + '"><div style="font-size:17px">' + lbl(i) + '</div><div style="font-size:10px;opacity:.8">' + sub(i) + '</div></div>'; h += '</div>'; pan.innerHTML = h; pan.style.display = 'block'; };
     pan.addEventListener('click', e => { e.stopPropagation(); if (e.target.id === 'hx') { pan.style.display = 'none'; return; } const el = e.target.closest('[data-f]'); if (el) { pan.style.display = 'none'; arrive(+el.dataset.f); } }); pan.addEventListener('keydown', e => e.stopPropagation());
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && pan.style.display === 'block') { pan.style.display = 'none'; e.stopPropagation(); } }, true);
     /* E and the hint */
