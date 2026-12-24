@@ -17755,7 +17755,7 @@ function r1Traffic() { const E = WALK.on && !WALK.inBus ? WALK : DRV, N = E.y > 
   if (E === DRV) { const prev = RT1.ps; RT1.ps = N.s;   // you through a toll gantry in the express lane, or past a speed camera
     if (prev != null && Math.abs(N.s - prev) < 60 && prev !== N.s) { const sd = Math.cos(DRV.h - N.h) > 0 ? 1 : -1, cross = sg => (prev - sg) * (N.s - sg) <= 0;
       R1TG.forEach(([g, price]) => { const sg = g * CSTMI + (sd < 0 ? 30 : 0); if (!cross(sg)) return; const P = r1Prof(sg), lat = N.lat * sd; if (N.d < 30 && lat > P.tA - .3 && lat < P.tB + .3) { const n = +price; if (LIFE.cash >= n) earn(-n, 'Route 1 express lane toll (mile ' + g + ')'); else say('📷 Express lane toll ' + money(n) + ' — not enough cash on you; the bill goes in the mail.'); } });
-      R1CAM.forEach(g => { const sc = g * CSTMI + (sd < 0 ? 450 : 0); if (!cross(sc) || N.d > 30) return; const lim = r1LimMph(N.s), mph = Math.abs(DRV.v) * 2.237; if (mph > lim + 8) say(`📸 Speed camera — flash! ${Math.round(mph)} in a ${lim}.`); }); } } }
+      R1CAM.forEach(g => { const sc = g * CSTMI + (sd < 0 ? 450 : 0); if (!cross(sc) || N.d > 30) return; const lim = r1LimMph(N.s), mph = Math.abs(DRV.v) * 2.237; if (mph > lim + 8) { say(`📸 Speed camera — flash! ${Math.round(mph)} in a ${lim}. Fine $60.`); try { NEEDS.fines += 60; NEEDS.heat = Math.min(5, NEEDS.heat + .9); NEEDS.tIn = 0; } catch (e) { } } }); } } }
 const r1Name = (x, y) => { if (y < 600) return null; const N = r1Near(x, y); return N && N.d < 28 ? `Route 1 · mile ${Math.floor(N.s / CSTMI)}` : null; };
 /* ════════ I-95 EXPRESS — 25 miles beside Route 1, out of Washington ════════
    A freeway 300 m east of Route 1 (its mile 44½ to mile 69½, ending 5½ miles short of the 14th Street Bridge): three lanes each way at 65 and, down the middle
@@ -23213,7 +23213,7 @@ night = false; document.getElementById("snd").onclick = sndToggle; renderList();
 /* ════════ Xbox / standard gamepad ════════
    Polled every frame and turned into the same key presses the keyboard makes, so every mode (lab, driving, walking, the train, the jet) works with no other changes.
    Drive:  left stick steer · RT gas · LT brake/reverse · A door · B horn · X action (G) · Y exit vehicle · Capture button camera · LB/RB gear down/up · D-pad ◀ ▶ indicators, ▲ engine, ▼ siren/party
-           L3 headlights · R3 chase cam · Back hazards · Start follow cam · right stick turns the view
+           L3 headlights · R3 change view · Back hazards · Start follow cam · right stick turns the view
    Walk:   left stick turns and walks · right stick orbits the chase camera (R3 re-centres) · LB or L3 run · A or X use (E) · Y first person · B crew cam · Start back to the lab · right stick turns the view
    Jet:    left stick pitch/roll · right stick X rudder · RT/LT thrust up/down · B wheel brakes · A parking brake · X gear · Y view · LB/RB flaps
            D-pad ▲ speedbrake ▼ autobrake ◀ ▶ heading · Back autopilot · Start TOGA · L3 reversers
@@ -23229,7 +23229,7 @@ night = false; document.getElementById("snd").onclick = sndToggle; renderList();
   const axisKeys = (v, neg, pos) => { hold(neg, v < -(P.held[neg] ? .3 : .45)); hold(pos, v > (P.held[pos] ? .3 : .45)); };
   const click = id => { const el = document.getElementById(id); if (el && !el.disabled && !el.hidden) el.click(); };
   const MAP = {
-    drive: { 0: 'e', 1: 'h', 2: 'g', 3: () => click('bwalk'), 17: 'v', 4: 'z', 5: 'x', 8: 'k', 9: 'f', 10: 'l', 11: 'c', 12: 'i', 13: 'y', 14: 'n', 15: 'm' },
+    drive: { 0: 'e', 1: 'h', 2: 'g', 3: () => click('bwalk'), 17: 'v', 4: 'z', 5: 'x', 8: 'k', 9: 'f', 10: 'l', 11: 'v', 12: 'i', 13: 'y', 14: 'n', 15: 'm' },
     walk: { 0: 'e', 1: 'j', 2: 'e', 3: 'v', 17: 'v' },
     train: { 0: ' ', 1: 'h', 3: 'v', 17: 'v', 12: 'w', 13: 's' },
     pilot: { 0: ' ', 2: 'g', 3: 'v', 17: 'v', 4: 'z', 5: 'x', 8: 'p', 9: 't', 11: 'm', 12: 'k', 13: 'o', 14: ',', 15: '.' },
@@ -25335,6 +25335,7 @@ window.jlaPause=pause;window.jlaResume=resume;
       if (N.health <= 0 || (N.energy <= 0 && stopped())) blackout();
       /* the law */
       const vn = DRV.viol || 0; if (N.vi == null) N.vi = vn;
+      if (vn > N.vi && !(() => { /* only a cop car in front of you counts (speed cameras fine you themselves) */ try { for (const c of CARS) { if (!(c.police || c.type === 'PD' || c.kind === 'police' || c.kind === 'patrol' || c.pd)) continue; const dx = c.x - DRV.x, dy = c.y - DRV.y, d = Math.hypot(dx, dy); if (d < 70 && (dx * Math.cos(DRV.h) + dy * Math.sin(DRV.h)) > d * .5) return true; } } catch (e) { } return false; })()) N.vi = vn;
       if (vn > N.vi) { const d = vn - N.vi, f = 60 * d; N.vi = vn; N.fines += f; N.heat = Math.min(5, N.heat + d * .9); N.tIn = 0; tell(`🚔 Cited: fine ${money(f)} added. Heat ${'★'.repeat(Math.round(N.heat)) || '·'}`); } else if (vn < N.vi) N.vi = vn;
       if (N.heat > 0) { N.tIn += dt; if (N.tIn > 90) { N.heat = Math.max(0, N.heat - dt / 60); } }
       if (N.heat >= 2.5 && driving && stopped() && (N.blk += dt) > 4) { N.blk = 0; const f = N.fines + 100 * Math.round(N.heat); N.stats.stops++; N.heat = 0; N.fines = 0; LIFE.cash = Math.max(0, LIFE.cash - f); LIFE.log.unshift(['pulled over', -f]); tell(`🚔 Pulled over. A patrol officer writes it all up: ${money(f)}. Heat cleared. Drive carefully.`); } else if (!stopped()) N.blk = 0;
@@ -36536,7 +36537,8 @@ window.HSL_PHOTOS=window.HSL_PHOTOS||{};const run=()=>{try{if(!window.AURELIA||!
         [W - .6, -W + .6].forEach(w => { const mx = px + nx * w, my = py + ny * w; O.box(mx - .12, mx + .12, my - .12, my + .12, za + 1.1, za + 7.4, '#8a9096'); }); const w1 = -2.0, w2 = 2.0; [w1, w2].forEach(w => q2([X(a, w + .03, za + 6.2), X(b, w + .03, zb + 6.2), X(b, w - .03, zb + 6.2), X(a, w - .03, za + 6.2)], '#3a3e44', { bias: .3 })); }
       return O; }
     /* the sites: a fence and sign, a crane or two; then the station — columns and platform, then roof and concourse */
-    const STN = [{ n: 'RIVERTON SOUTH', i: 0, d: -1 }, { n: 'NEW WILLOW CENTRAL', i: N, d: 1 }].map(s => { const i = s.i, t = ang(Math.min(i, N - 1)), c = Math.cos(t), sn = Math.sin(t), x = P[i][0] + c * s.d * 130, y = P[i][1] + sn * s.d * 130; return Object.assign(s, { x, y, t, z: dz[i] }); });
+    const STN = [{ n: 'RIVERTON SOUTH', i: 0, d: -1 }, { n: 'NEW WILLOW CENTRAL', i: N, d: 1 }].map(s => { const i = s.i, t = ang(Math.min(i, N - 1)), c = Math.cos(t), sn = Math.sin(t), x = P[i][0] + c * (i === 0 ? 90 : s.d * 130), y = P[i][1] + sn * (i === 0 ? 90 : s.d * 130); return Object.assign(s, { x, y, t, z: dz[i === 0 ? 2 : i] }); });   /* (Riverton South now sits ON the start of the line, over what was the first span, instead of 130 m back across the Beltway) */
+    try { window.HSRSTN = STN; window.HSRP = P; } catch (e) { }
     const day = () => CAL.t / 1800; let S0 = null; try { S0 = parseFloat(localStorage.getItem('jla_hsr_start')); } catch (e) { } if (!(S0 >= 0) || S0 > day() + .01) { S0 = day(); try { localStorage.setItem('jla_hsr_start', String(S0)); } catch (e) { } }
     const prog = () => Math.max(0, day() - S0), built = () => Math.min(N / CH / 2, Math.floor(Math.min(1, prog() / DUR) * N / CH / 2 + 1e-6)), stage = () => { const d = prog(); return d >= DUR + FIT ? 3 : d >= DUR ? 2 : d >= DUR * .4 ? 1 : 0; };
     const rot = (O, src, t, ox, oy) => { const c = Math.cos(t), s = Math.sin(t); src.F.forEach(f => O.face(f.P.map(p => [ox + p[0] * c - p[1] * s, oy + p[0] * s + p[1] * c, p[2]]), f.col || '#999', { bias: f.bias })); };
@@ -36555,7 +36557,7 @@ window.HSL_PHOTOS=window.HSL_PHOTOS||{};const run=()=>{try{if(!window.AURELIA||!
     });
     /* the build: from each end, a chunk at a time; a crane on each front */
     const done = { a: 0, b: 0 }, frontCr = { a: null, b: null };
-    const put = (k) => { try { const O = chunk(k), o = P[k * CH]; PLACES.push({ O, x: o[0], y: o[1], r: 130 }); } catch (e) { warn('chunk ' + k, e); } };
+    const put = (k) => { if (k === 0) return; try { const O = chunk(k), o = P[k * CH]; PLACES.push({ O, x: o[0], y: o[1], r: 130 }); } catch (e) { warn('chunk ' + k, e); } };
     const front = (key, k, dir) => { if (frontCr[key]) { const i = PLACES.indexOf(frontCr[key]); if (i >= 0) PLACES.splice(i, 1); frontCr[key] = null; } if (typeof mbtCrane !== 'function' || prog() >= DUR) return; const idx = Math.max(0, Math.min(N, (dir > 0 ? k * CH : N - k * CH) + dir * 2 * CH)), p = P[idx], O = new Obj(); mbtCrane(O, 0, 0, dz[idx] + 18, 1); frontCr[key] = { O, x: p[0], y: p[1] + 0, r: 40 }; PLACES.push(frontCr[key]); };
     const said = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('jla_hsr_said') || '{}'); } catch (e) { } return s; })(), tell = (k, m) => { if (said[k]) return; said[k] = 1; try { localStorage.setItem('jla_hsr_said', JSON.stringify(said)); } catch (e) { } try { say(m); } catch (e) { } };
     const km = (N * STEP / 1000).toFixed(0);
