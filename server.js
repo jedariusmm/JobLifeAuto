@@ -15,7 +15,7 @@ const PORT = process.env.PORT || 10000;
 const MAX_PEERS = 8;
 
 /* ── load the game page (and gzip it once; it is ~6 MB) ── */
-const candidates = ['JobLifeAuto.html', 'JobLifeAuto_1.html'];
+const candidates = ['index.html', 'JobLifeAuto.html', 'JobLifeAuto_1.html'];
 const htmlFile = candidates.map(f => path.join(__dirname, f)).find(f => fs.existsSync(f));
 let html = null, htmlGz = null;
 if (htmlFile) {

@@ -37580,6 +37580,41 @@ window.CF_TRACKS = [
       if (!(c.truck || TRK.test(String(c.kind)))) continue; if (c.x < -40 || c.x > 580 || c.y < -1080 || c.y > -420) continue; if (Math.hypot(c.x - ex, c.y - ey) < 70) continue; CARS.splice(i, 1); } } catch (e) { } }, 500);
 } catch (e) { try { console.error('[notrucks]', e); } catch (e2) { } } })();
 
+/* SAVE TRANSFER: Export save / Import save in the pause menu. Saves live in the browser, tied to the web address; this moves them to another address. */
+(function () {
+  const css = document.createElement('style'); css.textContent = '#stm{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center}#stm div{background:#18212b;color:#e8eef4;border:1px solid #3a4a5a;border-radius:10px;padding:16px;width:min(560px,92vw);font:14px system-ui}#stm textarea{width:100%;height:150px;box-sizing:border-box;background:#0e151c;color:#cfe;border:1px solid #3a4a5a;border-radius:6px;padding:6px;font:11px monospace}#stm button{margin:8px 8px 0 0;padding:7px 14px;border-radius:6px;border:0;background:#2f7de1;color:#fff;font:600 13px system-ui;cursor:pointer}#stm button.x{background:#44505c}#stm p{margin:6px 0}';
+  document.head.appendChild(css);
+  const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))), dec = s => JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
+  const dump = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } } catch (e) { } return { jla: 1, host: location.host, t: Date.now(), d: o }; };
+  function modal(title, note, val, ro, okLabel, onOk) {
+    const m = document.createElement('div'); m.id = 'stm';
+    m.innerHTML = '<div><b>' + title + '</b><p>' + note + '</p><textarea spellcheck="false"></textarea><p id="stmsg" style="color:#9fd"></p></div>';
+    const ta = m.querySelector('textarea'), box = m.firstChild; ta.value = val; ta.readOnly = ro;
+    const add = (t, cls, f) => { const b = document.createElement('button'); b.textContent = t; if (cls) b.className = cls; b.onclick = f; box.appendChild(b); };
+    if (onOk) add(okLabel, '', () => onOk(ta.value, s => m.querySelector('#stmsg').textContent = s));
+    add('Close', 'x', () => m.remove()); document.body.appendChild(m); ta.focus(); if (ro) ta.select();
+    ['keydown', 'keyup'].forEach(ev => m.addEventListener(ev, e => e.stopPropagation()));
+    return m;
+  }
+  function doExport() {
+    const code = enc(dump()), n = Object.keys(dump().d).length;
+    const m = modal('Export save', 'Copy this whole code. Open the new game link, Pause menu → Import save, and paste it. (' + n + ' items, ' + Math.round(code.length / 1024) + ' KB)', code, true);
+    const b = document.createElement('button'); b.textContent = 'Copy'; b.onclick = () => { const ta = m.querySelector('textarea'); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } try { navigator.clipboard.writeText(code); ok = true; } catch (e) { } m.querySelector('#stmsg').textContent = ok ? 'Copied.' : 'Select all and copy by hand.'; }; m.firstChild.insertBefore(b, m.firstChild.querySelector('button'));
+  }
+  function doImport() {
+    modal('Import save', 'Paste the code from Export save. This REPLACES the progress in this browser, then the game reloads.', '', false, 'Import', (v, say) => {
+      let o; try { o = dec(v); if (!o || o.jla !== 1 || !o.d) throw 0; } catch (e) { return say('That is not a valid save code.'); }
+      try { Object.keys(o.d).forEach(k => localStorage.setItem(k, o.d[k])); } catch (e) { return say('Could not write the save: ' + e.message); }
+      say('Imported ' + Object.keys(o.d).length + ' items. Reloading…'); setTimeout(() => location.reload(), 700);
+    });
+  }
+  window.JLA_EXPORT = doExport; window.JLA_IMPORT = doImport;
+  let tries = 0; const iv = setInterval(() => {
+    const gap = document.querySelector('#pz .pz-gap'); if (!gap && ++tries < 120) return; clearInterval(iv); if (!gap) return;
+    [['📤', 'Export save', doExport], ['📥', 'Import save', doImport]].forEach(([i, t, f]) => { const b = document.createElement('button'); b.innerHTML = '<span class="i">' + i + '</span>' + t; b.onclick = f; gap.parentNode.insertBefore(b, gap); });
+  }, 500);
+})();
+
 /*FARMEND*/
 </script>
 </body></html>
