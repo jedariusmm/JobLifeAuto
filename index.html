@@ -9930,7 +9930,7 @@ function mDJ(S, i) { const [t, a] = S.songs[i % S.songs.length], [t2, a2] = S.so
   const extra = [`It's ${mClock()} in Riverton.`, mWeather(), S.sty === 'house' ? `Tonight at PULSE on Riverside Drive, DJ Nova is on the decks.` : `${mTraffic().split('. ')[0]}.`][r];
   return `That was ${t} by ${a}. You're listening to ${id}. I'm ${S.dj}. ${extra} Up next, here's ${a2} with ${t2}.`; }
 /* ── the radio ── */
-const RADIO = { on: true, st: 3, vol: .55, g: null, P: null, hits: [], live: false, el: 0 };
+const RADIO = { on: false, st: 3, vol: .55, g: null, P: null, hits: [], live: false, el: 0 };
 const radioOn = () => driving && RADIO.on && SND.on && !TRAIN.player;
 function radioTune(i) { RADIO.st = (i + RXST.length) % RXST.length; RADIO.on = true; RADIO.P = null; mHush(); if (!SND.ctx && SND.on) sndInit(); const S = RXST[RADIO.st]; say(`📻 ${S.f} · ${S.n} — ${S.s}`); radioPanel(); }
 function radioOff() { RADIO.on = false; RADIO.P = null; mHush(); say('📻 Radio off.'); radioPanel(); }
@@ -23659,7 +23659,7 @@ try { const E2 = CITY.SH + CITY.SS;
 } catch (e) { console.warn('Southgate', e); }
 
 /* ── 2nd St, West End, gentrified: rows of townhouses (three styles, after the designs the player picked) instead of single-family houses; each design is a row of four units, 22 m wide, three storeys ── */
-function townDesign(sty, seed) { const O = new Obj(), UW = 5.5, WD = 22, Y0 = 5.2, Y1 = 15.2, T = .3, H1 = 3.2, H2 = 6.3, H3 = 9.4, fmc = sty === 1 ? '#e8e6e0' : '#26282c', SY0 = 8.6, SY1 = 13.4, NS = 15, RZ = sty === 0 ? H3 + .15 : H3;
+function townDesign(sty, seed, ends) { ends = ends || [1, 1]; const O = new Obj(), UW = 5.5, WD = 22, Y0 = 5.2, Y1 = 15.2, T = .3, H1 = 3.2, H2 = 6.3, H3 = 9.4, fmc = sty === 1 ? '#e8e6e0' : '#26282c', SY0 = 8.6, SY1 = 13.4, NS = 15, RZ = sty === 0 ? H3 + .15 : H3;
   const DX = u => sty === 2 ? [u * UW + UW - 2.0, u * UW + UW - 1.1] : [u * UW + .55, u * UW + 1.65], colA = u => [u * UW + 3.25, u * UW + 4.3], colB = u => [u * UW + 4.35, u * UW + 5.3];
   const fr = (x0, x1, z0, z1, col, o) => O.face([[x0, Y0 - .02, z0], [x1, Y0 - .02, z0], [x1, Y0 - .02, z1], [x0, Y0 - .02, z1]], col, Object.assign({ n: [0, -1], bias: .1 }, o || {}));
   const gnd = (x0, x1, y0, y1, z, col) => O.face([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], col);
@@ -23670,9 +23670,9 @@ function townDesign(sty, seed) { const O = new Obj(), UW = 5.5, WD = 22, Y0 = 5.
   /* the window openings, by unit (front), (rear) and the two end walls */
   const FH = [], RH = [], EH = [];
   for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW; const L = [];
-    if (sty === 0) { L.push([x0 + 2.4, x1 - .5, .6, 2.9], [x0 + .9, x1 - .9, H1 + .9, H2 - .5], [x0 + .9, x1 - .9, H2 + .9, H3 - .5]); }
+    if (sty === 0) { L.push([x0 + 2.4, x1 - .5, .6, 2.9], ...((u + seed) % 2 === 0 ? [[x0 + 1.0, x0 + 2.2, H1, H1 + 2.3, 'door'], [x0 + 2.7, x1 - .9, H1 + .9, H2 - .5]] : [[x0 + .9, x1 - .9, H1 + .9, H2 - .5]]), [x0 + .9, x1 - .9, H2 + .9, H3 - .5]); }
     else if (sty === 1) { [x0 + 1.0, x1 - 2.0].forEach(wx => { L.push([wx, wx + 1.0, H1 + .7, H2 - .5], [wx, wx + 1.0, H2 + .6, H3 - .5]); }); }
-    else { L.push([x0 + 1.2, x1 - 2.4, .8, 2.7], [x0 + 1.4, x1 - 1.4, H1 + .9, H2 - .4], [x0 + 1.4, x1 - 1.4, H2 + .8, H3 - .4]); }
+    else { L.push([x0 + 1.2, x1 - 2.4, .8, 2.7], [x0 + 1.5, x0 + 2.7, H1, H1 + 2.3, 'door'], [x0 + 3.1, x1 - 1.4, H1 + .9, H2 - .4], [x0 + 1.4, x1 - 1.4, H2 + .8, H3 - .4]); }
     L.push([DX(u)[0], DX(u)[1], .5, 2.75, 'door']); FH.push(L);
     RH.push([[x0 + 3.0, x0 + 4.1, .5, 2.75, 'door'], [x0 + .8, x0 + 2.4, .8, 2.2], [x0 + .9, x0 + 2.3, H1 + .8, H2 - .5], [x0 + 3.2, x0 + 4.6, H1 + .8, H2 - .5], [x0 + .9, x0 + 2.3, H2 + .8, H3 - .5], [x0 + 3.2, x0 + 4.6, H2 + .8, H3 - .5]]); }
   [Y0 + 2.0, Y0 + 6.6].forEach(wy => { EH.push([wy, wy + 1.4, .8, 2.2], [wy, wy + 1.4, H1 + .8, H2 - .5], [wy, wy + 1.4, H2 + .8, H3 - .5]); });
@@ -23689,9 +23689,9 @@ function townDesign(sty, seed) { const O = new Obj(), UW = 5.5, WD = 22, Y0 = 5.
     pieces(x0, x1, .5, H3, FH[u], (a, b, z0, z1) => O.box(a, b, Y0, Y0 + T, z0, z1, wc, { noTop: z1 < H3 - .01 && z0 > .51 ? 0 : 1 }));
     pieces(x0, x1, .5, H3, RH[u], (a, b, z0, z1) => O.box(a, b, Y1 - T, Y1, z0, z1, SDC, { noTop: 1 }));
     O.box(x0 + .1, x1 - .1, Y1 - T - .02, Y1 - T, .5, H3 - .15, CRM, { noTop: 1 });   /* the room's back wall, seen through the glass */
-    FH[u].forEach(([a, b, z0, z1, dk], k) => { if (dk) return; const lit = (u + seed + k) % 3 !== 1; glassF(a, b, z0, z1, Y0 + T / 2, lit); frame(a, b, z0, z1, Y0 - .06, Y0 + .04, fmc); });
+    FH[u].forEach(([a, b, z0, z1, dk], k) => { if (dk) { if (z0 > 1) { O.box(a - .1, a, Y0 - .08, Y0 + T, z0, z1 + .12, '#e6e2d8', { noTop: 1 }); O.box(b, b + .1, Y0 - .08, Y0 + T, z0, z1 + .12, '#e6e2d8', { noTop: 1 }); O.box(a - .1, b + .1, Y0 - .08, Y0 + T, z1, z1 + .12, '#e6e2d8', { noTop: 1 }); } return; } const lit = (u + seed + k) % 3 !== 1; glassF(a, b, z0, z1, Y0 + T / 2, lit); frame(a, b, z0, z1, Y0 - .06, Y0 + .04, fmc); });
     RH[u].forEach(([a, b, z0, z1, dk], k) => { if (dk) return; glassF(a, b, z0, z1, Y1 - T / 2, (u + k) % 3 === 0); frame(a, b, z0, z1, Y1 - .04, Y1 + .06, fmc); }); }
-  [0, WD - T].forEach((xa, si) => { const xe = si ? WD : 0; pieces(Y0, Y1, .5, H3, EH, (a, b, z0, z1) => O.box(xa, xa + T, a, b, z0, z1, SDC, { noTop: 1 })); EH.forEach(([a, b, z0, z1], k) => { const xg = si ? WD - T / 2 : T / 2; O.face([[xg, a, z0], [xg, b, z0], [xg, b, z1], [xg, a, z1]], '#9fbad0', { a: .3 }); const e = .1, xo = si ? WD : -.06, xo2 = si ? WD + .06 : .04; O.box(xo, xo2, a - e, a, z0 - e, z1 + e, fmc); O.box(xo, xo2, b, b + e, z0 - e, z1 + e, fmc); O.box(xo, xo2, a, b, z1, z1 + e, fmc); O.box(xo, xo2, a, b, z0 - e, z0, fmc); }); });
+  [0, WD - T].forEach((xa, si) => { const xe = si ? WD : 0, E2 = ends[si] ? EH : []; pieces(Y0, Y1, .5, H3, E2, (a, b, z0, z1) => O.box(xa, xa + T, a, b, z0, z1, SDC, { noTop: 1 })); E2.forEach(([a, b, z0, z1], k) => { const xg = si ? WD - T / 2 : T / 2; O.face([[xg, a, z0], [xg, b, z0], [xg, b, z1], [xg, a, z1]], '#9fbad0', { a: .3 }); const e = .1, xo = si ? WD : -.06, xo2 = si ? WD + .06 : .04; O.box(xo, xo2, a - e, a, z0 - e, z1 + e, fmc); O.box(xo, xo2, b, b + e, z0 - e, z1 + e, fmc); O.box(xo, xo2, a, b, z1, z1 + e, fmc); O.box(xo, xo2, a, b, z0 - e, z0, fmc); }); });
   for (let k = 1; k <= 3; k++) O.box(k * UW - .1, k * UW + .1, Y0 + T, Y1 - T, .5, H3, '#e9e4d8', { noTop: 1 });
   /* the stairs: ground to 1st (right side, going back), 1st to 2nd (left side, coming forward), 2nd to the roof (right side, going back) */
   for (let u = 0; u < 4; u++) { const [a0, a1] = colA(u), [b0, b1] = colB(u), dy = (SY1 - SY0) / NS;
@@ -23739,12 +23739,18 @@ function townDesign(sty, seed) { const O = new Obj(), UW = 5.5, WD = 22, Y0 = 5.
   for (let u = 0; u < 4; u++) [.8, 3.55].forEach(lx => { if (sty === 1 || (sty === 0 && lx < 1.9) || (sty === 2 && lx > 3.1)) return; /* (no shrub in front of a door or a garage) */ const x = u * UW + lx; O.ball(x, Y0 - .9, .45, .5, (Math.floor(x) + seed) % 3 ? '#4a7a3a' : '#c0648a', { n: 5 }); });
   O.doors = []; return O; }
 
+/* the walls the chase camera keeps out of, for a townhouse row: front and back (open at the doors), the two ends, the party walls */
+function townCW(pl, sty) { const UW = 5.5, WD = 22, Y0 = 5.2, Y1 = 15.2, T = .3, W = [], q = (lx, ly) => { const w = pl.L(lx, ly); return [w[0] - pl.x, w[1] - pl.y]; };
+  const seg = (x0, y0, x1, y1) => { if (Math.hypot(x1 - x0, y1 - y0) < .2) return; const a = q(x0, y0), b = q(x1, y1); W.push([a[0], a[1], b[0], b[1], .5, 9.4]); };
+  const run = (y, gaps) => { let cur = 0; gaps.forEach(([a, b]) => { seg(cur, y, a, y); cur = b; }); seg(cur, y, WD, y); };
+  const fg = [], rg = []; for (let u = 0; u < 4; u++) { fg.push(sty === 2 ? [u * UW + UW - 2.0, u * UW + UW - 1.1] : [u * UW + .55, u * UW + 1.65]); rg.push([u * UW + 3.0, u * UW + 4.1]); }
+  run(Y0 + T / 2, fg); run(Y1 - T / 2, rg); seg(.15, Y0, .15, Y1); seg(WD - .15, Y0, WD - .15, Y1); for (let k = 1; k <= 3; k++) seg(k * UW, Y0 + T, k * UW, Y1 - T); return W; }
 /* ── WEST END, built (added): houses along Garden St and 2nd St, west of Bridge Ave ── */
 try { const E3 = CITY.SH + CITY.SS;
   [[-500, 1], [-500, -1], [-680, 1], [-680, -1]].forEach(([y0, side]) => { for (let x = -190; x < -E3 - 14; x += 22) {
     if (Math.abs(x + 110) < 22) continue;
     const P = [x, y0 + side * (E3 + 2)], nr = [0, -side], c = [P[0] - nr[0] * 7, P[1] - nr[1] * 7];
-    try { if (y0 === -680 || y0 === -500) { /* 2nd St and Garden St: townhouse rows */ const cc = [P[0] - nr[0] * 8, P[1] - nr[1] * 8]; if (typeof busy === 'function' && busy(cc[0], cc[1], 8)) continue; const ti = Math.round((x + 190) / 22); const tsty = (ti + (side > 0 ? 1 : 0)) % 3, tpl = placeDesign(townDesign(tsty, ti), 22, 16, P, nr); (window.TOWNROWS = window.TOWNROWS || []).push({ pl: tpl, sty: tsty, seed: ti, nr, side, x, st: y0 === -500 ? 'Garden St' : '2nd St' }); continue; }
+    try { if (y0 === -680 || y0 === -500) { /* 2nd St and Garden St: townhouse rows */ const cc = [P[0] - nr[0] * 8, P[1] - nr[1] * 8]; if (typeof busy === 'function' && busy(cc[0], cc[1], 8)) continue; const ti = Math.round((x + 190) / 22); const tsty = (ti + (side > 0 ? 1 : 0)) % 3, ex = xx => xx >= -190 && xx < -E3 - 14 && Math.abs(xx + 110) >= 22 && !(typeof busy === 'function' && busy(xx + 0 - nr[0] * 8, P[1] - nr[1] * 8, 8)), eo = side > 0 ? [!ex(x - 22), !ex(x + 22)] : [!ex(x + 22), !ex(x - 22)], tpl = placeDesign(townDesign(tsty, ti, eo.map(v => v ? 1 : 0)), 22, 16, P, nr); try { tpl.O._cw = townCW(tpl, tsty); } catch (e) { } (window.TOWNROWS = window.TOWNROWS || []).push({ pl: tpl, sty: tsty, seed: ti, nr, side, x, st: y0 === -500 ? 'Garden St' : '2nd St' }); continue; }
       if (typeof busy === 'function' && busy(c[0], c[1], 8)) continue; houseFront(placeDesign(HOUSES[hk % HOUSES.length], 14, 14, P, nr), P, nr); hk += 3; } catch (e) { console.warn('West End', e); } } });
 } catch (e) { console.warn('West End', e); }
 
@@ -36146,6 +36152,7 @@ window.CF_TRACKS = [
       (async () => { try { const n = window.CF_TRACKS.length, i = CF.ti % n, buf = await dec(A, i); if (!CF.playing || !CF.bus) { CF.busy = false; return; } if (!buf) { elPlay(A); CF.busy = false; return; }
           const t = Math.max(A.currentTime + .05, C ? C.t0 + C.dur : 0), s = A.createBufferSource(); s.buffer = buf; s.connect(CF.bus); s.start(t); CF.src = s; CF.cur = { t0: t, dur: buf.duration, name: window.CF_TRACKS[i].n, i }; CF.ti = (i + 1) % n; S.items[0].dur = buf.duration; } catch (e) { console.error('cashfairys', e); } CF.busy = false; })(); }
     const step0 = radioStep; radioStep = function () { const St = RXST[RADIO.st]; if (!St || !St.cf) { if (CF.playing) stop(); return step0.apply(this, arguments); }
+      try { const J = window.JDRADIO; if (J && J.playing) { J.playing = false; ['src', 'introSrc', 'trkSrc'].forEach(k => { try { if (J[k]) J[k].stop(); } catch (e) { } J[k] = null; }); J.cur = null; J.nextBuf = null; try { if (J.bus) J.bus.disconnect(); } catch (e) { } J.bus = null; J.beatBus = null; } if (CF.last !== RADIO.st) { CF.last = RADIO.st; try { mHush(); } catch (e) { } } } catch (e) { }   /* 103.9 must not keep playing under 102.7 */
       try { clubMusicStep(); } catch (e) { } const A = SND.ctx; if (!A) return; if (!RADIO.g) { RADIO.g = A.createGain(); RADIO.g.gain.value = 0; RADIO.g.connect(SND.master); }
       const live = radioOn(); RADIO.g.gain.setTargetAtTime(live ? RADIO.vol * .5 : 0, A.currentTime, .08);
       if (live !== RADIO.live) { RADIO.live = live; if (!live) { RADIO.P = null; try { mHush(); } catch (e) { } stop(); } radioPanel(); } if (!live) return;
@@ -36684,9 +36691,10 @@ window.CF_TRACKS = [
       if (lx < -.6 || lx > WD + .6 || ly < Y0 - 1.7 || ly > Y1 + 1.4) return undefined;
       const sty = q.sty, RZ = sty === 0 ? H3 + .15 : H3; let best = -1e9; const add = z => { if (z <= zn + .55 && z > best) best = z; };
       const u = Math.max(0, Math.min(3, Math.floor(lx / UW))), x0 = u * UW, d = DX(sty, u), rd = [x0 + 3.0, x0 + 4.1];
+      const balc = sty === 2 || (sty === 0 && (u + q.seed) % 2 === 0), bd = sty === 2 ? [1.5, 2.7] : [1.0, 2.2];
       const A = [x0 + 3.25, x0 + 4.3], B = [x0 + 4.35, x0 + 5.3], inA = lx >= A[0] && lx <= A[1], inB = lx >= B[0] && lx <= B[1];
-      if (ly < Y0 - .15) { add(0); if (lx >= d[0] - .3 && lx <= d[1] + .3 && ly >= Y0 - .85) add(.5); else if (lx >= d[0] - .5 && lx <= d[1] + .5 && ly >= Y0 - 1.5) add(.17); }
-      else if (ly <= Y0 + T + .15) { if (lx >= d[0] + .12 && lx <= d[1] - .12 && zn < 1.6) add(.5); }
+      if (ly < Y0 - .15) { add(0); if (balc && zn > H1 - .6 && ly >= Y0 - 1.15 && (sty === 2 ? lx >= .3 && lx <= WD - .3 : lx >= x0 + .25 && lx <= x0 + UW - .25)) add(H1 - .02); if (lx >= d[0] - .3 && lx <= d[1] + .3 && ly >= Y0 - .85) add(.5); else if (lx >= d[0] - .5 && lx <= d[1] + .5 && ly >= Y0 - 1.5) add(.17); }
+      else if (ly <= Y0 + T + .15) { if (lx >= d[0] + .12 && lx <= d[1] - .12 && zn < 1.6) add(.5); if (balc && lx >= x0 + bd[0] + .12 && lx <= x0 + bd[1] - .12 && zn > H1 - .6 && zn < H1 + .6) add(H1 - .02); }
       else if (ly >= Y1 - T - .15 && ly <= Y1 + .15) { if (lx >= rd[0] + .12 && lx <= rd[1] - .12 && zn < 1.6) add(.5); }
       else if (ly > Y1 + .15) { add(0); if (lx >= rd[0] - .3 && lx <= rd[1] + .3 && ly < Y1 + 1.2) add(.5); }
       /* inside the unit */
@@ -36729,6 +36737,33 @@ window.CF_TRACKS = [
     };
   } catch (e) { warn('init failed', e); }
 })();
+
+/* ── RADIO: changing station cuts the old one dead (queued DJ/news speech and the notes already scheduled), so two stations never play over each other ── */
+(function () {
+  try {
+    if (typeof radioStep !== 'function' || typeof RADIO === 'undefined' || typeof SND === 'undefined') return;
+    let last = RADIO.st; const rs = radioStep;
+    radioStep = function () {
+      try { if (RADIO.st !== last) { last = RADIO.st; try { mHush(); } catch (e) { } const A = SND.ctx, old = RADIO.g;
+          if (A && old) { const g = A.createGain(); g.gain.value = 0; g.connect(SND.master); RADIO.g = g; try { old.gain.cancelScheduledValues(0); old.gain.value = 0; old.disconnect(); } catch (e) { } RADIO.P = null; } } } catch (e) { }
+      return rs.apply(this, arguments); };
+  } catch (e) { try { console.error('[radiofix]', e); } catch (er) { } }
+})();
+
+/* ── ENGINE OFF ON LOAD: if you last left off outside the car, the car is waiting with the engine off, the key out ── */
+(function () {
+  try {
+    if (typeof whereApply !== 'function' || typeof DRV === 'undefined') return;
+    const off = () => { try { if (driving || !WALK.on) return; DRV.eng = 0; DRV.rpm = 0; DRV.thr = 0; DRV.v = 0; DRV.gear = 'P'; DRV.head = false; DRV.siren = 0; DRV.party = 0; DRV.saidEng = false; } catch (e) { } };
+    const wa = whereApply;
+    whereApply = function () { const S = typeof CHAR !== 'undefined' ? CHAR.pend : null, walk = !!S && S.mode === 'walk'; const r = wa.apply(this, arguments); if (walk) { off(); setTimeout(off, 400); setTimeout(off, 1500); } return r; };
+  } catch (e) { try { console.error('[engoff]', e); } catch (er) { } }
+})();
+
+/* getting back in: while you drive, FPV.look is only how far you have turned your head from straight ahead (the camera follows the car on its own), so it starts at zero.
+   (The old fix kept it "within half a turn of the car's heading": that left it at ~190° whenever the car faced a different way from the one you had walked in, and the view then
+   swung round all that way as it eased back to zero — the spin when you got in.) */
+(function () { try { const sd = setDrive; if (typeof sd !== 'function') return; setDrive = function (on) { try { if (on && typeof FPV !== 'undefined') { FPV.look = 0; FPV.orb = 0; FPV.cy = null; } } catch (e) { } return sd.apply(this, arguments); }; } catch (e) { try { console.error('[cardrivefix]', e); } catch (_) { } } })();
 
 /*FARMEND*/
 </script>
