@@ -4842,6 +4842,8 @@ const carDoor = (c, key, on, dt) => { const D = c.dk || (c.dk = {}), v = D[key] 
 const VSHARE = new Set(['sedan', 'suv', 'hatch', 'pickup', 'van', 'taxi', 'box']), VSHM = new Map();
 function makeCar(kind, col, path, off, dir, s) { const sh = VSHARE.has(kind), vk = kind + '|' + col, m = sh ? VSHM.get(vk) || (VSHM.set(vk, VEH[kind](col)), VSHM.get(vk)) : VEH[kind](col); if (m.O.vb && VDOORS[kind]) m.O.vb.doors = VDOORS[kind]; const c = Object.assign({ kind, col, path, off, dir, s, v: (path.lim || 10) * .8, x: 0, y: 0, h: 0, lc: 0, lcT: Math.random() * 2, brk: false, sig: '' }, m); if (sh) c.shm = 1;
   c.len = m.fo + m.ro; if (c.af == null) { c.af = m.fo * .62; c.ar = -m.ro * .62; } c.vf = kind === 'garbage' || kind === 'mail' ? .7 : m.truck || kind === 'box' ? .86 : .92 + ((s * 7.3) % 1) * .2; c.amax = m.truck ? .7 : kind === 'box' || kind === 'van' || kind === 'garbage' || kind === 'mail' ? 1.0 : 2.2; c.hw = m.truck ? 2.0 : 1.3; if (RMT) rmtNew(c); return c; }   // (an ordinary car: one of your RMW designs)
+/* the old blocky taxi and work van are gone: a taxi is the sedan in cab yellow, a van is the SUV */
+{ const sd = VEH.sedan, sv = VEH.suv; VEH.taxi = col => sd(col || '#f2c230'); VEH.van = col => sv(col); }
 function carModel(col, suv) { return vFull(VEH[suv ? 'suv' : 'sedan'](col).O); }
 /* the lamps follow the driver: brake lights on the brake, the indicator before a turn or a lane change, everything on after dark */
 function carLights(c, tt) { const L = c.L, blink = (tt % .8) < .4;
@@ -7710,7 +7712,7 @@ const G3LOD = [0, .0025, .016, .07];   // the smallest face kept (m²) at each d
 function g3Tpl(O, glass, cull, car, lod) { lod = lod || 0; const key = (cull ? 2 : glass ? 1 : 0) + 3 * lod, ck = cull ? Math.round(cull[0] * 10) + ',' + Math.round(cull[1] * 10) : ''; let E = G3.tpl.get(O); if (!E) { E = new Array(12).fill(null); G3.tpl.set(O, E); } let T = E[key]; if (T && T.ck !== ck) { g3Drop(T); T = E[key] = null; }
   if (!T && !cull) { if (G3.bF !== G3.frame) { G3.bF = G3.frame; G3.bN = 0; G3.bT = 0; } if (G3.bN >= 1 && lod >= 2) { for (let l = 0; l < 4; l++) { const F = E[(glass ? 1 : 0) + 3 * l]; if (F) { F.last = G3.frame; return F; } } } }   /* (a new design is built one to a frame: while the next waits, one already built at another distance stands in — the hitches came from several cars' wheel poses being built at once) */
   if (!T) { const _t0 = performance.now();
-    if (!cull && !car && G3.bN >= 1 && G3.bT > 6) { for (let l = 0; l < 4; l++) { const F = E[(glass ? 1 : 0) + 3 * l]; if (F) { F.last = G3.frame; F.lt = _t0; return F; } } return null; }   /* (a frame's new designs are built within a budget of about 6 ms, at least one a frame: a crowd or a row of cars used to be built all at once, the 300 ms hitches; what is not built yet is drawn the next frame, or stood in for by the same design at another distance) */
+    if (!cull && !car && lod >= 2 && G3.bN >= 1 && G3.bT > 6) {   /* (only the far ones wait for the budget: a car or wheel set within 120 m with nothing to stand in for it used to be skipped for a frame, every frame a new wheel pose was met — the wheels, or the whole car, vanished while you drove) */ for (let l = 0; l < 4; l++) { const F = E[(glass ? 1 : 0) + 3 * l]; if (F) { F.last = G3.frame; F.lt = _t0; return F; } } return null; }   /* (a frame's new designs are built within a budget of about 6 ms, at least one a frame: a crowd or a row of cars used to be built all at once, the 300 ms hitches; what is not built yet is drawn the next frame, or stood in for by the same design at another distance) */
     G3.bN = (G3.bN || 0) + 1; T = { grp: g3Build([[O.vb ? vHD(O) : O, null]], glass, cull, car, G3LOD[lod]), insts: [], used: 0, last: 0, ck }; E[key] = T; G3.bT = (G3.bT || 0) + performance.now() - _t0; } T.last = G3.frame; T.lt = performance.now(); return T; }
 function g3Place(O, M, opt) { const o = M([0, 0, 0]), ax = M([1, 0, 0]), ay = M([0, 1, 0]), az = M([0, 0, 1]), E = G3.E;
   const cull = opt && opt.noCull ? (() => { const dx = E.x - o[0], dy = E.y - o[1], ux = [ax[0] - o[0], ax[1] - o[1]], uy = [ay[0] - o[0], ay[1] - o[1]]; return [(dx * ux[0] + dy * ux[1]) / (ux[0] * ux[0] + ux[1] * ux[1]), (dx * uy[0] + dy * uy[1]) / (uy[0] * uy[0] + uy[1] * uy[1])]; })() : null, dE = cull || (opt && opt.glass) || G3.iso || !E ? 0 : Math.hypot(o[0] - E.x, o[1] - E.y, o[2] - (E.z || 0)), lod0 = dE < 45 ? 0 : dE < 120 ? 1 : dE < 280 ? 2 : 3, lod = opt && opt.car && !cull ? (dE < 80 ? 0 : dE < 200 ? 1 : 2) : lod0, T = g3Tpl(O, opt && opt.glass, cull, opt && opt.car, lod);   /* the further off, the plainer the copy drawn */   // you inside her: your eye in her own metres
@@ -15741,7 +15743,7 @@ function csBlocked(x, y) { for (const S of CSTORE) { const [lx, ly] = csLocal(S,
 const YOUKEY = 'mvlab.you.v1', YOU = { look: { top: 'tee', tc: '#f2c230', jc: '#2a2a2e', bot: 'jeans', bc: '#2c3e5e', shoe: '#1c1c1e', hat: 0, hc: '#1e3050' }, ver: 0, spent: 0, shop: null, tryL: null };
 try { const D = JSON.parse(localStorage.getItem(YOUKEY) || 'null'); if (D && D.look) { Object.assign(YOU.look, D.look); YOU.spent = D.spent || 0; } } catch (e) { /* no storage: the yellow tee and jeans */ }
 const YOUM = new Map();
-function youModel(pose, ph) { const L = YOU.tryL || YOU.look, key = YOU.ver + '|' + pose + '|' + ph; let O = YOUM.get(key); if (O) return O; if (YOUM.size > 40) YOUM.clear(); O = new Obj(); const lk = humanLook(4), s = lk.H / 1.75; humanBuild(O, { k: 4, pose, ph, look: { top: L.top, tc: L.tc, jc: L.jc, bot: L.bot, bc: L.bc, shoe: L.shoe } });
+function youModel(pose, ph) { const L = YOU.tryL || YOU.look, key = YOU.ver + '|' + pose + '|' + ph; let O = YOUM.get(key); if (O) return O; if (YOUM.size > 160) YOUM.clear();   /* (was 40: your own figure was thrown away and rebuilt every few steps) */ O = new Obj(); const lk = humanLook(4), s = lk.H / 1.75; humanBuild(O, { k: 4, pose, ph, look: { top: L.top, tc: L.tc, jc: L.jc, bot: L.bot, bc: L.bc, shoe: L.shoe } });
   if (L.hat) { O.cyl(.01 * s, 0, .112 * s, 1.72 * s, 1.79 * s, L.hc, { n: 10 }); O.box(.08 * s, .21 * s, -.075 * s, .075 * s, 1.72 * s, 1.735 * s, L.hc); } YOUM.set(key, O); return O; }
 const CSPRICE = { top: { tee: 18, long: 28, jacket: 89, hoodie: 45, dress: 59 }, bot: { jeans: 49, chinos: 42, shorts: 26, skirt: 38 }, shoe: 69, hat: 19 };
 const csCost = (A, B) => (A.top !== B.top || A.tc !== B.tc || (A.top === 'jacket' && A.jc !== B.jc) ? CSPRICE.top[A.top] : 0) + (A.top !== 'dress' && (A.bot !== B.bot || A.bc !== B.bc) ? CSPRICE.bot[A.bot] : 0) + (A.shoe !== B.shoe ? CSPRICE.shoe : 0) + (A.hat && (!B.hat || A.hc !== B.hc) ? CSPRICE.hat : 0);
@@ -16366,7 +16368,7 @@ setInterval(payStep, 1000);
 const HOMES4S = (() => { const out = [], st = Math.max(1, Math.floor(MBOX.length / 14)); for (let k = 0; k < 14; k++) { const b = MBOX[(5 + k * st) % MBOX.length]; if (!b || out.some(o => o.b === b)) continue; out.push({ id: k, b, addr: b.addr, price: 2000 + ((k * 7919 + 3) % 10) * 500 }); } return out; })();
 ATLHOMES.forEach(([hood, num, street, price, walk, porch, h, x, y], i) => { const addr = `${num} ${street}, ${hood}, Atlanta`; HOMES4S.push({ id: 100 + i, b: { num, street, addr, walk, porch, h, x, y }, addr, price }); });
 { const B = ATLBIZ.shop; CSTDESTS.push(['🍑 Downtown Atlanta · Peachtree St at Five Points', 18033.9, -189202.1], ['🍑 Midtown Atlanta · 10th St at Peachtree', 17971.7, -192450.0], ['🎨 Peach State Customs · Howell Mill Rd, Atlanta', ...B.L(0, -B.hw * .5)], ...HOMES4S.filter(H => H.id >= 100).map(H => ['🏡 For sale · ' + H.addr, ...H.b.walk])); }   // Atlanta in the GPS (RMW Atlanta is with the other dealers)   // Atlanta's, after Riverton's
-const homeOwner = H => LIFE.homes.includes(H.id) ? 'you' : (NET.peers || []).find(p => !p.sameTab && p.presence && Array.isArray(p.presence.hm) && p.presence.hm.includes(H.id)) ? 'friend' : null;
+const homeOwner = H => LIFE.homes.includes(H.id) ? 'you' : H.shared ? null : (NET.peers || []).find(p => !p.sameTab && p.presence && Array.isArray(p.presence.hm) && p.presence.hm.includes(H.id)) ? 'friend' : null;
 function homeSign(H, sold) { const O = new Obj(); O.cyl(0, 0, .05, 0, 1.6, '#f2f2ee', { n: 6 }); O.box(-.03, .03, -.55, .55, 1.0, 1.55, sold ? '#c8322a' : '#1e3a6a'); O.text(.04, 0, 1.38, sold ? 'SOLD' : 'FOR SALE', { size: .16, col: '#ffffff', face: 'x', n: [1, 0] }); if (!sold) O.text(.04, 0, 1.16, money(H.price), { size: .14, col: '#f2c230', face: 'x', n: [1, 0] }); return O; }
 HOMES4S.forEach(H => { const b = H.b, nr = [Math.cos(b.h), Math.sin(b.h)], t = [-nr[1], nr[0]]; H.sign = [b.walk[0] + t[0] * 2.4 - nr[0] * .8, b.walk[1] + t[1] * 2.4 - nr[1] * .8];
   [false, true].forEach(sold => { const vf = () => !!homeOwner(H) === sold; PLACES.push({ O: pplRot(homeSign(H, sold), b.h), x: H.sign[0], y: H.sign[1], r: 2, view: vf, fview: vf }); }); });
@@ -17344,7 +17346,7 @@ function apStd(id, code, name, city, X, Y, word) { return { id, code, name, city
     stands: [-250, -190, -130].map(u => ({ x: CLTAP.cx + u, y: CLTAP.cy + 170, h: Math.PI / 2 })), chk: [CLTAP.cx, CLTAP.cy + 292], arr: [CLTAP.cx + 26, CLTAP.cy + 293, 0], kerb: [CLTAP.cy + 296, 0], X: CLTAP.cx });
   A.push(apStd(2, 'ATL', 'Atlanta International', 'Atlanta', 14515, -177585, 'ATLANTA'));
   A.push(apStd(3, 'MIA', 'Miami International', 'Miami', -12000, -497500, 'MIAMI'));
-  A.push(apStd(4, 'EYW', 'Key West International', 'Key West', Math.round(kw[0]), Math.round(kw[1] - 1390 + 1200 - 250), 'KEY WEST'));   // (its landside kerb just inside the island's sea-side shore)
+  A.push(apStd(4, 'EYW', 'Key West International', 'Key West', Math.round(kw[0]), Math.round(kw[1] - 1390 + 1200 - 250), 'KEY WEST'));   A[A.length - 1].x0 = A[A.length - 1].X - 400; A[A.length - 1].x1 = A[A.length - 1].X + 400;   // (its landside kerb just inside the island's sea-side shore)
   A.push(apStd(5, 'SBY', 'Sandpiper Bay Regional', 'Sandpiper Bay', 9000, -497000, 'SANDPIPER BAY'));
   A.push(apStd(6, 'DCA', 'Washington National', 'Washington', 7300, 119200, 'WASHINGTON'));
   A.push(apStd(7, 'NWL', 'New Willow International', 'New Willow', NWA.X, NWA.Y, 'NEW WILLOW')); A[7].south = 420; })();
@@ -17381,27 +17383,27 @@ function rentBranchBuild(s, key) { const { ox, oy } = s, put = (O, x, y, r) => P
     put(clabOffice(), L.ox, oy + 26, 34); put(clabPylon(), L.ox + 16, oy + 3, 10); } }
 (() => { AIRNET.A.forEach(A => { if (A.riv) return; const clt = A.id === 1, ox = clt ? CLTAP.cx + 268 : A.X + RENTU, oy = clt ? CLTAP.cy + 340 : A.Y + RENTV;
     const s = { id: RENTS.length, code: A.code, name: A.name, ox, oy, paved: clt, h: -Math.PI / 2, desk: [ox, oy + 17.5], bays: Array.from({ length: 10 }, (_, k) => [ox - 14.85 + k * 3.3, oy + 7]), blk: [ox - 11.3, ox + 11.3, oy + 20.7, oy + 31.3] };
-    s.lab = { tt: [ox + 30, oy + 4], ox: ox + 30, desk: [ox + 30, oy + 17.5], blk: [ox + 30 - 11.3, ox + 30 + 11.3, oy + 20.7, oy + 31.3], city: A.city }; CLABS.push(s.lab); CSTDESTS.push(['🏭 RMW Car Lab · ' + A.city, ox + 30, oy + 14]);
+    /* (the airport Car Lab studios are gone: the Car Lab offices stand downtown, see clabdown.js) */
     RENTS.push(s); if (clt) rentBranchBuild(s, null);   /* (the standard airports draw theirs when they do: apBuild) */
     CSTDESTS.push(['🔑 RMW Rent · ' + A.city + ' airport', ox, oy + 14]); }); })();   // (across the Potomac south of the city, east off Route 1)
 /* the ground under the new ones is made level (the coast's hills fade out round them) */
 const apFlat = (x, y) => { let k = 1; for (const A of AIRNET.A) { if (!A.std) continue; const dx = Math.max(0, Math.abs(x - A.X) - 1300), dy = Math.max(0, y < A.Y ? A.Y - (A.south || 120) - y : y - A.Y - 300); if (dx > 400 || dy > 400) continue; k = Math.min(k, Math.max(dx, dy) / 400); } return k; };
 { const h0 = cstHZ; cstHZ = function (x, y) { const z = h0(x, y); return z ? z * apFlat(x, y) : z; }; }
 /* ── a new airport, drawn: all of it slightly raised paving (so nothing laid flat can come out over it), the terminal, the bridges, the tower ── */
-function apBuild(key) { const A = AIRNET.A[+key.slice(2)], P0 = PLACES.length, F0 = FLAT.length, X = A.X, Y = A.Y;
+function apBuild(key) { const A = AIRNET.A[+key.slice(2)], P0 = PLACES.length, F0 = FLAT.length, X = A.X, Y = A.Y, LL = A.id === 4 ? 400 : 1200;   /* (Key West's runway is a third of the others: 800 m) */
   const R = new Obj(), pave = (u0, u1, v0, v1, z, col) => { for (let u = u0; u < u1 - .01; u += 20) for (let v = v0; v < v1 - .01; v += 22.5) { const ua = Math.min(u1, u + 20), va = Math.min(v1, v + 22.5); R.face([[u, v, z], [ua, v, z], [ua, va, z], [u, va, z]], col); } };   /* (in 20 m tiles: seen from a jet's window they sort right against her) */
-  pave(-1200, 1200, -22.5, 22.5, .2, '#3a3a3e'); pave(-1200, 1200, 70, 90, .2, '#4a4a4e');
-  for (let u = -1050; u < 1050; u += 60) R.face([[u, -.6, .21], [u + 30, -.6, .21], [u + 30, .6, .21], [u, .6, .21]], '#e8e8e4');   // the centreline
-  [-21, 20.6].forEach(y => R.face([[-1200, y, .21], [1200, y, .21], [1200, y + .4, .21], [-1200, y + .4, .21]], '#e8e8e4'));
-  [-1, 1].forEach(sd => { const e = sd * 1192; for (let k = -4; k <= 4; k++) R.face([[Math.min(e, e - sd * 30), k * 4.4 - 1, .21], [Math.max(e, e - sd * 30), k * 4.4 - 1, .21], [Math.max(e, e - sd * 30), k * 4.4 + 1, .21], [Math.min(e, e - sd * 30), k * 4.4 + 1, .21]], '#e8e8e4'); });   // the threshold bars
-  R.face([[-1200, 79.8, .21], [1200, 79.8, .21], [1200, 80.2, .21], [-1200, 80.2, .21]], '#f2c230');
-  [-1160, 1140].forEach(u => pave(u, u + 20, 22.5, 70, .2, '#4a4a4e'));   // the links at the ends
+  pave(-LL, LL, -22.5, 22.5, .2, '#3a3a3e'); pave(-LL, LL, 70, 90, .2, '#4a4a4e');
+  for (let u = -(LL - 150); u < (LL - 150); u += 60) R.face([[u, -.6, .21], [u + 30, -.6, .21], [u + 30, .6, .21], [u, .6, .21]], '#e8e8e4');   // the centreline
+  [-21, 20.6].forEach(y => R.face([[-LL, y, .21], [LL, y, .21], [LL, y + .4, .21], [-LL, y + .4, .21]], '#e8e8e4'));
+  [-1, 1].forEach(sd => { const e = sd * (LL - 8); for (let k = -4; k <= 4; k++) R.face([[Math.min(e, e - sd * 30), k * 4.4 - 1, .21], [Math.max(e, e - sd * 30), k * 4.4 - 1, .21], [Math.max(e, e - sd * 30), k * 4.4 + 1, .21], [Math.min(e, e - sd * 30), k * 4.4 + 1, .21]], '#e8e8e4'); });   // the threshold bars
+  R.face([[-LL, 79.8, .21], [LL, 79.8, .21], [LL, 80.2, .21], [-LL, 80.2, .21]], '#f2c230');
+  [(-LL + 40), (LL - 60)].forEach(u => pave(u, u + 20, 22.5, 70, .2, '#4a4a4e'));   // the links at the ends
   pave(-200, 200, 90, 200, .2, '#5a5a5e');   // the apron
   A.stands.forEach(s => { const u = s.x - X; R.face([[u - .2, 90, .21], [u + .2, 90, .21], [u + .2, 168, .21], [u - .2, 168, .21]], '#f2c230'); });
   pave(-170, 170, 235, 250, .3, '#b8b4aa'); pave(-200, 200, 250, 266, .2, '#3e3e43'); R.face([[-170, 250, 0], [170, 250, 0], [170, 250, .3], [-170, 250, .3]], '#8a8680', { n: [0, 1] });   // the kerb and the drop-off lane
-  if (A.id === 7) { pave(-1200, 1200, -322.5, -277.5, .2, '#3a3a3e'); for (let u = -1050; u < 1050; u += 60) R.face([[u, -300.6, .21], [u + 30, -300.6, .21], [u + 30, -299.4, .21], [u, -299.4, .21]], '#e8e8e4'); [-321.4, -278.2].forEach(y => R.face([[-1200, y, .21], [1200, y, .21], [1200, y + .8, .21], [-1200, y + .8, .21]], '#e8e8e4'));
-    [-1160, 1140].forEach(u => pave(u, u + 20, -277.5, -22.5, .2, '#4a4a4e'));
-    [-1, 1].forEach(sd => { const e = sd * 1192; for (let k = -4; k <= 4; k++) R.face([[Math.min(e, e - sd * 30), -300 + k * 4.4 - 1, .21], [Math.max(e, e - sd * 30), -300 + k * 4.4 - 1, .21], [Math.max(e, e - sd * 30), -300 + k * 4.4 + 1, .21], [Math.min(e, e - sd * 30), -300 + k * 4.4 + 1, .21]], '#e8e8e4'); });
+  if (A.id === 7) { pave(-LL, LL, -322.5, -277.5, .2, '#3a3a3e'); for (let u = -(LL - 150); u < (LL - 150); u += 60) R.face([[u, -300.6, .21], [u + 30, -300.6, .21], [u + 30, -299.4, .21], [u, -299.4, .21]], '#e8e8e4'); [-321.4, -278.2].forEach(y => R.face([[-LL, y, .21], [LL, y, .21], [LL, y + .8, .21], [-LL, y + .8, .21]], '#e8e8e4'));
+    [(-LL + 40), (LL - 60)].forEach(u => pave(u, u + 20, -277.5, -22.5, .2, '#4a4a4e'));
+    [-1, 1].forEach(sd => { const e = sd * (LL - 8); for (let k = -4; k <= 4; k++) R.face([[Math.min(e, e - sd * 30), -300 + k * 4.4 - 1, .21], [Math.max(e, e - sd * 30), -300 + k * 4.4 - 1, .21], [Math.max(e, e - sd * 30), -300 + k * 4.4 + 1, .21], [Math.min(e, e - sd * 30), -300 + k * 4.4 + 1, .21]], '#e8e8e4'); });
     for (let k = 0; k < 3; k++) { const H = new Obj(); H.box(-32, 32, -22, 22, 0, 15, '#b8bcc0', { top: '#8a9098' }); H.box(-28, 28, 21.8, 22, 1, 12, '#3a4a5a'); H.text(0, 22.2, 13.2, 'MAPLE AIR', { size: 1.1, col: '#0f7a86', face: 'y', n: [0, 1] }); PLACES.push({ O: H, x: X + 420 + k * 80, y: Y + 128, r: 50, cb: key }); } }
   PLACES.push({ O: R, x: X, y: Y, r: 1260, cb: key });
   const T = new Obj(); T.box(-150, 150, 200, 235, 0, 12, '#cfd6dc', { top: '#9aa4ac' }); T.box(-150, 150, 199.8, 200, 3, 10, '#6f98b8'); T.box(-150, 150, 235, 235.2, 2.5, 10, '#6f98b8', { glow: '#e8d8a8' }); T.box(-150, 150, 235, 243, 8.5, 9.2, '#8a9098');
@@ -24401,7 +24403,7 @@ function nxqRural(dt, ex, ey) {   // 10: outside the five boroughs
     if (G.gpu != null && G.gpu > avg * 1.5) G.gpu = null;   /* (longer than the frame itself: a software renderer, or a stale query — not believed) */ const heap = performance.memory ? performance.memory : null, gpu = G.gpu != null ? G.gpu.toFixed(1) + ' ms GPU' : 'GPU n/a';
     const bits = [fps.toFixed(0) + ' fps', avg.toFixed(1) + ' ms avg / ' + F.worst.toFixed(0) + ' worst', gpu, (G.calls / n).toFixed(0) + ' draws', (G.tris / n / 1000).toFixed(0) + 'k tris', (ren).toFixed(1) + ' 3D passes', 'geo ' + mem.geometries + ' tex ' + mem.textures + ' prog ' + progs];
     if (heap) bits.push('heap ' + MB(heap.usedJSHeapSize) + '/' + MB(heap.jsHeapSizeLimit));
-    /* leak hunt: sizes of the long-lived caches, so a log shows WHICH one keeps growing */ try { const q = f => { try { const v = f(); return v == null ? '?' : v; } catch (e) { return '?'; } }; /* memory census (added): how much face data the long-lived structures hold, so the log shows WHERE the heap goes. Costly, so at most once every 20 s. */ try { const now = performance.now(); if (!window.__memT || now - window.__memT > 20000) { window.__memT = now; const seen = new Set(); let objs = 0, faces = 0, prepN = 0, pts = 0; const cnt = O => { if (!O || !O.F || seen.has(O)) return; seen.add(O); objs++; faces += O.F.length; if (O._prep) { prepN++; pts += O._prep.length; } }; const big = []; try { PLACES.forEach(p => { const n0 = faces; cnt(p && p.O); if (faces - n0 > 3000) big.push([faces - n0, Math.round(p.x), Math.round(p.y)]); }); } catch (e) { } try { BUSCACHE.forEach(cnt); } catch (e) { } try { PKMODEL.forEach(e => cnt(e && e.M)); } catch (e) { } try { Object.values(TYPES).forEach(T => { if (T) for (const k in T) { const v = T[k]; if (v && v.F && v.T) cnt(v); } }); } catch (e) { } big.sort((a, b) => b[0] - a[0]); window.__memTop = big.slice(0, 8).map(b => b.join('@')).join(' '); window.__memC = 'census objs ' + objs + ' faces ' + faces + ' prep ' + prepN + '(' + pts + ' pieces) places ' + (PLACES.length) + ' g3cm ' + (G3.cm ? G3.cm.size : '?') + ' bigplaces ' + big.length + ' [' + window.__memTop + ']'; } if (window.__memC) bits.push(window.__memC); } catch (e) { }
+    /* leak hunt: sizes of the long-lived caches, so a log shows WHICH one keeps growing */ try { const q = f => { try { const v = f(); return v == null ? '?' : v; } catch (e) { return '?'; } }; /* memory census (added): how much face data the long-lived structures hold, so the log shows WHERE the heap goes. Costly, so at most once every 20 s. */ try { const now = performance.now(); if (!window.__memT || now - window.__memT > 20000) { window.__memT = now; const seen = new Set(); let objs = 0, faces = 0, prepN = 0, pts = 0; const cnt = O => { if (!O || !O.F || seen.has(O)) return; seen.add(O); objs++; faces += O.F.length; if (O._prep) { prepN++; pts += O._prep.length; } }; const big = []; try { PLACES.forEach(p => { const n0 = faces; cnt(p && p.O); if (faces - n0 > 3000) big.push([faces - n0, Math.round(p.x), Math.round(p.y)]); }); } catch (e) { } try { BUSCACHE.forEach(cnt); } catch (e) { } try { PKMODEL.forEach(e => cnt(e && e.M)); } catch (e) { } try { Object.values(TYPES).forEach(T => { if (T) for (const k in T) { const v = T[k]; if (v && v.F && v.T) cnt(v); } }); } catch (e) { } big.sort((a, b) => b[0] - a[0]); window.__memTop = big.slice(0, 8).map(b => b.join('@')).join(' '); window.__memC = 'census objs ' + objs + ' faces ' + faces + ' prep ' + prepN + '(' + pts + ' pieces) places ' + (PLACES.length) + ' g3cm ' + (G3.cm ? G3.cm.size : '?') + ' bigplaces ' + big.length + ' [' + window.__memTop + ']'; try { const gs = new Set(), ts = new Set(); let gb = 0, tb = 0, ng = 0; G3.S.traverse(o => { const g = o.geometry; if (g && !gs.has(g)) { gs.add(g); ng++; for (const k in g.attributes) { const at = g.attributes[k]; if (at && at.array) gb += at.array.byteLength; } if (g.index && g.index.array) gb += g.index.array.byteLength; } const m = o.material; (Array.isArray(m) ? m : [m]).forEach(mm => { if (mm && mm.map && !ts.has(mm.map)) { ts.add(mm.map); const im = mm.map.image; if (im && im.width) tb += im.width * im.height * 4; } }); }); const mb = v => Math.round(v / 1048576), sz = (m) => { try { return m && m.size != null ? m.size : '?'; } catch (e) { return '?'; } }; window.__memC += ' · MEM scene geo ' + ng + ' = ' + mb(gb) + ' MB arrays, ' + ts.size + ' textures = ' + mb(tb) + ' MB, total JS heap ' + (performance.memory ? mb(performance.memory.totalJSHeapSize) : '?') + ' MB · VWCACHE ' + sz(VWCACHE) + ' PPLM ' + sz(PPLM) + ' YOUM ' + sz(YOUM) + ' WHEELS ' + sz(WHEELS) + ' G3.tpl ' + sz(G3.tpl) + ' chunks ' + sz(G3.chunks); } catch (e) { window.__memC += ' · MEM err ' + e.message; } } if (window.__memC) bits.push(window.__memC); } catch (e) { }
     bits.push('caches types ' + q(() => Object.keys(TYPES).length) + ' bus ' + q(() => BUSCACHE.size) + ' pk ' + q(() => PKMODEL.size) + ' chunks ' + q(() => G3.chunks.size) + ' tpl ' + q(() => G3.tpl.size) + ' g3tex ' + q(() => G3.tex.size) + ' guests ' + q(() => Object.keys(window.JLA_PLUS.gm).length) + ' parked ' + q(() => RMPARKED.length) + ' others ' + q(() => OTHERS.length) + ' wheels ' + q(() => WHEELCACHE.size)); } catch (e) { } if (G3.ok) bits.push('3D res ' + (G3.rs || 1).toFixed(1) + (G3.rsAuto === false ? ' (held)' : ''));
     log(1, bits.join(' · '));
     /* what changed since the last beat */
@@ -33127,7 +33129,7 @@ window.HSL_DRONE={"A": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD
       <div style="position:relative;height:200px;border-radius:12px;overflow:hidden;background:#dde"><div style="position:absolute;inset:0">${pic(H, i)}</div>${np > 1 ? `<span data-a="hsl:ph:${(i + np - 1) % np}" style="position:absolute;left:6px;top:80px;background:rgba(0,0,0,.45);color:#fff;border-radius:50%;width:30px;height:30px;line-height:28px;text-align:center;cursor:pointer;font-size:20px">‹</span><span data-a="hsl:ph:${(i + 1) % np}" style="position:absolute;right:6px;top:80px;background:rgba(0,0,0,.45);color:#fff;border-radius:50%;width:30px;height:30px;line-height:28px;text-align:center;cursor:pointer;font-size:20px">›</span><span style="position:absolute;right:8px;bottom:6px;background:rgba(0,0,0,.55);color:#fff;border-radius:8px;padding:1px 7px;font-size:11px">${i + 1} / ${np}</span>` : ''}</div>${thumbs}
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:8px"><div style="font-size:24px;font-weight:900">${fmtP(H)}</div><div style="font-size:10px;font-weight:800">${badge(H)}</div></div>
       <div style="font-size:14px;font-weight:700;margin-top:2px">${esc(H.addr)}</div><div style="font-size:12px;color:#667;margin:2px 0 8px">${esc(REG(H.id)[0])} · ${dist(H)} from you</div>
-      <div style="font-size:12.5px;line-height:1.5;color:#333;margin-bottom:10px">${esc(SPEC(H))}.<br>${H.helix ? 'The Helix, downtown. Walk in through the lobby, press <b>E</b> at the lifts and pick floor 47, 48 or 49.' : H.apt ? 'Go in through the lobby door (press <b>E</b>), take the lift to floor ' + H.apt.lv + ', press <b>E</b> at the door of unit ' + H.apt.no + ' to tour it, then press <b>E</b> at the sale placard inside to buy it.' : H.price >= 5e6 ? 'Walk up to the gate or sign and press <b>E</b> to buy it — cash, or a bank mortgage. Or make an offer to the owner if a friend has it.' : 'Walk up to the sign out front and press <b>E</b> to buy it.'}</div>
+      <div style="font-size:12.5px;line-height:1.5;color:#333;margin-bottom:10px">${esc(SPEC(H))}.<br>${H.helix ? 'The Helix, downtown. Walk in through the lobby and press <b>E</b> twice at the front counter to buy. Any number of players can own it. Then take the lifts to floor 47, 48 or 49.' : H.apt ? 'Go in through the lobby door (press <b>E</b>), take the lift to floor ' + H.apt.lv + ', press <b>E</b> at the door of unit ' + H.apt.no + ' to tour it, then press <b>E</b> at the sale placard inside to buy it.' : H.price >= 5e6 ? 'Walk up to the gate or sign and press <b>E</b> to buy it — cash, or a bank mortgage. Or make an offer to the owner if a friend has it.' : 'Walk up to the sign out front and press <b>E</b> to buy it.'}</div>
       ${o === 'friend' ? '<div style="background:#fdecea;color:#b71c1c;border-radius:8px;padding:7px 10px;font-size:12px;margin-bottom:8px">A friend owns this one — visit them, or ask for an offer.</div>' : ''}
       <div data-a="hsl:ask:${H.id}" style="cursor:pointer;background:#0074e4;color:#fff;border-radius:12px;padding:12px;text-align:center;font-weight:800;font-size:15px">🧭 GPS to this house</div>
       <div style="font-size:10.5px;color:#889;text-align:center;margin-top:5px">It will ask you first. Nothing starts until you say yes.</div>`;
@@ -36575,6 +36577,34 @@ window.HSL_PHOTOS=window.HSL_PHOTOS||{};const run=()=>{try{if(!window.AURELIA||!
   } catch (e) { warn('init failed', e); }
 })();
 
+/* ── RMW CAR LAB OFFICES: small design offices in the downtowns (the big studios at the airports are gone) ──
+   Each one is a little glass-fronted office with the design desk (the gold ring: stand in it and press E), the same Car Lab design desk as Riverton's. */
+(function () { try {
+  if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof CLABS === 'undefined' || typeof CSTDESTS === 'undefined' || typeof wallQuad !== 'function') return;
+  const blue = '#1f4e8c', gold = '#f2c230';
+  const office = () => { const O = new Obj(), W = 4.2, D = 3;   /* centred; glass front on the -y side */
+    O.box(-W, W, -D, D, 0, 3.6, '#e6e9ee', { top: '#4a5260' }); wallQuad(O, [-W + .6, -D], [W - .6, -D], .3, 2.9, '#243a52', [0, -1], { glow: '#cfe4ff' }); O.box(-2.6, 2.6, -D - 1.2, -D, 3.4, 3.65, blue, { top: '#2a63b0' });
+    O.box(-3, 3, -D, -D + .25, 3.7, 4.9, '#f2f2ee', { top: blue }); O.text(0, -D - .02, 4.2, 'RMW CAR LAB · SUITE', { size: .5, col: blue, face: 'y', n: [0, -1] });
+    O.cyl(0, 0, 1.3, 0, .2, '#cfd3d8', { n: 16 }); O.box(-1.2, 1.2, -.8, .8, .2, .55, '#c8322a', { top: '#d8423a' }); O.box(-.7, .7, -.6, .6, .55, .85, '#7a8ea8'); return O; };
+  const at = (city, x, y) => { const D = 3, desk = [x, y - D - 2.2], L = { tt: [x, y - 30], ox: x, desk, blk: [x - 4.4, x + 4.4, y - D, y + D], city, office: [x, y] };
+    CLABS.push(L); PLACES.push({ O: office(), x, y, r: 12 });
+    const g = new Obj(); g.cyl(0, 0, 1.5, .16, .2, gold, { n: 24 }); g.cyl(0, 0, 1.2, .2, .22, blue, { n: 24 }); PLACES.push({ O: g, x: desk[0], y: desk[1], r: 6 });
+    CSTDESTS.push(['🏭 RMW Car Lab office · ' + city, desk[0], desk[1]]); };
+  at('Charlotte', 19243, -60572); at('Atlanta', 18034, -189202); at('Washington', 5102, 122400); at('Miami', -590, -502121); at('Sandpiper Bay', 3783, -501891);
+  at('Key West', -190380, -503000);   /* (Old Town, by Mile 0) */
+  try { const w = mW(mAv(4), mSt(5)); at('New Willow', Math.round(w[0]) + 30, Math.round(w[1]) + 30); } catch (e) { console.error('[clabdown] New Willow', e); }
+  try { G3.pv = (G3.pv || 0) + 1; } catch (e) { }
+} catch (e) { try { console.error('[clabdown]', e); } catch (e2) { } } })();
+
+/* ── PHONES ONLY: no HUD panels. The dash/status panel and the walking panel are hidden on a phone (a small touch screen); tablets, laptops and desktops are untouched. ── */
+(function () { try {
+  const phone = () => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 560; } catch (e) { return false; } };
+  if (!phone()) return;
+  const st = document.createElement('style'); st.id = 'phonehud';
+  st.textContent = '#hud,#whud{display:none !important}';
+  document.head.appendChild(st);
+} catch (e) { try { console.error('[phonehud]', e); } catch (e2) { } } })();
+
 /* ── PARKED CARS' MODELS, BUILT AHEAD ──  A parked car's model is built the first time its type comes into view (up to 280 ms in your log, "fpv_parked"). Now the ones within 350 m are built a few at a time while the game is idle,
    and in a frame itself only one new type is built per 100 ms (a second one waits, that car appears a frame or two later, inside the same try that already skips a car that fails). */
 (function () { try {
@@ -37280,7 +37310,18 @@ window.CF_TRACKS = [
       b.box(-1.0, 1.0, 5.4, 7.4, .15, .5, '#e8e4dc', { sol: 1 }); b.cyl(0, 6.4, .35, .5, 3.6, '#c8a040', { n: 8 }); b.ball(0, 6.4, 3.9, .7, '#d8b060', { n: 8 });
       for (let k = 0; k < 24; k++) { const x = -15 + (k % 12) * 2.6, y = k < 12 ? -16.8 : 16.6; b.box(x, x + .7, y, y + .25, .9, 1.4, '#8a8e94'); }
       [[-15.8, -15.8], [15.8, -15.8], [-15.8, 15.8], [15.8, 15.8], [-9, 0], [9, 0]].forEach(([x, y]) => { b.box(x - .4, x + .4, y - .4, y + .4, .15, .6, '#7a5a42'); b.ball(x, y, 2.0, 1.2, '#3f8a3e', { n: 8 }); b.cyl(x, y, .08, .6, 1.8, '#5a4028', { n: 5 }); });
+      O.text(0, -10.86, 1.75, 'PENTHOUSE SALES · $20,000,000 · PRESS E', { size: .22, col: '#d8b060', face: 'y', n: [0, 1] });
       LA.push({ x: 0, y: -6.6, r: 3.6, h: '🛗 Press E — the lifts', f: () => H.openLift() });
+    }
+    /* the lobby is turned a quarter turn (east): the south door looked at the back of the next building; the street side is east */
+    { const rp = (x, y) => [-y, x], rn = n => n && n.length >= 2 ? [-n[1], n[0]].concat(n.slice(2)) : n;
+      const rotO = O => { O.F.forEach(f => { if (f.P) f.P = f.P.map(q => { const r = rp(q[0], q[1]); return [r[0], r[1], q[2]]; }); if (f.n) f.n = rn(f.n); });
+        (O.T || []).forEach(t => { const r = rp(t.x, t.y); t.x = r[0]; t.y = r[1]; if (t.n) t.n = rn(t.n); if (t.face === 'x') t.face = 'y'; else if (t.face === 'y') t.face = 'x'; });
+        (O.G || []).forEach(g => { const r = rp(g.x, g.y); g.x = r[0]; g.y = r[1]; });
+        (O.B || []).forEach(q => { if (q.length >= 4) { const x0 = q[0], x1 = q[1], y0 = q[2], y1 = q[3]; q[0] = -y1; q[1] = -y0; q[2] = x0; q[3] = x1; } }); };
+      rotO(LO); rotO(LCE);
+      for (let i = 0; i < LC.length; i++) { const [x0, x1, y0, y1] = LC[i]; LC[i] = [-y1, -y0, x0, x1]; }
+      LA.forEach(q => { const r = rp(q.x, q.y); q.x = r[0]; q.y = r[1]; });
     }
     /* ───────── the roof: a pool deck ───────── */
     const RC = [], RO = new Obj(); { const O = RO, b = new Bld(O, RC, zf(50)), pal = PAL[0];
@@ -37302,6 +37343,9 @@ window.CF_TRACKS = [
       O.text(-3, -12.6, zr + 2.2, 'SKY POOL BAR', { size: .5, col: '#ffd24a', face: 'y', n: [0, -1] }); }
     /* ───────── putting it in the world, walking it, the lift ───────── */
     { const k = PLACES.findIndex(p => p.name === 'HELIX'); if (k >= 0) PLACES.splice(k, 1); }
+    /* the outside is cut by half: the smallest faces (rails, mullions, trim) go first; the glass, slabs and big panels stay */
+    { const n0 = EXT.F.length, ar = f => { try { return g3Area(f); } catch (e) { return 1; } }, cand = EXT.F.map((f, i) => [ar(f), i, f]).filter(q => !q[2].glow && !(q[2].a != null && q[2].a < 1)).sort((x, y) => x[0] - y[0]), drop = new Set(cand.slice(0, Math.min(cand.length, Math.floor(n0 * .5))).map(q => q[1]));
+      EXT.F = EXT.F.filter((f, i) => !drop.has(i)); H.extCut = [n0, EXT.F.length]; }
     PLACES.push({ O: EXT, x: TX, y: TY, r: 240, name: 'HELIX' });
     PLACES.push({ O: LO, x: TX, y: TY, r: 60, name: 'HELIX-LOBBY' }); PLACES.push({ O: LCE, x: TX, y: TY, r: 60, view: () => false, fview: () => H.in && H.floor === 0 });
     const ROOF = new Obj(); turnInto(RO, th(NF - 1), ROOF); PLACES.push({ O: ROOF, x: TX, y: TY, r: 60, name: 'HELIX-ROOF' });
@@ -37336,7 +37380,7 @@ window.CF_TRACKS = [
     const lbl = i => i === 0 ? 'L' : String(i), sub = i => i === 0 ? 'Lobby' : i === 1 ? 'Amenities' : i >= 47 ? 'Penthouse' : i <= 14 ? 'Studios & 1-beds' : i <= 32 ? '2-beds' : '3-beds';
     /* the lift is a real ride now: the cab climbs the shaft with you in it, no black fade and no cut. Floors are built as you pass them. */
     function place(i, loc) { const a = th(i), w = toWorld(loc[0], loc[1], a); WALK.x = w[0]; WALK.y = w[1]; try { PPL.eye = [WALK.x, WALK.y]; } catch (e) { } }
-    function arrive(n) { if (H.lift || (n > 0 && n < 47)) return; const i0 = H.in ? H.floor : 0, pent = n >= 47, locEnd = pent ? [-3.1, -6.6] : [0, -6.6], locStart = (i0 >= 47) ? [-3.1, -6.6] : [0, -6.6];
+    function arrive(n) { if (H.lift || (n > 0 && n < 47)) return; const i0 = H.in ? H.floor : 0, pent = n >= 47, locEnd = pent ? [-3.1, -6.6] : (n === 0 ? [6.6, 0] : [0, -6.6]), locStart = (i0 >= 47) ? [-3.1, -6.6] : (i0 === 0 && !H.in ? [6.6, 0] : (H.in && H.floor === 0 ? [6.6, 0] : [0, -6.6]));
       if (n === i0) { try { place(n, locEnd); WALK.z = zf(n); } catch (e) { } return; }
       H.lift = true; H.up = false; WALK.home = null; H.in = true; const z0 = i0 === 0 ? 0 : zf(i0), z1 = n === 0 ? 0 : zf(n), dur = Math.min(9, 1.6 + Math.abs(n - i0) * .16), t0 = performance.now(); try { say('🛗 Going to ' + (n === 0 ? 'the lobby' : 'floor ' + n) + '…'); } catch (e) { }
       const look = -K / 2 + th(n); let lastI = -1;
@@ -37357,8 +37401,8 @@ window.CF_TRACKS = [
     H.countAll = () => { let n = 0; const per = {}; for (let i = 1; i < NF; i++) { const f = mkFloor(i); per[i] = f.faces; n += f.faces; } return { floors: n, ext: EXT.F.length, lobby: LO.F.length + LCE.F.length, roof: ROOF.F.length, total: n + EXT.F.length + LO.F.length + LCE.F.length + ROOF.F.length, per }; };
 
     /* ───────── on Housely: the Helix penthouse, $20,000,000 — floors 47, 48, 49, reached by the real lift ───────── */
-    try { if (typeof HOMES4S !== 'undefined' && !HOMES4S.some(h => h.id === 3900)) { const out = [TX, TY - LH - 9];
-        HOMES4S.push({ id: 3900, b: { num: 'PH', street: 'The Helix', addr: 'Penthouse, The Helix, Riverton', walk: out, porch: out, h: 0, x: TX, y: TY - LH - 6 }, addr: 'Penthouse, The Helix, Riverton', price: 20000000, sign: out, pk: { s: [TX + 3, TY - LH - 12], p: [TX + 3, TY - LH - 12] }, helix: true,
+    try { if (typeof HOMES4S !== 'undefined' && !HOMES4S.some(h => h.id === 3900)) { const out = [TX + LH + 9, TY];
+        HOMES4S.push({ id: 3900, b: { num: 'PH', street: 'The Helix', addr: 'Penthouse, The Helix, Riverton', walk: out, porch: out, h: 0, x: TX + LH + 6, y: TY }, addr: 'Penthouse, The Helix, Riverton', price: 20000000, sign: out, pk: { s: [TX + 9.6, TY], p: [TX + 9.6, TY] }, helix: true, shared: true,
           spec: '3 levels (floors 47–49) · 4 bedroom suites · great room, media room, spa, gym and sky bar · glass all round the twisting tower · walk in through the lobby (press E at the lifts, pick Penthouse) — a real lift ride, no loading screen' }); }
       H.price = 20000000; } catch (e) { warn('helix listing', e); }
     H.go = arrive; H.ensure = ensure;
