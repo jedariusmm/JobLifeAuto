@@ -36534,13 +36534,48 @@ window.HSL_PHOTOS=window.HSL_PHOTOS||{};const run=()=>{try{if(!window.AURELIA||!
   } catch (e) { warn('init failed', e); }
 })();
 
+/* ── PARKED CARS' MODELS, BUILT AHEAD ──  A parked car's model is built the first time its type comes into view (up to 280 ms in your log, "fpv_parked"). Now the ones within 350 m are built a few at a time while the game is idle,
+   and in a frame itself only one new type is built per 100 ms (a second one waits, that car appears a frame or two later, inside the same try that already skips a car that fails). */
+(function () { try {
+  if (typeof parkedModel !== 'function' || typeof parkedNow !== 'function' || typeof PKMODEL === 'undefined') return;
+  const orig = parkedModel; let last = 0, inWarm = false; const W = window.PARKWARM = { warmed: 0, held: 0, ms: 0 };
+  const cached = p => { const t = p.type; if (t === 'AB' || p.kind === 'atlem') return false; const e = PKMODEL.get(t); return !!(e && e.g === BUSGEN.g); };
+  parkedModel = function (p) {
+    if (!inWarm && !cached(p) && p.type !== 'AB' && p.kind !== 'atlem') { const n = performance.now(); if (n - last < 100) { W.held++; throw new Error('parked model waits a frame'); } last = n; }
+    return orig.apply(this, arguments); };
+  setInterval(() => { try {
+    if (document.hidden) return; const ex = (typeof PPL !== 'undefined' && PPL.eye) ? PPL.eye[0] : DRV.x, ey = (typeof PPL !== 'undefined' && PPL.eye) ? PPL.eye[1] : DRV.y;
+    for (const p of parkedNow()) { if (p._bad || cached(p) || p.type === 'AB' || p.kind === 'atlem') continue; if (Math.hypot(p.x - ex, p.y - ey) > 350) continue;
+      inWarm = true; const t0 = performance.now(); try { orig(p); } finally { inWarm = false; } W.ms += performance.now() - t0; W.warmed++; last = performance.now(); break; }
+  } catch (e) { } }, 300);
+} catch (e) { } })();
+
+/* ── SHADERS COMPILED UP FRONT ──  A shader program is compiled the first time something that uses it is drawn, and the whole frame waits for it (your log: "1 new shader program(s) compiled — a compile stalls the frame it happens in").
+   Here every material of the 3D scene is compiled once, one a frame, in the first moments after the 3D starts, with the real lights and fog, so a driver meets none of them for the first time mid-drive. */
+(function () { try {
+  if (typeof G3 === 'undefined') return;
+  const st = window.PRECOMP = { done: false, n: 0, ms: 0, before: 0, after: 0 };
+  const geo = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2)); g.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3)); return g; };
+  let list = null, g = null, tries = 0;
+  const step = () => { try {
+    if (st.done) return;
+    if (!G3.ok || !G3.R || !G3.S || !G3.cam || !G3.M) { if (++tries < 200) setTimeout(step, 500); return; }
+    if (!list) { list = Object.keys(G3.M).map(k => G3.M[k]).filter(m => m && m.isMaterial); g = geo(); st.before = G3.R.info.programs ? G3.R.info.programs.length : 0; st.total = list.length; }
+    if (!list.length) { st.done = true; st.after = G3.R.info.programs ? G3.R.info.programs.length : 0; return; }
+    const m = list.shift(), t0 = performance.now(), me = new THREE.Mesh(g, m); me.frustumCulled = false; me.castShadow = true; me.receiveShadow = true;
+    G3.S.add(me); try { G3.R.compile(G3.S, G3.cam); } catch (e) { } G3.S.remove(me); st.n++; st.ms += performance.now() - t0;
+    setTimeout(step, 120);   /* one a time: a compile is 20–200 ms on its own, so no frame has to take two */
+  } catch (e) { st.err = String(e); } };
+  setTimeout(step, 1500);
+} catch (e) { } })();
+
 /* ── NEW WILLOW, STREAMED: the builders' blocks are made only near you ──
    Every finished block of New Willow is an object of tens of thousands of faces, and about a kilo of the browser's memory for each: the heap climbed to the limit as the city was built
    (3.5 GB of 4.2 GB in your log), and Chrome then loses the page or the GPU. A block's plan is the same every time, so a block far from you does not have to stay built: it is let go
-   beyond 2.6 km (the far view of the skyline is the impostor, built from the plans) and made again, as before, when you come back within 2.2 km. */
+   beyond 1.5 km (the far view of the skyline is the impostor, built from the plans) and made again, as before, when you come back within 1.25 km. */
 (function () { try {
   if (typeof MT === 'undefined' || typeof mtShow !== 'function' || typeof mBC !== 'function' || typeof mW !== 'function' || typeof PLACES === 'undefined') return;
-  const EV = new Set(), R_OUT = 2600, R_IN = 2200; MT.ev = EV;
+  const EV = new Set(), R_OUT = 1500, R_IN = 1250; MT.ev = EV;
   const eye = () => { try { if (PPL && PPL.eye) return PPL.eye; } catch (e) { } return [DRV.x, DRV.y]; };
   const cen = k => { const [u, v] = mBC(k); return mW(u, v); };
   const far = (k, r) => { const [x, y] = cen(k), [ex, ey] = eye(); return Math.hypot(x - ex, y - ey) > r; };
