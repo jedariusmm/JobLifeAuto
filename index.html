@@ -298,7 +298,7 @@ body.org-pad #org-pad{display:block}
   var q = new URLSearchParams(location.search);
   var by = LS.get('jla.mp.id'); if (!by) { by = 'u' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); LS.set('jla.mp.id', by); }
   var roomName = (q.get('room') || 'main').slice(0, 24);
-  var base = (location.protocol === 'file:' || !location.host || !/(^|\.)onrender\.com$|^localhost(:\d+)?$|^127\./.test(location.host)) ? 'wss://joblifeauto.onrender.com' : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+  var base = (location.protocol === 'file:' || !location.host || !/(^|\.)onrender\.com$|^localhost(:\d+)?$|^127\./.test(location.host)) ? 'wss://joblifeauto-mp.dariimaxwell.workers.dev' : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
 
   var name = null, ws = null, tries = 0, me = null, peers = [], onPeers = null, lastPres = null, names = {};
   var cleanName = function (s) { return String(s || '').replace(/[<>&"'`]/g, '').trim().slice(0, 20); };
