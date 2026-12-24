@@ -34745,7 +34745,7 @@ window.JD_GAME_B64=window.__BIG[16];window.JD_GAME_DUR=247.78;
       [-5.5, -3.2, -1, 1.4, 3.6, 5.8].forEach((a, i) => q.box(a - .6, a + .6, -.2, .2, 3.1 + dz, 3.1 + dz + 1 + (i * 37) % 5 * .12, ln));
       [-8 * k, 8 * k].forEach(a => q.glow(a, s * 1.2, .6, .6, '#fff6d8')); return O; }
     [[360, -1075, 'y', -1, 0], [334, -1100, 'y', 1, 1], [1090, -466, 'x', 1, 0], [1060, -466, 'x', -1, 1], [-175, -534, 'x', -1, 0], [-205, -534, 'x', 1, 1], [24, -464, 'y', 1, 0], [-24, -464, 'y', -1, 1], [384, -464, 'y', 1, 0], [336, -464, 'y', -1, 1], [949, -600, 'y', -1, 0], [901, -600, 'y', 1, 1]]
-      .forEach(([x, y, ax, s, lv]) => { try { PLACES.push({ O: limitSign(ax, s, lv, Math.abs(x - 360) < 1 && ax === 'y' && y < -1000 ? 1.95 : 1), x, y, r: 12 }); } catch (e) { warn('sign', e); } });
+      .forEach(([x, y, ax, s, lv]) => { try { if (lv) return; /* no NOW LEAVING signs, welcome only */ PLACES.push({ O: limitSign(ax, s, lv, Math.abs(x - 360) < 1 && ax === 'y' && y < -1000 ? 1.95 : 1), x, y, r: 12 }); } catch (e) { warn('sign', e); } });
     /* ── digital billboards: a monopole, an LED screen each way, a different ad on each face, changing every eight seconds ── */
     const ADS = [['JD SPEAKS · FM 103.9', 'The voice of Riverton', '#24104a', '#ffd24a'], ['LAKEPORT BANK & TRUST', 'Loans · Savings · Lake Blvd', '#0e3a5a', '#9ad0ff'], ['GAME DAY · WESTLAND STADIUM', 'Rams vs Wolves · tonight', '#5a0e18', '#ffffff'], ['RIVERTON REGIONAL', 'Maple Air · fly home', '#0e4a4a', '#bff4ea'],
       ['AUTO SHOP · RIVERTON EAST', 'Tires · rims · rubber', '#2a2a30', '#ff8a3a'], ['THE BILTMORE', 'Tours of the estate', '#3a2a14', '#f4e0a8'], ['GLIDE', 'Driverless rides · on demand', '#10305a', '#7ad8ff'], ['VOLTWAY', '350 kW fast charging', '#0e4a2a', '#7aff9a']];
@@ -35285,73 +35285,6 @@ ${d.sz && d.sz.length > 1 ? `<small>Size</small><div class="row">${d.sz.map(s =>
       try { if (!WALK.on || WALK.inBus) return; if (HN.k) { const w = where(); if (w) { act(w); e.stopImmediatePropagation(); e.preventDefault(); } return; } const H = doorOut(); if (H) { enter(H); e.stopImmediatePropagation(); e.preventDefault(); } } catch (er) { warn('E', er); } }, true);
     setInterval(() => { try { let m = ''; if (!WALK.on || WALK.inBus) m = ''; else if (HN.k) m = HINT[where()] || ''; else { const H = doorOut(); m = H ? '🚪 Press E — go inside' + (owned(H) ? ' your home' : ' (open house)') : ''; } if (hint.textContent !== m) { hint.textContent = m; hint.style.display = m ? 'block' : 'none'; } } catch (e) { } }, 250);
     window.HOUSEINSIDE = { HN, get, enter, act, cur, isOG };
-  } catch (e) { warn('init', e); }
-})();
-
-/* ── LAKEPORT STREETCAR ───────────────────────────────────────────────────────────────────────────────────────
-   Two lines of street railway in Lakeport's own streets, one cream-and-teal car on each, shuttling end to end and dwelling at every stop:
-   LINE 1 · LAKE BLVD: Lakeshore Ave — Pine Ave — Cedar Ave — Bay Ave — the Lakefront.   LINE 2 · BAY AVE: the Gallery — Lakeport Center (change here) — Hill St — Tech Park.
-   Rails laid flush in the road, poles and wire overhead, a shelter at each stop. Walk up to a shelter, press E, pick where you're going, and ride. ── */
-(function () {
-  'use strict';
-  const warn = (...a) => { try { console.error('[streetcar]', ...a); } catch (e) { } };
-  try {
-    if (typeof CITY === 'undefined' || typeof LAKE === 'undefined' || typeof blueStep !== 'function' || typeof blueThings !== 'function' || typeof blueSpot !== 'function' || typeof stripFaces !== 'function' || typeof BLUE === 'undefined') return;
-    const AH = CITY.AH, AS = CITY.AS, SIDE = AH + AS * .5, teal = '#0f7a78', cream = '#f2ecdc';
-    const SC = window.SC = { vmax: 11, acc: .9, dec: 1.0, dwell: 14, lines: [], on: true };
-    /* a line: o the start, d the unit direction, len; stops [name, s] */
-    const mkLine = (id, nm, o, d, len, stops, side) => { const L = { id, nm, o, d, len, side, S: [], trains: [] }; L.at = (s, lat) => [o[0] + d[0] * s - d[1] * (lat || 0), o[1] + d[1] * s + d[0] * (lat || 0)];
-      stops.forEach(([n, s]) => { const door = L.at(s, side * SIDE); L.S.push({ n, s, door, tr: !!/change/i.test(n) }); });
-      L.S.forEach(S => { S.n = S.n.replace(/ \(change\)/, ''); }); const mid = (L.S.length - 1) >> 1; L.trains.push({ s: L.S[0].s, dir: 1, v: 0, a: 0, si: 0, at: 0, dw: 4 }); L.trains.push({ s: L.S[L.S.length - 1].s, dir: -1, v: 0, a: 0, si: L.S.length - 1, at: L.S.length - 1, dw: 9 }); SC.lines.push(L); return L; };
-    mkLine(0, 'Line 1 · Lake Blvd', [2545, 480], [1, 0], 755, [['Lakeshore Ave', 85], ['Pine Ave', 255], ['Cedar Ave', 435], ['Bay Ave (change)', 600], ['Lakefront', 745]], -1);
-    mkLine(1, 'Line 2 · Bay Ave', [3140, 60], [0, 1], 900, [['The Gallery', 70], ['Lakeport Center (change)', 420], ['Hill St', 680], ['Tech Park', 820]], 1);
-    mkLine(2, 'Line 3 · Helix Quarter', [2615, 60], [1, 0], 505, [['Heron Central', 40], ['Helix Plaza', 170], ['Market Row', 300], ['Heron Park', 470]], -1);
-    /* the stop's own x/y for the platform: the shelter stands at lat side*(SIDE+.6) away from the stop's s plus 24 m so it's mid-block */
-    SC.lines.forEach(L => L.S.forEach(S => { S.s += L.S.length ? 0 : 0; }));
-    /* ── the street itself: rails, track bed, poles, wire, shelters (built in 120 m pieces) ── */
-    SC.lines.forEach(L => { const P = [L.at(0, 0), L.at(L.len, 0)];
-      stripFaces(P, -1.05, 1.05, '#6a6a70', .125); [-.72, .72].forEach(r => { stripFaces(P, r - .045, r + .045, '#8a8e94', .135); }); for (let s = 4; s < L.len - 2; s += 3) { const a = L.at(s, -1.0), b = L.at(s, 1.0), c = L.at(s + .4, 1.0), d = L.at(s + .4, -1.0); flatFace([[a[0], a[1], .13], [b[0], b[1], .13], [c[0], c[1], .13], [d[0], d[1], .13]], '#4a4640'); }
-      for (let s0 = 0; s0 < L.len; s0 += 120) { const s1 = Math.min(L.len, s0 + 120), m = L.at((s0 + s1) / 2, 0), O = new Obj(), loc = (s, lat, z) => { const q = L.at(s, lat); return [q[0] - m[0], q[1] - m[1], z]; };
-        for (let s = Math.ceil(s0 / 30) * 30 + 10; s < s1; s += 30) { const [x, y] = loc(s, -L.side * 0 + (AH + .9), 0), a = loc(s, AH + .9, 5.4), b = loc(s, 0, 5.4); O.cyl(x, y, .11, 0, 5.6, '#7a7e84', { n: 6 }); O.face([[a[0], a[1], 5.3], [b[0], b[1], 5.3], [b[0], b[1], 5.4], [a[0], a[1], 5.4]], '#7a7e84'); }
-        O.face([loc(s0, -.03, 5.3), loc(s1, -.03, 5.3), loc(s1, .03, 5.34), loc(s0, .03, 5.34)], '#2a2a2e');
-        PLACES.push({ O, x: m[0], y: m[1], r: 70 }); }
-      L.S.forEach((S, i) => { const O = new Obj(), c = L.at(S.s + 22, L.side * (SIDE + .2)), q = L.at(S.s + 22, L.side * (SIDE + .2)), loc = (s, lat, z) => { const p = L.at(s, lat); return [p[0] - c[0], p[1] - c[1], z]; }, bx = (s0, s1, l0, l1, z0, z1, col, o) => { const A = loc(s0, l0, 0), B = loc(s1, l1, 0); O.box(Math.min(A[0], B[0]), Math.max(A[0], B[0]), Math.min(A[1], B[1]), Math.max(A[1], B[1]), z0, z1, col, o); };
-        bx(-4, 4, -1.1 * L.side, 1.1 * L.side, 0, .14, '#c8c4bc', { top: '#d8d4cc' }); [-3.6, 3.6].forEach(s => [-.9, .9].forEach(l => { const p = loc(s, l, 0); O.cyl(p[0], p[1], .06, 0, 2.7, '#5a6068', { n: 5 }); })); bx(-4.2, 4.2, -1.2, 1.2, 2.7, 2.85, teal, { top: '#e8eef0' }); bx(-3.6, 3.6, L.side * .85 - .05, L.side * .85 + .05, .5, 2.6, '#bcdcd8', { a: .45 }); bx(-2.4, 1.0, L.side * .5 - .2, L.side * .5 + .2, .5, .58, '#7a5a3a'); bx(-4, 4, -L.side * 1.0 - .08, -L.side * 1.0 + .08, 0, .3, '#f2c230');
-        const t = loc(0, -.2 * L.side, 3.2); O.text(t[0], t[1], 3.0, '🚋 ' + S.n.toUpperCase(), { size: .26, col: '#ffffff', bg: teal }); const t2 = loc(0, -.2 * L.side, 3.2); O.text(t2[0], t2[1], 2.5, L.nm, { size: .17, col: '#d8f0ee', bg: '#0b4a48' });
-        S.door = L.at(S.s + 22, L.side * (SIDE + .2)); S.dr = L.at(S.s + 22, 0);
-        PLACES.push({ O, x: c[0], y: c[1], r: 14 }); }); });
-    /* ── the car ── */
-    const CAR = (() => { const O = new Obj(), Ln = 13.4, W = 2.3, H = 3.3, glass = '#24343e';
-      O.box(-Ln / 2, Ln / 2, -W / 2, W / 2, .4, 1.15, teal, { top: teal }); O.box(-Ln / 2, Ln / 2, -W / 2, W / 2, 1.15, H, cream, { top: '#e8e4d8' }); O.box(-Ln / 2 + .4, Ln / 2 - .4, -W / 2 + .2, W / 2 - .2, 0, .4, '#2a2a2e'); O.box(-Ln / 2, Ln / 2, -W / 2 - .01, W / 2 + .01, 1.15, 1.3, teal, { noTop: 1 });
-      [-1, 1].forEach(sd => { const y = sd * (W / 2 + .012); for (let x = -Ln / 2 + .8; x < Ln / 2 - 1; x += 1.7) O.face([[x, y, 1.45], [x + 1.45, y, 1.45], [x + 1.45, y, 2.85], [x, y, 2.85]], glass, { n: [0, sd], glow: '#f2e8b8' }); [-3.2, 3.2].forEach(x => O.face([[x - .55, y * 1.001, .5], [x + .55, y * 1.001, .5], [x + .55, y * 1.001, 2.9], [x - .55, y * 1.001, 2.9]], '#0a5a58', { n: [0, sd], bias: .2 })); O.text(0, y * 1.002, .8, 'LAKEPORT STREETCAR', { size: .24, col: '#ffffff', face: 'y', n: [0, sd] }); });
-      [-1, 1].forEach(e => { const x = e * (Ln / 2 + .012); O.face([[x, -.95, 1.45], [x, .95, 1.45], [x, .95, 2.9], [x, -.95, 2.9]], glass, { n: [e, 0], glow: '#f2e8b8' }); [-.8, .8].forEach(y => O.face([[x, y - .13, .6], [x, y + .13, .6], [x, y + .13, .8], [x, y - .13, .8]], '#fff4d8', { n: [e, 0], glow: '#fffbe8' })); O.face([[x * 1.001, -.7, 2.95], [x * 1.001, .7, 2.95], [x * 1.001, .7, 3.2], [x * 1.001, -.7, 3.2]], '#101014', { n: [e, 0], glow: '#ffb020' }); });
-      O.box(-1.2, 1.2, -.7, .7, H, H + .15, '#7a7e84'); O.box(-.05, .05, -.5, .5, H + .15, H + 2.0, '#7a7e84'); O.box(-.6, .6, -.04, .04, H + 2.0, H + 2.06, '#2a2a2e'); return O; })();
-    const nextDir = (L, T) => (T.si + T.dir < 0 || T.si + T.dir >= L.S.length) ? -T.dir : T.dir;
-    /* the rules of the road: stop short of a red light, and never run into anything on the rails — a car crossing or stopped in the track, a pedestrian, the player's own car */
-    SC.limit = (L, T) => { const nz = L.at(T.s + T.dir * 7.4, 0), dx = L.d[0] * T.dir, dy = L.d[1] * T.dir; let w = 1e9;
-      try { if (typeof citySignalWant === 'function') w = Math.min(w, citySignalWant(nz[0], nz[1], dx, dy)); } catch (e) { }
-      const chk = (x, y, spd) => { const rx = x - nz[0], ry = y - nz[1], ahead = rx * dx + ry * dy, lat = Math.abs(rx * dy - ry * dx); if (ahead < -2 || ahead > 34 || lat > 1.7) return; w = Math.min(w, Math.max(0, (ahead - 5) * .5)); };
-      try { if (typeof CARS !== 'undefined') CARS.forEach(c => { if (c && c.x != null && !c.hide) chk(c.x, c.y); }); if (typeof DRV !== 'undefined' && typeof driving !== 'undefined' && driving) chk(DRV.x, DRV.y); if (typeof WALK !== 'undefined' && WALK.on && !WALK.inBus && !BLUE.ride) chk(WALK.x, WALK.y); } catch (e) { }
-      const other = L.trains.find(o => o !== T && (o.s - T.s) * T.dir > 0 && (o.s - T.s) * T.dir < 36); if (other) w = Math.min(w, Math.max(0, ((other.s - T.s) * T.dir - 20) * .4));   /* the car ahead on the same line */
-      return w; };
-    function step(dt) { SC.lines.forEach(L => L.trains.forEach(T => { const v0 = T.v;
-      if (T.dw > 0) { T.dw -= dt; T.v = 0; T.a = 0; if (T.dw <= 0) { T.dir = nextDir(L, T); T.si += T.dir; T.at = null; } return; }
-      const tgt = L.S[T.si].s, d = (tgt - T.s) * T.dir, lim = SC.limit(L, T), want = Math.min(SC.vmax, Math.sqrt(2 * SC.dec * Math.max(0, d - .3)), lim);
-      T.v = T.v < want ? Math.min(want, T.v + SC.acc * dt) : Math.max(want, T.v - (lim < 1e8 ? 4.2 : 2.2) * dt); T.lim = lim < 1e8 ? lim : null; T.s += T.v * dt * T.dir; T.a = dt > 0 ? (T.v - v0) / dt : 0; if (d < .4 && T.v < .3) { T.s = tgt; T.v = 0; T.dw = SC.dwell; T.at = T.si; } }));
-      const R = BLUE.ride; if (!R || !R.sc) return; const L = SC.lines[R.line];
-      if (!R.on) { const T = L.trains.find(T => T.at === R.from && T.dw > 0 && (T.si === R.from) && nextDir(L, T) === Math.sign(L.S[R.to].s - L.S[R.from].s)); if (T) { R.on = T; say(`🚋 The streetcar rings in to ${L.S[R.from].n} — you step aboard.`); } return; }
-      const T = R.on, c = L.at(T.s, 0); WALK.x = c[0]; WALK.y = c[1]; WALK.z = .45; WALK.face = Math.atan2(L.d[1] * T.dir, L.d[0] * T.dir);
-      if (T.at === R.to) { const S = L.S[R.to]; BLUE.ride = null; WALK.x = S.door[0]; WALK.y = S.door[1]; WALK.z = 0; say(`🚋 ${S.n} — you step off the streetcar.`); try { walkHud(); } catch (e) { } } }
-    const things = () => { const out = []; SC.lines.forEach(L => L.trains.forEach(T => { const c = L.at(T.s, 0); out.push([CAR, c[0], c[1], Math.atan2(L.d[1] * T.dir, L.d[0] * T.dir), .14]); })); return out; };
-    const spot = () => { if (!WALK.on || WALK.inBus || BLUE.ride) return null; for (const L of SC.lines) for (let i = 0; i < L.S.length; i++) { const S = L.S[i]; if (Math.hypot(WALK.x - S.door[0], WALK.y - S.door[1]) < 7) return { i, sc: 1, line: L.id, t: `🚋 ${L.nm} · ${S.n} — press E to choose where you are going.` }; } return null; };
-    const open = sp => { const el = document.getElementById('wshop'); if (!el) return; el.hidden = false; const L = SC.lines[sp.line], S = L.S[sp.i];
-      el.innerHTML = `<div style="border:1px solid #0f7a78;border-radius:8px;padding:8px;background:#0a1e1e"><b>🚋 ${L.nm} · ${S.n}</b><div style="color:#9ac8c4;font-size:12px;margin:4px 0">Where to? You board the next car that way.${S.tr ? ' <i>Change here for the other line.</i>' : ''}</div>` + L.S.map((T, j) => j === sp.i ? '' : `<button onclick="scGo(${sp.line},${sp.i},${j})" style="margin:2px;padding:3px 7px;font-size:12px;border-radius:6px;border:1px solid #0f7a78;background:#0f2a2a;color:#e8f4f2">${T.n}</button>`).join('') + `<div style="margin-top:6px"><button onclick="document.getElementById('wshop').hidden=true" style="margin:2px;padding:3px 7px;font-size:12px;border-radius:6px;border:1px solid #3a4a5a;background:#1c2630;color:#e8eef4">Not now</button></div></div>`; };
-    window.scGo = (line, from, to) => { document.getElementById('wshop').hidden = true; const L = SC.lines[line], S = L.S[from]; BLUE.ride = { sc: 1, line, from, to, on: null }; say(`🚋 On the platform at ${S.n}. The next car toward ${L.S[to].n} — wait for it here.`); const p = L.at(S.s, L.side * (SIDE + .2)); WALK.x = S.door[0]; WALK.y = S.door[1]; WALK.z = 0; };
-    { const bs = blueStep, bt = blueThings, bp = blueSpot, bo = blueOpen, bx = typeof blueRideTxt === 'function' ? blueRideTxt : null;
-      blueStep = dt => { const R = BLUE.ride, mine = R && R.sc; if (mine) BLUE.ride = null; bs(dt); if (mine && !BLUE.ride) BLUE.ride = R; try { step(dt); } catch (e) { warn('step', e); } };
-      blueThings = () => bt().concat(things()); blueSpot = () => bp() || spot(); blueOpen = sp => sp && sp.sc ? open(sp) : bo(sp);
-      if (bx) blueRideTxt = () => { const R = BLUE.ride; if (R && R.sc) { const L = SC.lines[R.line], nm = L.S[R.to].n; return R.on ? `🚋 On the streetcar to ${nm}.` : `🚋 At ${L.S[R.from].n}, waiting for the streetcar toward ${nm}.`; } return bx(); }; }
-    try { if (typeof CSTDESTS !== 'undefined') SC.lines.forEach(L => L.S.forEach(S => CSTDESTS.push(['🚋 Lakeport streetcar · ' + S.n, S.door[0], S.door[1]]))); } catch (e) { }
   } catch (e) { warn('init', e); }
 })();
 
@@ -36669,10 +36602,14 @@ window.HSL_PHOTOS=window.HSL_PHOTOS||{};const run=()=>{try{if(!window.AURELIA||!
   const KINDS = ['sedan', 'suv', 'hatch', 'pickup', 'taxi', 'van'];
   try { VSHM.clear(); PCAR.clear(); PKMODEL.clear(); } catch (e) { }
   /* the swap of the cars already out there: a few a tick, one new model at most per tick, so no big freeze */
-  let idx = 0, ver = 0;
-  setInterval(() => { try { if (document.hidden) return; const t0 = performance.now(); let n = 0;
-    for (let k = 0; k < CARS.length && n < 30 && performance.now() - t0 < 40; k++) { idx = (idx + 1) % CARS.length; const c = CARS[idx]; if (!c || c.rmw || c.rmwOnly || !KINDS.includes(c.kind) || !c.path || c.ghost || c.caught || c.crash || c.mvp || c.plow || c.pkd || c.lc > 0 || c.from) continue;
-      const nc = makeCar(c.kind, c.col, c.path, c.off, c.dir, c.s); nc.rmwOnly = 1; ['x', 'y', 'h', 'v', 'id'].forEach(f => { if (c[f] !== undefined) nc[f] = c[f]; }); CARS[idx] = nc; try { carPose(nc); } catch (e) { } n++; }
+  let idx = 0, ver = 0; const BK = new Map(), NEAR = 110, FAR = 170;   /* RMW cars up close (under 110 m), the plain low-face car beyond 170 m: a RMW car is ~2,900 faces, the plain one ~110 */
+  const blockM = (kind, col) => { const k = kind + '|' + col; let m = BK.get(k); if (!m) { m = RMWK.orig[kind](col); BK.set(k, m); } return m; };
+  setInterval(() => { try { if (document.hidden) return; const t0 = performance.now(); let n = 0, ex = 0, ey = 0; try { ex = PPL.eye[0]; ey = PPL.eye[1]; } catch (e) { ex = DRV.x; ey = DRV.y; }
+    for (let k = 0; k < CARS.length && n < 24 && performance.now() - t0 < 30; k++) { idx = (idx + 1) % CARS.length; const c = CARS[idx]; if (!c || c.rmw || !KINDS.includes(c.kind) || !c.path || c.ghost || c.caught || c.crash || c.mvp || c.plow || c.pkd || c.lc > 0 || c.from) continue;
+      const d = Math.hypot(c.x - ex, c.y - ey), isB = !!c.blk; if (!(isB ? d <= NEAR : d >= FAR)) continue;
+      const nc = makeCar(c.kind, c.col, c.path, c.off, c.dir, c.s); nc.rmwOnly = 1;
+      if (!isB) { const m = blockM(c.kind, c.col); Object.assign(nc, m); nc.shm = 1; nc.len = m.fo + m.ro; nc.af = m.af != null ? m.af : m.fo * .62; nc.ar = m.ar != null ? m.ar : -m.ro * .62; nc.blk = 1; }
+      ['x', 'y', 'h', 'v', 'id'].forEach(f => { if (c[f] !== undefined) nc[f] = c[f]; }); CARS[idx] = nc; try { carPose(nc); } catch (e) { } n++; }
     ver++; } catch (e) { } }, 400);
   window.RMWONLY = { k: RMWK };
 } catch (e) { try { console.error('[rmwonly]', e); } catch (e2) { } } })();
