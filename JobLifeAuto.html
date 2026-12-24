@@ -37570,6 +37570,16 @@ window.CF_TRACKS = [
   if (typeof mtAdvance === 'function') { const m0 = mtAdvance; mtAdvance = function () { if (window.NOBUILD) return false; return m0.apply(this, arguments); }; }
 } catch (e) { try { console.error('[nobuild]', e); } catch (e2) { } } })();
 
+/* ── NO TRUCKS DOWNTOWN: box trucks, semis, garbage and delivery trucks are kept off downtown Riverton's streets (x −40…580, y −1080…−420). One that drives in is quietly taken off the road once it is more than 70 m from you; fire, police, ambulance and tow keep their right of way. window.NOTRUCKS = false turns the ban off. ── */
+(function () { try {
+  if (typeof CARS === 'undefined') return;
+  window.NOTRUCKS = true;
+  const KEEP = /fire|engine|ems|ambul|police|patrol|^pd$|tow|rescue|escort/i, TRK = /box|semi|garbage|mail|delivery|move|dump|tanker|plow|truck|cement|trailer/i;
+  setInterval(() => { try { if (!window.NOTRUCKS || document.hidden) return; let ex = 0, ey = 0; try { ex = PPL.eye[0]; ey = PPL.eye[1]; } catch (e) { ex = DRV.x; ey = DRV.y; }
+    for (let i = CARS.length - 1; i >= 0; i--) { const c = CARS[i]; if (!c || c.rmw || c.mvp || c.crash || c.caught || c.police || c.pd || KEEP.test(String(c.kind) + '|' + String(c.type || ''))) continue;
+      if (!(c.truck || TRK.test(String(c.kind)))) continue; if (c.x < -40 || c.x > 580 || c.y < -1080 || c.y > -420) continue; if (Math.hypot(c.x - ex, c.y - ey) < 70) continue; CARS.splice(i, 1); } } catch (e) { } }, 500);
+} catch (e) { try { console.error('[notrucks]', e); } catch (e2) { } } })();
+
 /*FARMEND*/
 </script>
 </body></html>
