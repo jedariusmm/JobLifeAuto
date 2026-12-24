@@ -6807,7 +6807,7 @@ function gtaFlush(ctx, Q) {
     for (const [p, g] of L) if (g.cas) { ctx.lineCap = g.bt ? 'butt' : 'round'; ctx.strokeStyle = GTN(g.cas, 'C'); ctx.lineWidth = g.cw; ctx.stroke(p); }
     for (const [p, g] of L) { ctx.lineCap = g.bt ? 'butt' : 'round'; ctx.strokeStyle = GTN(g.col, 'F'); ctx.lineWidth = g.w; ctx.stroke(p); } }
   ctx.restore(); }
-function drawMap() { const ctx = MAPX.c || C.getContext('2d'), w = C.clientWidth, hh = C.clientHeight, BG = MAPX.big, H = BG ? BG.H : Math.min(198, hh * .33), W = BG ? BG.W : H, x0 = BG ? BG.x0 : 12, y0 = BG ? BG.y0 : hh - H - 12, R = BG ? BG.R : (MAPX.R || 700), sc = H / (2 * R), cx = BG ? BG.cx : (window.MM ? MM.cx() : DRV.x), cy = BG ? BG.cy : (window.MM ? MM.cy() : DRV.y), M = (x, y) => [x0 + W / 2 + (x - cx) * sc, y0 + H / 2 - (y - cy) * sc];
+function drawMap() { const ctx = MAPX.c || C.getContext('2d'), w = C.clientWidth, hh = C.clientHeight, BG = MAPX.big, H = BG ? BG.H : (window.__PHONE ? Math.min(128, hh * .24) : Math.min(198, hh * .33)), W = BG ? BG.W : H, x0 = BG ? BG.x0 : 12, y0 = BG ? BG.y0 : hh - H - 12, R = BG ? BG.R : (MAPX.R || 700), sc = H / (2 * R), cx = BG ? BG.cx : (window.MM ? MM.cx() : DRV.x), cy = BG ? BG.cy : (window.MM ? MM.cy() : DRV.y), M = (x, y) => [x0 + W / 2 + (x - cx) * sc, y0 + H / 2 - (y - cy) * sc];
   const Rc = Math.max(W, H) / (2 * sc), vx0 = cx - Rc * 1.15, vx1 = cx + Rc * 1.15, vy0 = cy - Rc * 1.15, vy1 = cy + Rc * 1.15;   /* only the pieces of each line in sight: every road out to Key West traced point by point, every time, was most of the map's cost */
   const GQ = [], line = (P, col, lw, dash) => { const gs = BG && !dash ? gtaStyle(col, lw, sc) : null; if (gs && gs.skip) return; const T = gs ? new Path2D() : ctx; let open = false, any = false, pr = null; for (const p of P) { if (pr && Math.max(pr[0], p[0]) >= vx0 && Math.min(pr[0], p[0]) <= vx1 && Math.max(pr[1], p[1]) >= vy0 && Math.min(pr[1], p[1]) <= vy1) { if (!any) { any = true; if (!gs) ctx.beginPath(); } if (!open) { const a = M(pr[0], pr[1]); T.moveTo(a[0], a[1]); open = true; } const b = M(p[0], p[1]); T.lineTo(b[0], b[1]); } else open = false; pr = p; }
     if (any) { if (gs) GQ.push([T, gs]); else { ctx.strokeStyle = (BG && dash && ({ '#8a7a6a': '#7b7168', '#ffffff': '#8a6ad8' })[col]) || col; ctx.lineWidth = lw; ctx.setLineDash(dash || []); ctx.stroke(); ctx.setLineDash([]); } } };
@@ -6819,7 +6819,7 @@ function drawMap() { const ctx = MAPX.c || C.getContext('2d'), w = C.clientWidth
   [[0, RIVER.y(0)], [-220, RIVER.y(-220)], [1300, RIVER.y(1300)]].forEach(([x, y]) => line([[x, y - RIVER.hw - 6], [x, y + RIVER.hw + 6]], '#f2ece2', 3.5));
   if (BG) window.__gtaDbg = { roads: GQ.length, cx, cy, R, sc, W, H };
   gtaFlush(ctx, GQ);
-  CITY.X.forEach(X => { const p = M(X.x, X.y), st = sigState('ns', CITY.t, X); ctx.fillStyle = st === 'g' ? '#3ad85a' : st === 'y' ? '#ffb020' : '#ff3020'; ctx.fillRect(p[0] - 1.5, p[1] - 1.5, 3, 3); });
+  /* (no traffic light dots on the map) */
   const q = M(520, 160); ctx.fillStyle = TRAIN.active ? '#ff3020' : '#f2f2ee'; ctx.fillRect(q[0] - 2.5, q[1] - 2.5, 5, 5);
   ctx.font = '700 8px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; if (BUS.garbage) { line(SWAY, '#8a8a90', 1.8); const p = M(...GYARD.tip); ctx.fillStyle = '#2a8a4a'; ctx.fillRect(p[0] - 5, p[1] - 5, 10, 10); ctx.fillStyle = '#fff'; ctx.fillText('T', p[0], p[1] + .5); CARTS.forEach(ct => { if (!ct.full) return; const q = M(ct.x, ct.y); ctx.fillStyle = '#5ad07a'; ctx.fillRect(q[0] - 1, q[1] - 1, 2, 2); }); } else if (BUS.mail) { const p = M(...PO.dock); ctx.fillStyle = '#1e3a6a'; ctx.fillRect(p[0] - 5, p[1] - 5, 10, 10); ctx.fillStyle = '#fff'; ctx.fillText('P', p[0], p[1] + .5); MBOX.forEach(b => { if (!hasMail(b) && !b.parcel) return; const q = M(b.x, b.y); ctx.fillStyle = b.parcel ? '#c89868' : b.flag ? '#ff5040' : '#f2f2ee'; ctx.fillRect(q[0] - 1, q[1] - 1, 2, 2); }); } else if (BUS.transit) TSTN.forEach(st => { const p = M(...st.P); ctx.fillStyle = '#0f9aaa'; ctx.fillRect(p[0] - 5, p[1] - 5, 10, 10); ctx.fillStyle = '#fff'; ctx.fillText(st.id, p[0], p[1] + .5); }); else if (BUS.coach) CSTN.forEach(st => { const p = M(...st.P); ctx.fillStyle = '#4a9aff'; ctx.fillRect(p[0] - 5, p[1] - 5, 10, 10); ctx.fillStyle = '#fff'; ctx.fillText(st.id, p[0], p[1] + .5); }); else ROUTE.forEach(r => { const p = M(...r.P); ctx.fillStyle = r.kids ? '#f7b500' : '#5a6a5a'; ctx.beginPath(); ctx.arc(p[0], p[1], 5, 0, 6.283); ctx.fill(); ctx.fillStyle = '#1a1a1a'; ctx.fillText(r.id, p[0], p[1] + .5); });
   if (BUS.amb) { const cl = p => [Math.max(x0 + 5, Math.min(x0 + W - 5, p[0])), Math.max(y0 + 5, Math.min(y0 + H - 5, p[1]))], h = cl(M(...HOSP.door)); ctx.fillStyle = '#c8201a'; ctx.fillRect(h[0] - 5, h[1] - 5, 10, 10); ctx.fillStyle = '#fff'; ctx.fillText('H', h[0], h[1] + .5); const c = DRV.am.call; if (c && c.state === 'waiting' && Math.floor(performance.now() / 400) % 2) { const p = cl(M(...c.b.walk)); ctx.fillStyle = '#ff3a30'; ctx.fillRect(p[0] - 5, p[1] - 1.6, 10, 3.2); ctx.fillRect(p[0] - 1.6, p[1] - 5, 3.2, 10); } }   /* the hospital; the call, flashing, held at the map's edge when it is off it */
@@ -6831,7 +6831,7 @@ function drawMap() { const ctx = MAPX.c || C.getContext('2d'), w = C.clientWidth
   [].forEach(cc => { const p = M(cc.x, cc.y);   /* (no AI traffic dots on the map) */  ctx.fillStyle = '#c8c8c8'; ctx.fillRect(p[0] - 1, p[1] - 1, 2, 2); }); const P = (planOf())[DRV.planI || 0]; if (P) { const p = M(...P.at); ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, 6.283); ctx.stroke(); }
   if (WALK.on && !WALK.inBus && !MAPX.ownArrow) { const p = M(WALK.x, WALK.y); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(p[0], p[1], 3, 0, 6.283); ctx.fill(); }
   if (!BG) { ctx.font = '700 9px system-ui'; ctx.fillStyle = '#b8c8d8'; [['MAPLE VALLEY', 260, 160], ['OAK HILLS', 150, 780], ['RIVERTON', 270, -560], ['MAPLE RIVER', 700, RIVER.y(700)], ['ROUTE 9 BELTWAY', 520, -1225], ['ROUTE 9 BELTWAY', -255, 520], ['WASHINGTON DC', ...dcW(-1859, 700)], ...(RT1.P ? [['ROUTE 1', ...RT1.P[Math.floor(RT1.P.length * .93)]]] : []), ...(DCMAPC.i9 ? [['I-95', ...DCMAPC.i9[0].P[Math.floor(DCMAPC.i9[0].P.length * .85)]]] : [])].forEach(([t, x, y]) => { const p = M(x, y); if (MAPX.rot) (MAPX.labs || (MAPX.labs = [])).push([t, x, y]); else ctx.fillText(t, p[0], p[1]); }); }
-  OTHERS.forEach(o => { const p = M(o.x, o.y), g = [Math.cos(o.h), -Math.sin(o.h)]; ctx.fillStyle = o.col; ctx.beginPath(); ctx.moveTo(p[0] + g[0] * 7, p[1] + g[1] * 7); ctx.lineTo(p[0] - g[0] * 4 - g[1] * 3.5, p[1] - g[1] * 4 + g[0] * 3.5); ctx.lineTo(p[0] - g[0] * 4 + g[1] * 3.5, p[1] - g[1] * 4 - g[0] * 3.5); ctx.closePath(); ctx.fill(); });
+  OTHERS.forEach(o => { if (o.kind !== 'peer') return; /* (no AI bus drivers on the map: only your friends) */ const p = M(o.x, o.y), g = [Math.cos(o.h), -Math.sin(o.h)]; ctx.fillStyle = o.col; ctx.beginPath(); ctx.moveTo(p[0] + g[0] * 7, p[1] + g[1] * 7); ctx.lineTo(p[0] - g[0] * 4 - g[1] * 3.5, p[1] - g[1] * 4 + g[0] * 3.5); ctx.lineTo(p[0] - g[0] * 4 + g[1] * 3.5, p[1] - g[1] * 4 - g[0] * 3.5); ctx.closePath(); ctx.fill(); });
   if (DRV.nav) { const N = DRV.nav; { const P = N.path; let lo = 0, hi = P.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m][2] < N.s - 5) lo = m; else hi = m; } const Q = []; for (let i = lo; i < P.length && P[i][2] <= N.end && Q.length < 400; i++) Q.push(P[i]); line(Q, '#a855f7', 3); } const p = M(N.tx, N.ty); ctx.fillStyle = '#a855f7'; ctx.beginPath(); ctx.arc(p[0], p[1], 5, 0, 6.283); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText('★', p[0], p[1] + .5); }   // the route ahead, the destination
   const b = M(DRV.x, DRV.y), f = [Math.cos(DRV.h), -Math.sin(DRV.h)]; if (BG || MAPX.ownArrow) { b[0] = b[1] = -1e5; } ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.moveTo(b[0] + f[0] * 8, b[1] + f[1] * 8); ctx.lineTo(b[0] - f[0] * 5 - f[1] * 4, b[1] - f[1] * 5 + f[0] * 4); ctx.lineTo(b[0] - f[0] * 5 + f[1] * 4, b[1] - f[1] * 5 - f[0] * 4); ctx.closePath(); ctx.fill();
   ctx.restore(); cstTrip(ctx, x0, y0 - 28, W); ctx.fillStyle = '#e8eef4'; ctx.textAlign = 'left'; ctx.font = '700 9px system-ui'; (MAPX.ownTitle ? { fillText: t => { MAPX.title = t; } } : ctx).fillText((BUS.coach ? 'MAPLE LINES 7207 · ' : BUS.transit ? 'ROUTE 15 · ' : BUS.garbage ? 'SANITATION 12 · ' : BUS.police ? 'UNIT 12 · ' : BUS.party ? 'RIVERTON NIGHTS · ' : BUS.prison ? 'CORRECTIONS DOC 14 · ' : BUS.airport ? 'AIRPORT EXPRESS · ' : BUS.fire ? 'ENGINE 1 · ' : BUS.amb ? 'MEDIC 7 · ' : BUS.mail ? 'RIVERTON POST 207 · ' : BUS.school ? 'ROUTE 42 · ' : BUS.rmw ? ((BUS.rmd && BUS.rmd.name) || 'RMW').toUpperCase() + ' · ' : '') + ROADNAME(DRV.x, DRV.y, DRV.h), x0 + 5, y0 + 9); }
@@ -9477,18 +9477,20 @@ function rsaStep(dt) { const V = RSA.V; if (!V) return; const S = DRV;
   if (V.ph === 'there') { V.t += dt; if (V.t > 8) { const ev = BUS.fuel !== 'diesel'; if (ev) S.soc = Math.max(S.soc || 0, (BUS.PACK || PACK) * .15); else S.fuel = Math.max(S.fuel || 0, (BUS.TANK || TANK) * .15); S.hazard = false;
       say(`✅ ${ev ? 'Charged to 15%' : 'Fuel in: 15% of a tank'} — enough to reach ${ev ? 'a charger' : 'a pump'}. ${S.eng ? '' : (ev ? 'Power her on' : 'Start her up') + ' and go.'}`); const [hx, hy] = jamFrom(V.base), r = gpsRoute(V.x, V.y, V.h, hx, hy) || gpsRoute(V.x, V.y, V.h + Math.PI, hx, hy); if (r) { V.P = r.path; V.end = r.end; V.s = 0; V.v = 0; V.ph = 'back'; } else RSA.V = null; renderHud(); } }
   if (V.ph === 'back' && (jamDrive(V, dt, V.end - 2) || Math.hypot(V.x - S.x, V.y - S.y) > 900)) { RSA.V = null; renderHud(); } }   // home again, or out of sight down the road
+/* gridlock notices only when you are near the jam (within 250 m of it) */
+const jamSay = m => { try { const J = JAM.at, E = WALK.on && !WALK.inBus ? WALK : DRV; if (J && Math.hypot(J.x - E.x, J.y - E.y) < 250) say(m); } catch (e) { } };
 function jamStep(dt) { const J = JAM.at;
   if (!J && (JAM.ck -= dt) <= 0) { JAM.ck = 3; const S = CARS.filter(c => c.stT > 90 && c.kind !== 'garbage' && c.kind !== 'mail' && !c.caught);
     for (const c of S) { const G = S.filter(o => Math.hypot(o.x - c.x, o.y - c.y) < 45); if (G.length < 3) continue; const x = G.reduce((a, o) => a + o.x, 0) / G.length, y = G.reduce((a, o) => a + o.y, 0) / G.length;
-      JAM.at = { x, y, name: ROADNAME(x, y) || 'the road', ph: 'coming', t: 0, axis: 0 }; JAM.V = [jamGo('PD', PSTN.P, x, y), jamGo('TW', TDROP, x, y)]; say(`🚓 Gridlock on ${JAM.at.name}: ${G.length} cars stuck. A police car and a tow truck are on the way.`); break; } }
+      JAM.at = { x, y, name: ROADNAME(x, y) || 'the road', ph: 'coming', t: 0, axis: 0 }; JAM.V = [jamGo('PD', PSTN.P, x, y), jamGo('TW', TDROP, x, y)]; jamSay(`🚓 Gridlock on ${JAM.at.name}: ${G.length} cars stuck. A police car and a tow truck are on the way.`); break; } }
   if (!JAM.at && !JAM.V.length) return;
   JAM.V.forEach((V, i) => { if (V.ph === 'go' && jamDrive(V, dt, V.end - 14 - i * 12)) V.ph = 'there'; if (V.ph === 'back' && jamDrive(V, dt, V.end - 2)) V.ph = 'home'; });
   JAM.V = JAM.V.filter(V => V.ph !== 'home');
   if (!J) return; J.t += dt; const here = CARS.filter(c => Math.hypot(c.x - J.x, c.y - J.y) < 50 && c.stT > 20);
-  if (J.ph === 'coming' && JAM.V.some(V => V.type === 'PD' && V.ph === 'there')) { J.ph = 'clear'; J.t = 0; say(`👮 The officer is out on ${J.name}, waving the traffic through.`); }
+  if (J.ph === 'coming' && JAM.V.some(V => V.type === 'PD' && V.ph === 'there')) { J.ph = 'clear'; J.t = 0; jamSay(`👮 The officer is out on ${J.name}, waving the traffic through.`); }
   if (J.ph === 'clear') { if ((J.wv = (J.wv || 0) - dt) <= 0) { J.wv = 8; J.axis = 1 - J.axis; here.forEach(c => { if ((Math.abs(Math.cos(c.h)) > .7) === !!J.axis) c.wave = 7; }); }   // one way for 8 s, then the other
     if (J.t > 40) here.forEach(c => { if (c.stT > 60) { c.s += 260 * c.dir; c.v = 0; c.stT = 0; J.towed = (J.towed || 0) + 1; } });   // still stuck: the tow takes her away
-    if (!here.length && J.t > 10) { say(`✅ ${J.name} is moving again${J.towed ? ` — the tow took ${J.towed} away` : ''}. The police and the tow head back.`); JAM.at = null; JAM.ck = 30;
+    if (!here.length && J.t > 10) { jamSay(`✅ ${J.name} is moving again${J.towed ? ` — the tow took ${J.towed} away` : ''}. The police and the tow head back.`); JAM.at = null; JAM.ck = 30;
       JAM.V.forEach(V => { const [hx, hy] = jamFrom(V.home), r = gpsRoute(V.x, V.y, V.h, hx, hy) || gpsRoute(V.x, V.y, V.h + Math.PI, hx, hy); if (r) { V.P = r.path; V.end = r.end; V.s = 0; V.v = 0; V.ph = 'back'; } else V.ph = 'home'; }); } } }
 
 /* ════════ At the controls of the freight: Maple Valley Rail's branch line, the yard to the interchange and back ════════
@@ -11789,6 +11791,7 @@ function gpsStep(S, dt) { const N = S.nav; if (!N) return; if (!rmHas('gps') && 
   if (rem < 10 && !S.auto) return gpsEnd(`🧭 You have arrived: ${N.name}.`);
   N.ui -= dt; if (N.ui <= 0) { N.ui = .25; let b = document.getElementById('gpsban'); if (!b) { b = document.createElement('div'); b.id = 'gpsban'; b.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:30;background:#2a1044;color:#fff;border:2px solid #a855f7;border-radius:10px;padding:6px 14px;font:600 14px system-ui;pointer-events:none;max-width:90vw;text-align:center'; document.body.appendChild(b); }
     const ft = m => m >= 1609 * .2 ? (m / 1609).toFixed(1) + ' mi' : Math.max(0, Math.round(m * 3.281 / 10) * 10) + ' ft', a = nx ? (nx.ramp && Math.abs(nx.t) < .55 ? '↗ Take the ramp:' : Math.abs(nx.t) < .55 ? '⬆ Continue onto' : nx.t > 1.9 ? '↩ Sharp left onto' : nx.t > 0 ? '⬅ Turn left onto' : nx.t < -1.9 ? '↪ Sharp right onto' : '➡ Turn right onto') : '';
+    if (window.__PHONE) { const ar = nx ? (a.trim().split(' ')[0] || '⬆') : '⬆'; b.style.cssText = 'position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:30;color:#fff;font:700 56px system-ui;text-shadow:0 2px 8px #000,0 0 14px #a855f7;pointer-events:none'; b.innerHTML = ar; b.hidden = false; return; }   /* (on a phone the GPS is just an arrow) */
     b.innerHTML = `${nx ? `<b>${a} ${nx.road}</b> in ${ft(nx.s - N.s)}` : `<b>⬆ ${N.name}</b> ahead`}<br><span style="font-weight:400;color:#e4ccff">${ft(rem)} to ${N.name}${S.auto ? ' · 🤖 autopilot driving' : ''}</span>`; b.hidden = false; } }
 function gpsAuto(S) { const N = S.nav, A = S.auto; if (!N || !A || A.P === N.path) return; A.P = N.path; A.dir = 1; A.off = 0; A.s = N.s; }   // with a route, the autopilot drives the route's own line
 /* the autopilot: she takes the road you are on and drives it — in her lane, at the limit, round the bends, stopping for the car ahead, for red lights and stop signs; touch the wheel or the brake and she hands back */
@@ -18663,7 +18666,7 @@ CSTEXT.push({ match: k => k === 'nwlRd', build: nwlBuild, want: (x, y, n, want) 
 CSTDESTS.push(['✈️ New Willow International Airport (Maple Air)', NWA.X, NWA.Y + 244], ['🛣️ Exit 27 · New Willow Airport (Route 33)', ...cstAt(NWA.sj - 400, 14.3).slice(0, 2)]);
 /* the minimap: drawn afresh 15 times a second, and between those shown from the last drawing — at the map's scale nothing on it moves a pixel in between */
 { const MC = document.createElement('canvas'), mx = MC.getContext('2d'), d0 = drawMap; let last = -1, box = null;   /* (drawn straight onto its own sheet, never read back off the screen: reading the screen waits for the GPU) */
-  drawMap = function () { if (MAPX.big) return d0.apply(this, arguments); if (window.MM && MM.hide) { MM.idle(); return; } const now = performance.now(), dpr = window.devicePixelRatio || 1, hh = C.clientHeight, H = Math.min(198, hh * .33), b = [10, hh - H - 44, H + 4, H + 34], same = box && b.every((v, i) => v === box[i]);
+  drawMap = function () { if (MAPX.big) return d0.apply(this, arguments); if (window.MM && MM.hide) { MM.idle(); return; } const now = performance.now(), dpr = window.devicePixelRatio || 1, hh = C.clientHeight, H = (window.__PHONE ? Math.min(128, hh * .24) : Math.min(198, hh * .33)), b = [10, hh - H - 44, H + 4, H + 34], same = box && b.every((v, i) => v === box[i]);
     if (window.MM) MM.pre(); if (!same || MAPX.dirty || now - last >= (MAPX.ivl || 130)) { last = now; box = b; MAPX.dirty = false; if (window.MM) MM.baked(); MC.width = Math.round(b[2] * dpr); MC.height = Math.round(b[3] * dpr); mx.setTransform(dpr, 0, 0, dpr, -b[0] * dpr, -b[1] * dpr); mx.clearRect(b[0], b[1], b[2], b[3]); MAPX.c = mx; try { d0.apply(this, arguments); } finally { MAPX.c = null; if (window.MM) MM.post(); } }
     if (window.MM) MM.blit(ctx, MC, b, H, dpr); else ctx.drawImage(MC, b[0], b[1], b[2], b[3]); }; }
 
@@ -23634,51 +23637,77 @@ try { const E2 = CITY.SH + CITY.SS;
 } catch (e) { console.warn('Southgate', e); }
 
 /* ── 2nd St, West End, gentrified: rows of townhouses (three styles, after the designs the player picked) instead of single-family houses; each design is a row of four units, 22 m wide, three storeys ── */
-function townDesign(sty, seed) { const O = new Obj(), UW = 5.5, Y0 = 5.2, Y1 = 15.2, H1 = 3.2, H2 = 6.3, H3 = 9.4;
+function townDesign(sty, seed) { const O = new Obj(), UW = 5.5, WD = 22, Y0 = 5.2, Y1 = 15.2, T = .3, H1 = 3.2, H2 = 6.3, H3 = 9.4, fmc = sty === 1 ? '#e8e6e0' : '#26282c';
   const fr = (x0, x1, z0, z1, col, o) => O.face([[x0, Y0 - .02, z0], [x1, Y0 - .02, z0], [x1, Y0 - .02, z1], [x0, Y0 - .02, z1]], col, Object.assign({ n: [0, -1], bias: .1 }, o || {}));
-  const win = (x0, x1, z0, z1, frame, lit) => { fr(x0 - .1, x1 + .1, z0 - .1, z1 + .1, frame, { bias: .12 }); fr(x0, x1, z0, z1, lit ? '#f4d28a' : '#8fa6bc', lit ? { bias: .14, glow: '#f0c878' } : { bias: .14 }); if (x1 - x0 > 1.8) fr((x0 + x1) / 2 - .04, (x0 + x1) / 2 + .04, z0, z1, frame, { bias: .16 }); };
-  const rail = (x0, x1, z, col) => { O.box(x0, x1, Y0 - 1.3, Y0, z - .22, z, '#3a3a3e', { top: '#4a4a4e' }); O.box(x0, x1, Y0 - 1.3, Y0 - 1.22, z, z + 1.0, col, { noTop: 1, a: .6 }); O.box(x0, x1, Y0 - 1.3, Y0 - 1.2, z + .96, z + 1.04, col); for (let x = x0 + .2; x < x1; x += 1.3) O.box(x, x + .07, Y0 - 1.3, Y0 - 1.22, z, z + 1.0, col, { noTop: 1 }); };
   const gnd = (x0, x1, y0, y1, z, col) => O.face([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], col);
-  for (let x = 0, i = 0; x < 22; x += 2.2, i++) gnd(x, x + 2.2, 1.6, 16, .05, i % 2 ? '#6a9a4a' : '#73a352'); gnd(0, 22, 1.6, 2.4, .08, '#c8c4bc');
-  for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW, xm = (x0 + x1) / 2; gnd(xm - 1.0, xm + 1.0, 2.4, Y0, .085, '#b4b0a8'); }
-  O.box(0, 22, Y0 - .1, Y1, 0, .5, '#6a6862', { top: '#6a6862' });
-  if (sty === 0) {   /* brick and white stucco, flat roofs, balconies, big windows */
-    for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW, brick = (u + seed) % 2 === 0, wall = brick ? '#a85a42' : '#ecebe6', fm = '#26282c';
-      O.box(x0, x1, Y0, Y1, .5, H3, wall, { top: '#5a5a5e' }); if (brick) for (let z = .9; z < H3 - .3; z += .45) fr(x0, x1, z, z + .04, '#8a4632', { bias: .06 });
-      if (!brick) O.box(x0 + .2, x1 - .2, Y0 - .5, Y0, H1, H3, wall);   /* the stucco block stands proud of the brick */
-      O.box(x0 - .02, x1 + .02, Y0 - .12, Y1, H3, H3 + .6, wall, { top: '#c8c6c0' });
-      win(x0 + 1.0, x1 - 1.0, .6 + 0, 2.9, fm, (u + seed) % 3 !== 0); win(x0 + .9, x1 - .9, H1 + .9, H2 - .5, fm, (u * 2 + seed) % 3 !== 1); win(x0 + .9, x1 - .9, H2 + .9, H3 - .5, fm, (u + seed) % 3 !== 2);
-      if (brick) rail(x0 + .1, x1 - .1, H1 + .02, '#2a2c30'); if (u % 2 === seed % 2) O.box(x0 + 1.6, x0 + 3.8, Y0 + 2.5, Y0 + 5, H3 + .6, H3 + 2.7, '#e6e4de', { top: '#c8c6c0' }); }
-  } else if (sty === 1) {   /* white, dark mansard with dormers, garages below, balconies and tall windows */
-    for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW, xm = (x0 + x1) / 2, fm = '#f4f2ec';
-      O.box(x0, x1, Y0, Y1, .5, H3, '#f1efe9', { noTop: 1 }); O.box(x0 - .05, x1 + .05, Y0 - .15, Y0 + .1, H1 - .15, H1 + .1, fm); O.box(x0 - .05, x1 + .05, Y0 - .15, Y0 + .1, H2 - .15, H2 + .1, fm);
-      fr(x0 + 1.1, x1 - 1.1, .5, 2.7, '#2c2e34', { bias: .12 }); O.glowDot(xm, Y0 - .25, 3.0, .22, '#ffe8b0');
-      [x0 + 1.0, x1 - 2.0].forEach((wx, j) => { win(wx, wx + 1.0, H1 + .7, H2 - .5, '#e8e6e0', (u + j + seed) % 2); win(wx, wx + 1.0, H2 + .6, H3 - .5, '#e8e6e0', (u + j) % 3 !== 0); });
-      if ((u + seed) % 2) rail(x0 + .7, x1 - .7, H1 + .02, '#2c2e34');
-      const za = H3, zb = H3 + 2.4; O.face([[x0 - .1, Y0 - .5, za], [x1 + .1, Y0 - .5, za], [x1 + .1, Y0 + 1.4, zb], [x0 - .1, Y0 + 1.4, zb]], '#3c3e46', { n: [0, -1] }); O.box(x0 - .1, x1 + .1, Y0 + 1.4, Y1, zb - .1, zb, '#3c3e46', { top: '#3c3e46' });
-      if (u % 2 === seed % 2) { O.box(xm - .8, xm + .8, Y0 - .2, Y0 + 1.0, za + .3, za + 1.9, '#f1efe9', { top: '#3c3e46' }); fr(xm - .55, xm + .55, za + .6, za + 1.6, '#f4d28a', { bias: .2, glow: '#f0c878' }); } }
-  } else {   /* dark front gables with pale wood panels, a long balcony, warm ground floor */
-    for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW, xm = (x0 + x1) / 2, fm = '#26282c', gh = 4.1, zt = H3 + gh;
-      O.box(x0, x1, Y0, Y1, .5, H3, '#33363b', { noTop: 1 }); O.face([[x0, Y0, H3], [x1, Y0, H3], [xm, Y0, zt]], '#33363b', { n: [0, -1] });
-      O.face([[x0, Y0 - .5, H3], [xm, Y0 - .5, zt], [xm, Y1, zt], [x0, Y1, H3]], '#2c2e32'); O.face([[x1, Y0 - .5, H3], [xm, Y0 - .5, zt], [xm, Y1, zt], [x1, Y1, H3]], '#2c2e32');
-      O.face([[x0 + 1.0, Y0 - .04, H1 + .1], [x1 - 1.0, Y0 - .04, H1 + .1], [x1 - 1.0, Y0 - .04, H3 + .6], [xm, Y0 - .04, zt - 1.2], [x0 + 1.0, Y0 - .04, H3 + .6]], '#d6bb94', { n: [0, -1], bias: .08 });
-      win(x0 + 1.4, x1 - 1.4, H2 + .8, H3 + .4, fm, (u + seed) % 3 !== 0); win(x0 + 1.4, x1 - 1.4, H1 + .9, H2 - .4, fm, (u + seed) % 2 === 0);
-      fr(x0 + .3, x1 - .3, .5, H1, '#2b2d31', { bias: .09 }); win(x0 + 1.2, x1 - 2.4, .8, 2.7, fm, 1); fr(x1 - 2.0, x1 - 1.1, .5, 2.5, '#44464b', { bias: .13 }); }
-    rail(0, 22, H1 + .02, '#2a2c30'); }
-  /* the rear and the two end walls: windows on every floor, a back door and a balcony, a chimney vent, the roof edge */
-  { const rw = (x0, x1, z0, z1, col, o) => O.face([[x0, Y1 + .02, z0], [x1, Y1 + .02, z0], [x1, Y1 + .02, z1], [x0, Y1 + .02, z1]], col, Object.assign({ n: [0, 1], bias: .1 }, o || {}));
-    const sw = (xx, nx, y0, y1, z0, z1, col, o) => O.face([[xx, y0, z0], [xx, y1, z0], [xx, y1, z1], [xx, y0, z1]], col, Object.assign({ n: [nx, 0], bias: .1 }, o || {}));
-    const fmc = sty === 1 ? '#e8e6e0' : '#26282c';
-    for (let u = 0; u < 4; u++) { const x0 = u * UW, xm = x0 + UW / 2;
-      [[H1 + .8, H2 - .5], [H2 + .8, H3 - .5]].forEach(([z0, z1], k) => [x0 + .9, x0 + 3.2].forEach((wx, j) => { rw(wx - .08, wx + 1.4 + .08, z0 - .08, z1 + .08, fmc, { bias: .12 }); rw(wx, wx + 1.4, z0, z1, (u + j + k + seed) % 3 ? '#8fa6bc' : '#f4d28a', { bias: .14 }); }));
-      rw(x0 + 3.0, x0 + 4.4, .5, 2.6, '#3a3c42', { bias: .12 }); rw(x0 + .8, x0 + 2.4, .8, 2.2, '#8fa6bc', { bias: .13 });
-      if ((u + seed) % 2 === 0) { O.box(x0 + .4, x0 + UW - .4, Y1, Y1 + 1.2, H1 - .2, H1, '#3a3a3e', { top: '#4a4a4e' }); O.box(x0 + .4, x0 + UW - .4, Y1 + 1.1, Y1 + 1.2, H1, H1 + 1.0, '#26282c', { noTop: 1, a: .5 }); }
-      O.box(xm - .3, xm + .3, Y1 - 1.5, Y1 - .9, H3 + .6, H3 + 1.6, '#8a8a8e', { top: '#9a9aa0' }); }
-    [[-.02, -1, 0], [22.02, 1, 1]].forEach(([xx, nx]) => { [[H1 + .8, H2 - .5], [H2 + .8, H3 - .5]].forEach(([z0, z1]) => [Y0 + 2.0, Y0 + 6.6].forEach(wy => { sw(xx, nx, wy - .08, wy + 1.4 + .08, z0 - .08, z1 + .08, fmc, { bias: .12 }); sw(xx, nx, wy, wy + 1.4, z0, z1, '#8fa6bc', { bias: .14 }); }));
-      sw(xx, nx, Y0 + 2.0, Y0 + 3.4, .8, 2.2, '#8fa6bc', { bias: .14 }); }); }
-  /* the street trees, the planters, the shrubs */
+  /* cut a flat piece of wall (a0..a1 along, z0..z1 up) into the cells that are not window openings, and hand each to emit */
+  const pieces = (a0, a1, z0, z1, holes, emit) => { const as = [a0, a1], zs = [z0, z1]; holes.forEach(h => { [h[0], h[1]].forEach(v => { if (v > a0 && v < a1) as.push(v); }); [h[2], h[3]].forEach(v => { if (v > z0 && v < z1) zs.push(v); }); }); as.sort((a, b) => a - b); zs.sort((a, b) => a - b);
+    for (let i = 0; i < as.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) { const ma = (as[i] + as[i + 1]) / 2, mz = (zs[j] + zs[j + 1]) / 2; if (as[i + 1] - as[i] < .01 || zs[j + 1] - zs[j] < .01) continue; if (holes.some(h => ma > h[0] && ma < h[1] && mz > h[2] && mz < h[3])) continue; emit(as[i], as[i + 1], zs[j], zs[j + 1]); } };
+  const FWC = u => sty === 0 ? ((u + seed) % 2 === 0 ? '#a85a42' : '#ecebe6') : sty === 1 ? '#f1efe9' : '#33363b', SDC = sty === 0 ? '#ecebe6' : sty === 1 ? '#f1efe9' : '#33363b', CRM = '#ece2cc';
+  /* the window openings, by unit (front), (rear) and the two end walls */
+  const FH = [], RH = [], EH = [];
+  for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW; const L = [];
+    if (sty === 0) { L.push([x0 + 2.4, x1 - .5, .6, 2.9], [x0 + .9, x1 - .9, H1 + .9, H2 - .5], [x0 + .9, x1 - .9, H2 + .9, H3 - .5]); }
+    else if (sty === 1) { [x0 + 1.0, x1 - 2.0].forEach(wx => { L.push([wx, wx + 1.0, H1 + .7, H2 - .5], [wx, wx + 1.0, H2 + .6, H3 - .5]); }); }
+    else { L.push([x0 + 1.2, x1 - 2.4, .8, 2.7], [x0 + 1.4, x1 - 1.4, H1 + .9, H2 - .4], [x0 + 1.4, x1 - 1.4, H2 + .8, H3 - .4]); }
+    FH.push(L);
+    RH.push([[x0 + .8, x0 + 2.4, .8, 2.2], [x0 + .9, x0 + 2.3, H1 + .8, H2 - .5], [x0 + 3.2, x0 + 4.6, H1 + .8, H2 - .5], [x0 + .9, x0 + 2.3, H2 + .8, H3 - .5], [x0 + 3.2, x0 + 4.6, H2 + .8, H3 - .5]]); }
+  [Y0 + 2.0, Y0 + 6.6].forEach(wy => { EH.push([wy, wy + 1.4, .8, 2.2], [wy, wy + 1.4, H1 + .8, H2 - .5], [wy, wy + 1.4, H2 + .8, H3 - .5]); });
+  const glassF = (x0, x1, z0, z1, y, lit) => { O.face([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], lit ? '#e8d09a' : '#9fbad0', { a: lit ? .42 : .3, glow: lit ? '#f0c878' : undefined }); };
+  const frame = (x0, x1, z0, z1, ya, yb, col) => { const e = .1; O.box(x0 - e, x1 + e, ya, yb, z1, z1 + e, col); O.box(x0 - e, x1 + e, ya, yb, z0 - e, z0, col); O.box(x0 - e, x0, ya, yb, z0, z1, col); O.box(x1, x1 + e, ya, yb, z0, z1, col); O.box((x0 + x1) / 2 - .03, (x0 + x1) / 2 + .03, ya, yb, z0, z1, col); if (z1 - z0 > 1.6) O.box(x0, x1, ya, yb, (z0 + z1) / 2 - .03, (z0 + z1) / 2 + .03, col); O.box(x0 - .22, x1 + .22, ya - .1, yb, z0 - .2, z0 - .08, '#cfcbc2', { top: '#e2dfd6' }); O.box(x0 - .16, x1 + .16, ya, yb, z1 + .1, z1 + .22, '#bdb9b0'); };
+  /* ground, the plinth, the floors and the ceilings */
+  for (let x = 0, i = 0; x < WD; x += 2.2, i++) gnd(x, x + 2.2, 1.6, 16, .05, i % 2 ? '#6a9a4a' : '#73a352'); gnd(0, WD, 1.6, 2.4, .08, '#c8c4bc');
+  for (let u = 0; u < 4; u++) { const xm = u * UW + UW / 2; gnd(xm - 1.0, xm + 1.0, 2.4, Y0, .085, '#b4b0a8'); }
+  O.box(-.1, WD + .1, Y0 - .1, Y1 + .1, 0, .5, '#6a6862', { top: '#b89a72' });
+  [H1, H2].forEach(z => O.box(.3, WD - .3, Y0 + T, Y1 - T, z - .2, z, '#d8cdb4', { top: '#b89a72' })); O.box(.3, WD - .3, Y0 + T, Y1 - T, H3 - .15, H3, '#f2eee4', { top: '#d8d2c2' });
+  /* the walls: the front and the back cut for their windows, the end walls, the party walls between the units */
+  for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW, wc = FWC(u);
+    pieces(x0, x1, .5, H3, FH[u], (a, b, z0, z1) => O.box(a, b, Y0, Y0 + T, z0, z1, wc, { noTop: z1 < H3 - .01 && z0 > .51 ? 0 : 1 }));
+    pieces(x0, x1, .5, H3, RH[u], (a, b, z0, z1) => O.box(a, b, Y1 - T, Y1, z0, z1, SDC, { noTop: 1 }));
+    O.box(x0 + .1, x1 - .1, Y1 - T - .02, Y1 - T, .5, H3 - .15, CRM, { noTop: 1 });   /* the room's back wall, seen through the glass */
+    FH[u].forEach(([a, b, z0, z1], k) => { const lit = (u + seed + k) % 3 !== 1; glassF(a, b, z0, z1, Y0 + T / 2, lit); frame(a, b, z0, z1, Y0 - .06, Y0 + .04, fmc); });
+    RH[u].forEach(([a, b, z0, z1], k) => { glassF(a, b, z0, z1, Y1 - T / 2, (u + k) % 3 === 0); frame(a, b, z0, z1, Y1 - .04, Y1 + .06, fmc); }); }
+  [0, WD - T].forEach((xa, si) => { const xe = si ? WD : 0; pieces(Y0, Y1, .5, H3, EH, (a, b, z0, z1) => O.box(xa, xa + T, a, b, z0, z1, SDC, { noTop: 1 })); EH.forEach(([a, b, z0, z1], k) => { const xg = si ? WD - T / 2 : T / 2; O.face([[xg, a, z0], [xg, b, z0], [xg, b, z1], [xg, a, z1]], '#9fbad0', { a: .3 }); const e = .1, xo = si ? WD : -.06, xo2 = si ? WD + .06 : .04; O.box(xo, xo2, a - e, a, z0 - e, z1 + e, fmc); O.box(xo, xo2, b, b + e, z0 - e, z1 + e, fmc); O.box(xo, xo2, a, b, z1, z1 + e, fmc); O.box(xo, xo2, a, b, z0 - e, z0, fmc); }); });
+  for (let k = 1; k <= 3; k++) O.box(k * UW - .1, k * UW + .1, Y0 + T, Y1 - T, .5, H3, '#e9e4d8', { noTop: 1 });
+  /* the rooms: a living room, a bedroom, a study, lit or dark, seen through the glass */
+  for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW, xm = (x0 + x1) / 2, lit = k => (u + seed + k) % 3 !== 1; const R = (x, y, z, w, d, h, c, t) => O.box(x, x + w, y, y + d, z, z + h, c, { top: t || c });
+    R(x0 + .7, Y0 + 1.3, .5, 2.6, 1.0, .45, '#4a5a6a', '#5a6a7a'); R(x0 + .7, Y0 + 1.3, .95, 2.6, .25, .5, '#4a5a6a'); R(x0 + 1.2, Y0 + 2.8, .5, 1.5, .8, .35, '#7a5a3a', '#9a7a52'); O.face([[x0 + .6, Y0 + 2.3, .52], [x0 + 3.6, Y0 + 2.3, .52], [x0 + 3.6, Y0 + 4.5, .52], [x0 + .6, Y0 + 4.5, .52]], '#a84a3a'); R(x1 - 1.2, Y1 - 2.0, .5, .3, .3, 1.5, '#5a4a3a'); O.ball(x1 - 1.05, Y1 - 1.85, 2.15, .3, '#f4e8c8', { n: 5, glow: lit(0) ? '#f0c878' : undefined });
+    R(x0 + 1.0, Y0 + 2.3, H1, 2.2, 2.0, .5, '#e8e2d6', '#f4f0e6'); R(x0 + 1.0, Y0 + 4.2, H1 + .5, 2.2, .15, .6, '#6a4a30'); R(x0 + 1.1, Y0 + 2.4, H1 + .5, .8, .5, .15, '#fff'); R(x0 + 2.2, Y0 + 2.4, H1 + .5, .8, .5, .15, '#fff'); R(x1 - 1.0, Y0 + 3.0, H1, .5, .5, .5, '#6a4a30'); O.ball(x1 - .75, Y0 + 3.25, H1 + .8, .22, '#f4e8c8', { n: 5, glow: lit(1) ? '#f0c878' : undefined });
+    R(x0 + .8, Y0 + 1.2, H2 + .75, 2.0, .8, .06, '#6a4a30'); R(x0 + .9, Y0 + 1.3, H2, .08, .08, .75, '#4a3a28'); R(x0 + 2.6, Y0 + 1.3, H2, .08, .08, .75, '#4a3a28'); R(x0 + 1.3, Y0 + 2.2, H2, .55, .55, .5, '#2a2c30'); R(x1 - .9, Y1 - 1.6, H2, .5, 1.2, 2.0, '#8a6a42'); O.ball(xm, Y0 + 3.2, H3 - .35, .3, '#fff2d0', { n: 5, glow: lit(2) ? '#fff2d0' : undefined });
+    if (lit(0)) O.glowDot(xm, Y0 + 3.6, H1 - .4, .35, '#ffe9b0'); if (lit(1)) O.glowDot(xm, Y0 + 4.2, H2 - .4, .35, '#ffe9b0'); }
+  /* the front: bricks, panels, bands, a proud stucco block, the doors */
+  const strip = (a0, a1, z, hh, col) => pieces(a0, a1, z, z + hh, FH[Math.min(3, Math.floor(a0 / UW + .01))], (a, b, z0, z1) => fr(a, b, z0, z1, col, { bias: .06 }));
+  if (sty === 0) for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW; if ((u + seed) % 2 === 0) for (let z = .9; z < H3 - .3; z += .45) strip(x0, x1, z, .04, '#8a4632');
+      else pieces(x0 + .2, x1 - .2, H1, H3, FH[u], (a, b, z0, z1) => O.box(a, b, Y0 - .5, Y0, z0, z1, '#ecebe6', { noTop: z1 < H3 - .01 ? 0 : 1 })); }
+  if (sty === 2) for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW, xm = (x0 + x1) / 2, zt = H3 + 4.1;
+      pieces(x0 + 1.0, x1 - 1.0, H1 + .1, H3, FH[u], (a, b, z0, z1) => fr(a, b, z0, z1, '#d6bb94', { bias: .08 })); O.face([[x0 + 1.0, Y0 - .04, H3], [x1 - 1.0, Y0 - .04, H3], [x1 - 1.0, Y0 - .04, H3 + .6], [xm, Y0 - .04, zt - 1.2], [x0 + 1.0, Y0 - .04, H3 + .6]], '#d6bb94', { n: [0, -1], bias: .08 }); }
+  const dr = (xa, xb, col) => { O.box(xa - .14, xb + .14, Y0 - .14, Y0, .5, 2.95, '#e6e2d8', { noTop: 1 }); fr(xa, xb, .5, 2.75, col, { bias: .13 }); fr(xa + .12, xb - .12, 1.7, 2.6, '#00000022', { bias: .15 }); fr(xa + .12, xb - .12, .65, 1.5, '#00000022', { bias: .15 }); fr(xa, xb, 2.8, 3.1, '#9fb4c4', { bias: .14, a: .4 });
+    O.box(xb - .22, xb - .12, Y0 - .1, Y0 - .02, 1.25, 1.45, '#c8a24a'); O.box(xa - .5, xb + .5, Y0 - 1.5, Y0 - .1, 0, .17, '#b8b4aa', { top: '#cbc7bd' }); O.box(xa - .3, xb + .3, Y0 - .85, Y0 - .1, .17, .34, '#c4c0b6', { top: '#d3cfc5' });
+    [xa - .45, xb + .4].forEach(x => O.box(x, x + .06, Y0 - 1.45, Y0 - .15, .17, 1.0, '#26282c')); O.box(xa - .45, xb + .46, Y0 - 1.45, Y0 - 1.39, .96, 1.02, '#26282c'); O.box(xa - .45, xb + .55, Y0 - 1.15, Y0, 3.2, 3.32, '#2a2c30', { top: '#3a3c40' }); O.glowDot(xb + .62, Y0 - .15, 2.5, .17, '#ffe8b0'); O.box(xb + .3, xb + .6, Y0 - .06, Y0, 1.9, 2.1, '#f4f2ec'); };
+  for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW;
+    if (sty === 2) dr(x1 - 2.0, x1 - 1.1, '#6a4a30'); else dr(x0 + .55, x0 + 1.65, sty === 1 ? '#2c2e34' : (u + seed) % 2 ? '#26282c' : '#6a4a30');
+    if (sty === 2) { fr(x1 - .0 - 0, x1 - 0, .5, .5, '#000'); }
+    if (sty === 1) { fr(x0 + 2.3, x1 - .4, .5, 2.7, '#2c2e34', { bias: .12 }); for (let z = .95; z < 2.65; z += .45) fr(x0 + 2.3, x1 - .4, z, z + .05, '#4a4c54', { bias: .15 }); }
+    if (sty === 2) { fr(x0 + .3, x1 - .3, .5, .55, '#2b2d31', { bias: .09 }); }
+    O.box(x0 + 3.0, x0 + 3.8, Y1 + .0, Y1 + .7, 0, .6, '#c8c8c4', { top: '#d8d8d4' }); O.box(x1 - .9, x1 - .7, Y0 - .08, Y0, .9, 1.1, '#8a8e94');
+    if (sty === 1 && u % 2 === 0) [x0 + 1.0, x1 - 2.0].forEach(wx => { O.box(wx - .1, wx + 1.1, Y0 - .45, Y0 - .02, H1 + .45, H1 + .7, '#6a4a30', { top: '#4a3a28' }); [.15, .5, .85].forEach(f => O.ball(wx + f, Y0 - .25, H1 + .85, .2, f > .4 ? '#c0648a' : '#4a8a3e', { n: 5 })); }); }
+  for (let k = 0; k <= 4; k++) { const x = k * UW; O.box(x - .18, x + .18, Y0 - .16, Y0, .5, H3 + .3, '#d8d4ca', { noTop: 1 }); O.cyl(Math.min(21.7, Math.max(.3, x + (k ? -.35 : .35))), Y0 - .22, .055, .1, H3 + .2, '#8a8e94', { n: 5 }); }
+  O.box(-.15, WD + .15, Y0 - .4, Y0 + .1, H3 - .05, H3 + .12, '#e6e2d8'); O.box(-.1, WD + .1, Y0 - .22, Y0 + .05, H1 - .12, H1 + .04, '#d8d4ca'); O.box(-.1, WD + .1, Y0 - .18, Y0 + .05, H2 - .12, H2 + .04, '#d8d4ca');
+  /* the roofs */
+  if (sty === 0) { O.box(0, WD, Y0, Y1, H3, H3 + .15, '#5a5a5e', { top: '#4a4a50' }); O.box(-.02, WD + .02, Y0 - .12, Y0 + .25, H3, H3 + .6, '#e6e4de', { top: '#c8c6c0' }); O.box(-.02, WD + .02, Y1 - .25, Y1, H3, H3 + .6, '#e6e4de', { top: '#c8c6c0' }); [0, WD - .25].forEach(x => O.box(x, x + .25, Y0, Y1, H3, H3 + .6, '#e6e4de', { top: '#c8c6c0' }));
+    for (let u = 0; u < 4; u++) { const x0 = u * UW; for (let x = x0 + .25; x < x0 + UW - .1; x += .65) O.box(x, x + .05, Y0 - .1, Y0 - .05, H3 + .6, H3 + 1.55, '#26282c'); O.box(x0 + .2, x0 + UW - .2, Y0 - .13, Y0 - .02, H3 + 1.5, H3 + 1.58, '#26282c'); if ((u + seed) % 2 === 0) O.box(x0 + 1.6, x0 + 3.8, Y0 + 2.5, Y0 + 5, H3 + .15, H3 + 2.5, '#e6e4de', { top: '#c8c6c0' }); } }
+  else if (sty === 1) { for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW, xm = (x0 + x1) / 2, za = H3, zb = H3 + 2.4;
+      O.face([[x0 - .1, Y0 - .5, za], [x1 + .1, Y0 - .5, za], [x1 + .1, Y0 + 1.4, zb], [x0 - .1, Y0 + 1.4, zb]], '#3c3e46', { n: [0, -1] }); O.box(x0 - .1, x1 + .1, Y0 + 1.4, Y1, zb - .1, zb, '#3c3e46', { top: '#3c3e46' });
+      if (u % 2 === seed % 2) { O.box(xm - .8, xm + .8, Y0 - .2, Y0 + 1.0, za + .3, za + 1.9, '#f1efe9', { top: '#3c3e46' }); O.face([[xm - .55, Y0 - .22, za + .6], [xm + .55, Y0 - .22, za + .6], [xm + .55, Y0 - .22, za + 1.6], [xm - .55, Y0 - .22, za + 1.6]], '#f4d28a', { a: .45, glow: '#f0c878', bias: .2 }); } }
+    [0, WD].forEach(x => O.face([[x + (x ? .1 : -.1), Y0 - .5, H3], [x + (x ? .1 : -.1), Y1, H3], [x + (x ? .1 : -.1), Y1, H3 + 2.4], [x + (x ? .1 : -.1), Y0 + 1.4, H3 + 2.4]], '#3c3e46')); O.face([[0, Y1 + .02, H3], [WD, Y1 + .02, H3], [WD, Y1 + .02, H3 + 2.4], [0, Y1 + .02, H3 + 2.4]], '#3c3e46', { n: [0, 1] }); O.box(-.1, WD + .1, Y0 - .1, Y0 + .1, H3 + 2.35, H3 + 2.5, '#2a2c34'); }
+  else { for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW, xm = (x0 + x1) / 2, zt = H3 + 4.1;
+      O.face([[x0, Y0, H3], [x1, Y0, H3], [xm, Y0, zt]], '#33363b', { n: [0, -1] }); O.face([[x0, Y1, H3], [x1, Y1, H3], [xm, Y1, zt]], '#33363b', { n: [0, 1] });
+      O.face([[x0, Y0 - .5, H3], [xm, Y0 - .5, zt], [xm, Y1, zt], [x0, Y1, H3]], '#2c2e32'); O.face([[x1, Y0 - .5, H3], [xm, Y0 - .5, zt], [xm, Y1, zt], [x1, Y1, H3]], '#2c2e32'); O.box(xm - .5, xm + .5, Y0 - .6, Y0 + .5, zt - .1, zt + .1, '#26282c'); }
+    O.box(0, WD, Y0, Y1, H3 - .02, H3, '#33363b', { noTop: 1 }); O.box(0, WD, Y0 - 1.3, Y0, H1 - .22, H1, '#3a3a3e', { top: '#4a4a4e' }); O.box(0, WD, Y0 - 1.3, Y0 - 1.22, H1, H1 + 1.0, '#2a2c30', { noTop: 1, a: .5 }); for (let x = .2; x < WD; x += 1.3) O.box(x, x + .07, Y0 - 1.3, Y0 - 1.22, H1, H1 + 1.0, '#2a2c30', { noTop: 1 }); O.box(0, WD, Y0 - 1.3, Y0 - 1.2, H1 + .96, H1 + 1.04, '#2a2c30'); }
+  if (sty === 0) for (let u = 0; u < 4; u++) if ((u + seed) % 2 === 0) { const x0 = u * UW; O.box(x0 + .1, x0 + UW - .1, Y0 - 1.3, Y0, H1 - .22, H1 - .02, '#3a3a3e', { top: '#4a4a4e' }); O.box(x0 + .1, x0 + UW - .1, Y0 - 1.3, Y0 - 1.22, H1, H1 + 1.0, '#2a2c30', { noTop: 1, a: .5 }); O.box(x0 + .1, x0 + UW - .1, Y0 - 1.3, Y0 - 1.2, H1 + .96, H1 + 1.04, '#2a2c30'); for (let x = x0 + .3; x < x0 + UW - .2; x += 1.3) O.box(x, x + .07, Y0 - 1.3, Y0 - 1.22, H1, H1 + 1.0, '#2a2c30', { noTop: 1 }); }
+  /* the trees, planters and shrubs */
   [3, 11, 19].forEach((x, i) => { O.cyl(x, 2.4, .1, 0, 2.2, '#6a4a30', { n: 6 }); O.ball(x, 2.4, 3.2, 1.2, i % 2 ? '#4a8a3e' : '#5a9a48', { n: 6 }); });
-  for (let x = .8; x < 22; x += 2.75) O.ball(x, Y0 - .9, .45, .5, (Math.floor(x) + seed) % 3 ? '#4a7a3a' : '#c0648a', { n: 5 });
+  for (let x = .8; x < WD; x += 2.75) O.ball(x, Y0 - .9, .45, .5, (Math.floor(x) + seed) % 3 ? '#4a7a3a' : '#c0648a', { n: 5 });
   O.doors = []; return O; }
 
 /* ── WEST END, built (added): houses along Garden St and 2nd St, west of Bridge Ave ── */
@@ -26073,7 +26102,7 @@ window.jlaPause=pause;window.jlaResume=resume;
     const NOTE = window.NOTE = { log: [], unread: 0, last: '', lastT: 0 };
     const M = document.querySelector('main'), notes = mk('div', 'org-notes');
     if (M) M.appendChild(notes);
-    const mmTop = () => { const hh = (typeof C !== 'undefined' && C && C.clientHeight) || (M && M.clientHeight) || 600; return Math.min(198, hh * .33) + 44 + 6; };
+    const mmTop = () => { const hh = (typeof C !== 'undefined' && C && C.clientHeight) || (M && M.clientHeight) || 600; return (window.__PHONE ? Math.min(128, hh * .24) : Math.min(198, hh * .33)) + 44 + 6; };
     const stamp = () => gameDate().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const phoneOpen = () => { const P = $('phone'); return !!P && !P.hidden; };
     function paintBadge() {
@@ -26200,7 +26229,7 @@ window.jlaPause=pause;window.jlaResume=resume;
     const walking = () => !!(WALK.on && !WALK.inBus);
     const hdg = () => { if (walking()) { const f = (typeof FPV !== 'undefined' && FPV.on && isFinite(FPV.look)) ? FPV.look : WALK.face; return isFinite(f) ? f : 0; } return isFinite(DRV.h) ? DRV.h : 0; };
     M.cx = () => walking() ? WALK.x : DRV.x; M.cy = () => walking() ? WALK.y : DRV.y;
-    const geom = () => { const hh = C.clientHeight, H = Math.min(198, hh * .33), x0 = 12, y0 = hh - H - 12; return { hh, H, x0, y0, cx: x0 + H / 2, cy: y0 + H / 2, r: H / 2 }; };
+    const geom = () => { const hh = C.clientHeight, H = (window.__PHONE ? Math.min(128, hh * .24) : Math.min(198, hh * .33)), x0 = 12, y0 = hh - H - 12; return { hh, H, x0, y0, cx: x0 + H / 2, cy: y0 + H / 2, r: H / 2 }; };
     const mk = (g, R) => { const sc = g.H / (2 * R), ox = M.cx(), oy = M.cy(), th = S.rot ? hdg() - Math.PI / 2 : 0, c = Math.cos(th), s = Math.sin(th);
       return { sc, th, R, to: (x, y) => { const dx = (x - ox) * sc, dy = -(y - oy) * sc; return [g.cx + dx * c - dy * s, g.cy + dx * s + dy * c]; },
         from: (px, py) => { const u = px - g.cx, v = py - g.cy, dx = u * c + v * s, dy = -u * s + v * c; return [ox + dx / sc, oy - dy / sc]; } }; };
@@ -26284,7 +26313,7 @@ window.jlaPause=pause;window.jlaResume=resume;
         { const mpp = 1 / T.sc, cand = [30.48, 61, 152.4, 304.8, 402, 805, 1609, 3219, 8047, 16093], lab = ['100 ft', '200 ft', '500 ft', '1000 ft', '¼ mi', '½ mi', '1 mi', '2 mi', '5 mi', '10 mi']; let k = 0; cand.forEach((m, i) => { if (m / mpp <= 62) k = i; }); const len = cand[k] / mpp, x1 = S.rot ? g.cx - len / 2 : g.x0 + 8, y1 = S.rot ? g.cy + g.r - 14 : g.y0 + g.H - 9;
           c.lineWidth = 3; c.strokeStyle = 'rgba(8,12,18,.85)'; c.beginPath(); c.moveTo(x1, y1 - 3); c.lineTo(x1, y1); c.lineTo(x1 + len, y1); c.lineTo(x1 + len, y1 - 3); c.stroke(); c.lineWidth = 1.2; c.strokeStyle = '#fff'; c.stroke(); c.font = '700 8px system-ui'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = 'rgba(8,12,18,.85)'; c.strokeText(lab[k], x1 + len / 2, y1 - 5); c.fillStyle = '#fff'; c.fillText(lab[k], x1 + len / 2, y1 - 5); }
         /* the speed limit where you are, red when you are over it */
-        if (!walking()) { if (now - M.limT > 250) { M.limT = now; try { M.lim = limitAt(DRV.x, DRV.y, DRV.h) || 0; } catch (e) { M.lim = 0; } } if (M.lim) { const mph = Math.abs(DRV.v || 0) * 2.237, over = mph > M.lim + 3, x = S.rot ? g.cx + g.r * .66 : g.x0 + g.H - 17, y = S.rot ? g.cy + g.r * .66 : g.y0 + g.H - 22;
+        if (false && !walking()) { if (now - M.limT > 250) { M.limT = now; try { M.lim = limitAt(DRV.x, DRV.y, DRV.h) || 0; } catch (e) { M.lim = 0; } } if (M.lim) { const mph = Math.abs(DRV.v || 0) * 2.237, over = mph > M.lim + 3, x = S.rot ? g.cx + g.r * .66 : g.x0 + g.H - 17, y = S.rot ? g.cy + g.r * .66 : g.y0 + g.H - 22;
             c.fillStyle = '#fff'; c.strokeStyle = over ? '#e02a1a' : '#111'; c.lineWidth = 1.6; c.beginPath(); c.roundRect(x - 10, y - 12, 20, 24, 3); c.fill(); c.stroke(); c.fillStyle = '#111'; c.font = '700 5.5px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SPEED', x, y - 7); c.fillText('LIMIT', x, y - 2); c.fillStyle = over ? '#e02a1a' : '#111'; c.font = '800 11px system-ui'; c.fillText(String(Math.round(M.lim)), x, y + 6.5); } }
         /* hover: what is under the pointer */
         const m = M.mouse; if (m) { const r0 = C.getBoundingClientRect(), mx = m.x - r0.left, my = m.y - r0.top; if (inside(g, mx, my)) { let best = null, bd = 13; M.vis.forEach(v => { const d = Math.hypot(v.sx - mx, v.sy - my); if (d < bd) { bd = d; best = v; } });
@@ -36589,8 +36618,9 @@ window.HSL_PHOTOS=window.HSL_PHOTOS||{};const run=()=>{try{if(!window.AURELIA||!
 (function () { try {
   const phone = () => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 560; } catch (e) { return false; } };
   if (!phone()) return;
+  window.__PHONE = true;
   const st = document.createElement('style'); st.id = 'phonehud';
-  st.textContent = '#hud,#whud{display:none !important}';
+  st.textContent = '#hud,#whud{display:none !important}#tbtns button:not(.big){display:none !important}';   /* the stick does the moving; only the E button stays (doors, seats, buying) */
   document.head.appendChild(st);
 } catch (e) { try { console.error('[phonehud]', e); } catch (e2) { } } })();
 
