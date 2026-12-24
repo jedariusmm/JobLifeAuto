@@ -23686,7 +23686,7 @@ try { const E3 = CITY.SH + CITY.SS;
   [[-500, 1], [-500, -1], [-680, 1], [-680, -1]].forEach(([y0, side]) => { for (let x = -190; x < -E3 - 14; x += 22) {
     if (Math.abs(x + 110) < 22) continue;
     const P = [x, y0 + side * (E3 + 2)], nr = [0, -side], c = [P[0] - nr[0] * 7, P[1] - nr[1] * 7];
-    try { if (y0 === -680) { /* 2nd St: townhouse rows */ const cc = [P[0] - nr[0] * 8, P[1] - nr[1] * 8]; if (typeof busy === 'function' && busy(cc[0], cc[1], 8)) continue; const ti = Math.round((x + 190) / 22); const tsty = (ti + (side > 0 ? 1 : 0)) % 3, tpl = placeDesign(townDesign(tsty, ti), 22, 16, P, nr); (window.TOWNROWS = window.TOWNROWS || []).push({ pl: tpl, sty: tsty, nr, side, x }); continue; }
+    try { if (y0 === -680 || y0 === -500) { /* 2nd St and Garden St: townhouse rows */ const cc = [P[0] - nr[0] * 8, P[1] - nr[1] * 8]; if (typeof busy === 'function' && busy(cc[0], cc[1], 8)) continue; const ti = Math.round((x + 190) / 22); const tsty = (ti + (side > 0 ? 1 : 0)) % 3, tpl = placeDesign(townDesign(tsty, ti), 22, 16, P, nr); (window.TOWNROWS = window.TOWNROWS || []).push({ pl: tpl, sty: tsty, nr, side, x, st: y0 === -500 ? 'Garden St' : '2nd St' }); continue; }
       if (typeof busy === 'function' && busy(c[0], c[1], 8)) continue; houseFront(placeDesign(HOUSES[hk % HOUSES.length], 14, 14, P, nr), P, nr); hk += 3; } catch (e) { console.warn('West End', e); } } });
 } catch (e) { console.warn('West End', e); }
 
@@ -33142,7 +33142,7 @@ window.HSL_DRONE={"A": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD
   try {
     const PH0 = window.HSL_PHOTOS || {}, DR = window.HSL_DRONE || {}, dkey = P => P.river ? P.dz : P.i >= 68 ? 'E' : P.i >= 34 ? (P.i % 2 ? 'C' : 'D') : (P.i % 2 ? 'A' : 'B');
     const PH = new Proxy(PH0, { get: (t, k) => { if (t[k]) return t[k]; const P = +k >= 700 && window.RGROW ? RGROW.PARC[+k - 700] : null; return P ? DR[dkey(P)] : undefined; } });
-    const REG = id => id >= 5000 && id < 6000 ? ['Aurelia', '#00acc1'] : id >= 4000 && id < 5000 ? ['2nd St townhomes', '#c0634a'] : id >= 3000 ? ['Downtown apartments', '#1565c0'] : id >= 700 ? ['Beltway', '#2e7d32'] : id < 100 ? ['Riverton', '#00897b'] : id < 200 ? ['Atlanta', '#e65100'] : id < 500 ? ['New Willow', '#5e35b1'] : id < 600 ? ['Summit Hill Estates', '#8d6e63'] : id === 600 ? ['Brooklyn', '#546e7a'] : ['Summit Highway', '#6a1b9a'];
+    const REG = id => id >= 5000 && id < 6000 ? ['Aurelia', '#00acc1'] : id >= 4000 && id < 5000 ? ['West End townhomes', '#c0634a'] : id >= 3000 ? ['Downtown apartments', '#1565c0'] : id >= 700 ? ['Beltway', '#2e7d32'] : id < 100 ? ['Riverton', '#00897b'] : id < 200 ? ['Atlanta', '#e65100'] : id < 500 ? ['New Willow', '#5e35b1'] : id < 600 ? ['Summit Hill Estates', '#8d6e63'] : id === 600 ? ['Brooklyn', '#546e7a'] : ['Summit Highway', '#6a1b9a'];
     const FILT = [['all', 'All'], ['aur', 'Aurelia'], ['belt', 'Beltway'], ['rf', 'Riverfront'], ['est', 'Estates'], ['riv', 'Riverton'], ['atl', 'Atlanta'], ['nw', 'New Willow'], ['apt', 'Apartments']];
     const inF = (H, f) => f === 'all' || (f === 'aur' && H.id >= 5000 && H.id < 6000) || (f === 'apt' && H.id >= 3000 && H.id < 5000) || (f === 'belt' && H.id >= 700 && H.id < 3000 && !(H.bp && H.bp.river)) || (f === 'rf' && H.bp && H.bp.river) || (H.id < 700 && ((f === 'est' && H.price >= 5e6) || (f === 'riv' && H.id < 100) || (f === 'atl' && H.id >= 100 && H.id < 200) || (f === 'nw' && H.id >= 400 && H.id < 500)));
     const PSTY = (i, P) => P && P.river ? (P.dz === 'F' ? 'glass house on the water · infinity pool, dock and runabout, 2-car garage, study, primary suite' : 'lake house · screened porch on the water, dock with pontoon and jet ski, 2-car garage, guest suite') : i >= 68 ? 'château estate · steep slate roof, glass tower, fountain wall, cobble court' : i >= 34 ? (i % 2 ? 'brick colonial · bay window, columned entry, garage' : 'grey two-storey · stone porch, black shutters, garage') : (i % 2 ? 'brick traditional · arched entry, garage' : 'barn-style · metal roof, stone garage wing');
@@ -36552,7 +36552,7 @@ window.HSL_PHOTOS=window.HSL_PHOTOS||{};const run=()=>{try{if(!window.AURELIA||!
     const front = (key, k, dir) => { if (frontCr[key]) { const i = PLACES.indexOf(frontCr[key]); if (i >= 0) PLACES.splice(i, 1); frontCr[key] = null; } if (typeof mbtCrane !== 'function' || prog() >= DUR) return; const idx = Math.max(0, Math.min(N, (dir > 0 ? k * CH : N - k * CH) + dir * 2 * CH)), p = P[idx], O = new Obj(); mbtCrane(O, 0, 0, dz[idx] + 18, 1); frontCr[key] = { O, x: p[0], y: p[1] + 0, r: 40 }; PLACES.push(frontCr[key]); };
     const said = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('jla_hsr_said') || '{}'); } catch (e) { } return s; })(), tell = (k, m) => { if (said[k]) return; said[k] = 1; try { localStorage.setItem('jla_hsr_said', JSON.stringify(said)); } catch (e) { } try { say(m); } catch (e) { } };
     const km = (N * STEP / 1000).toFixed(0);
-    const tick = () => { try { const nb = built(); let add = 0; while ((done.a < nb || done.b < nb) && add < 4) { if (done.a < nb) { put(done.a); done.a++; add++; } if (done.b < nb && N / CH - 1 - done.b > done.a - 1 + (done.a === nb ? 0 : 1) - 1) { put(N / CH - 1 - done.b); done.b++; add++; } else if (done.b < nb) { done.b = nb; } }
+    const tick = () => { try { if (window.NOBUILD) return; const nb = built(); let add = 0; while ((done.a < nb || done.b < nb) && add < 4) { if (done.a < nb) { put(done.a); done.a++; add++; } if (done.b < nb && N / CH - 1 - done.b > done.a - 1 + (done.a === nb ? 0 : 1) - 1) { put(N / CH - 1 - done.b); done.b++; add++; } else if (done.b < nb) { done.b = nb; } }
         if (add) { front('a', done.a, 1); front('b', done.b, -1); try { if (typeof G3 !== 'undefined') G3.pv = (G3.pv || 0) + 1; } catch (e) { } }
         const d = prog();
         tell('start', '🚆 Construction AI: Riverton – New Willow high-speed rail is approved. Crews are mobilising at both ends (' + km + ' km of elevated line along the Expressway); survey teams are already staking out the next leg to Washington.');
@@ -37417,10 +37417,10 @@ window.CF_TRACKS = [
   try {
     if (typeof HOMES4S === 'undefined' || typeof PLACES === 'undefined' || !window.TOWNROWS || typeof Obj === 'undefined') return;
     const NAMES = ['Brick & Stucco Townhome', 'French Mansard Townhome', 'Gable & Timber Townhome'], PR = [895000, 1195000, 985000], BEDS = [3, 4, 3];
-    TOWNROWS.slice().sort((a, b) => a.x - b.x || a.side - b.side).forEach((R, ri) => { const L = R.pl.L, h = Math.atan2(R.nr[1], R.nr[0]);
-      for (let u = 0; u < 4; u++) { const xm = u * 5.5 + 2.75, id = 4000 + ri * 4 + u, porch = L(xm, 3.4), num = 1100 + ri * 8 + u * 2 + (R.side > 0 ? 0 : 1), addr = `${num} 2nd St, West End, Riverton`;
+    TOWNROWS.slice().sort((a, b) => (a.st === 'Garden St') - (b.st === 'Garden St') || a.x - b.x || a.side - b.side).forEach((R, ri) => { const L = R.pl.L, h = Math.atan2(R.nr[1], R.nr[0]);
+      for (let u = 0; u < 4; u++) { const xm = u * 5.5 + 2.75, id = 4000 + ri * 4 + u, porch = L(xm, 3.4), num = (R.st === 'Garden St' ? 1500 : 1100) + ri * 8 + u * 2 + (R.side > 0 ? 0 : 1), addr = `${num} ${R.st || '2nd St'}, West End, Riverton`;
         if (HOMES4S.some(q => q.id === id)) continue;
-        HOMES4S.push({ id, b: { num, street: '2nd St', addr, walk: porch, porch, h: h + Math.PI, x: porch[0], y: porch[1] }, addr, price: PR[R.sty] + (u % 2) * 25000, sign: porch, pk: { s: porch, p: porch }, town: true,
+        HOMES4S.push({ id, b: { num, street: R.st || '2nd St', addr, walk: porch, porch, h: h + Math.PI, x: porch[0], y: porch[1] }, addr, price: PR[R.sty] + (u % 2) * 25000, sign: porch, pk: { s: porch, p: porch }, town: true,
           spec: `${NAMES[R.sty]} · 3 floors · ${BEDS[R.sty]} bed · ${2 + (R.sty === 1 ? 1 : 0)} bath · garage · rooftop terrace · mortgage options (exterior only for now: interior tours coming)` });
         const O = new Obj(); O.box(-.04, .04, -.04, .04, 0, 1.3, '#5a5e64'); O.box(-.06, .06, -.55, .55, .75, 1.35, '#f2f2ee', { top: '#d8d8d4' }); O.text(.08, 0, 1.12, 'FOR SALE', { size: .13, col: '#c8322a', face: 'x', n: [1, 0] }); O.text(.08, 0, .9, 'TOWNHOME', { size: .1, col: '#2a3a5a', face: 'x', n: [1, 0] });
         try { const Q = new Obj(); sbPlaceRot(Q, O, h, 0, 0); const sp = L(xm + 1.6, 2.2); PLACES.push({ O: Q, x: sp[0], y: sp[1], z: 0, r: 5 }); } catch (e) { warn('sign', e); } } });
@@ -37531,6 +37531,14 @@ window.CF_TRACKS = [
     window.STABILITY = S;
   } catch (e) { warn('init', e); }
 })();
+
+/* ── ALL BACKGROUND CONSTRUCTION OFF (window.NOBUILD): the city's growth crews, the Midtown builders and the high-speed-rail crews stand down. What is already built stays; nothing new goes up.
+   To turn it back on: window.NOBUILD = false (growth and Midtown resume at once; the rail on its next beat). ── */
+(function () { try {
+  window.NOBUILD = true;
+  if (typeof growStep === 'function') { const g0 = growStep; growStep = function () { if (window.NOBUILD) return; return g0.apply(this, arguments); }; }
+  if (typeof mtAdvance === 'function') { const m0 = mtAdvance; mtAdvance = function () { if (window.NOBUILD) return false; return m0.apply(this, arguments); }; }
+} catch (e) { try { console.error('[nobuild]', e); } catch (e2) { } } })();
 
 /*FARMEND*/
 </script>
