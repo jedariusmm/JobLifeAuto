@@ -23659,7 +23659,8 @@ try { const E2 = CITY.SH + CITY.SS;
 } catch (e) { console.warn('Southgate', e); }
 
 /* ── 2nd St, West End, gentrified: rows of townhouses (three styles, after the designs the player picked) instead of single-family houses; each design is a row of four units, 22 m wide, three storeys ── */
-function townDesign(sty, seed) { const O = new Obj(), UW = 5.5, WD = 22, Y0 = 5.2, Y1 = 15.2, T = .3, H1 = 3.2, H2 = 6.3, H3 = 9.4, fmc = sty === 1 ? '#e8e6e0' : '#26282c';
+function townDesign(sty, seed) { const O = new Obj(), UW = 5.5, WD = 22, Y0 = 5.2, Y1 = 15.2, T = .3, H1 = 3.2, H2 = 6.3, H3 = 9.4, fmc = sty === 1 ? '#e8e6e0' : '#26282c', SY0 = 8.6, SY1 = 13.4, NS = 15, RZ = sty === 0 ? H3 + .15 : H3;
+  const DX = u => sty === 2 ? [u * UW + UW - 2.0, u * UW + UW - 1.1] : [u * UW + .55, u * UW + 1.65], colA = u => [u * UW + 3.25, u * UW + 4.3], colB = u => [u * UW + 4.35, u * UW + 5.3];
   const fr = (x0, x1, z0, z1, col, o) => O.face([[x0, Y0 - .02, z0], [x1, Y0 - .02, z0], [x1, Y0 - .02, z1], [x0, Y0 - .02, z1]], col, Object.assign({ n: [0, -1], bias: .1 }, o || {}));
   const gnd = (x0, x1, y0, y1, z, col) => O.face([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], col);
   /* cut a flat piece of wall (a0..a1 along, z0..z1 up) into the cells that are not window openings, and hand each to emit */
@@ -23672,8 +23673,8 @@ function townDesign(sty, seed) { const O = new Obj(), UW = 5.5, WD = 22, Y0 = 5.
     if (sty === 0) { L.push([x0 + 2.4, x1 - .5, .6, 2.9], [x0 + .9, x1 - .9, H1 + .9, H2 - .5], [x0 + .9, x1 - .9, H2 + .9, H3 - .5]); }
     else if (sty === 1) { [x0 + 1.0, x1 - 2.0].forEach(wx => { L.push([wx, wx + 1.0, H1 + .7, H2 - .5], [wx, wx + 1.0, H2 + .6, H3 - .5]); }); }
     else { L.push([x0 + 1.2, x1 - 2.4, .8, 2.7], [x0 + 1.4, x1 - 1.4, H1 + .9, H2 - .4], [x0 + 1.4, x1 - 1.4, H2 + .8, H3 - .4]); }
-    FH.push(L);
-    RH.push([[x0 + .8, x0 + 2.4, .8, 2.2], [x0 + .9, x0 + 2.3, H1 + .8, H2 - .5], [x0 + 3.2, x0 + 4.6, H1 + .8, H2 - .5], [x0 + .9, x0 + 2.3, H2 + .8, H3 - .5], [x0 + 3.2, x0 + 4.6, H2 + .8, H3 - .5]]); }
+    L.push([DX(u)[0], DX(u)[1], .5, 2.75, 'door']); FH.push(L);
+    RH.push([[x0 + 3.0, x0 + 4.1, .5, 2.75, 'door'], [x0 + .8, x0 + 2.4, .8, 2.2], [x0 + .9, x0 + 2.3, H1 + .8, H2 - .5], [x0 + 3.2, x0 + 4.6, H1 + .8, H2 - .5], [x0 + .9, x0 + 2.3, H2 + .8, H3 - .5], [x0 + 3.2, x0 + 4.6, H2 + .8, H3 - .5]]); }
   [Y0 + 2.0, Y0 + 6.6].forEach(wy => { EH.push([wy, wy + 1.4, .8, 2.2], [wy, wy + 1.4, H1 + .8, H2 - .5], [wy, wy + 1.4, H2 + .8, H3 - .5]); });
   const glassF = (x0, x1, z0, z1, y, lit) => { O.face([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], lit ? '#e8d09a' : '#9fbad0', { a: lit ? .42 : .3, glow: lit ? '#f0c878' : undefined }); };
   const frame = (x0, x1, z0, z1, ya, yb, col) => { const e = .1; O.box(x0 - e, x1 + e, ya, yb, z1, z1 + e, col); O.box(x0 - e, x1 + e, ya, yb, z0 - e, z0, col); O.box(x0 - e, x0, ya, yb, z0, z1, col); O.box(x1, x1 + e, ya, yb, z0, z1, col); O.box((x0 + x1) / 2 - .03, (x0 + x1) / 2 + .03, ya, yb, z0, z1, col); if (z1 - z0 > 1.6) O.box(x0, x1, ya, yb, (z0 + z1) / 2 - .03, (z0 + z1) / 2 + .03, col); O.box(x0 - .22, x1 + .22, ya - .1, yb, z0 - .2, z0 - .08, '#cfcbc2', { top: '#e2dfd6' }); O.box(x0 - .16, x1 + .16, ya, yb, z1 + .1, z1 + .22, '#bdb9b0'); };
@@ -23681,19 +23682,25 @@ function townDesign(sty, seed) { const O = new Obj(), UW = 5.5, WD = 22, Y0 = 5.
   for (let x = 0, i = 0; x < WD; x += 2.2, i++) gnd(x, x + 2.2, 1.6, 16, .05, i % 2 ? '#6a9a4a' : '#73a352'); gnd(0, WD, 1.6, 2.4, .08, '#c8c4bc');
   for (let u = 0; u < 4; u++) { const xm = u * UW + UW / 2; gnd(xm - 1.0, xm + 1.0, 2.4, Y0, .085, '#b4b0a8'); }
   O.box(-.1, WD + .1, Y0 - .1, Y1 + .1, 0, .5, '#6a6862', { top: '#b89a72' });
-  [H1, H2].forEach(z => O.box(.3, WD - .3, Y0 + T, Y1 - T, z - .2, z, '#d8cdb4', { top: '#b89a72' })); O.box(.3, WD - .3, Y0 + T, Y1 - T, H3 - .15, H3, '#f2eee4', { top: '#d8d2c2' });
+  const slab = (zlo, zhi, holeFn, c, tc) => { for (let u = 0; u < 4; u++) { const xa = u ? u * UW : .3, xb = u < 3 ? (u + 1) * UW : WD - .3; pieces(xa, xb, Y0 + T, Y1 - T, holeFn(u), (a, b, y0, y1) => O.box(a, b, y0, y1, zlo, zhi, c, { top: tc })); } };
+  slab(H1 - .2, H1, u => [[colB(u)[0], colB(u)[1], 9.9, SY1]], '#d8cdb4', '#b89a72'); slab(H2 - .2, H2, u => [[colA(u)[0], colA(u)[1], SY0, 11.7]], '#d8cdb4', '#b89a72'); slab(H3 - .15, H3, u => [[colB(u)[0], colB(u)[1], 10.4, SY1]], '#f2eee4', '#d8d2c2');
   /* the walls: the front and the back cut for their windows, the end walls, the party walls between the units */
   for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW, wc = FWC(u);
     pieces(x0, x1, .5, H3, FH[u], (a, b, z0, z1) => O.box(a, b, Y0, Y0 + T, z0, z1, wc, { noTop: z1 < H3 - .01 && z0 > .51 ? 0 : 1 }));
     pieces(x0, x1, .5, H3, RH[u], (a, b, z0, z1) => O.box(a, b, Y1 - T, Y1, z0, z1, SDC, { noTop: 1 }));
     O.box(x0 + .1, x1 - .1, Y1 - T - .02, Y1 - T, .5, H3 - .15, CRM, { noTop: 1 });   /* the room's back wall, seen through the glass */
-    FH[u].forEach(([a, b, z0, z1], k) => { const lit = (u + seed + k) % 3 !== 1; glassF(a, b, z0, z1, Y0 + T / 2, lit); frame(a, b, z0, z1, Y0 - .06, Y0 + .04, fmc); });
-    RH[u].forEach(([a, b, z0, z1], k) => { glassF(a, b, z0, z1, Y1 - T / 2, (u + k) % 3 === 0); frame(a, b, z0, z1, Y1 - .04, Y1 + .06, fmc); }); }
+    FH[u].forEach(([a, b, z0, z1, dk], k) => { if (dk) return; const lit = (u + seed + k) % 3 !== 1; glassF(a, b, z0, z1, Y0 + T / 2, lit); frame(a, b, z0, z1, Y0 - .06, Y0 + .04, fmc); });
+    RH[u].forEach(([a, b, z0, z1, dk], k) => { if (dk) return; glassF(a, b, z0, z1, Y1 - T / 2, (u + k) % 3 === 0); frame(a, b, z0, z1, Y1 - .04, Y1 + .06, fmc); }); }
   [0, WD - T].forEach((xa, si) => { const xe = si ? WD : 0; pieces(Y0, Y1, .5, H3, EH, (a, b, z0, z1) => O.box(xa, xa + T, a, b, z0, z1, SDC, { noTop: 1 })); EH.forEach(([a, b, z0, z1], k) => { const xg = si ? WD - T / 2 : T / 2; O.face([[xg, a, z0], [xg, b, z0], [xg, b, z1], [xg, a, z1]], '#9fbad0', { a: .3 }); const e = .1, xo = si ? WD : -.06, xo2 = si ? WD + .06 : .04; O.box(xo, xo2, a - e, a, z0 - e, z1 + e, fmc); O.box(xo, xo2, b, b + e, z0 - e, z1 + e, fmc); O.box(xo, xo2, a, b, z1, z1 + e, fmc); O.box(xo, xo2, a, b, z0 - e, z0, fmc); }); });
   for (let k = 1; k <= 3; k++) O.box(k * UW - .1, k * UW + .1, Y0 + T, Y1 - T, .5, H3, '#e9e4d8', { noTop: 1 });
+  /* the stairs: ground to 1st (right side, going back), 1st to 2nd (left side, coming forward), 2nd to the roof (right side, going back) */
+  for (let u = 0; u < 4; u++) { const [a0, a1] = colA(u), [b0, b1] = colB(u), dy = (SY1 - SY0) / NS;
+    for (let i = 0; i < NS; i++) { const yl = SY0 + i * dy, yh = yl + dy, yh2 = SY1 - i * dy, yl2 = yh2 - dy;
+      O.box(b0, b1, yl, yh, .5, .5 + (i + 1) * (H1 - .5) / NS, '#9a7a52', { top: '#b8946a' }); O.box(a0, a1, yl2, yh2, H1, H1 + (i + 1) * (H2 - H1) / NS, '#9a7a52', { top: '#b8946a' }); O.box(b0, b1, yl, yh, H2, H2 + (i + 1) * (RZ - H2) / NS, '#9a7a52', { top: '#b8946a' }); }
+    O.box(b0 - .05, b0, 10.4, SY1, RZ, RZ + .9, '#2a2c30', { noTop: 1, a: .6 }); O.box(b0 - .05, b1, 10.35, 10.4, RZ, RZ + .9, '#2a2c30', { noTop: 1, a: .6 }); }
   /* the rooms: a living room, a bedroom, a study, lit or dark, seen through the glass */
   for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW, xm = (x0 + x1) / 2, lit = k => (u + seed + k) % 3 !== 1; const R = (x, y, z, w, d, h, c, t) => O.box(x, x + w, y, y + d, z, z + h, c, { top: t || c });
-    R(x0 + .7, Y0 + 1.3, .5, 2.6, 1.0, .45, '#4a5a6a', '#5a6a7a'); R(x0 + .7, Y0 + 1.3, .95, 2.6, .25, .5, '#4a5a6a'); R(x0 + 1.2, Y0 + 2.8, .5, 1.5, .8, .35, '#7a5a3a', '#9a7a52'); O.face([[x0 + .6, Y0 + 2.3, .52], [x0 + 3.6, Y0 + 2.3, .52], [x0 + 3.6, Y0 + 4.5, .52], [x0 + .6, Y0 + 4.5, .52]], '#a84a3a'); R(x1 - 1.2, Y1 - 2.0, .5, .3, .3, 1.5, '#5a4a3a'); O.ball(x1 - 1.05, Y1 - 1.85, 2.15, .3, '#f4e8c8', { n: 5, glow: lit(0) ? '#f0c878' : undefined });
+    R(x0 + .7, Y0 + 1.3, .5, 2.6, 1.0, .45, '#4a5a6a', '#5a6a7a'); R(x0 + .7, Y0 + 1.3, .95, 2.6, .25, .5, '#4a5a6a'); R(x0 + 1.2, Y0 + 2.8, .5, 1.5, .8, .35, '#7a5a3a', '#9a7a52'); O.face([[x0 + .6, Y0 + 2.3, .52], [x0 + 3.6, Y0 + 2.3, .52], [x0 + 3.6, Y0 + 4.5, .52], [x0 + .6, Y0 + 4.5, .52]], '#a84a3a'); R(x0 + .5, Y1 - 2.0, .5, .3, .3, 1.5, '#5a4a3a'); O.ball(x0 + .65, Y1 - 1.85, 2.15, .3, '#f4e8c8', { n: 5, glow: lit(0) ? '#f0c878' : undefined });
     R(x0 + 1.0, Y0 + 2.3, H1, 2.2, 2.0, .5, '#e8e2d6', '#f4f0e6'); R(x0 + 1.0, Y0 + 4.2, H1 + .5, 2.2, .15, .6, '#6a4a30'); R(x0 + 1.1, Y0 + 2.4, H1 + .5, .8, .5, .15, '#fff'); R(x0 + 2.2, Y0 + 2.4, H1 + .5, .8, .5, .15, '#fff'); R(x1 - 1.0, Y0 + 3.0, H1, .5, .5, .5, '#6a4a30'); O.ball(x1 - .75, Y0 + 3.25, H1 + .8, .22, '#f4e8c8', { n: 5, glow: lit(1) ? '#f0c878' : undefined });
     R(x0 + .8, Y0 + 1.2, H2 + .75, 2.0, .8, .06, '#6a4a30'); R(x0 + .9, Y0 + 1.3, H2, .08, .08, .75, '#4a3a28'); R(x0 + 2.6, Y0 + 1.3, H2, .08, .08, .75, '#4a3a28'); R(x0 + 1.3, Y0 + 2.2, H2, .55, .55, .5, '#2a2c30'); R(x1 - .9, Y1 - 1.6, H2, .5, 1.2, 2.0, '#8a6a42'); O.ball(xm, Y0 + 3.2, H3 - .35, .3, '#fff2d0', { n: 5, glow: lit(2) ? '#fff2d0' : undefined });
     if (lit(0)) O.glowDot(xm, Y0 + 3.6, H1 - .4, .35, '#ffe9b0'); if (lit(1)) O.glowDot(xm, Y0 + 4.2, H2 - .4, .35, '#ffe9b0'); }
@@ -23703,8 +23710,8 @@ function townDesign(sty, seed) { const O = new Obj(), UW = 5.5, WD = 22, Y0 = 5.
       else pieces(x0 + .2, x1 - .2, H1, H3, FH[u], (a, b, z0, z1) => O.box(a, b, Y0 - .5, Y0, z0, z1, '#ecebe6', { noTop: z1 < H3 - .01 ? 0 : 1 })); }
   if (sty === 2) for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW, xm = (x0 + x1) / 2, zt = H3 + 4.1;
       pieces(x0 + 1.0, x1 - 1.0, H1 + .1, H3, FH[u], (a, b, z0, z1) => fr(a, b, z0, z1, '#d6bb94', { bias: .08 })); O.face([[x0 + 1.0, Y0 - .04, H3], [x1 - 1.0, Y0 - .04, H3], [x1 - 1.0, Y0 - .04, H3 + .6], [xm, Y0 - .04, zt - 1.2], [x0 + 1.0, Y0 - .04, H3 + .6]], '#d6bb94', { n: [0, -1], bias: .08 }); }
-  const dr = (xa, xb, col) => { O.box(xa - .14, xb + .14, Y0 - .14, Y0, .5, 2.95, '#e6e2d8', { noTop: 1 }); fr(xa, xb, .5, 2.75, col, { bias: .13 }); fr(xa + .12, xb - .12, 1.7, 2.6, '#00000022', { bias: .15 }); fr(xa + .12, xb - .12, .65, 1.5, '#00000022', { bias: .15 }); fr(xa, xb, 2.8, 3.1, '#9fb4c4', { bias: .14, a: .4 });
-    O.box(xb - .22, xb - .12, Y0 - .1, Y0 - .02, 1.25, 1.45, '#c8a24a'); O.box(xa - .5, xb + .5, Y0 - 1.5, Y0 - .1, 0, .17, '#b8b4aa', { top: '#cbc7bd' }); O.box(xa - .3, xb + .3, Y0 - .85, Y0 - .1, .17, .34, '#c4c0b6', { top: '#d3cfc5' });
+  const dr = (xa, xb, col) => { O.box(xa - .14, xa, Y0 - .14, Y0 + T, .5, 2.95, '#e6e2d8', { noTop: 1 }); O.box(xb, xb + .14, Y0 - .14, Y0 + T, .5, 2.95, '#e6e2d8', { noTop: 1 }); O.box(xa - .14, xb + .14, Y0 - .14, Y0 + T, 2.75, 2.95, '#e6e2d8', { noTop: 1 }); fr(xa, xb, 2.8, 3.1, '#9fb4c4', { bias: .14, a: .4 });
+    O.box(xa, xa + .06, Y0 + T, Y0 + T + 1.05, .5, 2.75, col); O.box(xa - .01, xa + .07, Y0 + T + .9, Y0 + T + 1.0, 1.25, 1.45, '#c8a24a'); O.box(xa, xb, Y0 + T - .02, Y0 + T + .9, .5, .53, '#5a3a2a'); O.box(xa - .5, xb + .5, Y0 - 1.5, Y0 - .1, 0, .17, '#b8b4aa', { top: '#cbc7bd' }); O.box(xa - .3, xb + .3, Y0 - .85, Y0 - .1, .17, .5, '#c4c0b6', { top: '#d3cfc5' });
     [xa - .45, xb + .4].forEach(x => O.box(x, x + .06, Y0 - 1.45, Y0 - .15, .17, 1.0, '#26282c')); O.box(xa - .45, xb + .46, Y0 - 1.45, Y0 - 1.39, .96, 1.02, '#26282c'); O.box(xa - .45, xb + .55, Y0 - 1.15, Y0, 3.2, 3.32, '#2a2c30', { top: '#3a3c40' }); O.glowDot(xb + .62, Y0 - .15, 2.5, .17, '#ffe8b0'); O.box(xb + .3, xb + .6, Y0 - .06, Y0, 1.9, 2.1, '#f4f2ec'); };
   for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW;
     if (sty === 2) dr(x1 - 2.0, x1 - 1.1, '#6a4a30'); else dr(x0 + .55, x0 + 1.65, sty === 1 ? '#2c2e34' : (u + seed) % 2 ? '#26282c' : '#6a4a30');
@@ -23716,7 +23723,7 @@ function townDesign(sty, seed) { const O = new Obj(), UW = 5.5, WD = 22, Y0 = 5.
   for (let k = 0; k <= 4; k++) { const x = k * UW; O.box(x - .18, x + .18, Y0 - .16, Y0, .5, H3 + .3, '#d8d4ca', { noTop: 1 }); O.cyl(Math.min(21.7, Math.max(.3, x + (k ? -.35 : .35))), Y0 - .22, .055, .1, H3 + .2, '#8a8e94', { n: 5 }); }
   O.box(-.15, WD + .15, Y0 - .4, Y0 + .1, H3 - .05, H3 + .12, '#e6e2d8'); O.box(-.1, WD + .1, Y0 - .22, Y0 + .05, H1 - .12, H1 + .04, '#d8d4ca'); O.box(-.1, WD + .1, Y0 - .18, Y0 + .05, H2 - .12, H2 + .04, '#d8d4ca');
   /* the roofs */
-  if (sty === 0) { O.box(0, WD, Y0, Y1, H3, H3 + .15, '#5a5a5e', { top: '#4a4a50' }); O.box(-.02, WD + .02, Y0 - .12, Y0 + .25, H3, H3 + .6, '#e6e4de', { top: '#c8c6c0' }); O.box(-.02, WD + .02, Y1 - .25, Y1, H3, H3 + .6, '#e6e4de', { top: '#c8c6c0' }); [0, WD - .25].forEach(x => O.box(x, x + .25, Y0, Y1, H3, H3 + .6, '#e6e4de', { top: '#c8c6c0' }));
+  if (sty === 0) { pieces(0, WD, Y0, Y1, [0, 1, 2, 3].map(u => [colB(u)[0], colB(u)[1], 10.4, SY1]), (a, b2, y0, y1) => O.box(a, b2, y0, y1, H3, H3 + .15, '#5a5a5e', { top: '#4a4a50' })); O.box(-.02, WD + .02, Y0 - .12, Y0 + .25, H3, H3 + .6, '#e6e4de', { top: '#c8c6c0' }); O.box(-.02, WD + .02, Y1 - .25, Y1, H3, H3 + .6, '#e6e4de', { top: '#c8c6c0' }); [0, WD - .25].forEach(x => O.box(x, x + .25, Y0, Y1, H3, H3 + .6, '#e6e4de', { top: '#c8c6c0' }));
     for (let u = 0; u < 4; u++) { const x0 = u * UW; for (let x = x0 + .25; x < x0 + UW - .1; x += .65) O.box(x, x + .05, Y0 - .1, Y0 - .05, H3 + .6, H3 + 1.55, '#26282c'); O.box(x0 + .2, x0 + UW - .2, Y0 - .13, Y0 - .02, H3 + 1.5, H3 + 1.58, '#26282c'); if ((u + seed) % 2 === 0) O.box(x0 + 1.6, x0 + 3.8, Y0 + 2.5, Y0 + 5, H3 + .15, H3 + 2.5, '#e6e4de', { top: '#c8c6c0' }); } }
   else if (sty === 1) { for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW, xm = (x0 + x1) / 2, za = H3, zb = H3 + 2.4;
       O.face([[x0 - .1, Y0 - .5, za], [x1 + .1, Y0 - .5, za], [x1 + .1, Y0 + 1.4, zb], [x0 - .1, Y0 + 1.4, zb]], '#3c3e46', { n: [0, -1] }); O.box(x0 - .1, x1 + .1, Y0 + 1.4, Y1, zb - .1, zb, '#3c3e46', { top: '#3c3e46' });
@@ -23725,11 +23732,11 @@ function townDesign(sty, seed) { const O = new Obj(), UW = 5.5, WD = 22, Y0 = 5.
   else { for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW, xm = (x0 + x1) / 2, zt = H3 + 4.1;
       O.face([[x0, Y0, H3], [x1, Y0, H3], [xm, Y0, zt]], '#33363b', { n: [0, -1] }); O.face([[x0, Y1, H3], [x1, Y1, H3], [xm, Y1, zt]], '#33363b', { n: [0, 1] });
       O.face([[x0, Y0 - .5, H3], [xm, Y0 - .5, zt], [xm, Y1, zt], [x0, Y1, H3]], '#2c2e32'); O.face([[x1, Y0 - .5, H3], [xm, Y0 - .5, zt], [xm, Y1, zt], [x1, Y1, H3]], '#2c2e32'); O.box(xm - .5, xm + .5, Y0 - .6, Y0 + .5, zt - .1, zt + .1, '#26282c'); }
-    O.box(0, WD, Y0, Y1, H3 - .02, H3, '#33363b', { noTop: 1 }); O.box(0, WD, Y0 - 1.3, Y0, H1 - .22, H1, '#3a3a3e', { top: '#4a4a4e' }); O.box(0, WD, Y0 - 1.3, Y0 - 1.22, H1, H1 + 1.0, '#2a2c30', { noTop: 1, a: .5 }); for (let x = .2; x < WD; x += 1.3) O.box(x, x + .07, Y0 - 1.3, Y0 - 1.22, H1, H1 + 1.0, '#2a2c30', { noTop: 1 }); O.box(0, WD, Y0 - 1.3, Y0 - 1.2, H1 + .96, H1 + 1.04, '#2a2c30'); }
+    pieces(0, WD, Y0, Y1, [0, 1, 2, 3].map(u => [colB(u)[0], colB(u)[1], 10.4, SY1]), (a, b2, y0, y1) => O.box(a, b2, y0, y1, H3 - .02, H3, '#33363b', { noTop: 1 })); O.box(0, WD, Y0 - 1.3, Y0, H1 - .22, H1, '#3a3a3e', { top: '#4a4a4e' }); O.box(0, WD, Y0 - 1.3, Y0 - 1.22, H1, H1 + 1.0, '#2a2c30', { noTop: 1, a: .5 }); for (let x = .2; x < WD; x += 1.3) O.box(x, x + .07, Y0 - 1.3, Y0 - 1.22, H1, H1 + 1.0, '#2a2c30', { noTop: 1 }); O.box(0, WD, Y0 - 1.3, Y0 - 1.2, H1 + .96, H1 + 1.04, '#2a2c30'); }
   if (sty === 0) for (let u = 0; u < 4; u++) if ((u + seed) % 2 === 0) { const x0 = u * UW; O.box(x0 + .1, x0 + UW - .1, Y0 - 1.3, Y0, H1 - .22, H1 - .02, '#3a3a3e', { top: '#4a4a4e' }); O.box(x0 + .1, x0 + UW - .1, Y0 - 1.3, Y0 - 1.22, H1, H1 + 1.0, '#2a2c30', { noTop: 1, a: .5 }); O.box(x0 + .1, x0 + UW - .1, Y0 - 1.3, Y0 - 1.2, H1 + .96, H1 + 1.04, '#2a2c30'); for (let x = x0 + .3; x < x0 + UW - .2; x += 1.3) O.box(x, x + .07, Y0 - 1.3, Y0 - 1.22, H1, H1 + 1.0, '#2a2c30', { noTop: 1 }); }
   /* the trees, planters and shrubs */
   [3, 11, 19].forEach((x, i) => { O.cyl(x, 2.4, .1, 0, 2.2, '#6a4a30', { n: 6 }); O.ball(x, 2.4, 3.2, 1.2, i % 2 ? '#4a8a3e' : '#5a9a48', { n: 6 }); });
-  for (let x = .8; x < WD; x += 2.75) O.ball(x, Y0 - .9, .45, .5, (Math.floor(x) + seed) % 3 ? '#4a7a3a' : '#c0648a', { n: 5 });
+  for (let u = 0; u < 4; u++) [.8, 3.55].forEach(lx => { if (sty === 1 || (sty === 0 && lx < 1.9) || (sty === 2 && lx > 3.1)) return; /* (no shrub in front of a door or a garage) */ const x = u * UW + lx; O.ball(x, Y0 - .9, .45, .5, (Math.floor(x) + seed) % 3 ? '#4a7a3a' : '#c0648a', { n: 5 }); });
   O.doors = []; return O; }
 
 /* ── WEST END, built (added): houses along Garden St and 2nd St, west of Bridge Ave ── */
@@ -23737,7 +23744,7 @@ try { const E3 = CITY.SH + CITY.SS;
   [[-500, 1], [-500, -1], [-680, 1], [-680, -1]].forEach(([y0, side]) => { for (let x = -190; x < -E3 - 14; x += 22) {
     if (Math.abs(x + 110) < 22) continue;
     const P = [x, y0 + side * (E3 + 2)], nr = [0, -side], c = [P[0] - nr[0] * 7, P[1] - nr[1] * 7];
-    try { if (y0 === -680 || y0 === -500) { /* 2nd St and Garden St: townhouse rows */ const cc = [P[0] - nr[0] * 8, P[1] - nr[1] * 8]; if (typeof busy === 'function' && busy(cc[0], cc[1], 8)) continue; const ti = Math.round((x + 190) / 22); const tsty = (ti + (side > 0 ? 1 : 0)) % 3, tpl = placeDesign(townDesign(tsty, ti), 22, 16, P, nr); (window.TOWNROWS = window.TOWNROWS || []).push({ pl: tpl, sty: tsty, nr, side, x, st: y0 === -500 ? 'Garden St' : '2nd St' }); continue; }
+    try { if (y0 === -680 || y0 === -500) { /* 2nd St and Garden St: townhouse rows */ const cc = [P[0] - nr[0] * 8, P[1] - nr[1] * 8]; if (typeof busy === 'function' && busy(cc[0], cc[1], 8)) continue; const ti = Math.round((x + 190) / 22); const tsty = (ti + (side > 0 ? 1 : 0)) % 3, tpl = placeDesign(townDesign(tsty, ti), 22, 16, P, nr); (window.TOWNROWS = window.TOWNROWS || []).push({ pl: tpl, sty: tsty, seed: ti, nr, side, x, st: y0 === -500 ? 'Garden St' : '2nd St' }); continue; }
       if (typeof busy === 'function' && busy(c[0], c[1], 8)) continue; houseFront(placeDesign(HOUSES[hk % HOUSES.length], 14, 14, P, nr), P, nr); hk += 3; } catch (e) { console.warn('West End', e); } } });
 } catch (e) { console.warn('West End', e); }
 
@@ -36592,8 +36599,10 @@ window.CF_TRACKS = [
         HOMES4S.push({ id, b: { num, street: R.st || '2nd St', addr, walk: porch, porch, h: h + Math.PI, x: porch[0], y: porch[1] }, addr, price: PR[R.sty] + (u % 2) * 25000, sign: porch, pk: { s: porch, p: porch }, town: true,
           spec: `${NAMES[R.sty]} · 3 floors · ${BEDS[R.sty]} bed · ${2 + (R.sty === 1 ? 1 : 0)} bath · garage · rooftop terrace · mortgage options (exterior only for now: interior tours coming)` });
         const O = new Obj(); O.box(-.04, .04, -.04, .04, 0, 1.3, '#5a5e64'); O.box(-.06, .06, -.55, .55, .75, 1.35, '#f2f2ee', { top: '#d8d8d4' }); O.text(.08, 0, 1.12, 'FOR SALE', { size: .13, col: '#c8322a', face: 'x', n: [1, 0] }); O.text(.08, 0, .9, 'TOWNHOME', { size: .1, col: '#2a3a5a', face: 'x', n: [1, 0] });
-        try { const Q = new Obj(); sbPlaceRot(Q, O, h, 0, 0); const sp = L(xm + 1.6, 2.2); PLACES.push({ O: Q, x: sp[0], y: sp[1], z: 0, r: 5 }); } catch (e) { warn('sign', e); } } });
+        try { const Q = new Obj(); sbPlaceRot(Q, O, h, 0, 0); const sp = L(xm + 1.6, 2.2); PLACES.push({ O: Q, x: sp[0], y: sp[1], z: 0, r: 5, view: () => !(typeof LIFE !== 'undefined' && LIFE.homes && LIFE.homes.includes(id)) }); } catch (e) { warn('sign', e); } } });
     try { G3.pv = (G3.pv || 0) + 1; } catch (e) { }
+    /* the FOR SALE sign comes down when the unit is yours (the scene is rebuilt when ownership changes) */
+    let own = ''; setInterval(() => { try { const k = (typeof LIFE !== 'undefined' && LIFE.homes ? LIFE.homes : []).filter(i => i >= 4000 && i < 5000).join(','); if (k !== own) { own = k; G3.pv = (G3.pv || 0) + 1; } } catch (e) { } }, 1500);
   } catch (e) { warn('init failed', e); }
 })();
 
@@ -36658,6 +36667,67 @@ window.CF_TRACKS = [
     const gap = document.querySelector('#pz .pz-gap'); if (!gap && ++tries < 120) return; clearInterval(iv); if (!gap) return;
     [['📤', 'Export save', doExport], ['📥', 'Import save', doImport]].forEach(([i, t, f]) => { const b = document.createElement('button'); b.innerHTML = '<span class="i">' + i + '</span>' + t; b.onclick = f; gap.parentNode.insertBefore(b, gap); });
   }, 500);
+})();
+
+/* ── TOWNHOUSE WALK-IN: real front and back doors, stairs between the floors, and the way up to the roof. No fades, no teleports: you walk in where you stand. ── */
+(function () {
+  'use strict';
+  const warn = (...a) => { try { console.error('[townwalk]', ...a); } catch (e) { } };
+  try {
+    if (!window.TOWNROWS || typeof walkStep !== 'function' || typeof WALK === 'undefined') return;
+    const UW = 5.5, WD = 22, Y0 = 5.2, Y1 = 15.2, T = .3, H1 = 3.2, H2 = 6.3, H3 = 9.4, SY0 = 8.6, SY1 = 13.4;
+    const rows = TOWNROWS.map(R => { const L = R.pl.L, o = L(0, 0), a = L(1, 0), b = L(0, 1), c = L(11, 10); return { R, sty: R.sty, seed: R.seed || 0, o, ex: [a[0] - o[0], a[1] - o[1]], ey: [b[0] - o[0], b[1] - o[1]], cx: c[0], cy: c[1] }; });
+    const toL = (q, x, y) => { const dx = x - q.o[0], dy = y - q.o[1]; return [dx * q.ex[0] + dy * q.ex[1], dx * q.ey[0] + dy * q.ey[1]]; };
+    const DX = (sty, u) => sty === 2 ? [u * UW + UW - 2.0, u * UW + UW - 1.1] : [u * UW + .55, u * UW + 1.65];
+    /* the highest floor under (lx, ly) that you can step onto from height zn; undefined = not near a townhouse, null = a wall */
+    const surf = (q, lx, ly, zn) => {
+      if (lx < -.6 || lx > WD + .6 || ly < Y0 - 1.7 || ly > Y1 + 1.4) return undefined;
+      const sty = q.sty, RZ = sty === 0 ? H3 + .15 : H3; let best = -1e9; const add = z => { if (z <= zn + .55 && z > best) best = z; };
+      const u = Math.max(0, Math.min(3, Math.floor(lx / UW))), x0 = u * UW, d = DX(sty, u), rd = [x0 + 3.0, x0 + 4.1];
+      const A = [x0 + 3.25, x0 + 4.3], B = [x0 + 4.35, x0 + 5.3], inA = lx >= A[0] && lx <= A[1], inB = lx >= B[0] && lx <= B[1];
+      if (ly < Y0 - .15) { add(0); if (lx >= d[0] - .3 && lx <= d[1] + .3 && ly >= Y0 - .85) add(.5); else if (lx >= d[0] - .5 && lx <= d[1] + .5 && ly >= Y0 - 1.5) add(.17); }
+      else if (ly <= Y0 + T + .15) { if (lx >= d[0] + .12 && lx <= d[1] - .12 && zn < 1.6) add(.5); }
+      else if (ly >= Y1 - T - .15 && ly <= Y1 + .15) { if (lx >= rd[0] + .12 && lx <= rd[1] - .12 && zn < 1.6) add(.5); }
+      else if (ly > Y1 + .15) { add(0); if (lx >= rd[0] - .3 && lx <= rd[1] + .3 && ly < Y1 + 1.2) add(.5); }
+      /* inside the unit */
+      const xmin = x0 + .2 + (u === 0 ? .25 : 0), xmax = x0 + UW - .2 - (u === 3 ? .25 : 0);
+      if (ly > Y0 + T + .15 && ly < Y1 - T - .15 && lx >= xmin && lx <= xmax) {
+        const f = (ly - SY0) / (SY1 - SY0), onS = ly >= SY0 && ly <= SY1;
+        if (!(inB && onS)) add(.5);
+        if (!((inB && ly >= 9.9 && ly <= SY1) || (inA && onS))) add(H1);
+        if (!((inA && ly >= SY0 && ly <= 11.7) || (inB && onS))) add(H2);
+        if (sty !== 0 && !(inB && ly >= 10.4 && ly <= SY1) && lx >= x0 + .35 && lx <= x0 + UW - .35 && (sty === 2 || ly >= Y0 + 1.9)) add(RZ);
+        if (onS) { if (inB) { add(.5 + f * (H1 - .5)); add(H2 + f * (RZ - H2)); } if (inA) add(H2 - f * (H2 - H1)); }
+      }
+      /* the roof terrace of the brick rows runs the whole row; the other two styles have a loft inside */
+      if (sty === 0 && lx >= .45 && lx <= WD - .45 && ly >= Y0 + .45 && ly <= Y1 - .45) {
+        const uu = Math.max(0, Math.min(3, Math.floor(lx / UW))), xx = uu * UW, b0 = xx + 4.35, b1 = xx + 5.3, f = (ly - SY0) / (SY1 - SY0);
+        const pergola = (uu + q.seed) % 2 === 0 && lx >= xx + 1.5 && lx <= xx + 3.9 && ly >= Y0 + 2.4 && ly <= Y0 + 5.1;
+        if (!pergola) { if (!(lx >= b0 && lx <= b1 && ly >= 10.4 && ly <= SY1)) add(RZ); else add(H2 + f * (RZ - H2)); }
+      }
+      return best < -1e8 || best < zn - .8 ? null : best;
+    };
+    const TW = window.TOWNWALK = { in: false };
+    const ws = walkStep;
+    walkStep = function (dt, vr) {
+      const ox = WALK.x, oy = WALK.y, oz = WALK.z || 0; ws.apply(this, arguments);
+      try {
+        if (!WALK.on || WALK.inBus) { TW.in = false; return; }
+        const x = WALK.x, y = WALK.y; let q = null, s;
+        for (const r of rows) { if (Math.abs(r.cx - x) > 30 || Math.abs(r.cy - y) > 30) { if (Math.abs(r.cx - ox) > 30 || Math.abs(r.cy - oy) > 30) continue; } const l = toL(r, x, y); const v = surf(r, l[0], l[1], oz); if (v !== undefined) { q = r; s = v; break; } }
+        if (!q) { TW.in = false; return; }
+        if (s === null) {
+          const lo = toL(q, ox, oy), so = surf(q, lo[0], lo[1], oz);
+          if (so === null || so === undefined) { WALK.z = oz; return; }   /* already stuck or came in some other way: let them move */
+          const t1 = toL(q, x, oy), s1 = surf(q, t1[0], t1[1], oz), t2 = toL(q, ox, y), s2 = surf(q, t2[0], t2[1], oz);
+          if (typeof s1 === 'number') { WALK.y = oy; s = s1; } else if (typeof s2 === 'number') { WALK.x = ox; s = s2; } else { WALK.x = ox; WALK.y = oy; s = so; }
+        }
+        WALK.z = s;
+        const l = toL(q, WALK.x, WALK.y), was = TW.in; TW.in = l[1] > Y0 + T && l[1] < Y1 - T;
+        if (TW.in && !was) { try { if (typeof setFPV === 'function' && !FPV.on) setFPV(true); } catch (e) { } }
+      } catch (e) { warn('walk', e); }
+    };
+  } catch (e) { warn('init failed', e); }
 })();
 
 /*FARMEND*/
