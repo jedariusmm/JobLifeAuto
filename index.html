@@ -9915,7 +9915,7 @@ placeDesign(exitSignDesign('EXIT 4', 'Rte 40 East · Lakeport', '½ MILE'), 5, 2
     if (t === 'shops') { row(shops(), true); row(apts(), false); }
     if (t === 'apts') { row(apts(), true); row(apts(), false); }
     if (t === 'plaza') placeDesign(plazaDesign(bw, bd, 'HERON PLAZA'), bw, bd, [(x0 + x1) / 2, ys], [0, -1]);
-    if (t === 'garage') { placeDesign(garageDesign(), 52, 36, [x0 + 30, ys], [0, -1]); row(apts().slice(0, 3), true); } }
+    if (t === 'garage') { seq += 3; /* Lakeport UV stands here now */ } }
   const W = LAKE.water; flatRect(W.x0 - 14, W.x1, W.y0 - 14, W.y1 + 14, '#d8cfb8', .05); flatRect(W.x0, W.x1, W.y0, W.y1, '#3f7aa8', .06);   // the beach, the water
   for (let k = 0; k < 9; k++) { const y = W.y0 + 60 + k * 95; dashFaces([[W.x0 + 40, y], [W.x1 - 40, y]], 0, .5, '#5a90bc', .07, 20 + k * 3, 40 + k * 5); }   // the ripples
   flatRect(W.x0 - 22, W.x0 - 14, W.y0 - 14, W.y1 + 14, '#a8875a', .07); stripFaces([[3140 + CITY.AH + CITY.AS, R40.y], [W.x0 - 22, R40.y]], -CITY.AH, CITY.AH, '#46464b', .11);   // the boardwalk; Lake Blvd on out to it
@@ -37451,6 +37451,278 @@ window.LKPHOTOS={"0": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     window.SPEEDWAY = { cx: CX, cy: CY, front: FY, len: L, r: R, w: W };
     try { G3.pv = (G3.pv || 0) + 1; } catch (e) { }
   } catch (e) { try { console.error('[speedway]', e); } catch (_) { } }
+})();
+
+/* ── LAKEPORT UV: the university, on the Pine–Cedar block between Park St and Hill St (where the garage and three apartment buildings stood). A real building you walk into: three floors,
+   a staircase you climb step by step, a lift you ride, a great hall, a library, a café, sixteen rooms upstairs — no fading, no teleports. Classes are taken at the teacher's desk (E):
+   a short lesson, a three-question quiz, a little cash for passing, and a diploma from the Registrar after eight courses. AI students and professors fill the rooms. ── */
+(function () {
+  'use strict';
+  const warn = (...a) => { try { console.error('[uv]', ...a); } catch (e) { } };
+  try {
+    if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof walkStep !== 'function' || typeof flatRect !== 'function' || typeof humanBuild !== 'function') return;
+    const X0 = 2822, Y0 = 662, W = 96, D = 36, ZF = [0, 4.2, 8.4], ST = .35, HF = 3.85, RT = ZF[2] + 4.2;
+    const U = window.UV = { in: false, floor: 0, z: 0, lift: false, cabZ: 0, st: { done: {}, diploma: 0 }, faces: 0 };
+    const CL = [[], [], []];
+    const BRICK = '#9a4a38', TRIM = '#f0ece0', WALLC = '#ebe7dd', GLASS = '#3a5a78';
+    const STAIR1 = [40.6, 47.9, 3, 12], STAIR2 = [44.15, 47.9, 3, 12], SHAFT = [54.2, 57.8, .6, 7.3];
+    const HOLES = [[], [STAIR1, SHAFT], [STAIR2, SHAFT]];
+    /* the cut-up floor: cells no longer than 12 m (so each sorts against its neighbours), minus the holes */
+    const cells = (holes, cb) => { const us = [0, W], vs = [0, D]; for (let k = 12; k < W; k += 12) us.push(k); for (let k = 12; k < D; k += 12) vs.push(k);
+      holes.forEach(h => { us.push(h[0], h[1]); vs.push(h[2], h[3]); }); const su = [...new Set(us)].sort((a, b) => a - b), sv = [...new Set(vs)].sort((a, b) => a - b);
+      for (let i = 0; i < su.length - 1; i++) for (let j = 0; j < sv.length - 1; j++) { const cu = (su[i] + su[i + 1]) / 2, cv = (sv[j] + sv[j + 1]) / 2; if (holes.some(h => cu > h[0] && cu < h[1] && cv > h[2] && cv < h[3])) continue; cb(su[i], su[i + 1], sv[j], sv[j + 1]); } };
+    const mk = f => { const O = new Obj(), CE = new Obj(), z = ZF[f], C = CL[f];
+      const bx = (u0, u1, v0, v1, z0, z1, col, o) => O.box(u0, u1, v0, v1, z + z0, z + z1, col, o);
+      const sol = (u0, u1, v0, v1, z0, z1, col, o) => { O.box(u0, u1, v0, v1, z + z0, z + z1, col, o); C.push([u0, u1, v0, v1]); };
+      const qd = (u0, u1, v0, v1, zz, col, o) => O.face([[u0, v0, z + zz], [u1, v0, z + zz], [u1, v1, z + zz], [u0, v1, z + zz]], col, Object.assign({ bias: .3 }, o || {}));
+      const txt = (u, v, zz, t, o) => O.text(u, v, z + zz, t, o);
+      const wallU = (v, a0, a1, gaps, col) => { let x = a0; (gaps || []).slice().sort((p, q) => p[0] - q[0]).concat([[a1, a1]]).forEach(([a, b]) => { if (a > x + .01) sol(x, a, v - .15, v + .15, 0, HF, col || WALLC); if (b > a) bx(a, b, v - .15, v + .15, 2.5, HF, col || WALLC); x = Math.max(x, b); }); };
+      const wallV = (u, a0, a1, gaps, col) => { let y = a0; (gaps || []).slice().sort((p, q) => p[0] - q[0]).concat([[a1, a1]]).forEach(([a, b]) => { if (a > y + .01) sol(u - .15, u + .15, y, a, 0, HF, col || WALLC); if (b > a) bx(u - .15, u + .15, a, b, 2.5, HF, col || WALLC); y = Math.max(y, b); }); };
+      const light = (u, v, w, d) => CE.face([[u, v, z + HF - .02], [u + w, v, z + HF - .02], [u + w, v + d, z + HF - .02], [u, v + d, z + HF - .02]], '#fff6dc', { glow: '#fff6dc', bias: .3 });
+      const lamp = (u, v) => O.glowDot(u, v, z + HF - .5, 1.3, '#fff0c8');
+      return { f, O, CE, z, C, bx, sol, qd, txt, wallU, wallV, light, lamp }; };
+    const FLR = [mk(0), mk(1), mk(2)];
+    /* ───────── furniture ───────── */
+    const board = (b, u, v0, v1, z0, z1, txt, east) => { const s = east ? -1 : 1; b.bx(u - .04, u + .04, v0 - .1, v1 + .1, z0 - .1, z1 + .1, '#c8c8c4'); b.O.face([[u + s * .06, v0, b.z + z0], [u + s * .06, v1, b.z + z0], [u + s * .06, v1, b.z + z1], [u + s * .06, v0, b.z + z1]], '#f4f8fb', { n: [s, 0], bias: .3, glow: '#e8f0f8' }); if (txt) b.txt(u + s * .08, (v0 + v1) / 2, z1 - .4, txt, { size: .3, col: '#1a2a4a', face: 'x', n: [s, 0] }); };
+    const plant = (b, u, v) => { b.sol(u - .35, u + .35, v - .35, v + .35, 0, .5, '#7a5a42'); b.O.ball(u, v, b.z + 1.1, .6, '#3f8a3e', { L: 4 }); };
+    const sofa = (b, u, v, len, vertical, col) => { col = col || '#3a4a6a'; if (vertical) { b.sol(u - .5, u + .5, v, v + len, 0, .45, col); b.bx(u + .3, u + .5, v, v + len, .45, .95, col); } else { b.sol(u, u + len, v - .5, v + .5, 0, .45, col); b.bx(u, u + len, v - .5, v - .3, .45, .95, col); } };
+    const table = (b, u, v, w, d, h, col) => { b.sol(u - w / 2, u + w / 2, v - d / 2, v + d / 2, h - .06, h, col || '#c8a46a', { top: '#d8b87a' }); b.bx(u - .06, u + .06, v - .06, v + .06, 0, h - .06, '#5a5e64', { noTop: 1 }); };
+    const chair = (b, u, v, dir) => { b.bx(u - .22, u + .22, v - .22, v + .22, .4, .46, '#2a4a8a'); if (dir === 'w') b.bx(u + .2, u + .26, v - .22, v + .22, .46, .95, '#2a4a8a'); else if (dir === 'e') b.bx(u - .26, u - .2, v - .22, v + .22, .46, .95, '#2a4a8a'); else if (dir === 'n') b.bx(u - .22, u + .22, v + .2, v + .26, .46, .95, '#2a4a8a'); else b.bx(u - .22, u + .22, v - .26, v - .2, .46, .95, '#2a4a8a'); };
+    const sign = (b, u, v, zz, t, facing, bg, size) => b.txt(u, v, zz, t, { size: size || .28, col: '#fff', face: 'y', n: [0, facing], bg: bg || '#7a1f2a' });
+    const signX = (b, u, v, zz, t, facing, bg, size) => b.txt(u, v, zz, t, { size: size || .28, col: '#fff', face: 'x', n: [facing, 0], bg: bg || '#7a1f2a' });
+    /* ───────── the AI people ───────── */
+    const PEOPLE = [];
+    const SN = ['Maya', 'Dev', 'Lena', 'Jonas', 'Priya', 'Omar', 'Chen', 'Sofia', 'Theo', 'Amara', 'Luca', 'Nia', 'Ravi', 'Elena', 'Kofi', 'Hana'], SC = ['#c8322a', '#2a6ab8', '#3a8a4a', '#e8a030', '#8a4ab8', '#e87aa8', '#2ab8c8', '#f08a2a'];
+    const PN = ['Prof. Alvarez', 'Prof. Okafor', 'Prof. Lindqvist', 'Prof. Tanaka', 'Prof. Brooks', 'Prof. Haddad', 'Prof. Novak', 'Prof. Singh', 'Prof. Moreau', 'Prof. Reyes', 'Prof. Weiss', 'Prof. Adeyemi', 'Prof. Park'];
+    let pn = 0, sn = 0;
+    const prof = (f, u, v, face, col) => PEOPLE.push({ x: X0 + u, y: Y0 + v, h: face, z: ZF[f], name: PN[pn++ % PN.length], col: col || '#5a3a2a', f, sit: false, k: pn + 20 });
+    const stud = (f, u, v, face) => PEOPLE.push({ x: X0 + u, y: Y0 + v, h: face, z: ZF[f], name: SN[sn % SN.length], col: SC[sn++ % SC.length], f, sit: true, k: sn });
+    const staff = (f, u, v, face, name, col) => PEOPLE.push({ x: X0 + u, y: Y0 + v, h: face, z: ZF[f], name, col, f, sit: false, k: PEOPLE.length + 50 });
+    const SPOTS = [], COURSES = {};
+    let openCourse = () => { };
+    /* a classroom: the board on a side wall, a teacher's desk, four rows of four desks; the course sign by the door */
+    const classroom = (f, u0, v0, w, d, code, title, doorU, doorV, doorFacing, course, flip) => { const b = FLR[f], s = flip ? -1 : 1, bu = flip ? u0 + w - .2 : u0 + .2;
+      board(b, bu, v0 + 2, v0 + d - 2, 1.0, 2.9, title.toUpperCase(), flip);
+      const tu = flip ? u0 + w - 2.4 : u0 + 1.6; b.sol(tu, tu + .8, v0 + d / 2 - 1, v0 + d / 2 + 1, 0, .78, '#6a4a2a', { top: '#8a6a42' });
+      for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) { const u = flip ? u0 + w - 6 - r * 2.8 : u0 + 6 + r * 2.8, v = v0 + 3.2 + k * ((d - 6.4) / 3);
+        b.sol(u - .3, u + .3, v - .65, v + .65, .72, .78, '#c8a46a', { top: '#d8b87a' }); b.bx(u - .05, u + .05, v - .5, v + .5, 0, .72, '#6a6e74', { noTop: 1 });
+        const cu = u + s * .78; b.bx(cu - .22, cu + .22, v - .22, v + .22, .4, .46, '#2a4a8a'); b.bx(cu + s * .2 - .03, cu + s * .2 + .03, v - .22, v + .22, .46, .95, '#2a4a8a');
+        if ((r * 4 + k) % 3 === 0 && r < 3) stud(f, cu, v, flip ? 0 : Math.PI); }
+      prof(f, flip ? u0 + w - 3.4 : u0 + 3.2, v0 + d / 2 + 1.6, flip ? Math.PI : 0);
+      sign(b, doorU, doorV, 3.05, code + ' · ' + title, doorFacing);
+      for (let k = 0; k < 3; k++) { b.light(u0 + 2 + k * 6, v0 + 2.5, 3, 1); b.light(u0 + 2 + k * 6, v0 + d - 3.5, 3, 1); b.light(u0 + 2 + k * 6, v0 + d / 2, 3, 1); }
+      b.lamp(u0 + 5, v0 + d / 2); b.lamp(u0 + 13, v0 + d / 2);
+      if (course) SPOTS.push({ f, x: X0 + tu + (flip ? -1.1 : 1.9), y: Y0 + v0 + d / 2, r: 2.1, h: '📚 Press E — the teacher’s desk · ' + code + ' ' + title, fn: () => openCourse(course) }); };
+    /* an upper-floor wing: the corridor walls with a door for each room */
+    const wing = (f, uA) => { const b = FLR[f], g = [[uA + 8.2, uA + 9.8], [uA + 26.2, uA + 27.8]], edge = uA === 0 ? 36 : 60;
+      b.wallU(17, uA, uA + 36, g); b.wallU(19.5, uA, uA + 36, g); b.wallV(uA + 18, 0, D, [[17, 19.5]]); b.wallV(edge, 0, D, [[17, 19.5]]);
+      b.qd(uA, uA + 36, 17.15, 19.35, .012, '#b9b09c'); for (let u = uA + 2; u < uA + 36; u += 6) b.light(u, 17.9, 2, .6); b.lamp(uA + 9, 18.2); b.lamp(uA + 27, 18.2); };
+
+    /* ═════════ the ground floor ═════════ */
+    { const b = FLR[0], O = b.O;
+      b.qd(0, W, 0, D, .02, '#cfc9ba'); b.qd(.3, 35.7, .3, 35.7, .03, '#b58a5a'); b.qd(60.3, 95.7, .3, 18.7, .03, '#5a4a7a'); b.qd(60.3, 95.7, 19.3, 35.7, .03, '#d8cfc0'); b.qd(39, 57, 22, 34, .035, '#7a1f2a');
+      b.wallV(36, 0, D, [[15.5, 20.5]]); b.wallV(60, 0, D, [[11.5, 15.5], [22, 26]]); b.wallU(19, 60, W, [[70, 73.5]]);
+      /* the great hall */
+      b.sol(.3, 5.5, 8, 28, 0, .6, '#7a5a3a', { top: '#9a7a52' }); b.sol(2.4, 3.4, 17.2, 18.8, .6, 1.7, '#5a3a22'); board(b, .25, 6, 30, 1.2, 3.5, 'LAKEPORT UV · ORIENTATION');
+      for (let r = 0; r < 6; r++) { const u = 11 + r * 3.6; [[3.5, 14.5], [21.5, 32.5]].forEach(([v0, v1], bi) => { b.sol(u - .3, u + .3, v0, v1, .72, .78, '#c8a46a', { top: '#d8b87a' }); b.bx(u - .05, u + .05, v0 + .3, v1 - .3, 0, .72, '#6a6e74', { noTop: 1 }); b.bx(u + .55, u + 1.0, v0, v1, .4, .46, '#2a4a8a'); b.bx(u + .95, u + 1.0, v0, v1, .46, .95, '#2a4a8a'); C0(u - .3, u + 1.0, v0, v1);
+          [v0 + 1.5, v0 + 4.5, v0 + 7.5, v0 + 10].forEach((v, vi) => { if (v < v1 && (r + vi + bi) % 3 === 0) stud(0, u + .78, v, Math.PI); }); }); }
+      for (let u = 8; u < 34; u += 6) for (let v = 6; v < 34; v += 8) { b.light(u, v, 3, 1); } b.lamp(9, 9); b.lamp(9, 27); b.lamp(24, 18);
+      prof(0, 3.0, 18, 0, '#6a2a3a'); SPOTS.push({ f: 0, x: X0 + 4.9, y: Y0 + 18, r: 2.3, h: '🎓 Press E — the podium · Orientation', fn: () => openCourse('orient') });
+      sign(b, 35.8, 18, 3.05, 'GREAT HALL', 1, '#7a1f2a', .34); b.txt(36.2, 18, 3.05, 'GREAT HALL', { size: .34, col: '#fff', face: 'x', n: [1, 0], bg: '#7a1f2a' });
+      plant(b, 34.8, 1.2); plant(b, 34.8, 34.8);
+      /* the lobby */
+      b.sol(44, 52, 22, 23.2, 0, 1.1, '#5a3a22', { top: '#d8d0c0' }); b.txt(48, 23.25, .75, 'REGISTRAR', { size: .35, col: '#fff', face: 'y', n: [0, 1], bg: '#7a1f2a' });
+      staff(0, 48, 20.8, Math.PI / 2, 'Registrar Ms. Bell', '#2a3a5a'); SPOTS.push({ f: 0, x: X0 + 48, y: Y0 + 24.8, r: 2.4, h: '🎓 Press E — the Registrar (transcript & diploma)', fn: () => openRegistrar() });
+      sofa(b, 37.2, 6, 7, true); sofa(b, 58, 26, 6, true, '#6a3a3a'); plant(b, 37.4, 34.6); plant(b, 58.6, 34.6); plant(b, 58.6, 9.5);
+      signX(b, 59.7, 29, 2.6, 'DIRECTORY', -1, '#2a3a5a', .3); signX(b, 59.7, 29, 2.2, 'G  Hall · Library · Café', -1, '#2a3a5a', .24); signX(b, 59.7, 29, 1.9, '1  Courses 101–108', -1, '#2a3a5a', .24); signX(b, 59.7, 29, 1.6, '2  Courses 201–204 · Labs', -1, '#2a3a5a', .24);
+      for (let u = 40; u < 58; u += 6) for (let v = 6; v < 34; v += 8) b.light(u, v, 2, 1); b.lamp(48, 10); b.lamp(48, 30); b.lamp(48, 18);
+      /* the library */
+      for (let i = 0; i < 8; i++) { const u0 = 62 + i * 4; b.sol(u0, u0 + 3.8, .2, .9, 0, 2.6, '#6a4a2a'); [[.35, .8], [1.0, 1.4], [1.6, 2.0], [2.2, 2.5]].forEach(([a, c], k) => b.bx(u0 + .1, u0 + 3.7, .9, .96, a, c, ['#a83a3a', '#2a5aa8', '#3a8a4a', '#c8a030', '#6a3a8a'][(i + k) % 5], { noTop: 1 })); }
+      [4.2, 8.4].forEach((v, ri) => { for (let i = 0; i < 7; i++) { const u0 = 63.5 + i * 4.4; b.sol(u0, u0 + 4, v, v + 1, 0, 2.4, '#6a4a2a'); [[.35, .8], [1.0, 1.4], [1.6, 2.0]].forEach(([a, c], k) => { [v - .06, v + 1.06].forEach(vv => b.bx(u0 + .1, u0 + 3.9, Math.min(vv, vv + (vv < v ? .06 : -.06)), Math.max(vv, vv + (vv < v ? .06 : -.06)), a, c, ['#a83a3a', '#2a5aa8', '#3a8a4a', '#c8a030', '#6a3a8a'][(i + k + ri) % 5], { noTop: 1 })); }); } });
+      [70, 78, 86].forEach((u, ti) => { table(b, u, 14.5, 3, 1.3, .76); [-.9, .9].forEach(du => { chair(b, u + du, 13.5, 's'); chair(b, u + du, 15.5, 'n'); }); if (ti !== 1) { stud(0, u - .9, 13.5, Math.PI / 2); stud(0, u + .9, 15.5, -Math.PI / 2); } });
+      b.sol(61, 62.4, 5.5, 10.5, 0, 1.0, '#5a3a22', { top: '#d8d0c0' }); staff(0, 63.3, 8, Math.PI, 'Librarian Mr. Osei', '#3a4a3a');
+      b.txt(60.2, 13.5, 3.1, 'LIBRARY', { size: .34, col: '#fff', face: 'x', n: [1, 0], bg: '#2a3a5a' }); b.txt(59.8, 13.5, 3.1, 'LIBRARY', { size: .34, col: '#fff', face: 'x', n: [-1, 0], bg: '#2a3a5a' });
+      for (let u = 64; u < 95; u += 6) for (let v = 3; v < 18; v += 5) b.light(u, v, 2, 1); b.lamp(70, 10); b.lamp(86, 10);
+      /* the café */
+      b.sol(78, 94, 22, 23.4, 0, 1.05, '#7a4a2a', { top: '#d8d0c0' }); b.bx(78, 94, 19.3, 20.1, 0, 2.3, '#6a4a2a'); b.sol(80, 82, 22.2, 23.2, 1.05, 1.5, '#8a8e94'); b.txt(86, 23.45, .8, 'CAFÉ · COFFEE $4', { size: .3, col: '#fff', face: 'y', n: [0, 1], bg: '#5a3a22' });
+      staff(0, 86, 21.2, Math.PI / 2, 'Barista Noor', '#6a3a2a'); SPOTS.push({ f: 0, x: X0 + 86, y: Y0 + 24.6, r: 2.3, h: '☕ Press E — buy a coffee ($4)', fn: () => buyCoffee() });
+      [[66, 24], [66, 31], [72, 28], [80, 31], [88, 28], [93, 33]].forEach(([u, v], i) => { b.sol(u - .1, u + .1, v - .1, v + .1, 0, .7, '#5a5e64'); O.cyl(u, v, .65, b.z + .7, b.z + .76, '#d8c9a8', { n: 10 }); chair(b, u - 1.1, v, 'e'); chair(b, u + 1.1, v, 'w'); if (i % 2 === 0) { stud(0, u - 1.1, v, 0); stud(0, u + 1.1, v, Math.PI); } });
+      b.txt(60.2, 24, 3.1, 'CAFÉ', { size: .34, col: '#fff', face: 'x', n: [1, 0], bg: '#5a3a22' }); b.txt(59.8, 24, 3.1, 'CAFÉ', { size: .34, col: '#fff', face: 'x', n: [-1, 0], bg: '#5a3a22' });
+      for (let u = 64; u < 95; u += 6) for (let v = 22; v < 35; v += 6) b.light(u, v, 2, 1); b.lamp(70, 28); b.lamp(86, 28); b.lamp(86, 8); }
+    function C0(a, b2, c, d) { CL[0].push([a, b2, c, d]); }
+
+    /* ═════════ floors 1 and 2: eight rooms each ═════════ */
+    const ROWS = [[0, 17, 17.2, 1], [19.5, 16.5, 19.3, -1]];
+    const room = (f, u0, row, code, title, course, flip) => { const [v0, d, dv, fc] = ROWS[row]; classroom(f, u0, v0, 18, d, code, title, u0 + 9, dv, fc, course, flip); };
+    [1, 2].forEach(f => { wing(f, 0); wing(f, 60); });
+    room(1, 0, 0, '101', 'Getting Around', '101', true); room(1, 18, 0, '102', 'Money & Goals', '102'); room(1, 60, 0, '103', 'Jobs & Work', '103'); room(1, 78, 0, '104', 'Homes & Housely', '104');
+    room(1, 0, 1, '105', 'Cars & Driving', '105', true); room(1, 18, 1, '106', 'The Car Lab', '106'); room(1, 60, 1, '107', 'Town Tour', '107'); room(1, 78, 1, '108', 'Online Play', '108');
+    room(2, 0, 0, '201', 'Drone Piloting', '201', true); room(2, 18, 0, '202', 'Real Estate Basics', '202'); room(2, 60, 0, '203', 'Business Basics', '203'); room(2, 78, 0, '204', 'Career Planning', '204');
+    /* floor 2, the south row: a computer lab, the dean, the faculty lounge, the study hall */
+    { const b = FLR[2];
+      sign(b, 9, 19.3, 3.05, 'COMPUTER LAB', -1); [22.6, 29].forEach(v => { b.sol(2.5, 15.5, v - .5, v + .5, .72, .78, '#c8a46a', { top: '#d8b87a' }); [4, 7, 10, 13].forEach(u => { b.bx(u - .3, u + .3, v - .1, v + .1, .78, 1.1, '#1a1c22'); b.O.face([[u - .26, v - .11, b.z + .84], [u + .26, v - .11, b.z + .84], [u + .26, v - .11, b.z + 1.06], [u - .26, v - .11, b.z + 1.06]], '#3a8ac8', { glow: '#3a8ac8', n: [0, -1], bias: .3 }); chair(b, u, v + 1.0, 'n'); if ((u + v) % 3 < 1) stud(2, u, v + 1.0, -Math.PI / 2); }); });
+      for (let k = 0; k < 3; k++) { b.light(2 + k * 6, 21, 3, 1); b.light(2 + k * 6, 27, 3, 1); } b.lamp(9, 26);
+      sign(b, 27, 19.3, 3.05, 'DEAN’S OFFICE', -1); b.sol(22, 25.5, 27, 29.5, 0, .78, '#5a3a22', { top: '#7a5a3a' }); chair(b, 23.8, 30.3, 'n'); staff(2, 23.8, 26.2, Math.PI / 2, 'Dean Whitfield', '#2a2a4a'); b.sol(31, 35.5, 20.2, 20.9, 0, 2.2, '#6a4a2a'); b.qd(20, 34, 22, 33, .012, '#7a1f2a'); plant(b, 34.5, 34.5); b.light(24, 24, 3, 1); b.light(24, 31, 3, 1); b.lamp(27, 27);
+      sign(b, 69, 19.3, 3.05, 'FACULTY LOUNGE', -1); sofa(b, 62, 28, 6, false); sofa(b, 62, 34, 6, false, '#6a3a3a'); table(b, 67, 31, 3, 1.4, .5); plant(b, 76.5, 21); plant(b, 76.5, 35); staff(2, 70, 26, 0, 'Prof. Delgado', '#3a5a4a'); staff(2, 72, 33, Math.PI, 'Prof. Ito', '#6a3a5a'); b.qd(62, 76, 25, 35.5, .012, '#3a4a6a'); b.light(64, 24, 3, 1); b.light(70, 30, 3, 1); b.lamp(69, 29);
+      sign(b, 87, 19.3, 3.05, 'STUDY HALL', -1); [23.5, 28, 32].forEach((v, i) => { table(b, 87, v, 12, 1.4, .76); for (let k = 0; k < 4; k++) { chair(b, 83 + k * 2.6, v - 1.1, 's'); if ((i + k) % 2 === 0) stud(2, 83 + k * 2.6, v - 1.1, Math.PI / 2); } }); b.light(80, 22, 3, 1); b.light(88, 22, 3, 1); b.light(80, 30, 3, 1); b.light(88, 30, 3, 1); b.lamp(87, 26); }
+    /* the lounge in the middle of each upper floor */
+    [1, 2].forEach(f => { const b = FLR[f]; b.qd(38, 58, 24, 34, .012, '#3a4a6a'); sofa(b, 39, 26, 6, true); sofa(b, 56.6, 26, 6, true, '#6a3a3a'); sofa(b, 44, 33.4, 8, false, '#3a6a4a'); table(b, 48, 29, 3, 1.4, .5); plant(b, 37.4, 14); plant(b, 58.6, 14); plant(b, 58.6, 34.6);
+      b.txt(48, 12.2, 3.3, f === 1 ? 'STAIRS · COURSES 101–108' : 'STAIRS · COURSES 201–204 · LABS', { size: .26, col: '#fff', face: 'y', n: [0, 1], bg: '#2a3a5a' }); for (let u = 40; u < 58; u += 6) for (let v = 14; v < 34; v += 8) b.light(u, v, 2, 1); b.lamp(48, 20); b.lamp(48, 30); });
+    stud(1, 40.5, 27.5, Math.PI / 2); staff(2, 45, 21, Math.PI / 2, 'Prof. Brandt', '#4a3a2a');
+
+    /* ═════════ the stairs (real steps), the core's walls, the lift shaft ═════════ */
+    const STEP = 14, RISE = 2.1 / STEP, RUN = 8 / STEP;
+    const flight = (b, base, u0, u1, v0, dir, col) => { /* dir +1: z rises as v falls (v0 is the bottom, z=base) ; −1: z rises as v rises (v0 is the bottom-end at v=4) */
+      for (let i = 0; i < STEP; i++) { const zt = base + (i + 1) * RISE, v = dir > 0 ? v0 - (i + 1) * RUN : v0 + i * RUN; b.bx(u0, u1, v, v + RUN, base - b.z - 0, zt - b.z, col || '#b8b4a8', { top: '#d8d4c8', solid: 0 }); } };
+    [0, 1].forEach(k => { const b = FLR[k], base = ZF[k];
+      flight(b, base, 41, 44, 12, 1); b.bx(41, 47.6, 3, 4, base - b.z, base + 2.1 - b.z + .001, '#b8b4a8', { top: '#d8d4c8' }); flight(b, base + 2.1, 44.6, 47.6, 4, -1);
+      b.bx(44, 44.6, 4, 12, 0, 4.2, WALLC); b.bx(40.25, 40.55, 0, 12, 0, 4.2, WALLC); b.bx(48.05, 48.35, 0, 12, 0, 4.2, WALLC); b.bx(40.4, 48.2, 2.8, 3, 0, 4.2, WALLC); b.bx(40.4, 48.2, 11.8, 12, 3.2, 4.2, TRIM);
+      sign(b, 44.3, 12.02, 3.5, 'STAIRS', 1, '#2a3a5a', .26); });
+    FLR[2].bx(40.25, 40.55, 0, 12, 0, 4.2, WALLC); FLR[2].bx(48.05, 48.35, 0, 12, 0, 4.2, WALLC); FLR[2].bx(44, 44.6, 4, 12, 0, 4.2, WALLC); FLR[2].bx(40.4, 48.2, 2.8, 3, 0, 4.2, WALLC); FLR[2].bx(40.4, 48.2, 11.8, 12, 3.2, 4.2, TRIM); sign(FLR[2], 44.3, 12.02, 3.5, 'STAIRS', 1, '#2a3a5a', .26);
+    [0, 1, 2].forEach(f => { const b = FLR[f];
+      b.bx(54, 54.2, .4, 7.5, 0, 4.2, '#8a9098'); b.bx(57.8, 58, .4, 7.5, 0, 4.2, '#8a9098'); b.bx(54, 58, .4, .6, 0, 4.2, '#8a9098'); b.bx(54, 55.2, 7.3, 7.5, 0, 4.2, '#8a9098'); b.bx(56.8, 58, 7.3, 7.5, 0, 4.2, '#8a9098'); b.bx(55.2, 56.8, 7.3, 7.5, 2.6, 4.2, '#8a9098');
+      b.O.cyl(58.6, 8.2, .06, b.z, b.z + 1.2, '#5a5e64', { n: 5 }); b.bx(58.4, 58.8, 8.0, 8.4, 1.2, 1.5, '#2a2c30'); b.O.glowDot(58.6, 8.2, b.z + 1.4, 1.2, '#ffd24a'); signX(b, 54.05, 8.2, 3.0, f === 0 ? 'LIFT · G' : 'LIFT · ' + f, -1, '#2a3a5a', .24);
+      SPOTS.push({ f, x: X0 + 56, y: Y0 + 9.4, r: 2.0, h: '🛗 Press E — the lift', fn: () => openLift(f) }); });
+    CL.forEach(c => c.push([54, 58, .4, 7.5]));
+    /* the slabs of floors 1 and 2, the ceilings of all three */
+    [1, 2].forEach(f => { const b = FLR[f]; cells(HOLES[f], (u0, u1, v0, v1) => b.O.box(u0, u1, v0, v1, b.z - ST, b.z, '#cfc8b8', { top: '#d8d0c0', noTop: 0 })); });
+    [0, 1, 2].forEach(f => { const b = FLR[f], zc = b.z + (f === 2 ? 3.85 : HF); cells(f < 2 ? HOLES[f + 1] : [], (u0, u1, v0, v1) => b.CE.face([[u0, v0, zc], [u1, v0, zc], [u1, v1, zc], [u0, v1, zc]], '#ece8dc', { bias: .2 })); });
+    /* the stairs' own collision: only the walls the walker reads from the rooms around; the core is read by zAt */
+    const OUTER0 = [[-1, 48.3, -1, 0], [51.7, W + 1, -1, 0], [-1, 45.5, D, D + 1], [50.5, W + 1, D, D + 1], [-1, 0, -1, D + 1], [W, W + 1, -1, D + 1], [41.7, 42.3, D + 3.9, D + 4.5], [43.7, 44.3, D + 3.9, D + 4.5], [51.7, 52.3, D + 3.9, D + 4.5], [53.7, 54.3, D + 3.9, D + 4.5], [46, 46.6, -3.3, -2.7], [53.4, 54, -3.3, -2.7]];
+    CL[0].push(...OUTER0); [1, 2].forEach(f => CL[f].push([-1, W + 1, -1, 0], [-1, W + 1, D, D + 1], [-1, 0, -1, D + 1], [W, W + 1, -1, D + 1]));
+
+    /* ───────── the shell: brick piers, glass between them, a stone base, a portico at each door ───────── */
+    const shell = cut => { const O = new Obj();
+      ['N', 'S', 'W', 'E'].forEach(s => { const horiz = s === 'N' || s === 'S', L = horiz ? W : D, n = L / 4, pos = s === 'S' ? D : s === 'E' ? W : 0;
+        for (let f = 0; f < 3; f++) { if (cut && f > 0) break; const z0 = ZF[f], H = cut ? 1.1 : 4.2;
+          const box = (p0, p1, a, b2, col, o) => horiz ? O.box(p0, p1, pos - .2, pos + .2, z0 + a, z0 + b2, col, o) : O.box(pos - .2, pos + .2, p0, p1, z0 + a, z0 + b2, col, o);
+          const gq = (p0, p1, a, b2, col, o) => horiz ? O.face([[p0, pos, z0 + a], [p1, pos, z0 + a], [p1, pos, z0 + b2], [p0, pos, z0 + b2]], col, o) : O.face([[pos, p0, z0 + a], [pos, p1, z0 + a], [pos, p1, z0 + b2], [pos, p0, z0 + b2]], col, o);
+          const dg = f === 0 ? (s === 'S' ? [45.5, 50.5] : s === 'N' ? [48.3, 51.7] : null) : null;
+          for (let i = 0; i <= n; i++) { const c = i * 4; if (!(dg && c > dg[0] - .3 && c < dg[1] + .3)) box(Math.max(-.2, c - .3), Math.min(L + .2, c + .3), 0, H, BRICK, { top: '#8a4030' });
+            if (cut || i === n) continue; const p0 = c + .3, p1 = c + 3.7; let segs = [[p0, p1]];
+            if (dg) { segs = []; if (p0 < dg[0]) segs.push([p0, Math.min(p1, dg[0])]); if (p1 > dg[1]) segs.push([Math.max(p0, dg[1]), p1]); const g0 = Math.max(p0, dg[0]), g1 = Math.min(p1, dg[1]); if (g1 > g0) box(g0, g1, 2.6, H, BRICK); }
+            segs.forEach(([a, b2]) => { if (b2 - a < .05) return; box(a, b2, 0, .9, f === 0 ? '#8a8478' : BRICK); box(a, b2, 3.3, H, BRICK); gq(a, b2, .9, 3.3, GLASS, { a: f === 0 ? .3 : .5, bias: .12, glow: ((i * 7 + f * 3 + s.charCodeAt(0)) % 4 === 0) ? '#ffd890' : undefined });
+              const m = (a + b2) / 2; if (b2 - a > 1.5) box(m - .03, m + .03, .9, 3.3, TRIM, { noTop: 1 }); }); } } });
+      if (!cut) { for (let f = 1; f <= 3; f++) { const z1 = ZF[Math.min(f, 2)] + (f === 3 ? 4.2 : 0); O.box(-.4, W + .4, -.4, .15, z1 - .4, z1 - .05, TRIM); O.box(-.4, W + .4, D - .15, D + .4, z1 - .4, z1 - .05, TRIM); O.box(-.4, .15, -.4, D + .4, z1 - .4, z1 - .05, TRIM); O.box(W - .15, W + .4, -.4, D + .4, z1 - .4, z1 - .05, TRIM); }
+        O.box(41, 55, D + .2, D + 4.6, 4.4, 4.8, TRIM); [41.9, 44, 52, 54.1].forEach(u => O.cyl(u, D + 4.2, .3, 0, 4.4, '#f4f0e6', { n: 10 }));
+        O.text(48, D + 4.62, 4.35, 'LAKEPORT UV', { size: .55, col: '#ffffff', face: 'y', n: [0, 1], bg: '#7a1f2a' });
+        O.box(45, 55, -3.4, -.2, 4.4, 4.8, TRIM); [46.3, 53.7].forEach(u => O.cyl(u, -3, .3, 0, 4.4, '#f4f0e6', { n: 10 })); O.text(50, -3.42, 4.35, 'STUDENT ENTRANCE', { size: .4, col: '#ffffff', face: 'y', n: [0, -1], bg: '#7a1f2a' });
+        O.face([[41, D + .2, .02], [55, D + .2, .02], [55, D + 4.6, .02], [41, D + .2 + 4.4, .02]], '#d8d2c4', { bias: .1 }); O.face([[45, -3.4, .02], [55, -3.4, .02], [55, -.2, .02], [45, -.2, .02]], '#d8d2c4', { bias: .1 });
+        O.glowDot(48, D + 3, 3.6, 3, '#fff0c8'); O.glowDot(50, -2, 3.6, 3, '#fff0c8'); }
+      return O; };
+    const ROOF = new Obj();
+    { const zt = RT; ROOF.box(-.4, W + .4, -.4, D + .4, zt - .35, zt, '#6a6e74', { top: '#8a8e94' }); [[-.4, W + .4, -.4, .1], [-.4, W + .4, D - .1, D + .4], [-.4, .1, -.4, D + .4], [W - .1, W + .4, -.4, D + .4]].forEach(r => ROOF.box(r[0], r[1], r[2], r[3], zt, zt + 1.1, BRICK));
+      ROOF.box(2, 10, 6, 14, zt, zt + 2.6, '#aeb4bc'); ROOF.box(84, 92, 22, 30, zt, zt + 2.6, '#aeb4bc'); ROOF.box(37, 59, 2, 10, zt, zt + 3.2, '#c9ccd2'); ROOF.text(48, D - .02, zt + .2, 'LAKEPORT UV · EST. 2026', { size: 1.0, col: '#ffffff', face: 'y', n: [0, -1], bg: '#7a1f2a' });
+      ROOF.cyl(70, 18, .1, zt, zt + 9, '#c9ccd2', { n: 6 }); ROOF.face([[70, 18, zt + 9], [72.6, 18, zt + 8.6], [70, 18, zt + 8.2]], '#7a1f2a', { bias: .2 }); }
+    /* ───────── the grounds: lawn, the plaza and flags in front, the student lot behind ───────── */
+    const EXT = new Obj();
+    flatRect(2791, 2949, 653, 712.6, '#62a054', .012); flatRect(2791, 2949, 607.4, 653, '#57595e', .013);
+    flatRect(2833, 2911, 698, 711, '#d2cdbf', .02); flatRect(2862, 2882, 711, 712.6, '#d2cdbf', .02); flatRect(2869.5, 2875, 651, 658.6, '#d2cdbf', .02); flatRect(2865, 2880, 607, 610.5, '#57595e', .02);
+    flatRect(2818, 2822, 662, 698, '#d2cdbf', .02); flatRect(2918, 2922, 662, 698, '#d2cdbf', .02);
+    for (const [ya, yb] of [[611, 617], [625, 631], [631, 637], [645, 651]]) { for (let x = 2799; x <= 2941; x += 2.8) flatRect(x - .06, x + .06, ya, yb, '#e8e8e4', .03); flatRect(2799, 2941, ya === 611 ? 617 : yb - .06, ya === 611 ? 617.1 : yb, '#e8e8e4', .03); }
+    flatRect(2799, 2941, 610.9, 611.1, '#e8e8e4', .03); flatRect(2799, 2941, 650.9, 651.1, '#e8e8e4', .03);
+    for (let x = 2815; x <= 2935; x += 20) { [621, 641].forEach(y => { EXT.cyl(x - X0, y - Y0, .1, 0, 7, '#6a6e76', { n: 5 }); EXT.box(x - X0 - .6, x - X0 + .6, y - Y0 - .3, y - Y0 + .3, 7, 7.2, '#2a2c30'); EXT.glowDot(x - X0, y - Y0, 7.4, .6, '#fff2d0'); }); }
+    EXT.text(2870 - X0, 612 - Y0, 2.2, 'STUDENT PARKING', { size: .8, col: '#fff', face: 'y', n: [0, 1], bg: '#2a3a5a' }); EXT.cyl(2870 - X0, 612 - Y0, .08, 0, 1.9, '#6a6e76', { n: 5 });
+    [[-6, D + 6], [W + 6, D + 6], [-6, 5], [W + 6, 5], [-10, 20], [W + 10, 20]].forEach(([u, v], i) => { EXT.cyl(u, v, .22, 0, 1.6, '#6a4a2a', { n: 6 }); EXT.ball(u, v, 3, 1.9, ['#3f8a3e', '#4a9a44'][i % 2], { L: 4 }); });
+    [40, 56].forEach(u => { EXT.cyl(u, D + 8, .06, 0, 8, '#d8dce2', { n: 5 }); EXT.face([[u, D + 8, 8], [u + 2.4, D + 8, 7.6], [u, D + 8, 7.0]], u === 40 ? '#c8322a' : '#2a5aa8', { bias: .2 }); }); EXT.cyl(48, D + 8, .06, 0, 8, '#d8dce2', { n: 5 }); EXT.face([[48, D + 8, 8], [50.4, D + 8, 7.6], [48, D + 8, 7.0]], '#f0c030', { bias: .2 });
+    EXT.text(48, D + 10, 1.6, 'LAKEPORT UV · LEARN TOGETHER', { size: .5, col: '#fff', face: 'y', n: [0, 1], bg: '#7a1f2a' }); EXT.cyl(48, D + 10, .08, 0, 1.2, '#6a6e76', { n: 5 });
+    [-12, W + 12].forEach(u => { EXT.box(u - 1.5, u + 1.5, D + 6, D + 6.6, .35, .45, '#8a6a42'); EXT.box(u - 1.5, u - 1.3, D + 6, D + 6.6, 0, .35, '#5a5e64'); EXT.box(u + 1.3, u + 1.5, D + 6, D + 6.6, 0, .35, '#5a5e64'); });
+
+    /* ───────── the lift ───────── */
+    const cabO = new Obj(); { const S = '#aeb4bc', hw = 1.2; cabO.box(-hw - .1, -hw, -1.3, 1.3, -.05, 2.6, S); cabO.box(hw, hw + .1, -1.3, 1.3, -.05, 2.6, S); cabO.box(-hw, hw, -1.4, -1.3, -.05, 2.6, S); cabO.box(-hw, hw, -1.3, 1.3, -.05, .03, '#3a3d42'); cabO.box(-hw - .1, hw + .1, -1.4, 1.3, 2.5, 2.65, '#d8dce2');
+      cabO.face([[-.5, -.5, 2.48], [.5, -.5, 2.48], [.5, .5, 2.48], [-.5, .5, 2.48]], '#fff6dc', { glow: '#fff6dc', bias: .3 }); cabO.box(hw - .06, hw, -.9, .9, .9, 1.0, '#8a9098'); cabO.box(-hw, -hw + .06, -.9, .9, .9, 1.0, '#8a9098'); cabO.glowDot(0, 0, 2.3, 2.6, '#fff0c8'); }
+    const leafs = [0, 1, 2].map(f => { const o = new Obj(); o.box(55.2, 56.8, 7.3, 7.5, ZF[f], ZF[f] + 2.6, '#9aa0a8'); o.box(55.97, 56.03, 7.28, 7.52, ZF[f], ZF[f] + 2.6, '#5a5e64', { noTop: 1 }); return o; });
+    const doorOpen = f => Math.abs(U.cabZ - ZF[f]) < .06;
+    { const P0 = pplThings; pplThings = function () { const out = P0.apply(this, arguments); try { const dx = WALK.x - X0 - 48, dy = WALK.y - Y0 - 18; if (Math.abs(dx) > 75 || Math.abs(dy) > 60) return out; out.push([cabO, X0 + 56, Y0 + 5.7, 0, U.cabZ]);
+        PEOPLE.forEach(p => { if (U.in ? p.f !== U.floor : p.f !== 0) return; if (Math.hypot(p.x - WALK.x, p.y - WALK.y) > 50) return; let o = p._o; if (!o) { o = p._o = new Obj(); humanBuild(o, { x: 0, y: 0, z: 0, k: p.k * 7 + 3, top: p.col, lite: 1, pose: p.sit ? 'sit' : 'stand' }); } out.push([o, p.x, p.y, p.h, p.z]); }); } catch (e) { } return out; }; }
+    /* ───────── where you stand: the stairs read your height from where you are on them ───────── */
+    const inF = (u, v) => u > 40.4 && u < 48.2 && v < 12;
+    const zAt = (u, v, pz) => { const c = [];
+      if (inF(u, v)) { for (const base of [0, 4.2]) { if (u >= 41 && u <= 44 && v >= 4) c.push(base + 2.1 * (12 - v) / 8); if (u >= 44.6 && u <= 47.6 && v >= 4) c.push(base + 2.1 + 2.1 * (v - 4) / 8); if (v >= 3 && v < 4 && u >= 41 && u <= 47.6) c.push(base + 2.1); } }
+      else { c.push(0, 4.2, 8.4); }
+      let best = null, bd = .55; c.forEach(z => { const d = Math.abs(z - pz); if (d <= bd) { bd = d; best = z; } }); return best; };
+    const RAD = .32, inR = (R, x, y) => R.some(r => x > r[0] - RAD && x < r[1] + RAD && y > r[2] - RAD && y < r[3] + RAD);
+    const lvl = z => z < 2.1 ? 0 : z < 6.3 ? 1 : 2;
+    const step = (ou, ov, oz, nu, nv) => { const R = CL[lvl(oz)], bad = (a, b) => inR(R, a, b) && !inR(R, ou, ov) || zAt(a, b, oz) === null;
+      if (!bad(nu, nv)) return [nu, nv, zAt(nu, nv, oz)]; if (!bad(nu, ov)) return [nu, ov, zAt(nu, ov, oz)]; if (!bad(ou, nv)) return [ou, nv, zAt(ou, nv, oz)]; return [ou, ov, oz]; };
+    U.zAt = zAt; U.step = step;
+    { const ws = walkStep; walkStep = function (dt, vr) { const ox = WALK.x, oy = WALK.y; ws.apply(this, arguments);
+        try { if (!WALK.on || WALK.inBus) { return; } const nu = WALK.x - X0, nv = WALK.y - Y0, near = nu > -4 && nu < W + 4 && nv > -4 && nv < D + 4;
+          if (U.lift) { return; }
+          if (!near) { if (U.in) { U.in = false; U.floor = 0; U.z = 0; G3.pv++; } if (nu > -60 && nu < W + 60 && nv > -60 && nv < D + 60) { } return; }
+          let pz = U.z || 0; const ou = ox - X0, ov = oy - Y0; const r = step(ou, ov, pz, nu, nv); WALK.x = X0 + r[0]; WALK.y = Y0 + r[1]; U.z = r[2] === null ? pz : r[2]; WALK.z = U.z;
+          const ins = r[0] > .1 && r[0] < W - .1 && r[1] > .1 && r[1] < D - .1, fl = lvl(U.z); if (ins !== U.in || fl !== U.floor) { U.in = ins; U.floor = ins ? fl : 0; G3.pv++; } } catch (e) { warn('walk', e); } }; }
+    /* the lift ride: the cab comes to you, you step in, it climbs with you in it, you step out */
+    const veilOK = (f) => f;
+    const anim = (dur, fn, done) => { const t0 = performance.now(); const iv = setInterval(() => { try { const t = Math.min(1, (performance.now() - t0) / 1000 / dur), e = t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t); fn(e, t); if (t >= 1) { clearInterval(iv); done && done(); } } catch (er) { clearInterval(iv); U.lift = false; warn('anim', er); } }, 16); };
+    const sig = () => [0, 1, 2].map(f => doorOpen(f) ? 1 : 0).join(''); let lastSig = '';
+    const bump = () => { const s = sig(); if (s !== lastSig) { lastSig = s; try { G3.pv++; } catch (e) { } } };
+    const ride = (from, to) => { if (U.lift || from === to) return; U.lift = true; const cx = X0 + 56, cy = Y0 + 5.9, sx = WALK.x, sy = WALK.y, z0 = ZF[from], z1 = ZF[to], c0 = U.cabZ;
+      const phase3 = () => anim(.9, e => { WALK.x = cx; WALK.y = cy + (9.4 - 5.9) * e; bump(); }, () => { U.z = z1; WALK.z = z1; U.lift = false; try { say('🛗 ' + (to === 0 ? 'Ground floor' : 'Floor ' + to)); } catch (e) { } bump(); });
+      const phase2 = () => anim(1.6 + Math.abs(z1 - z0) * .35, e => { U.cabZ = z0 + (z1 - z0) * e; WALK.z = U.cabZ; U.z = U.cabZ; WALK.x = cx; WALK.y = cy; const fl = lvl(U.cabZ); if (fl !== U.floor) { U.floor = fl; try { G3.pv++; } catch (er) { } } bump(); }, () => { U.cabZ = z1; U.floor = to; phase3(); });
+      const phase1 = () => anim(.9, e => { WALK.x = sx + (cx - sx) * e; WALK.y = sy + (cy - sy) * e; }, phase2);
+      if (Math.abs(c0 - z0) > .05) anim(1.2 + Math.abs(c0 - z0) * .3, e => { U.cabZ = c0 + (z0 - c0) * e; bump(); }, () => { U.cabZ = z0; bump(); phase1(); }); else phase1(); };
+    setInterval(bump, 400);
+    /* ───────── the panels ───────── */
+    const css = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,94vw);max-height:88vh;overflow:auto;background:rgba(20,16,24,.97);color:#f0ece4;font:600 15px/1.45 system-ui;border:2px solid #7a1f2a;border-radius:16px;padding:18px;z-index:80;display:none';
+    const pan = document.createElement('div'); pan.style.cssText = css; document.body.appendChild(pan);
+    pan.addEventListener('keydown', e => e.stopPropagation()); document.addEventListener('keydown', e => { if (e.key === 'Escape' && pan.style.display === 'block') { pan.style.display = 'none'; e.stopPropagation(); } }, true);
+    const btn = (id, t, col) => '<span data-a="' + id + '" style="display:inline-block;cursor:pointer;margin:6px 6px 0 0;padding:8px 14px;border-radius:10px;background:' + (col || '#7a1f2a') + ';color:#fff">' + t + '</span>';
+    const head = t => '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:18px;color:#ffd24a">' + t + '</b>' + btn('x', '✕ Close', '#3a3a44') + '</div>';
+    const show = h => { pan.innerHTML = h; pan.style.display = 'block'; };
+    const save = () => { try { if (typeof LIFE !== 'undefined') LIFE.uv = U.st; } catch (e) { } try { localStorage.setItem('jl_uv', JSON.stringify(U.st)); } catch (e) { } };
+    try { const s = JSON.parse(localStorage.getItem('jl_uv') || 'null'); if (s && s.done) U.st = s; if (typeof LIFE !== 'undefined' && LIFE.uv && LIFE.uv.done) U.st = Object.assign(U.st, LIFE.uv, { done: Object.assign({}, U.st.done, LIFE.uv.done) }); } catch (e) { }
+    const cash = d => { try { LIFE.cash += d; } catch (e) { } };
+    const nDone = () => Object.keys(U.st.done).length;
+    const COURSE = {
+      orient: ['Orientation', 50, ['Welcome to Lakeport UV! This is where online players and AI students learn the game side by side.', 'Classes are on the upper floors — take the stairs or ride the lift. Each course is a short lesson, then a 3-question quiz at the teacher’s desk.', 'Pass a quiz (2 of 3 right) to earn cash. Pass 8 courses and the Registrar in the lobby hands you your diploma and a bonus.'], [['How many right answers pass a quiz?', ['1 of 3', '2 of 3', '3 of 3'], 1], ['How many courses earn the diploma?', ['4', '8', '13'], 1], ['Who hands out the diploma?', ['The Registrar in the lobby', 'The barista', 'Nobody'], 0]]],
+      '101': ['Getting Around', 100, ['Lakeport’s avenues run north to south: Lakeshore, Pine, Cedar and Bay.', 'Its cross streets are Water St, Lake Blvd, Park St and Hill St.', 'Use the GPS destinations list to route to any landmark. Lakeport UV fronts onto Hill St.'], [['Which of these is a Lakeport avenue?', ['Pine', 'Broadway', 'Elm'], 0], ['Which street does Lakeport UV face?', ['Water St', 'Hill St', 'Park St'], 1], ['What is the quick way to find a landmark?', ['Guess', 'The GPS destinations list', 'Ask a tree'], 1]]],
+      '102': ['Money & Goals', 100, ['A simple budget: about 50% for needs, 30% for wants and 20% for savings.', 'Compound interest means your savings earn interest, and then that interest earns interest.', 'A good goal has a price tag and a plan: save a little, often.'], [['In the 50/30/20 rule, how much is saved?', ['10%', '20%', '30%'], 1], ['Compound interest is earned on…', ['only your first deposit', 'your deposit and past interest', 'nothing'], 1], ['A good savings goal has…', ['no number', 'a price and a plan', 'a lottery ticket'], 1]]],
+      '103': ['Jobs & Work', 100, ['A good résumé is short and honest, and lists results, not just duties.', 'In an interview: arrive early, listen, and ask a question back.', 'Showing up reliably with a good attitude is what earns raises and promotions.'], [['A résumé should list…', ['results', 'every hobby ever', 'nothing'], 0], ['In an interview you should…', ['arrive late', 'ask a question back', 'stay silent'], 1], ['What helps you get promoted?', ['being reliable', 'skipping shifts', 'arguing'], 0]]],
+      '104': ['Homes & Housely', 100, ['Homes in Lakeport are listed on Housely, with the price and the details.', 'The price is not the only cost: taxes, insurance and upkeep add up.', 'Walk through a home before you decide — look at the rooms, the windows and the neighbourhood.'], [['Where are homes listed?', ['Housely', 'The café menu', 'The roof'], 0], ['Besides the price, what else costs money?', ['Nothing', 'Taxes, insurance and upkeep', 'Only paint'], 1], ['Before you buy a home you should…', ['visit it', 'never look at it', 'buy two'], 0]]],
+      '105': ['Cars & Driving', 100, ['Stopping distance grows fast with speed: twice as fast takes about four times the distance to stop.', 'Seat belts, mirrors and a few seconds of following gap prevent most crashes.', 'Before a long drive, check the tyres and the fuel.'], [['Twice the speed means the braking distance is about…', ['double', 'four times', 'the same'], 1], ['A safe following gap is…', ['bumper to bumper', 'a few seconds', 'none'], 1], ['Before a long drive check…', ['tyres and fuel', 'only the radio', 'nothing'], 0]]],
+      '106': ['The Car Lab', 100, ['The RMW Car Lab builds cars in its big assembly plant.', 'New designs are shaped in the Design Studio.', 'Cars are crash tested in the crash lane and run on the rig. Gus Romano sells the certified cars from his office inside the lab.'], [['Who sells certified cars at the lab?', ['Gus Romano', 'The Dean', 'The barista'], 0], ['Where are new designs shaped?', ['The Design Studio', 'The café', 'The roof'], 0], ['What happens in the crash lane?', ['Crash tests', 'Cooking classes', 'Swimming'], 0]]],
+      '107': ['Town Tour', 100, ['The Helix is a tall twisting tower with a real lift and penthouse floors 47 to 49.', 'Heron Speedway is the oval race track — bring your own car.', 'Heron Estates sit along Shore Drive on the lake’s south shore.'], [['Which landmark is an oval race track?', ['Heron Speedway', 'The library', 'The Helix'], 0], ['Which floors hold the Helix penthouse?', ['47 to 49', '1 to 3', '10 to 12'], 0], ['Where are Heron Estates?', ['Along Shore Drive', 'On the roof', 'In the café'], 0]]],
+      '108': ['Online Play', 100, ['Other players share Lakeport with you — say hello, trade and help each other.', 'Be kind: no spamming, no griefing, and help newcomers.', 'Teams get more done, so study and play together.'], [['What is good online behaviour?', ['Spamming', 'Helping newcomers', 'Griefing'], 1], ['Teams usually…', ['get more done', 'get nothing done', 'cannot talk'], 0], ['If someone is new you…', ['help them', 'ignore them', 'block the road'], 0]]],
+      '201': ['Drone Piloting', 150, ['Keep your drone within sight at all times.', 'Check the weather and the battery before you take off.', 'Stay away from crowds, airports and other people’s homes.'], [['Where should your drone stay?', ['In your line of sight', 'Out of sight', 'Over crowds'], 0], ['Before takeoff check…', ['weather and battery', 'only the colour', 'nothing'], 0], ['Which place should you avoid?', ['Airports', 'Open fields', 'Empty lots'], 0]]],
+      '202': ['Real Estate Basics', 150, ['A down payment is the part of the price you pay up front.', 'A mortgage is a loan to buy a home, repaid over time with interest.', 'An appraisal estimates what a home is really worth.'], [['A down payment is…', ['paid up front', 'paid never', 'a type of roof'], 0], ['A mortgage is…', ['a loan to buy a home', 'a free gift', 'a tax refund'], 0], ['An appraisal estimates…', ['a home’s worth', 'the weather', 'your age'], 0]]],
+      '203': ['Business Basics', 150, ['Revenue is money coming in; profit is what is left after the costs.', 'Know your customer and price fairly.', 'Reinvest some profit to grow.'], [['Profit is…', ['revenue minus costs', 'revenue plus costs', 'the same as revenue'], 0], ['Pricing should be…', ['fair to the customer', 'random', 'secret'], 0], ['To grow you…', ['reinvest some profit', 'spend it all', 'close up'], 0]]],
+      '204': ['Career Planning', 150, ['List what you enjoy and what you are good at; the overlap is a good start.', 'Short steps lead to long goals: set a goal for this year and for ten years.', 'Keep learning — new skills open new doors.'], [['A good career start is…', ['what you enjoy and are good at', 'a coin flip', 'whatever is closest'], 0], ['Long goals are reached by…', ['short steps', 'luck only', 'waiting'], 0], ['New skills…', ['open new doors', 'close doors', 'do nothing'], 0]]]
+    };
+    openCourse = id => { const c = COURSE[id]; if (!c) return; let si = 0, qi = 0, right = 0;
+      const slide = () => show(head(c[0]) + '<div style="font-size:12px;color:#aab">Lesson ' + (si + 1) + ' of ' + c[2].length + '</div><p style="font-size:17px">' + c[2][si] + '</p>' + (si < c[2].length - 1 ? btn('n', 'Next ▸') : btn('q', 'Take the quiz ▸')));
+      const quiz = () => { const q = c[3][qi]; show(head(c[0] + ' · quiz') + '<div style="font-size:12px;color:#aab">Question ' + (qi + 1) + ' of 3</div><p style="font-size:17px">' + q[0] + '</p>' + q[1].map((t, i) => btn('a' + i, t, '#2a3a5a')).join('')); };
+      const end = () => { const pass = right >= 2, first = pass && !U.st.done[id]; if (pass) { U.st.done[id] = 1; if (first) { cash(c[1]); } save(); }
+        show(head(c[0]) + '<p style="font-size:18px">' + (pass ? '✅ Passed — ' + right + ' of 3 right.' : '❌ ' + right + ' of 3 right. You need 2 to pass.') + '</p>' + (first ? '<p style="color:#7cf29a">+$' + c[1] + ' tuition award</p>' : '') + '<p>Courses passed: ' + nDone() + (nDone() >= 8 && !U.st.diploma ? ' — you can claim your diploma at the Registrar!' : '') + '</p>' + (pass ? '' : btn('r', 'Try again')) ); };
+      pan.onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a; if (k === 'x') pan.style.display = 'none'; else if (k === 'n') { si++; slide(); } else if (k === 'q') { qi = 0; right = 0; quiz(); } else if (k === 'r') { si = 0; slide(); } else if (k[0] === 'a') { if (+k.slice(1) === c[3][qi][2]) right++; qi++; if (qi < 3) quiz(); else end(); } };
+      slide(); };
+    const openRegistrar = () => { let inb = 0; try { (OTHERS || []).forEach(o => { if (o && isFinite(o.x) && o.x > X0 && o.x < X0 + W && o.y > Y0 && o.y < Y0 + D) inb++; }); } catch (e) { }
+      const nm = (() => { try { return LIFE.name || LIFE.playerName || 'Student'; } catch (e) { return 'Student'; } })();
+      const rows = Object.keys(COURSE).map(k => '<div style="padding:2px 0;color:' + (U.st.done[k] ? '#7cf29a' : '#888') + '">' + (U.st.done[k] ? '✔ ' : '○ ') + (k === 'orient' ? 'Orientation' : k + ' ' + COURSE[k][0]) + '</div>').join('');
+      const dip = U.st.diploma ? '<div style="margin:10px 0;padding:14px;border:3px double #ffd24a;border-radius:8px;text-align:center;background:#2a2230"><div style="font-size:12px;letter-spacing:3px;color:#ffd24a">LAKEPORT UV</div><div style="font-size:20px;margin:6px 0">' + nm + '</div><div>has completed the Lakeport University programme</div></div>' : (nDone() >= 8 ? btn('d', '🎓 Claim my diploma (+$2,500)') : '<div style="color:#aab">Pass ' + (8 - nDone()) + ' more course' + (8 - nDone() === 1 ? '' : 's') + ' to earn your diploma.</div>');
+      show(head('🎓 Registrar — transcript') + '<div style="font-size:13px;color:#aab;margin-bottom:6px">Courses passed: ' + nDone() + ' · Online players in the building: ' + inb + '</div>' + rows + dip);
+      pan.onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'x') pan.style.display = 'none'; else if (a.dataset.a === 'd' && nDone() >= 8 && !U.st.diploma) { U.st.diploma = 1; cash(2500); save(); openRegistrar(); try { say('🎓 Diploma earned! +$2,500'); } catch (er) { } } }; };
+    const buyCoffee = () => { try { if (LIFE.cash >= 4) { LIFE.cash -= 4; say('☕ Coffee, $4. Nice and warm.'); } else say('☕ Not enough cash for a coffee.'); } catch (e) { } };
+    const openLift = f => { if (U.lift) return; show(head('🛗 Lakeport UV lift') + '<div style="color:#aab;margin-bottom:6px">You are on ' + (f === 0 ? 'the ground floor' : 'floor ' + f) + '. Where to?</div>' + [0, 1, 2].map(k => btn('g' + k, (k === 0 ? 'G · Hall, Library, Café' : k + ' · ' + (k === 1 ? 'Courses 101–108' : 'Courses 201–204, Labs')), k === f ? '#3a3a44' : '#2a3a5a')).join(''));
+      pan.onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a; if (k === 'x') pan.style.display = 'none'; else if (k[0] === 'g') { pan.style.display = 'none'; ride(f, +k.slice(1)); } }; };
+    const hint = document.createElement('div'); hint.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:120px;background:rgba(20,28,40,.88);color:#ffd24a;font:700 14px system-ui;padding:8px 14px;border-radius:12px;z-index:60;display:none;pointer-events:none'; document.body.appendChild(hint);
+    const where = () => { if (!U.in || !WALK.on || U.lift || pan.style.display === 'block') return null; const f = U.floor; if (Math.abs(U.z - ZF[f]) > .3) return null; for (const s of SPOTS) if (s.f === f && Math.hypot(WALK.x - s.x, WALK.y - s.y) < s.r) return s; return null; };
+    document.addEventListener('keydown', e => { if ((e.key !== 'e' && e.key !== 'E') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; try { const w = where(); if (!w) return; e.stopImmediatePropagation(); e.preventDefault(); w.fn(); } catch (er) { warn('E', er); } }, true);
+    setInterval(() => { try { const w = where(), m = w ? w.h : ''; if (hint.textContent !== m) { hint.textContent = m; hint.style.display = m ? 'block' : 'none'; } } catch (e) { } }, 250);
+    /* ───────── into the world ───────── */
+    const fv = () => { try { return FPV.on; } catch (e) { return false; } };
+    const P = (O, extra) => { PLACES.push(Object.assign({ O, x: X0, y: Y0, r: 130 }, extra || {})); U.faces += O.F.length; };
+    const SH = shell(false), SC2 = shell(true);
+    P(SH, { view: () => !U.in, fview: () => true, name: 'UV-SHELL' }); P(SC2, { view: () => U.in && !fv(), fview: () => false }); P(ROOF, { view: () => !U.in, fview: () => true });
+    P(FLR[0].O); P(FLR[0].CE, { view: () => false, fview: () => U.in && U.floor === 0 });
+    P(FLR[1].O, { view: () => U.in && U.floor >= 1, fview: () => U.in && Math.abs(U.floor - 1) <= 1 }); P(FLR[1].CE, { view: () => false, fview: () => U.in && U.floor === 1 });
+    P(FLR[2].O, { view: () => U.in && U.floor >= 2, fview: () => U.in && U.floor >= 1 }); P(FLR[2].CE, { view: () => false, fview: () => U.in && U.floor === 2 });
+    leafs.forEach((o, f) => P(o, { view: () => !doorOpen(f) && (f === 0 || (U.in && U.floor >= f)), fview: () => !doorOpen(f) && U.in && Math.abs(U.floor - f) <= 1 }));
+    P(EXT);
+    try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['🎓 Lakeport UV', X0 + 48, 716]); } catch (e) { }
+    U.ride = ride; U.COURSE = COURSE; U.X0 = X0; U.Y0 = Y0; U.W = W; U.D = D; U.CL = CL; U.PEOPLE = PEOPLE; U.SPOTS = SPOTS; U.openCourse = openCourse; U.openRegistrar = openRegistrar;
+    try { G3.pv = (G3.pv || 0) + 1; } catch (e) { }
+  } catch (e) { warn('init failed', e); }
 })();
 
 /*FARMEND*/
