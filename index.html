@@ -9914,7 +9914,7 @@ placeDesign(exitSignDesign('EXIT 4', 'Rte 40 East · Lakeport', '½ MILE'), 5, 2
     if (t === 'towers') { row(towers(4), j === 0); row(towers(4), j !== 0); }
     if (t === 'shops') { row(shops(), true); row(apts(), false); }
     if (t === 'apts') { row(apts(), true); row(apts(), false); }
-    if (t === 'plaza') placeDesign(plazaDesign(bw, bd, 'HERON PLAZA'), bw, bd, [(x0 + x1) / 2, ys], [0, -1]);
+    if (t === 'plaza') { /* HARBOR HEIGHTS now stands in the middle of Lakeport (see SKYT); the plaza block is its lawn and forecourt */ flatRect(x0, x1, ys, yn, '#6a9a58', .02); flatRect((x0 + x1) / 2 - 34, (x0 + x1) / 2 + 34, yn - 38, yn - 1, '#d2cdbf', .03); flatRect((x0 + x1) / 2 - 3, (x0 + x1) / 2 + 3, yn - 1, yn + 1, '#d2cdbf', .03); { const O = new Obj(); [[-52, -30], [52, -30], [-52, 22], [52, 22], [-30, 30], [30, 30], [-66, 0], [66, 0]].forEach(([dx, dy], q) => { O.cyl(dx, dy, .25, 0, 2.4, '#6a4a30', { n: 6 }); O.ball(dx, dy, 4.2, 2.3, ['#3f8a3e', '#4a9a44'][q % 2], { L: 4 }); }); PLACES.push({ O, x: (x0 + x1) / 2, y: (ys + yn) / 2, r: 90 }); } }
     if (t === 'garage') { seq += 3; /* Lakeport UV stands here now */ } }
   const W = LAKE.water; flatRect(W.x0 - 14, W.x1, W.y0 - 14, W.y1 + 14, '#d8cfb8', .05); flatRect(W.x0, W.x1, W.y0, W.y1, '#3f7aa8', .06);   // the beach, the water
   for (let k = 0; k < 9; k++) { const y = W.y0 + 60 + k * 95; dashFaces([[W.x0 + 40, y], [W.x1 - 40, y]], 0, .5, '#5a90bc', .07, 20 + k * 3, 40 + k * 5); }   // the ripples
@@ -15937,7 +15937,7 @@ function csPanel() { const el = document.getElementById('wshop'); if (!el) retur
    And up the spiral stair, the roof deck: the infinity pool along the front edge, the hot tub, the loungers, the fire pit and its sofas, the bar,
    the gym under its pergola, and your helipad — the helicopter flies you between your three towers. Inside, the lights are yours (day or night),
    the fireplace under the screen, the lit wine wall, the desk, the piano that plays; sleep the night through in the bed. ── */
-const SKYT = [{ n: 'ONE RIVERSIDE', P: [594, 313.5], nr: [0, 1], pz: 92, glass: '#2a4256', band: '#c8ccd0', wood: '#b8946a', acc: '#2a8a9a' }, { n: 'AURORA TOWER', P: [1060, -431.5], nr: [0, -1], pz: 128, glass: '#1e2a3a', band: '#2a2e34', wood: '#6a4a32', acc: '#c8a24a' }, { n: 'HARBOR HEIGHTS', P: [3150.5, 620], nr: [-1, 0], pz: 76, glass: '#3a5a6a', band: '#e8e4dc', wood: '#c8a87a', acc: '#2a5a9a' }];
+const SKYT = [{ n: 'ONE RIVERSIDE', P: [594, 313.5], nr: [0, 1], pz: 92, glass: '#2a4256', band: '#c8ccd0', wood: '#b8946a', acc: '#2a8a9a' }, { n: 'AURORA TOWER', P: [1060, -431.5], nr: [0, -1], pz: 128, glass: '#1e2a3a', band: '#2a2e34', wood: '#6a4a32', acc: '#c8a24a' }, { n: 'HARBOR HEIGHTS', P: [2870, 565], nr: [0, 1], pz: 76, glass: '#3a5a6a', band: '#e8e4dc', wood: '#c8a87a', acc: '#2a5a9a' }];
 const SKYW = 30, SKYD = 30, SKYL = 6, SKYH = 4.2, SKY = { in: null, lob: null, roof: null, gar: null, dark: false };
 /* in the penthouse, what you cannot walk through: the sofa, the tables, the island, the counters, the bed, the wardrobe, the tub, the piano, the pool (x0, x1, y0, y1) */
 const SKYFIX = [[4.3, 5.6, 7, 13.2], [5.6, 9.2, 12.9, 14.1], [6.4, 8.2, 8.8, 11.2], [.4, .9, 7.5, 11.5], [13.6, 19.4, 8.2, 10.8], [21.8, 27.2, 8.9, 10.6], [28.2, 29.6, 6, 15.4], [9, 10.8, 13.4, 15.2], [.5, 3.3, 21.3, 25.7], [5, 10, 28.9, 29.7], [25.8, 29.4, 24.8, 28.6], [19.6, 23.2, 28.9, 29.7], [17, 28.4, .9, 4.2], [2, 8, 1, 3.2], [6.5, 9.5, 17.2, 18.3], [19.2, 24.3, 16.2, 16.8], [13.7, 16.3, 19.7, 22.3]];
@@ -23969,24 +23969,9 @@ try {
   const TLU = { engine: { n: 'Heavy-duty engine', d: '+20% power and +4 m/s top speed on the tow truck', cost: 6500 }, tank: { n: 'Long-range fuel tanks', d: '+60% fuel on the tow truck', cost: 2500 }, brakes: { n: 'Engine brake & trailer brakes', d: 'a hauled 53 ft trailer stops about a third shorter', cost: 3800 } };
   const tlAdd = (O, S, dx, dy) => { S.F.forEach(f => O.F.push(Object.assign({}, f, { P: f.P.map(p => [p[0] + dx, p[1] + dy, p[2]]) }))); (S.T || []).forEach(t => O.T.push(Object.assign({}, t, { x: t.x + dx, y: t.y + dy }))); (S.G || []).forEach(g => O.G.push(Object.assign({}, g, { x: g.x + dx, y: g.y + dy }))); };
   const tlRig = (O, k, col, dx, dy) => { const V = VEH.semi(col), W = new Obj(); W.F = V.O.F.concat(vWheels(V.O.WH, 0, 0, 0, true).F, vWheels(V.O.WH, 1, 0, 0, true).F); W.T = V.O.T; W.G = V.O.G; tlAdd(O, W, dx, dy); tlAdd(O, trlModel(k), dx - 2.4, dy); };
-  { const pc = (O, x, y, cell) => chunkPlaces(O, x, y, cell, () => 0, {});
-    for (let i = PLACES.length - 1; i >= 0; i--) { const p = PLACES[i]; if (p.r <= 8 && p.x > 2595 && p.x < 3105 && p.y > 1004 && p.y < 1114) PLACES.splice(i, 1); }
-    flatRect(2600, 3100, 1004, 1114, '#8a9a6a', .1); flatRect(2606, 3094, 1008, 1110, '#46464b', .108); flatRect(2606, 3094, 1062, 1064, '#f2c230', .11);
-    flatRect(2786, 2802, 1034, 1046, '#9c9c96', .112); [1034, 1045.7].forEach(y => flatRect(2786, 2802, y, y + .3, '#f2c230', .115));   // the truck scale pad
-    { const O = new Obj(), { W, D } = TLX, H = 8, wall = '#e8e6e0'; O.box(0, W, 0, D, 0, .08, '#d8d8d4', { noTop: 0 });
-      O.box(0, W, -.4, .5, 0, H, wall); O.box(0, W, D - .5, D + .4, 0, H, wall); O.box(-.4, .5, 0, D, 0, H, wall);   // the north, south and back walls: the east side is open
-      [0, D - 1].forEach(y => O.box(.5, W, y + (y ? 0 : .5), y + (y ? .5 : 1), 0, 1, '#c8322a'));
-      [4, 11, 18, 25, 32].forEach(y => [.5, W - .5].forEach(x => O.box(x - .3, x + .3, y - .3, y + .3, 0, H, '#5a6068'))); O.box(W - .8, W + .2, 0, D, H - 1.6, H, '#c8322a');
-      O.face([[0, 0, H], [W, 0, H], [W, D, H], [0, D, H]], '#9aa8b4', { a: .28 }); [0, 8, 16, 24, 32].forEach(y => O.box(0, W, y - .1, y + .1, H - .2, H, '#5a6068'));
-      TLBAY.forEach((y, i) => { tlRig(O, TLK[i], TLCOL[i], 26, y + 1.5); [-1, 1].forEach(s => O.box(4, 31, y + 1.5 + s * 1.9 - .08, y + 1.5 + s * 1.9 + .08, .08, .1, '#f2c230')); });
-      O.box(2, 4.2, 12, 20, 0, 1.1, '#2a2a2e', { top: '#e8e8e4' }); O.box(2.6, 2.9, 14, 18, 1.1, 1.9, '#1e3a8a', { glow: '#8ad8ff' }); O.text(1.5, 16, 3.2, 'TRUCK LAB · DISPATCH', { size: .5, col: '#2a2a2e', face: 'x', n: [1, 0] });
-      O.text(W + .25, D / 2, H - .8, 'RMW TRUCK LAB', { size: 1.1, col: '#f2f2ee', face: 'x', n: [1, 0] }); O.text(W / 2, -.42, H - 1.5, 'RIVERTON MOTOR WORKS · TRUCK LAB', { size: .8, col: '#c8322a', face: 'y', n: [0, -1] }); [-1, 1].forEach(s => O.glowDot(W, D / 2 + s * 8, H + .6, .3, '#ffe6a8'));
-      pc(O, TLX.x, TLX.y, 12); }
-    { const O = new Obj(); [['dryvan', 0], ['reefer', 19], ['flatbed', 38], ['tanker', 57], ['dryvan', 76], ['reefer', 95]].forEach(([k, u]) => tlAdd(O, trlModel(k), u + 16.4, 0)); for (let u = 0; u < 118; u += 19) O.box(u, u + .2, -2, 2, 0, .1, '#f2f2ee'); O.text(60, -2.4, 3, 'MAPLE FREIGHT TRAILER YARD', { size: .8, col: '#f2f2ee', face: 'y', n: [0, -1] }); pc(O, 2640, 1090, 12); }
-    for (let x = 2606; x < 3100; x += 22) PLACES.push({ O: (() => { const O = new Obj(); sbTree(O, 0, 0, 7 + (x / 22) % 3, '#4f8a3e'); return O; })(), x, y: 1112, r: 5 }); }
+  /* (the Truck Lab building, its lot and trailer yard are gone) */
   /* walls and what stands in them */
-  { const b0 = rmBlocked; rmBlocked = function (x, y) { const { x: X, y: Y, W, D } = TLX; if (x > X - .6 && x < X + W + .1 && y > Y - .6 && y < Y + D + .6) { if (y < Y + .5 || y > Y + D - .5 || x < X + .5) return true; if (x > X + 1.8 && x < X + 4.4 && y > Y + 11.8 && y < Y + 20.2) return true;
-        if (TLBAY.some(b => x > X + 26 - 2.4 - 16.4 && x < X + 29.5 && Math.abs(y - Y - b - 1.5) < 1.5)) return true; } return b0(x, y); }; }
+  /* (the Truck Lab building, its lot and trailer yard are gone) */
   /* the counter, the panel, the shop */
   function tlApply(id) { const T = TYPES.TW; if (id === 'engine') { if (T.ACC) T.ACC *= 1.2; if (T.VMAX) T.VMAX += 4; } if (id === 'tank' && T.TANK) T.TANK *= 1.6; }
   function tlBuy(id) { const U = TLU[id]; if (!U || TL.own[id]) return; if (!spend(U.cost, U.n)) return; TL.own[id] = 1; tlApply(id); say(`🔧 ${U.n} fitted — ${U.d}.`); tlPanel(true); }
@@ -23996,14 +23981,9 @@ try {
       + '<b>🔧 Heavy-duty shop</b>' + Object.entries(TLU).map(([id, U]) => `<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08)"><span style="flex:1"><b>${U.n}</b><br><small style="color:#93a1ad">${U.d}</small></span>${TL.own[id] ? '<b style="color:#3ad07a">✔ fitted</b>' : `<b>${money(U.cost)}</b><button data-tl="${id}">Buy</button>`}</div>`).join('')
       + '<p style="color:#93a1ad;font-size:12px;margin:8px 0 0">The four rigs on the floor are what the haul runs on: 53 ft dry van, reefer, flatbed and fuel tanker.</p>'; }
   { const P = lhEl('tlm', ''); if (P) P.addEventListener('click', e => { const b = e.target.closest('[data-tl]'); if (!b) return; const v = b.dataset.tl; if (v === 'x') tlPanel(false); else if (v === 'dispatch') { tlPanel(false); lhPanel(true); } else tlBuy(v); }); }
-  const tlE = () => { if (!WALK.on || WALK.inBus || Math.hypot(WALK.x - TLDESK[0], WALK.y - TLDESK[1]) > 3.8) return false; tlPanel(!TL.open); return true; };
-  { const s0 = socialE; socialE = function () { return tlE() || s0(); }; }
-  window.tlStep = function () { const n = WALK.on && !WALK.inBus && Math.hypot(WALK.x - TLDESK[0], WALK.y - TLDESK[1]) < 6; if (n && !TL.near) say('🏭 RMW Truck Lab — press E at the counter for dispatch and the heavy-duty shop.'); if (!n && TL.near && TL.open) tlPanel(false); TL.near = n; };
-  SIM.jobs.push('tlStep');
+  /* (no counter, no E, no header button: the lab is gone) */
   { const d1 = driveStep; driveStep = function (dt) { const v0 = DRV.v, T = TRL.on; d1(dt); if (TL.own.brakes && T && TRLDEF[T.k] && TRLDEF[T.k].heavy && driving && v0 * DRV.v > 0 && Math.abs(DRV.v) < Math.abs(v0)) { DRV.v = v0 + (DRV.v - v0) * 1.4; if (DRV.v * v0 < 0) DRV.v = 0; } }; }
-  try { CSTDESTS.push(['🏭 RMW Truck Lab · Riverton', TLX.x + TLX.W + 8, TLX.y + 16]); } catch (e) { }
-  { const hb = document.getElementById('jumprm'); if (hb) { const b = document.createElement('button'); b.id = 'tlb'; b.textContent = '🚚 Truck Lab'; hb.insertAdjacentElement('afterend', b);
-      b.onclick = () => { if (PILOT.on) return; if (!WALK.on) setWalk(true); if (!WALK.on) return; WALK.inBus = false; WALK.seat = null; WALK.home = null; WALK.ride = null; MNST.floor = 0; FDST.floor = 0; WALK.x = TLX.x + 12; WALK.y = TLX.y + 16; WALK.z = 0; WALK.face = Math.PI; say('🏭 RMW Truck Lab — the counter is just ahead. Press E for dispatch and the heavy-duty shop.'); walkHud(); }; } }
+  
 
   /* ════════ THE CLASS 8 TRACTOR — a drivable semi: sleeper cab, long hood, tandem drives, a fifth wheel for the 53 ft trailers ════════
      Bus section → Class 8 semi tractor (or the Truck Lab's counter). It parks in the Truck Lab yard. The kingpin sits just ahead of the tandem; the trailers hitch there. */
@@ -37291,7 +37271,7 @@ window.LKPHOTOS={"0": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     const NM = ['Lakeport Slate Estate', 'Lakeport Court Villa'], PR = [6850000, 5950000], BED = [6, 5], BATH = [7, 6];
     const x0 = 3140 + CITY.AH + CITY.AS + 2, E = CITY.SH + CITY.SS; let i = 0;
     [[360, 480], [480, 600], [600, 720]].forEach(([a, b]) => { for (let y = a + E + 20; y < b - E - 20; y += 38) {
-      if (PLACES.some(q => q.r > 20 && q.r < 120 && q.O && q.O.F.length > 100 && Math.hypot(q.x - (x0 + 20), q.y - y) < q.r + 18)) continue; const k = i % 2, id = 4500 + i, P = [x0, y], nr = [-1, 0], pl = placeDesign(ONEOFFS.grand[k](), 32, 40, P, nr), L = pl.L, porch = L(k ? 18.9 : 16, k ? 7.5 : 4.5), num = 2000 + i * 2, addr = `${num} Bay Ave, Lakeport`;
+      if (PLACES.some(q => q.r > 20 && q.r < 120 && q.O && q.O.F.length > 100 && Math.hypot(q.x - (x0 + 20), q.y - y) < q.r + 18)) continue; if (y < 420 || y > 560) continue; /* the two strays (the NE corner, and the one by the old tower site) are gone */ const k = i % 2, id = 4500 + i, P = [x0, y], nr = [-1, 0], pl = placeDesign(ONEOFFS.grand[k](), 32, 40, P, nr), L = pl.L, porch = L(k ? 18.9 : 16, k ? 7.5 : 4.5), num = 2000 + i * 2, addr = `${num} Bay Ave, Lakeport`;
       HOMES4S.push({ id, b: { num, street: 'Bay Ave', addr, walk: porch, porch, h: Math.atan2(nr[1], nr[0]) + Math.PI, x: porch[0], y: porch[1] }, addr, price: PR[k] + (i % 3) * 150000, sign: porch, pk: { s: porch, p: porch }, town: true,
         spec: `${NM[k]} · lakefront · ${BED[k]} bed · ${BATH[k]} bath · 3-car garage · pool and dock (exterior only for now: interior tours coming)` });
       const O = new Obj(); O.box(-.04, .04, -.04, .04, 0, 1.3, '#5a5e64'); O.box(-.06, .06, -.55, .55, .75, 1.35, '#f2f2ee', { top: '#d8d8d4' }); O.text(.08, 0, 1.12, 'FOR SALE', { size: .13, col: '#c8322a', face: 'x', n: [1, 0] }); O.text(.08, 0, .9, 'LAKEFRONT', { size: .1, col: '#2a3a5a', face: 'x', n: [1, 0] });
@@ -37723,6 +37703,33 @@ window.LKPHOTOS={"0": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     U.ride = ride; U.COURSE = COURSE; U.X0 = X0; U.Y0 = Y0; U.W = W; U.D = D; U.CL = CL; U.PEOPLE = PEOPLE; U.SPOTS = SPOTS; U.openCourse = openCourse; U.openRegistrar = openRegistrar;
     try { G3.pv = (G3.pv || 0) + 1; } catch (e) { }
   } catch (e) { warn('init failed', e); }
+})();
+
+/* ── HERON AVENUE: Cedar Ave carried on south from Hill St (y 720) down to the lake's south shore, then east along y 1120 under Route 1's steel viaduct to the head of Shore Drive. ── */
+(function () {
+  'use strict';
+  try {
+    if (typeof PLACES === 'undefined' || typeof flatRect !== 'function' || typeof Obj === 'undefined') return;
+    const HW = 7.6, SW = 3.5, E = HW + SW, XC = 2960, YA = 727, YW = 1120, XE = 3342, A = '#45474c', K = '#c8c4bc';
+    /* the north–south leg */
+    flatRect(XC - HW, XC + HW, YA, YW + HW, A, .05); flatRect(XC - E, XC - HW, YA, YW + E, K, .06); flatRect(XC + HW, XC + E, YA, YW - E, K, .06);
+    for (let y = YA + 6; y < YW - 10; y += 9) flatRect(XC - .15, XC + .15, y, y + 4, '#e8c830', .055);
+    /* the east–west leg */
+    flatRect(XC - HW, XE, YW - HW, YW + HW, A, .05); flatRect(XC + E, XE, YW - E, YW - HW, K, .06); flatRect(XC - E, XE, YW + HW, YW + E, K, .06);
+    for (let x = XC + 16; x < XE - 6; x += 9) flatRect(x, x + 4, YW - .15, YW + .15, '#e8c830', .055);
+    /* street lamps along both legs */
+    { const O = new Obj(), c = [3150, 920];
+      const lamp = (x, y) => { O.cyl(x - c[0], y - c[1], .09, 0, 5.2, '#2a2c30', { n: 6 }); O.box(x - c[0] - .35, x - c[0] + .35, y - c[1] - .12, y - c[1] + .12, 5.2, 5.35, '#2a2c30'); O.glowDot(x - c[0], y - c[1], 5.1, .22, '#ffe8b0'); };
+      for (let y = YA + 24; y < YW - 12; y += 38) { lamp(XC - E + .6, y); lamp(XC + E - .6, y + 19); }
+      for (let x = XC + 30; x < XE - 10; x += 38) { if (x > 3095 && x < 3185) continue; lamp(x, YW - E + .6); lamp(x + 19 > 3095 && x + 19 < 3185 ? x + 60 : x + 19, YW + E - .6); }
+      O.text(XC + E + 1 - c[0], YA + 8 - c[1], 3.4, 'HERON AVENUE', { size: .7, col: '#ffffff', bg: '#1e4a7a', face: 'x', n: [-1, 0] }); O.text(XE - 30 - c[0], YW + E + 1 - c[1], 3.4, 'HERON AVENUE · SHORE DRIVE →', { size: .6, col: '#ffffff', bg: '#1e4a7a', face: 'y', n: [0, -1] });
+      PLACES.push({ O, x: c[0], y: c[1], r: 330 }); }
+    /* the steel viaduct passes over this road: keep its piers off it (the piers move to clear anything with a footprint under them) */
+    { const O = new Obj(); O.B.push([-48, 48, -23, 23, 0, 1, 0]); PLACES.push({ O, x: 3140, y: YW, r: 60 }); }
+    try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['🛣 Heron Avenue · under Route 1', 3140, YW], ['🛣 Heron Avenue · Hill St', XC, YA + 4]); } catch (e) { }
+    window.HERONAVE = { x: XC, y0: YA, y1: YW, xe: XE };
+    try { G3.pv = (G3.pv || 0) + 1; } catch (e) { }
+  } catch (e) { try { console.error('[heronave]', e); } catch (_) { } }
 })();
 
 /*FARMEND*/
