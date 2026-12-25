@@ -17548,9 +17548,7 @@ function rentBranchBuild(s, key) { const { ox, oy } = s, put = (O, x, y, r) => P
   s.bays.forEach(([x, y]) => [x - 1.65, x + 1.65].forEach(a => flatRect(a - .06, a + .06, y - 2.6, y + 2.6, '#f2f2ee', .115)));
   flatRect(ox - 9, ox + 9, oy + 15.5, oy + 20.9, '#b8b4aa', .115);   /* the pavement under the canopy, where you stand at the counter */
   put(rentOffice(), ox, oy + 26, 34); put(rentPylon(), ox + 20, oy + 3, 10);
-  if (s.lab) { const L = s.lab; if (!s.paved) flatRect(ox + 22, ox + 46, oy, oy + 32, '#3e3e43', .109); flatRect(L.desk[0] - 9, L.desk[0] + 9, oy + 15.5, oy + 20.9, '#b8b4aa', .115);
-    const g = new Obj(); g.cyl(0, 0, 1.7, .16, .2, '#f2c230', { n: 24 }); g.cyl(0, 0, 1.35, .2, .22, '#1f4e8c', { n: 24 }); put(g, L.desk[0], L.desk[1] + .6, 6);   /* the gold ring: stand in it and press E */
-    put(clabOffice(), L.ox, oy + 26, 34); put(clabPylon(), L.ox + 16, oy + 3, 10); } }
+  /* (the Car Lab is no longer at the airport: it is downtown, in an office building — see RMW CAR LAB DOWNTOWN) */ }
 (() => { AIRNET.A.forEach(A => { if (A.riv) return; const clt = A.id === 1, ox = clt ? CLTAP.cx + 268 : A.X + RENTU, oy = clt ? CLTAP.cy + 340 : A.Y + RENTV;
     const s = { id: RENTS.length, code: A.code, name: A.name, ox, oy, paved: clt, h: -Math.PI / 2, desk: [ox, oy + 17.5], bays: Array.from({ length: 10 }, (_, k) => [ox - 14.85 + k * 3.3, oy + 7]), blk: [ox - 11.3, ox + 11.3, oy + 20.7, oy + 31.3] };
     s.lab = { tt: [ox + 30, oy + 4], ox: ox + 30, desk: [ox + 30, oy + 17.5], blk: [ox + 30 - 11.3, ox + 30 + 11.3, oy + 20.7, oy + 31.3], city: A.city }; CLABS.push(s.lab); CSTDESTS.push(['🏭 RMW Car Lab · ' + A.city, ox + 30, oy + 14]);
@@ -33501,7 +33499,7 @@ window.HSL_DRONE={"A": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD
         for (let u = 0; u < H - .5; u += 5) { const u1 = Math.min(H - .5, u + 5.05), p0 = [A[0] + dx * u, A[1] + dy * u], p1 = [A[0] + dx * u1, A[1] + dy * u1], z = cstHZ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2) + .06;
           FLAT.push({ P: [[p0[0] - nx, p0[1] - ny, z], [p0[0] + nx, p0[1] + ny, z], [p1[0] + nx, p1[1] + ny, z], [p1[0] - nx, p1[1] - ny, z]], col: '#3f3f44' }); } } } catch (e) { console.warn('autoshop drive', e); } }
   function plan() { for (const [name, cx, cy, rmin] of CITIES) { const h = hash(name); let got = 0;
-      for (let k = 0; k < 3; k++) { let done = false; for (let r = rmin || 90; r <= (rmin ? 700 : 420) && !done; r += 30) for (let da = 0; da <= 70 && !done; da += 7) for (const sg of da ? [1, -1] : [1]) { const a = (h % 360) * Math.PI / 180 + k * 2.0944 + sg * da * Math.PI / 180, P = [cx + Math.cos(a) * r, cy + Math.sin(a) * r], nr = [-Math.cos(a), -Math.sin(a)];
+      for (let k = 0; k < 1; k++) { let done = false; for (let r = rmin || 90; r <= (rmin ? 700 : 420) && !done; r += 30) for (let da = 0; da <= 70 && !done; da += 7) for (const sg of da ? [1, -1] : [1]) { const a = (h % 360) * Math.PI / 180 + k * 2.0944 + sg * da * Math.PI / 180, P = [cx + Math.cos(a) * r, cy + Math.sin(a) * r], nr = [-Math.cos(a), -Math.sin(a)];
             if (okSpot(P, nr)) { const C = frame(P, nr)(W / 2, D / 2); SPOTS.push({ city: name, x: C[0], y: C[1], P, nr, built: false }); done = true; got++; break; } } } }
     window.AUTOSHOPS = SPOTS.map(s => ({ n: '🔧 East Auto Repair · ' + s.city, x: s.P[0], y: s.P[1] })); }
   /* a shop that is far behind you is let go (its faces were the heap's biggest single item once all the shops had been visited), and built again when you come back */
@@ -37663,106 +37661,7 @@ window.EHL = [];
   } catch (e) { try { console.error('[mayorsale]', e); } catch (_) { } }
 })();
 
-/* ── LAKEPORT WEST: a transit-oriented civic and commercial district on the open field between the speedway and the Lakeport grid. Nine blocks on two-lane streets with kerbs, sidewalks and
-   crosswalks: the transit hub with its bus bays, canopies, boards and kiosks; the three-storey park-and-ride garage; the streetcar and bus depot; City Hall Annex and the Public Library on a brick
-   plaza set up for Election Day; a pocket park with a fountain and food trucks; a gas station, store and fast-food drive-thru; and three 5-over-1 apartment buildings. x 2005–2455, y 817–1112. ── */
-(function () {
-  'use strict';
-  try {
-    if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof flatRect !== 'function' || window.LKWEST) return;
-    const rect = (x0, x1, y0, y1, col, z) => flatRect(Math.min(x0, x1), Math.max(x0, x1), Math.min(y0, y1), Math.max(y0, y1), col, z);
-    const X0 = 2005, X1 = 2455, Y0 = 817, Y1 = 1112, VX = [2010, 2140, 2260, 2385], HY = [822, 950, 1035], RH = 4.4, SW = 3;
-    const STONE = '#d8d2c4', STONED = '#b8b2a4', BRICK = '#a4533f', GLASS = '#5a7a8c', CONC = '#a8a8a4', CONCD = '#8a8a86', ASPH = '#3a3c40', TEAL = '#0f7a78';
-    /* a builder that takes world coordinates and stores them local to the block's centre */
-    const B = (cx, cy, r, fn) => { const O = new Obj(), T = (p) => [p[0] - cx, p[1] - cy, p[2]];
-      const w = { box: (a, b, c, d, e, f, col, o) => O.box(a - cx, b - cx, c - cy, d - cy, e, f, col, o), face: (pts, col, o) => O.face(pts.map(T), col, o), cyl: (x, y, rr, z0, z1, col, o) => O.cyl(x - cx, y - cy, rr, z0, z1, col, o), ball: (x, y, z, rr, col, o) => O.ball(x - cx, y - cy, z, rr, col, o),
-        text: (x, y, z, s, o) => O.text(x - cx, y - cy, z, s, o), glow: (x, y, z, rr, col) => O.glowDot(x - cx, y - cy, z, rr, col) };
-      fn(w); PLACES.push({ O, x: cx, y: cy, r }); return O; };
-    const car = (w, x, y, ax, col) => { const L = 4.4, Wd = 1.8; if (ax === 'x') { w.box(x - L / 2, x + L / 2, y - Wd / 2, y + Wd / 2, .25, .95, col, { top: col }); w.box(x - 1.3, x + 1.0, y - .8, y + .8, .95, 1.5, '#27323c', { top: col }); } else { w.box(x - Wd / 2, x + Wd / 2, y - L / 2, y + L / 2, .25, .95, col, { top: col }); w.box(x - .8, x + .8, y - 1.3, y + 1.0, .95, 1.5, '#27323c', { top: col }); } };
-    const CC = ['#c83a2a', '#2a5ab8', '#e8e8ea', '#2a2a2e', '#8a8e94', '#e0b02a', '#3a8a5a', '#6a3a8a'];
-    const lamp = (w, x, y) => { w.cyl(x, y, .09, 0, 6.2, '#4a4e54', { n: 5 }); w.box(x - .5, x + .5, y - .12, y + .12, 6.1, 6.25, '#4a4e54'); w.glow(x, y, 6.0, .5, '#fff0c8'); };
-    const tree = (w, x, y, h) => { w.cyl(x, y, .22, 0, 2.4, '#5a4030', { n: 5 }); w.ball(x, y, 2.4 + (h || 1.6), 1.7 + (h || 1.6) * .25, '#3f7a38', { n: 6 }); };
-    const hydrant = (w, x, y) => w.cyl(x, y, .2, 0, .75, '#c8322a', { n: 6 });
-    const bin = (w, x, y) => w.cyl(x, y, .3, 0, .9, '#3a5a4a', { n: 6 });
-    const bench = (w, x, y, ax) => { if (ax === 'x') { w.box(x - .9, x + .9, y - .25, y + .25, .42, .5, '#7a5a3a'); w.box(x - .9, x + .9, y - .27, y - .21, .5, .9, '#7a5a3a'); } else { w.box(x - .25, x + .25, y - .9, y + .9, .42, .5, '#7a5a3a'); w.box(x - .27, x - .21, y - .9, y + .9, .5, .9, '#7a5a3a'); } };
-    const stalls = (x0, x1, y, depth, col) => { for (let x = x0; x <= x1 + .01; x += 2.8) rect(x - .06, x + .06, y, y + depth, col || '#f2f2ee', .075); };
-    const lot = (x0, x1, y0, y1) => { rect(x0, x1, y0, y1, ASPH, .04); };
-    const wheelstops = (x0, x1, y) => { for (let x = x0 + 1.4; x < x1; x += 2.8) rect(x - .6, x + .6, y, y + .22, '#b8b6ae', .09); };
-    /* ── the streets ── */
-    rect(X0 - 8, X1 + 5, Y0 - 3, Y1 + 3, '#4f7a42', .015);                                                                // a mown verge under everything
-    VX.forEach(x => { rect(x - RH, x + RH, Y0, Y1, ASPH, .03); rect(x - RH - .3, x - RH, Y0, Y1, '#c8c4bc', .06); rect(x + RH, x + RH + .3, Y0, Y1, '#c8c4bc', .06); rect(x - RH - SW, x - RH - .3, Y0, Y1, '#b4b0a8', .05); rect(x + RH + .3, x + RH + SW, Y0, Y1, '#b4b0a8', .05); });
-    HY.forEach((y, k) => { const xe = k === 1 ? 2462 : VX[3] + RH; rect(VX[0] - RH, xe, y - RH, y + RH, ASPH, .031); rect(VX[0] - RH, xe, y - RH - .3, y - RH, '#c8c4bc', .06); rect(VX[0] - RH, xe, y + RH, y + RH + .3, '#c8c4bc', .06); rect(VX[0] + RH, xe, y - RH - SW, y - RH - .3, '#b4b0a8', .05); rect(VX[0] + RH, xe, y + RH + .3, y + RH + SW, '#b4b0a8', .05); });
-    VX.forEach(x => HY.forEach(y => rect(x - RH, x + RH, y - RH, y + RH, ASPH, .032)));                                   // intersections clean
-    VX.forEach(x => { for (let y = Y0 + 4; y < Y1 - 6; y += 8) if (!HY.some(h => Math.abs(h - y - 3) < RH + 6)) rect(x - .1, x + .1, y, y + 4, '#e8c030', .07); });
-    HY.forEach((y, k) => { const xe = k === 1 ? 2455 : VX[3]; for (let x = VX[0] + 6; x < xe - 4; x += 8) if (!VX.some(v => Math.abs(v - x - 2) < RH + 6)) rect(x, x + 4, y - .1, y + .1, '#e8c030', .07); });
-    VX.forEach(x => HY.forEach(y => { [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dx, dy]) => { const cx = x + dx * (RH + 2), cy = y + dy * (RH + 2); if ((dx && (x === VX[0] && dx < 0 || x === VX[3] && dx > 0)) || (dy && (y === HY[0] && dy < 0 || y === HY[2] && dy > 0))) return; for (let o = -RH + .8; o < RH; o += 1.5) { if (dx) rect(cx - .7, cx + .7, y + o, y + o + .7, '#f2f2ee', .075); else rect(x + o, x + o + .7, cy - .7, cy + .7, '#f2f2ee', .075); } }); }));
-    /* ── lights, trees, hydrants, bins along every street (one small place per street piece) ── */
-    VX.forEach(x => { for (let y0 = Y0; y0 < Y1; y0 += 100) { const y1 = Math.min(Y1, y0 + 100); B(x, (y0 + y1) / 2, 70, w => { for (let y = y0 + 12; y < y1; y += 30) { lamp(w, x - RH - SW + .6, y); lamp(w, x + RH + SW - .6, y + 15); } for (let y = y0 + 20; y < y1; y += 30) { tree(w, x - RH - 1.6, y + 8, 1.2); tree(w, x + RH + 1.6, y - 3, 1.2); } hydrant(w, x + RH + 1, y0 + 30); bin(w, x - RH - 1, y0 + 44); }); } });
-    HY.forEach((y, k) => { const xe = k === 1 ? 2455 : VX[3]; for (let x0 = VX[0]; x0 < xe; x0 += 110) { const x1 = Math.min(xe, x0 + 110); B((x0 + x1) / 2, y, 70, w => { for (let x = x0 + 14; x < x1; x += 30) { lamp(w, x, y - RH - SW + .6); lamp(w, x + 15, y + RH + SW - .6); } for (let x = x0 + 22; x < x1; x += 30) { tree(w, x, y - RH - 1.6, 1.2); tree(w, x + 6, y + RH + 1.6, 1.2); } hydrant(w, x0 + 40, y + RH + 1); bin(w, x0 + 52, y - RH - 1); }); } });
-    /* signal heads at the four corners of the middle crossing and the entry (they show a fixed cycle: the streets are quiet) */
-    [[VX[1], HY[1]], [VX[2], HY[1]], [VX[1], HY[0]], [VX[2], HY[2]]].forEach(([x, y]) => B(x, y, 22, w => [[-1, -1], [1, 1]].forEach(([sx, sy]) => { const px = x + sx * (RH + 1.2), py = y + sy * (RH + 1.2); w.cyl(px, py, .1, 0, 4.6, '#3a3e44', { n: 5 }); w.box(px - .5, px + .5, py - .2, py + .2, 4.6, 6.0, '#2a2a2e'); [['#d83a2a', 5.7], ['#d8b02a', 5.3], ['#2a8a4a', 4.9]].forEach(([c, z]) => w.glow(px, py - sy * .22, z, .18, c)); })));
-    /* ── 1 · STREETCAR AND BUS DEPOT (north-west block, beside the speedway): fenced, with four garage bays, buses and two cars laid over ── */
-    B(2075, 886, 70, w => { const x0 = 2018, x1 = 2132, y0 = 830, y1 = 942; lot(x0, x1, y0, y1); rect(x0 + 3, x1 - 3, y0 + 3, y0 + 6, '#4a4e54', .05);
-      w.box(x0 + 8, x0 + 78, y0 + 8, y0 + 30, 0, 6.5, '#8a8e94', { top: '#5a5e64', solid: 1 }); for (let i = 0; i < 4; i++) { const bx = x0 + 11 + i * 17; w.box(bx, bx + 13, y0 + 30, y0 + 30.2, 0, 4.6, '#c8ccd0'); for (let k = 0; k < 6; k++) w.box(bx, bx + 13, y0 + 30.22, y0 + 30.26, .2 + k * .72, .2 + k * .72 + .08, '#9a9ea4'); }
-      w.text(x0 + 43, y0 + 30.3, 6.0, 'LAKEPORT TRANSIT · DEPOT', { size: .7, col: '#ffffff', face: 'y', n: [0, 1], bg: TEAL }); w.box(x0 + 80, x0 + 106, y0 + 8, y0 + 20, 0, 3.4, '#c8c4bc', { top: '#8a8e94', solid: 1 }); w.text(x0 + 93, y0 + 20.1, 2.6, 'OFFICE · DISPATCH', { size: .35, col: '#2a3a4a', face: 'y', n: [0, 1] });
-      for (let i = 0; i < 4; i++) { const by = y0 + 45 + i * 11; w.box(x0 + 10, x0 + 22, by, by + 3, .3, 3.2, i % 2 ? '#f2f2ee' : TEAL, { top: '#e8e8e4' }); w.box(x0 + 10.2, x0 + 21.8, by - .03, by, 1.2, 2.5, '#24343e'); [[11.5], [19.5]].forEach(([dx]) => { w.cyl(x0 + dx, by + 1.5, .5, 0, .5, '#17171b', { n: 6 }); }); }
-      for (let i = 0; i < 2; i++) { const sy = y0 + 48 + i * 18; rect(x0 + 34, x1 - 6, sy, sy + .12, '#8a8e94', .06); rect(x0 + 34, x1 - 6, sy + 1.4, sy + 1.52, '#8a8e94', .06); w.box(x0 + 40 + i * 6, x0 + 53.4 + i * 6, sy + .1, sy + 1.4, .3, 3.3, '#f2ecdc', { top: '#e8e4d8' }); w.box(x0 + 40 + i * 6, x0 + 53.4 + i * 6, sy + .1, sy + 1.4, .3, 1.2, TEAL); }
-      [[x0 + 2, y0 + 2, x1 - 2, y0 + 2], [x0 + 2, y1 - 2, x1 - 2, y1 - 2], [x0 + 2, y0 + 2, x0 + 2, y1 - 2], [x1 - 2, y0 + 2, x1 - 2, y1 - 2]].forEach(([a, b, c, d]) => { w.face([[a, b, 0], [c, d, 0], [c, d, 2.4], [a, b, 2.4]], '#7a7e84', { a: .3 }); const n = Math.hypot(c - a, d - b); for (let t = 0; t <= n; t += 6) w.cyl(a + (c - a) * t / n, b + (d - b) * t / n, .06, 0, 2.5, '#5a5e64', { n: 4 }); });
-      w.box(x1 - 3, x1 - 2, y0 + 1.5, y0 + 5, 0, 2.2, '#3a3e44'); w.text(x1 - 2.4, y0 + 3, 1.9, 'GATE', { size: .3, col: '#fff', face: 'x', n: [-1, 0] }); });
-    /* ── 2 · LAKEPORT TRANSIT HUB (north-middle): a red bus lane pulled off the street, three glass-and-steel canopy bays, boards, kiosks, benches ── */
-    B(2200, 836, 70, w => { const x0 = 2148, x1 = 2252, ys = 829.4;
-      rect(x0, x1, ys, ys + 8, '#9a3a34', .05); rect(x0, x1, ys + 7.8, ys + 8.1, '#f2f2ee', .08); for (let x = x0 + 4; x < x1 - 2; x += 8) rect(x, x + 4, ys + 4, ys + 4.15, '#f2f2ee', .08);                                   // the pull-off lane
-      rect(x0, x1, ys + 8.1, ys + 52, '#c8c4bc', .045); rect(x0 + 2, x1 - 2, ys + 30, ys + 50, '#d4d0c8', .05);
-      [0, 1, 2].forEach(i => { const bx = x0 + 6 + i * 33; w.box(bx, bx + 28, ys + 9, ys + 15, 3.4, 3.6, '#3a5a7a', { top: '#e8eef2' }); [bx + 1, bx + 27].forEach(px => [ys + 9.5, ys + 14.5].forEach(py => w.cyl(px, py, .11, 0, 3.4, '#5a6068', { n: 6 }))); w.face([[bx, ys + 15, .6], [bx + 28, ys + 15, .6], [bx + 28, ys + 15, 3.3], [bx, ys + 15, 3.3]], '#bcdcd8', { a: .35, n: [0, 1] });
-        w.box(bx + 2, bx + 8, ys + 13.4, ys + 14.4, .45, .55, '#7a5a3a'); w.box(bx + 12, bx + 18, ys + 13.4, ys + 14.4, .45, .55, '#7a5a3a'); w.box(bx + 6, bx + 7.6, ys + 9.2, ys + 9.6, .6, 2.4, '#1a1a22', { top: '#1a1a22' }); w.text(bx + 14, ys + 9.1, 3.1, 'BAY ' + (i + 1) + ' · ' + ['BUS 14 · 22', 'STREETCAR L1 · L2', 'BUS 7 · EXPRESS'][i], { size: .34, col: '#ffd060', face: 'y', n: [0, -1], bg: '#14181e' }); w.glow(bx + 14, ys + 9.0, 3.1, .5, '#ffd060');
-        w.box(bx + 22, bx + 23.1, ys + 13.5, ys + 14.4, 0, 1.9, '#2a5a8a', { top: '#3a6a9a', solid: 1 }); w.text(bx + 22.5, ys + 13.4, 1.6, 'TICKETS', { size: .22, col: '#fff', face: 'y', n: [0, -1] }); });
-      w.box(x0 + 2, x0 + 14, ys + 36, ys + 46, 0, 4.0, '#e8e8e4', { top: '#3a5a7a', solid: 1 }); w.text(x0 + 8, ys + 35.9, 3.0, 'TRANSIT CENTER', { size: .45, col: '#0f4a5a', face: 'y', n: [0, -1] }); w.text(x0 + 8, ys + 35.9, 2.3, 'Tickets · Info · Lost & found', { size: .22, col: '#3a4a5a', face: 'y', n: [0, -1] });
-      w.box(x1 - 14, x1 - 12, ys + 36, ys + 36.3, 0, 3.4, '#2a2a2e'); w.face([[x1 - 14, ys + 35.9, 1.7], [x1 - 12, ys + 35.9, 1.7], [x1 - 12, ys + 35.9, 3.3], [x1 - 14, ys + 35.9, 3.3]], '#101820', { n: [0, -1], glow: '#4aa0c8' }); w.text(x1 - 13, ys + 35.8, 3.0, 'NEXT ARRIVALS', { size: .16, col: '#8ad0e8', face: 'y', n: [0, -1] });
-      [[x0 + 24, ys + 40], [x0 + 60, ys + 40], [x0 + 80, ys + 44]].forEach(([x, y]) => bench(w, x, y, 'x')); for (let x = x0 + 8; x < x1; x += 22) tree(w, x, ys + 49, 1); bin(w, x0 + 20, ys + 32); bin(w, x0 + 70, ys + 32); [[x0 + 30, ys + 18], [x0 + 62, ys + 18]].forEach(([x, y]) => { w.cyl(x, y, .08, 0, 3.4, '#4a4e54', { n: 5 }); w.box(x - .7, x + .7, y - .1, y + .1, 2.4, 3.3, '#14181e', { top: '#14181e' }); w.glow(x, y - .15, 2.9, .3, '#8ad0e8'); });
-      for (let i = 0; i < 2; i++) { const bx = x0 + 10 + i * 40; w.box(bx, bx + 11.5, ys + .8, ys + 3, .3, 3.0, i ? '#f2f2ee' : TEAL, { top: '#e8e8e4' }); w.box(bx + .2, bx + 11.3, ys + .75, ys + .8, 1.1, 2.3, '#24343e'); } });
-    /* ── 3 · PARK-AND-RIDE GARAGE (north-east): three open decks on columns, a ramp up each end, cars parked on every level ── */
-    B(2322, 886, 90, w => { const x0 = 2270, x1 = 2375, y0 = 836, y1 = 936, zf = [0, 3.4, 6.8], zt = 10.2; rect(x0 - 3, x1 + 3, y0 - 3, y1 + 3, ASPH, .04);
-      zf.forEach((z, k) => { w.box(x0, x1, y0, y1, z, z + .3, CONC, { top: k ? CONCD : '#6a6c70', solid: k === 0 ? 1 : 0 }); w.box(x0, x1, y0, y0 + .5, z + .3, z + 1.1, CONC, { top: CONCD }); w.box(x0, x1, y1 - .5, y1, z + .3, z + 1.1, CONC, { top: CONCD }); w.box(x0, x0 + .5, y0, y1, z + .3, z + 1.1, CONC, { top: CONCD }); w.box(x1 - .5, x1, y0, y1, z + .3, z + 1.1, CONC, { top: CONCD });
-        for (let x = x0 + 8; x < x1 - 3; x += 14) for (let y = y0 + 8; y < y1 - 3; y += 14) w.box(x - .35, x + .35, y - .35, y + .35, z + .3, z + 3.4, CONC, { top: CONC });
-        for (let x = x0 + 4; x < x1 - 8; x += 2.8) { if (Math.abs(x - (x0 + x1) / 2) < 6) continue; [y0 + 3, y1 - 8].forEach(y => { const rr = Math.floor((x * 7 + y * 3 + k * 5) % 8); if (rr < 5) car(w, x + 1.4, y + 2.7, 'y', CC[rr % CC.length]); }); } });
-      w.box(x0, x1, y0, y1, zt, zt + .3, CONC, { top: '#6a6c70' }); w.box(x0, x1, y0, y0 + .6, zt + .3, zt + 1.2, CONC); w.box(x0, x1, y1 - .6, y1, zt + .3, zt + 1.2, CONC);
-      for (let k = 0; k < 3; k++) { const z0 = zf[k], z1 = k < 2 ? zf[k + 1] : zt, xa = k % 2 ? x0 + 3 : x1 - 28, xb = xa + 25; [0, 1].forEach(s => w.face([[xa, y0 + 12 + s * 3, z0 + .3], [xb, y0 + 12 + s * 3, z1 + .3], [xb, y0 + 18 + s * 3, z1 + .3], [xa, y0 + 18 + s * 3, z0 + .3]], '#5a5c60'));  }
-      w.text((x0 + x1) / 2, y1 + .1, 8.6, 'PARK & RIDE · LAKEPORT WEST', { size: .9, col: '#ffffff', face: 'y', n: [0, 1], bg: TEAL }); w.text((x0 + x1) / 2, y1 + .1, 7.0, '3 LEVELS · FREE FOR TRANSIT RIDERS', { size: .4, col: '#e8f4f2', face: 'y', n: [0, 1] }); [x0 + 20, x1 - 20].forEach(x => w.glow(x, y1 + .5, 9.5, .6, '#fff0c8')); });
-    /* ── 4 · CIVIC PLAZA (south-west, centre of the civic block): City Hall Annex with its portico and steps, the Library, a brick courtyard set up for Election Day ── */
-    B(2075, 993, 80, w => { const x0 = 2018, x1 = 2132, y0 = 958, y1 = 1026; rect(x0, x1, y0, y1, '#b4b0a8', .05); rect(x0 + 6, x1 - 6, y0 + 30, y1 - 2, BRICK, .055); for (let x = x0 + 6; x < x1 - 6; x += 3) rect(x, x + .08, y0 + 30, y1 - 2, '#7a3a2a', .06); for (let y = y0 + 30; y < y1 - 2; y += 3) rect(x0 + 6, x1 - 6, y, y + .08, '#7a3a2a', .06);
-      const hx0 = x0 + 4, hx1 = x0 + 62, hy0 = y0 + 3, hy1 = y0 + 22; /* City Hall Annex removed at the owner's request */
-      const lx0 = x0 + 68, lx1 = x1 - 4; w.box(lx0, lx1, hy0, hy1 + 2, 0, 8, '#c8ccd0', { top: '#5a5e64', solid: 1 }); w.face([[lx0 + 2, hy1 + 2.05, 1], [lx1 - 2, hy1 + 2.05, 1], [lx1 - 2, hy1 + 2.05, 7], [lx0 + 2, hy1 + 2.05, 7]], GLASS, { n: [0, 1], glow: '#f2e8b8' }); w.box(lx0 + 14, lx0 + 36, hy1 + 2, hy1 + 5, 5.5, 5.8, '#3a3e44'); w.text((lx0 + lx1) / 2, hy1 + 2.1, 7.6, 'LAKEPORT PUBLIC LIBRARY', { size: .5, col: '#2a3a4a', face: 'y', n: [0, 1] });
-      [x0 + 10, x0 + 18, x0 + 26].forEach((fx, i) => { w.cyl(fx, y0 + 38, .1, 0, 11, '#e8e8e4', { n: 6 }); w.face([[fx, y0 + 38, 10.8], [fx + 3.4, y0 + 38, 10.8], [fx + 3.4, y0 + 38, 8.6], [fx, y0 + 38, 8.6]], ['#b22234', '#2a3a8a', '#f2f2ee'][i], { n: [0, 1], a: 1 }); w.ball(fx, y0 + 38, 11.1, .16, '#e0b030', { n: 6 }); });
-      w.box(x0 + 42, x0 + 62, y0 + 46, y0 + 56, 0, .5, '#8a8e94', { top: '#9a9ea4' }); w.box(x0 + 51, x0 + 53, y0 + 49, y0 + 50, .5, 1.5, '#5a3a22'); w.box(x0 + 42, x0 + 62, y0 + 55.5, y0 + 56, .5, 4.6, '#f2f2ee', { top: '#f2f2ee' }); w.text(x0 + 52, y0 + 55.4, 3.7, 'ELECTION DAY · POLLS OPEN 7–8', { size: .32, col: '#b22234', face: 'y', n: [0, -1] }); w.text(x0 + 52, y0 + 55.4, 2.6, 'Make your voice heard', { size: .22, col: '#2a3a8a', face: 'y', n: [0, -1] });
-      for (let i = 0; i < 5; i++) { const sx = x0 + 68 + i * 8, sy = y0 + 38 + (i % 2) * 8; w.cyl(sx, sy, .05, 0, 1.1, '#5a5e64', { n: 4 }); w.box(sx - .6, sx + .6, sy - .03, sy + .03, 1.1, 1.8, '#f2f2ee', { top: '#f2f2ee' }); w.text(sx, sy - .04, 1.55, 'VOTE HERE', { size: .16, col: '#b22234', face: 'y', n: [0, -1] }); w.text(sx, sy - .04, 1.3, '←  POLLING PLACE', { size: .1, col: '#2a3a8a', face: 'y', n: [0, -1] }); }
-      [x0 + 6, x1 - 6].forEach(bx => { w.cyl(bx, y0 + 29, .08, 0, 4, '#5a5e64', { n: 5 }); w.cyl(bx + 3, y0 + 29, .08, 0, 4, '#5a5e64', { n: 5 }); w.face([[bx, y0 + 29, 3.6], [bx + 3, y0 + 29, 3.6], [bx + 3, y0 + 29, 2.4], [bx, y0 + 29, 2.4]], '#2a3a8a', { n: [0, -1] }); w.text(bx + 1.5, y0 + 28.9, 3.0, 'VOTE', { size: .3, col: '#fff', face: 'y', n: [0, -1] }); });
-      [[x0 + 36, y0 + 45], [x0 + 62, y0 + 62], [x0 + 12, y0 + 62]].forEach(([x, y]) => bench(w, x, y, 'x')); [[x0 + 8, y0 + 36], [x1 - 8, y0 + 36], [x0 + 8, y1 - 4], [x1 - 8, y1 - 4]].forEach(([x, y]) => tree(w, x, y, 1.3)); });
-    /* ── 5 · POCKET PARK (south-middle): paved paths, a central fountain, trees, benches, three food trucks ── */
-    B(2200, 993, 60, w => { const x0 = 2148, x1 = 2252, y0 = 958, y1 = 1026, cx = 2200, cy = 992; rect(x0, x1, y0, y1, '#6aa058', .05); rect(x0, x1, cy - 1.8, cy + 1.8, '#d4d0c4', .06); rect(cx - 1.8, cx + 1.8, y0, y1, '#d4d0c4', .06); rect(cx - 12, cx + 12, cy - 12, cy + 12, '#d4d0c4', .062);
-      w.cyl(cx, cy, 6, 0, .7, '#c8c4bc', { n: 24 }); w.cyl(cx, cy, 5.2, .7, .72, '#3a8ab8', { n: 24 }); w.cyl(cx, cy, .9, .7, 2.4, '#c8c4bc', { n: 12 }); w.cyl(cx, cy, 2.4, 2.4, 2.55, '#c8c4bc', { n: 14 }); w.ball(cx, cy, 3.4, .5, '#a8d8f0', { n: 8 }); w.glow(cx, cy, 3.4, .8, '#8ad0f0');
-      [[-20, -22], [20, -22], [-20, 22], [20, 22], [-38, 0], [38, 0], [-34, -24], [34, 24], [0, -26], [0, 26], [-34, 22], [34, -22]].forEach(([dx, dy]) => tree(w, cx + dx, cy + dy, 1.5 + ((dx * dy) % 3 + 3) % 3 * .2)); [[-8, 4], [8, -4], [4, 8], [-4, -8]].forEach(([dx, dy]) => bench(w, cx + dx * 1.7, cy + dy * 1.7, dx ? 'y' : 'x')); bin(w, cx + 14, cy + 2); bin(w, cx - 14, cy - 2);
-      [[x0 + 8, y1 - 5, TEAL, 'TACO LAKEPORT'], [x0 + 32, y1 - 5, '#c8322a', 'DOGS & FRIES'], [x1 - 36, y1 - 5, '#e0a82a', 'COFFEE CART']].forEach(([x, y, col, nm]) => { w.box(x, x + 6.2, y - 1.2, y + 1.2, .45, 2.7, col, { top: '#e8e8e4', solid: 1 }); w.box(x + .8, x + 5.4, y - 1.25, y - 1.2, 1.4, 2.2, '#f2e8b8'); w.face([[x + .2, y - 1.3, 2.3], [x + 6, y - 1.3, 2.3], [x + 6.4, y - 3, 2.0], [x - .2, y - 3, 2.0]], '#f2f2ee', {}); w.cyl(x + 1.2, y, .4, 0, .5, '#17171b', { n: 6 }); w.cyl(x + 5, y, .4, 0, .5, '#17171b', { n: 6 }); w.text(x + 3.1, y - 1.3, 2.9, nm, { size: .22, col: '#fff', face: 'y', n: [0, -1] }); });
-      w.text(cx, y1 + .2, 3, 'SENATOR HERON POCKET PARK', { size: .3, col: '#2a4a2a', face: 'y', n: [0, 1] }); });
-    /* ── 6 · COMMERCIAL CORNER (south-east): gas station with a lit canopy, a convenience store, a burger place with a drive-thru lane ── */
-    B(2322, 993, 70, w => { const x0 = 2268, x1 = 2377, y0 = 958, y1 = 1026; lot(x0, x1, y0, y1); rect(x0 + 2, x1 - 2, y1 - 2, y1, '#6a9a58', .05);
-      w.box(x0 + 6, x0 + 40, y0 + 4, y0 + 20, 5.0, 5.5, '#e8e8e4', { top: '#c8322a' }); w.box(x0 + 6, x0 + 40, y0 + 3.8, y0 + 20, 5.5, 6.1, '#c8322a', { top: '#c8322a' }); [x0 + 8, x0 + 38].forEach(px => [y0 + 6, y0 + 18].forEach(py => w.cyl(px, py, .28, 0, 5, '#e8e8e4', { n: 8 }))); for (let x = x0 + 10; x <= x0 + 36; x += 6) w.glow(x, y0 + 12, 4.9, .7, '#fff6d8');
-      [x0 + 12, x0 + 24, x0 + 34].forEach(px => [y0 + 9, y0 + 15].forEach(py => { w.box(px - .5, px + .5, py - .3, py + .3, 0, 1.5, '#c8322a', { top: '#2a2a2e' }); w.glow(px, py, 1.4, .18, '#8aff8a'); })); w.text(x0 + 23, y0 + 3.7, 5.7, 'LAKEPORT FUEL', { size: .5, col: '#fff', face: 'y', n: [0, -1] });
-      w.box(x0 + 8, x0 + 30, y0 + 28, y0 + 40, 0, 4.2, '#e8e0cc', { top: '#5a5e64', solid: 1 }); w.face([[x0 + 9, y0 + 27.95, .8], [x0 + 29, y0 + 27.95, .8], [x0 + 29, y0 + 27.95, 3.4], [x0 + 9, y0 + 27.95, 3.4]], GLASS, { n: [0, -1], glow: '#f2e8b8' }); w.box(x0 + 8, x0 + 30, y0 + 26.6, y0 + 28, 3.4, 3.8, '#c8322a'); w.text(x0 + 19, y0 + 26.5, 3.55, 'QUIK STOP · OPEN 24H', { size: .28, col: '#fff', face: 'y', n: [0, -1] });
-      w.box(x0 + 52, x0 + 82, y0 + 30, y0 + 44, 0, 5.2, '#e0a82a', { top: '#8a5a22', solid: 1 }); w.face([[x0 + 54, y0 + 29.95, .8], [x0 + 80, y0 + 29.95, .8], [x0 + 80, y0 + 29.95, 3.8], [x0 + 54, y0 + 29.95, 3.8]], GLASS, { n: [0, -1], glow: '#f2e8b8' }); w.text(x0 + 67, y0 + 29.9, 4.6, 'BURGER BARN', { size: .6, col: '#c8322a', face: 'y', n: [0, -1], bg: '#fff0c8' });
-      rect(x0 + 48, x0 + 88, y0 + 44, y0 + 52, '#34363a', .05); rect(x0 + 48, x0 + 52, y0 + 26, y0 + 52, '#34363a', .05); rect(x0 + 84, x0 + 88, y0 + 26, y0 + 52, '#34363a', .05); for (let y = y0 + 28; y < y0 + 50; y += 4) { rect(x0 + 49.9, x0 + 50.1, y, y + 2, '#f2f2ee', .08); } w.box(x0 + 82.2, x0 + 84, y0 + 36, y0 + 38, 0, 2.6, '#1a1a22'); w.text(x0 + 83, y0 + 35.9, 1.8, 'DRIVE-THRU', { size: .15, col: '#ffd060', face: 'y', n: [0, -1] }); w.box(x0 + 82, x0 + 86, y0 + 36, y0 + 44, 3.0, 3.2, '#c8322a'); [[x0 + 84, y0 + 46]].forEach(([x, y]) => car(w, x, y, 'y', '#2a5ab8'));
-      lot(x0 + 6, x0 + 100, y0 + 54, y1 - 3); stalls(x0 + 8, x0 + 52, y0 + 56, 5.2); stalls(x0 + 8, x0 + 52, y0 + 62, 5.2); rect(x0 + 40, x0 + 43, y0 + 56, y0 + 61, '#2a5ab8', .08); wheelstops(x0 + 8, x0 + 52, y0 + 56.2); for (let i = 0; i < 7; i++) if (i !== 3) car(w, x0 + 9.4 + i * 2.8, y0 + 58.6, 'y', CC[i]); [x0 + 60, x0 + 90].forEach(x => lamp(w, x, y0 + 54)); });
-    /* ── 7 · THREE 5-OVER-1 BUILDINGS (south row): glass storefronts and awnings under four floors of flats with balconies ── */
-    [[2017.4, 2132.6, 5], [2147.4, 2252.6, 6], [2267.4, 2377.6, 4]].forEach(([x0, x1, fl], bi) => B((x0 + x1) / 2, 1077, 90, w => { const y0 = 1048, y1 = 1100, yf = y0; w.box(x0, x1, y0, y1, 0, 4.4 + fl * 3.2 - 3.2 + 3.2, '#b09a82', { top: '#5a5e64', solid: 1 }); w.box(x0, x1, yf - .05, yf, 0, 4.4, '#d8d2c4'); const awn = ['#c8322a', TEAL, '#2a3a8a', '#e0a82a'];
-      let k = 0; for (let x = x0 + 2; x < x1 - 6; x += 9) { w.face([[x, yf - .1, .3], [x + 7.4, yf - .1, .3], [x + 7.4, yf - .1, 3.6], [x, yf - .1, 3.6]], GLASS, { n: [0, -1], glow: '#f2e8b8' }); w.face([[x - .3, yf - .15, 3.7], [x + 7.7, yf - .15, 3.7], [x + 7.7, yf - 1.8, 3.0], [x - .3, yf - 1.8, 3.0]], awn[(k + bi) % 4], {}); w.text(x + 3.7, yf - .12, 4.05, ['CAFÉ', 'PHARMACY', 'DELI', 'BOOKS', 'DRY CLEAN', 'NAILS', 'PIZZA', 'BARBER', 'BANK', 'FLORIST', 'SUBS', 'YOGA'][(k + bi * 4) % 12], { size: .26, col: '#2a2a2e', face: 'y', n: [0, -1] }); k++; }
-      w.box(x0, x1, yf - .6, yf + .1, 4.4, 4.7, '#8a7a66', { top: '#9a8a76' });
-      for (let f = 0; f < fl - 1; f++) { const z = 4.7 + f * 3.2; for (let x = x0 + 2; x < x1 - 3; x += 4.5) { w.face([[x, yf - .05, z + .6], [x + 2.4, yf - .05, z + .6], [x + 2.4, yf - .05, z + 2.4], [x, yf - .05, z + 2.4]], '#24343e', { n: [0, -1], glow: f % 2 ? '#f2e8b8' : null }); if ((Math.floor(x / 4.5) + f) % 2 === 0) { w.box(x - .2, x + 2.6, yf - 1.3, yf, z, z + .14, '#c8c4bc', { top: '#d8d4cc' }); w.box(x - .2, x + 2.6, yf - 1.3, yf - 1.24, z + .14, z + 1.1, '#5a5e64'); } } }
-      for (let f = 0; f < fl - 1; f++) { const z = 4.7 + f * 3.2; w.face([[x0 + 1, y1 + .05, z + .6], [x1 - 1, y1 + .05, z + .6], [x1 - 1, y1 + .05, z + 2.4], [x0 + 1, y1 + .05, z + 2.4]], '#3a4a54', { n: [0, 1] }); }
-      w.box(x0, x1, y0, y1, 4.4 + (fl - 1) * 3.2 + .3, 4.4 + (fl - 1) * 3.2 + 1.0, '#8a7a66', { top: '#5a5e64' }); }));
-    window.LKWEST = { x0: X0, x1: X1, y0: Y0, y1: Y1 };
-    try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['🚏 Lakeport West Transit Hub', 2200, 842], ['🅿 Park & Ride garage', 2322, 930], ['📚 Public Library · Election Plaza', 2085, 985], ['⛽ Quik Stop · Burger Barn', 2310, 975], ['🌳 Pocket Park', 2200, 992], ['🚌 Transit Depot', 2075, 886]); } catch (e) { }
-    try { G3.pv = (G3.pv || 0) + 1; } catch (e) { }
-  } catch (e) { try { console.error('[lkwest]', e); } catch (_) { } }
-})();
+
 
 /* ── SKYLINE CAMS: a camera head on a mast above the tallest towers of Riverton (the Helix), Lakeport and Oak Hills. A 🏙️ Skyline app on the phone; tap a city to watch the game's own picture from up there,
    slowly sweeping round, with buttons to turn it, tilt it, change city, and leave. ── */
@@ -37922,6 +37821,37 @@ window.OL = { on: false, pz: -1 };
       PLACES.push({ O, x: ox, y: oy, z: 0, r: 26, ol: 1 }); } });
   G3.pv++;
   window.OLINFO = { N, SP, LEN, A, sites: chosen.map(c => [Math.round(c.x), Math.round(c.y), c.road]) };
+})();
+
+/* ── RMW CAR LAB DOWNTOWN: the Car Labs outside Riverton moved off the airports into an office building in each city's downtown ── */
+(function () {
+  const ANCH = { 'Charlotte': [19524, -60621], 'Atlanta': [18056, -189163], 'Washington': [5213, 123680], 'Miami': [-2287, -502434], 'Sandpiper Bay': [3900, -502360], 'Key West': [-189800, -503060] };   /* lots checked clear of towers and roads, in each downtown */
+  try { const q = mW(300, 900); if (q) ANCH['New Willow'] = [q[0], q[1]]; } catch (e) { }
+  const BX = 15, BY0 = -24, BY1 = 8;   /* the lot, either side of its centre: the studio behind, the pavement and the design desk in front */
+  const busy = (x, y) => { try { if (roadTop(x, y) > 0) return true; } catch (e) { } try { if (typeof newRoadAt === 'function' && newRoadAt(x, y)) return true; } catch (e) { } try { if (inRiver(x, y, 6)) return true; } catch (e) { } try { if (typeof blockedAt === 'function' && blockedAt(x, y)) return true; } catch (e) { } return false; };
+  const lotOK = (ax, ay) => { let z0 = null; for (let x = ax - BX; x <= ax + BX; x += 5) for (let y = ay + BY0; y <= ay + BY1; y += 5) { if (busy(x, y)) return false; try { const z = cstHZ(x, y); if (z0 == null) z0 = z; else if (Math.abs(z - z0) > 1.6) return false; } catch (e) { } } return true; };
+  const found = [];
+  function office() { const O = clabOffice(), W = 11, D = 5, FH = 3.6, glass = '#243a52'; let z = 4.4;
+    for (let f = 0; f < 3; f++) { O.box(-W, W, -D, D, z, z + FH, f % 2 ? '#d9dde3' : '#e6e9ee', { top: '#4a5260' });
+      for (let k = 0; k < 6; k++) { const x0 = -W + 1 + k * 3.55; O.face([[x0, -D - .02, z + .8], [x0 + 2.6, -D - .02, z + .8], [x0 + 2.6, -D - .02, z + FH - .6], [x0, -D - .02, z + FH - .6]], glass, { n: [0, -1], glow: '#cfe4ff', bias: .3 });
+        O.face([[x0, D + .02, z + .8], [x0 + 2.6, D + .02, z + .8], [x0 + 2.6, D + .02, z + FH - .6], [x0, D + .02, z + FH - .6]], glass, { n: [0, 1], bias: .3 }); }
+      z += FH; }
+    O.box(-W - .2, W + .2, -D - .2, D + .2, z, z + .6, '#c8ccd2', { top: '#8a9098' }); return O; }
+  const mine = new WeakSet();
+  const inLot = (p, L) => p && !mine.has(p) && p.r <= 45 && p.x > L.ax - BX - 2 && p.x < L.ax + BX + 2 && p.y > L.ay + BY0 - 2 && p.y < L.ay + BY1 + 2 && (p.z || 0) < 8;
+  CLABS.forEach(L => { const a = ANCH[L.city]; if (!a) return; let best = null;
+    for (let r = 0; r <= 0 && !best; r += 20) for (let k = 0; k < (r ? Math.round(r / 12) : 1) && !best; k++) { const an = k / Math.max(1, Math.round(r / 12)) * 6.2832, x = Math.round(a[0] + Math.cos(an) * r), y = Math.round(a[1] + Math.sin(an) * r); if (lotOK(x, y)) best = [x, y]; }
+    if (!best) best = a.slice();
+    const ax = best[0], ay = best[1]; L.ax = ax; L.ay = ay; L.ox = ax; L.desk = [ax, ay - 8.5]; L.tt = [ax, ay - 22]; L.blk = [ax - 11.3, ax + 11.3, ay - 5.3, ay + 5.3];
+    const z = (() => { try { return cstHZ(ax, ay); } catch (e) { return 0; } })();
+    const d = CSTDESTS.find(q => q[0] === '🏭 RMW Car Lab · ' + L.city); if (d) { d[1] = ax; d[2] = ay - 8.5; }
+    for (let i = PLACES.length - 1; i >= 0; i--) if (inLot(PLACES[i], L)) PLACES.splice(i, 1);
+    flatRect(ax - BX, ax + BX, ay + BY0, ay + BY1, '#b8b4aa', .109); flatRect(ax - 9, ax + 9, ay - 14, ay - 2, '#a8a49a', .115);
+    const g = new Obj(); g.cyl(0, 0, 1.7, .16, .2, '#f2c230', { n: 24 }); g.cyl(0, 0, 1.35, .2, .22, '#1f4e8c', { n: 24 });
+    const P1 = { O: g, x: L.desk[0], y: L.desk[1] + .6, r: 6, z }, P2 = { O: office(), x: ax, y: ay, r: 34, z }; mine.add(P1); mine.add(P2); PLACES.push(P1, P2); found.push([L.city, ax, ay, z]);
+  });
+  const push0 = PLACES.push.bind(PLACES); PLACES.push = function (...a) { return push0(...a.filter(p => !CLABS.some(L => L.ax != null && inLot(p, L)))); };
+  window.CLABDT = found;
 })();
 
 /*FARMEND*/
