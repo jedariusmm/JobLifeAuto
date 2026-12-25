@@ -23673,7 +23673,7 @@ function townDesign(sty, seed, ends) { ends = ends || [1, 1]; const O = new Obj(
     if (sty === 0) { L.push([x0 + 2.4, x1 - .5, .6, 2.9], ...((u + seed) % 2 === 0 ? [[x0 + 1.0, x0 + 2.2, H1, H1 + 2.3, 'door'], [x0 + 2.7, x1 - .9, H1 + .9, H2 - .5]] : [[x0 + .9, x1 - .9, H1 + .9, H2 - .5]]), [x0 + .9, x1 - .9, H2 + .9, H3 - .5]); }
     else if (sty === 1) { [x0 + 1.0, x1 - 2.0].forEach(wx => { L.push([wx, wx + 1.0, H1 + .7, H2 - .5], [wx, wx + 1.0, H2 + .6, H3 - .5]); }); }
     else { L.push([x0 + 1.2, x1 - 2.4, .8, 2.7], [x0 + 1.5, x0 + 2.7, H1, H1 + 2.3, 'door'], [x0 + 3.1, x1 - 1.4, H1 + .9, H2 - .4], [x0 + 1.4, x1 - 1.4, H2 + .8, H3 - .4]); }
-    L.push([DX(u)[0], DX(u)[1], .5, 2.75, 'door']); FH.push(L);
+    L.push([DX(u)[0], DX(u)[1], .5, 2.75, 'door']); if (sty === 1) L.push([u * UW + 2.3, u * UW + UW - .4, .5, 2.7, 'garage']); FH.push(L);
     RH.push([[x0 + 3.0, x0 + 4.1, .5, 2.75, 'door'], [x0 + .8, x0 + 2.4, .8, 2.2], [x0 + .9, x0 + 2.3, H1 + .8, H2 - .5], [x0 + 3.2, x0 + 4.6, H1 + .8, H2 - .5], [x0 + .9, x0 + 2.3, H2 + .8, H3 - .5], [x0 + 3.2, x0 + 4.6, H2 + .8, H3 - .5]]); }
   [Y0 + 2.0, Y0 + 6.6].forEach(wy => { EH.push([wy, wy + 1.4, .8, 2.2], [wy, wy + 1.4, H1 + .8, H2 - .5], [wy, wy + 1.4, H2 + .8, H3 - .5]); });
   const glassF = (x0, x1, z0, z1, y, lit) => { O.face([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], lit ? '#e8d09a' : '#9fbad0', { a: lit ? .42 : .3, glow: lit ? '#f0c878' : undefined }); };
@@ -23689,7 +23689,7 @@ function townDesign(sty, seed, ends) { ends = ends || [1, 1]; const O = new Obj(
     pieces(x0, x1, .5, H3, FH[u], (a, b, z0, z1) => O.box(a, b, Y0, Y0 + T, z0, z1, wc, { noTop: z1 < H3 - .01 && z0 > .51 ? 0 : 1 }));
     pieces(x0, x1, .5, H3, RH[u], (a, b, z0, z1) => O.box(a, b, Y1 - T, Y1, z0, z1, SDC, { noTop: 1 }));
     O.box(x0 + .1, x1 - .1, Y1 - T - .02, Y1 - T, .5, H3 - .15, CRM, { noTop: 1 });   /* the room's back wall, seen through the glass */
-    FH[u].forEach(([a, b, z0, z1, dk], k) => { if (dk) { if (z0 > 1) { O.box(a - .1, a, Y0 - .08, Y0 + T, z0, z1 + .12, '#e6e2d8', { noTop: 1 }); O.box(b, b + .1, Y0 - .08, Y0 + T, z0, z1 + .12, '#e6e2d8', { noTop: 1 }); O.box(a - .1, b + .1, Y0 - .08, Y0 + T, z1, z1 + .12, '#e6e2d8', { noTop: 1 }); } return; } const lit = (u + seed + k) % 3 !== 1; glassF(a, b, z0, z1, Y0 + T / 2, lit); frame(a, b, z0, z1, Y0 - .06, Y0 + .04, fmc); });
+    FH[u].forEach(([a, b, z0, z1, dk], k) => { if (dk) { if (dk === 'garage') { O.box(a - .12, a, Y0 - .1, Y0 + T, .5, z1 + .2, '#e8e6e0', { noTop: 1 }); O.box(b, b + .12, Y0 - .1, Y0 + T, .5, z1 + .2, '#e8e6e0', { noTop: 1 }); O.box(a - .12, b + .12, Y0 - .1, Y0 + T, z1, z1 + .2, '#e8e6e0', { noTop: 1 }); } else if (z0 > 1) { O.box(a - .1, a, Y0 - .08, Y0 + T, z0, z1 + .12, '#e6e2d8', { noTop: 1 }); O.box(b, b + .1, Y0 - .08, Y0 + T, z0, z1 + .12, '#e6e2d8', { noTop: 1 }); O.box(a - .1, b + .1, Y0 - .08, Y0 + T, z1, z1 + .12, '#e6e2d8', { noTop: 1 }); } return; } const lit = (u + seed + k) % 3 !== 1; glassF(a, b, z0, z1, Y0 + T / 2, lit); frame(a, b, z0, z1, Y0 - .06, Y0 + .04, fmc); });
     RH[u].forEach(([a, b, z0, z1, dk], k) => { if (dk) return; glassF(a, b, z0, z1, Y1 - T / 2, (u + k) % 3 === 0); frame(a, b, z0, z1, Y1 - .04, Y1 + .06, fmc); }); }
   [0, WD - T].forEach((xa, si) => { const xe = si ? WD : 0, E2 = ends[si] ? EH : []; pieces(Y0, Y1, .5, H3, E2, (a, b, z0, z1) => O.box(xa, xa + T, a, b, z0, z1, SDC, { noTop: 1 })); E2.forEach(([a, b, z0, z1], k) => { const xg = si ? WD - T / 2 : T / 2; O.face([[xg, a, z0], [xg, b, z0], [xg, b, z1], [xg, a, z1]], '#9fbad0', { a: .3 }); const e = .1, xo = si ? WD : -.06, xo2 = si ? WD + .06 : .04; O.box(xo, xo2, a - e, a, z0 - e, z1 + e, fmc); O.box(xo, xo2, b, b + e, z0 - e, z1 + e, fmc); O.box(xo, xo2, a, b, z1, z1 + e, fmc); O.box(xo, xo2, a, b, z0 - e, z0, fmc); }); });
   for (let k = 1; k <= 3; k++) O.box(k * UW - .1, k * UW + .1, Y0 + T, Y1 - T, .5, H3, '#e9e4d8', { noTop: 1 });
@@ -23700,7 +23700,7 @@ function townDesign(sty, seed, ends) { ends = ends || [1, 1]; const O = new Obj(
     O.box(b0 - .05, b0, 10.4, SY1, RZ, RZ + .9, '#2a2c30', { noTop: 1, a: .6 }); O.box(b0 - .05, b1, 10.35, 10.4, RZ, RZ + .9, '#2a2c30', { noTop: 1, a: .6 }); }
   /* the rooms: a living room, a bedroom, a study, lit or dark, seen through the glass */
   for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW, xm = (x0 + x1) / 2, lit = k => (u + seed + k) % 3 !== 1; const R = (x, y, z, w, d, h, c, t) => O.box(x, x + w, y, y + d, z, z + h, c, { top: t || c });
-    R(x0 + .7, Y0 + 1.3, .5, 2.6, 1.0, .45, '#4a5a6a', '#5a6a7a'); R(x0 + .7, Y0 + 1.3, .95, 2.6, .25, .5, '#4a5a6a'); R(x0 + 1.2, Y0 + 2.8, .5, 1.5, .8, .35, '#7a5a3a', '#9a7a52'); O.face([[x0 + .6, Y0 + 2.3, .52], [x0 + 3.6, Y0 + 2.3, .52], [x0 + 3.6, Y0 + 4.5, .52], [x0 + .6, Y0 + 4.5, .52]], '#a84a3a'); R(x0 + .5, Y1 - 2.0, .5, .3, .3, 1.5, '#5a4a3a'); O.ball(x0 + .65, Y1 - 1.85, 2.15, .3, '#f4e8c8', { n: 5, glow: lit(0) ? '#f0c878' : undefined });
+    if (sty !== 1) { R(x0 + .7, Y0 + 1.3, .5, 2.6, 1.0, .45, '#4a5a6a', '#5a6a7a'); R(x0 + .7, Y0 + 1.3, .95, 2.6, .25, .5, '#4a5a6a'); R(x0 + 1.2, Y0 + 2.8, .5, 1.5, .8, .35, '#7a5a3a', '#9a7a52'); O.face([[x0 + .6, Y0 + 2.3, .52], [x0 + 3.6, Y0 + 2.3, .52], [x0 + 3.6, Y0 + 4.5, .52], [x0 + .6, Y0 + 4.5, .52]], '#a84a3a'); } else { R(x0 + .3, Y0 + .6, .5, .6, 2.4, .95, '#7a6a58', '#9a8a70'); R(x0 + .35, Y0 + 3.4, .5, .5, 1.2, 1.7, '#5a5e64'); } R(x0 + .5, Y1 - 2.0, .5, .3, .3, 1.5, '#5a4a3a'); O.ball(x0 + .65, Y1 - 1.85, 2.15, .3, '#f4e8c8', { n: 5, glow: lit(0) ? '#f0c878' : undefined });
     R(x0 + 1.0, Y0 + 2.3, H1, 2.2, 2.0, .5, '#e8e2d6', '#f4f0e6'); R(x0 + 1.0, Y0 + 4.2, H1 + .5, 2.2, .15, .6, '#6a4a30'); R(x0 + 1.1, Y0 + 2.4, H1 + .5, .8, .5, .15, '#fff'); R(x0 + 2.2, Y0 + 2.4, H1 + .5, .8, .5, .15, '#fff'); R(x1 - 1.0, Y0 + 3.0, H1, .5, .5, .5, '#6a4a30'); O.ball(x1 - .75, Y0 + 3.25, H1 + .8, .22, '#f4e8c8', { n: 5, glow: lit(1) ? '#f0c878' : undefined });
     R(x0 + .8, Y0 + 1.2, H2 + .75, 2.0, .8, .06, '#6a4a30'); R(x0 + .9, Y0 + 1.3, H2, .08, .08, .75, '#4a3a28'); R(x0 + 2.6, Y0 + 1.3, H2, .08, .08, .75, '#4a3a28'); R(x0 + 1.3, Y0 + 2.2, H2, .55, .55, .5, '#2a2c30'); R(x1 - .9, Y1 - 1.6, H2, .5, 1.2, 2.0, '#8a6a42'); O.ball(xm, Y0 + 3.2, H3 - .35, .3, '#fff2d0', { n: 5, glow: lit(2) ? '#fff2d0' : undefined });
     if (lit(0)) O.glowDot(xm, Y0 + 3.6, H1 - .4, .35, '#ffe9b0'); if (lit(1)) O.glowDot(xm, Y0 + 4.2, H2 - .4, .35, '#ffe9b0'); }
@@ -23716,7 +23716,6 @@ function townDesign(sty, seed, ends) { ends = ends || [1, 1]; const O = new Obj(
   for (let u = 0; u < 4; u++) { const x0 = u * UW, x1 = x0 + UW;
     if (sty === 2) dr(x1 - 2.0, x1 - 1.1, '#6a4a30'); else dr(x0 + .55, x0 + 1.65, sty === 1 ? '#2c2e34' : (u + seed) % 2 ? '#26282c' : '#6a4a30');
     if (sty === 2) { fr(x1 - .0 - 0, x1 - 0, .5, .5, '#000'); }
-    if (sty === 1) { fr(x0 + 2.3, x1 - .4, .5, 2.7, '#2c2e34', { bias: .12 }); for (let z = .95; z < 2.65; z += .45) fr(x0 + 2.3, x1 - .4, z, z + .05, '#4a4c54', { bias: .15 }); }
     if (sty === 2) { fr(x0 + .3, x1 - .3, .5, .55, '#2b2d31', { bias: .09 }); }
     O.box(x0 + 3.0, x0 + 3.8, Y1 + .0, Y1 + .7, 0, .6, '#c8c8c4', { top: '#d8d8d4' }); O.box(x1 - .9, x1 - .7, Y0 - .08, Y0, .9, 1.1, '#8a8e94');
     if (sty === 1 && u % 2 === 0) [x0 + 1.0, x1 - 2.0].forEach(wx => { O.box(wx - .1, wx + 1.1, Y0 - .45, Y0 - .02, H1 + .45, H1 + .7, '#6a4a30', { top: '#4a3a28' }); [.15, .5, .85].forEach(f => O.ball(wx + f, Y0 - .25, H1 + .85, .2, f > .4 ? '#c0648a' : '#4a8a3e', { n: 5 })); }); }
@@ -35098,6 +35097,7 @@ window.JD_GAME_B64=window.__BIG[16];window.JD_GAME_DUR=247.78;
       try { const A = window.APTIN; if (A && A.k === 'unit' && A.u && LIFE.homes.includes(A.u.id)) return { id: 'a' + A.u.id, name: 'Flat ' + (A.u.apt ? A.u.apt.no : '') }; } catch (e) { }
       try { if (window.RGROW && RGROW.PARC && window.PCIN) { const P = RGROW.PARC.find(P => P.by === 'you' && PCIN(P.i)); if (P) return { id: 'p' + P.i, name: P.river ? 'Riverfront home' : 'Beltway home' }; } } catch (e) { }
       try { if (window.FARMEST && window.FARMFN2) { const E = FARMEST.find(E => E.hxy && FARMFN2.stOf(E).own && Math.hypot(E.hxy[0] - WALK.x, E.hxy[1] - WALK.y) < 26); if (E) return { id: 'f' + E.id, name: E.name }; } } catch (e) { }
+      try { const T = window.TOWNWALK; if (T && T.in && T.row && window.TOWNROWS) { const srt = TOWNROWS.slice().sort((a, b) => (a.st === 'Garden St') - (b.st === 'Garden St') || a.x - b.x || a.side - b.side), id = 4000 + srt.indexOf(T.row) * 4 + T.u; if (LIFE.homes.includes(id)) { const H = HOMES4S.find(q => q.id === id); return { id: 't' + id, name: H ? H.addr : 'Townhome' }; } } } catch (e) { }
       try { const H = LIFE.homes.map(i => HOMES4S.find(h => h.id === i)).filter(h => h && h.id < 3000 && !(h.id >= 500 && h.id <= 507) && h.id !== 600 && h.id !== 650 && h.b && h.b.walk && Math.hypot(h.b.walk[0] - WALK.x, h.b.walk[1] - WALK.y) < 32).sort((a, b) => Math.hypot(a.b.walk[0] - WALK.x, a.b.walk[1] - WALK.y) - Math.hypot(b.b.walk[0] - WALK.x, b.b.walk[1] - WALK.y))[0]; if (H) return { id: 'h' + H.id, name: H.addr || ('House ' + H.id) }; } catch (e) { }
       return null;
     }
@@ -36683,7 +36683,7 @@ window.CF_TRACKS = [
   try {
     if (!window.TOWNROWS || typeof walkStep !== 'function' || typeof WALK === 'undefined') return;
     const UW = 5.5, WD = 22, Y0 = 5.2, Y1 = 15.2, T = .3, H1 = 3.2, H2 = 6.3, H3 = 9.4, SY0 = 8.6, SY1 = 13.4;
-    const rows = TOWNROWS.map(R => { const L = R.pl.L, o = L(0, 0), a = L(1, 0), b = L(0, 1), c = L(11, 10); return { R, sty: R.sty, seed: R.seed || 0, o, ex: [a[0] - o[0], a[1] - o[1]], ey: [b[0] - o[0], b[1] - o[1]], cx: c[0], cy: c[1] }; });
+    const rows = TOWNROWS.map((R, i) => { const L = R.pl.L, o = L(0, 0), a = L(1, 0), b = L(0, 1), c = L(11, 10); return { R, i, sty: R.sty, seed: R.seed || 0, o, ex: [a[0] - o[0], a[1] - o[1]], ey: [b[0] - o[0], b[1] - o[1]], cx: c[0], cy: c[1] }; });
     const toL = (q, x, y) => { const dx = x - q.o[0], dy = y - q.o[1]; return [dx * q.ex[0] + dy * q.ex[1], dx * q.ey[0] + dy * q.ey[1]]; };
     const DX = (sty, u) => sty === 2 ? [u * UW + UW - 2.0, u * UW + UW - 1.1] : [u * UW + .55, u * UW + 1.65];
     /* the highest floor under (lx, ly) that you can step onto from height zn; undefined = not near a townhouse, null = a wall */
@@ -36694,7 +36694,7 @@ window.CF_TRACKS = [
       const balc = sty === 2 || (sty === 0 && (u + q.seed) % 2 === 0), bd = sty === 2 ? [1.5, 2.7] : [1.0, 2.2];
       const A = [x0 + 3.25, x0 + 4.3], B = [x0 + 4.35, x0 + 5.3], inA = lx >= A[0] && lx <= A[1], inB = lx >= B[0] && lx <= B[1];
       if (ly < Y0 - .15) { add(0); if (balc && zn > H1 - .6 && ly >= Y0 - 1.15 && (sty === 2 ? lx >= .3 && lx <= WD - .3 : lx >= x0 + .25 && lx <= x0 + UW - .25)) add(H1 - .02); if (lx >= d[0] - .3 && lx <= d[1] + .3 && ly >= Y0 - .85) add(.5); else if (lx >= d[0] - .5 && lx <= d[1] + .5 && ly >= Y0 - 1.5) add(.17); }
-      else if (ly <= Y0 + T + .15) { if (lx >= d[0] + .12 && lx <= d[1] - .12 && zn < 1.6) add(.5); if (balc && lx >= x0 + bd[0] + .12 && lx <= x0 + bd[1] - .12 && zn > H1 - .6 && zn < H1 + .6) add(H1 - .02); }
+      else if (ly <= Y0 + T + .15) { if (lx >= d[0] + .12 && lx <= d[1] - .12 && zn < 1.6) add(.5); if (sty === 1 && window.TOWNGARAGE && TOWNGARAGE[q.i + '_' + u] && lx >= x0 + 2.4 && lx <= x0 + UW - .5 && zn < 1.6) add(.5); if (balc && lx >= x0 + bd[0] + .12 && lx <= x0 + bd[1] - .12 && zn > H1 - .6 && zn < H1 + .6) add(H1 - .02); }
       else if (ly >= Y1 - T - .15 && ly <= Y1 + .15) { if (lx >= rd[0] + .12 && lx <= rd[1] - .12 && zn < 1.6) add(.5); }
       else if (ly > Y1 + .15) { add(0); if (lx >= rd[0] - .3 && lx <= rd[1] + .3 && ly < Y1 + 1.2) add(.5); }
       /* inside the unit */
@@ -36731,7 +36731,7 @@ window.CF_TRACKS = [
           if (typeof s1 === 'number') { WALK.y = oy; s = s1; } else if (typeof s2 === 'number') { WALK.x = ox; s = s2; } else { WALK.x = ox; WALK.y = oy; s = so; }
         }
         WALK.z = s;
-        const l = toL(q, WALK.x, WALK.y), was = TW.in; TW.in = l[1] > Y0 + T && l[1] < Y1 - T;
+        const l = toL(q, WALK.x, WALK.y), was = TW.in; TW.in = l[1] > Y0 + T && l[1] < Y1 - T; TW.row = q.R; TW.u = Math.max(0, Math.min(3, Math.floor(l[0] / UW)));
         if (TW.in && !was) { try { if (typeof setFPV === 'function' && !FPV.on) setFPV(true); } catch (e) { } }
       } catch (e) { warn('walk', e); }
     };
@@ -36764,6 +36764,31 @@ window.CF_TRACKS = [
    (The old fix kept it "within half a turn of the car's heading": that left it at ~190° whenever the car faced a different way from the one you had walked in, and the view then
    swung round all that way as it eased back to zero — the spin when you got in.) */
 (function () { try { const sd = setDrive; if (typeof sd !== 'function') return; setDrive = function (on) { try { if (on && typeof FPV !== 'undefined') { FPV.look = 0; FPV.orb = 0; FPV.cy = null; } } catch (e) { } return sd.apply(this, arguments); }; } catch (e) { try { console.error('[cardrivefix]', e); } catch (_) { } } })();
+
+/* ── TOWNHOUSE GARAGE DOORS (the French mansard row): a real roll-up door in a real opening. Stand at it and press E: it rolls up and you can walk in; again and it comes down. ── */
+(function () {
+  'use strict';
+  const warn = (...a) => { try { console.error('[towngarage]', ...a); } catch (e) { } };
+  try {
+    if (!window.TOWNROWS || typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof sbPlaceRot !== 'function') return;
+    const UW = 5.5, Y0 = 5.2, T = .3, OPEN = window.TOWNGARAGE = {};
+    const info = TOWNROWS.map((R, i) => { const L = R.pl.L, o = L(0, 0), a = L(1, 0), b = L(0, 1); return { R, i, o, ex: [a[0] - o[0], a[1] - o[1]], ey: [b[0] - o[0], b[1] - o[1]] }; });
+    info.forEach(q => { if (q.R.sty !== 1) return; const h = Math.atan2(q.R.nr[1], q.R.nr[0]);
+      for (let u = 0; u < 4; u++) { const key = q.i + '_' + u, xc = u * UW + 2.3 + (UW - .4 - 2.3) / 2, w = q.R.pl.L(xc, Y0 - .03);
+        const C = new Obj(); C.box(-.03, .05, -1.55, 1.55, .5, 2.72, '#2c2e34'); for (let z = .95; z < 2.7; z += .45) C.box(.05, .08, -1.5, 1.5, z, z + .05, '#4a4c54'); C.box(.05, .09, -.25, .25, 1.0, 1.12, '#8a8e94');
+        const Op = new Obj(); Op.box(-.1, .2, -1.55, 1.55, 2.72, 3.0, '#2c2e34'); Op.box(.2, .25, -1.5, 1.5, 2.72, 2.8, '#4a4c54');
+        const mk = (O, view) => { const Q = new Obj(); sbPlaceRot(Q, O, h, 0, 0); PLACES.push({ O: Q, x: w[0], y: w[1], z: 0, r: 6, view }); };
+        mk(C, () => !OPEN[key]); mk(Op, () => !!OPEN[key]); } });
+    try { G3.pv = (G3.pv || 0) + 1; } catch (e) { }
+    const near = () => { if (typeof WALK === 'undefined' || !WALK.on || WALK.inBus) return null;
+      for (const q of info) { if (q.R.sty !== 1 || Math.abs(q.R.pl.x - WALK.x) > 40 || Math.abs(q.R.pl.y - WALK.y) > 40) continue; const dx = WALK.x - q.o[0], dy = WALK.y - q.o[1], lx = dx * q.ex[0] + dy * q.ex[1], ly = dx * q.ey[0] + dy * q.ey[1];
+        if (lx < -1 || lx > 23 || ly < Y0 - 1.6 || ly > Y0 + 3) continue; const u = Math.max(0, Math.min(3, Math.floor(lx / UW))); if (lx >= u * UW + 2.3 - .6 && lx <= u * UW + UW - .4 + .6 && WALK.z < 1.6) return q.i + '_' + u; }
+      return null; };
+    document.addEventListener('keydown', e => { if ((e.key !== 'e' && e.key !== 'E') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+      try { const k = near(); if (!k) return; e.stopImmediatePropagation(); e.preventDefault(); OPEN[k] = !OPEN[k]; G3.pv = (G3.pv || 0) + 1; try { beep(OPEN[k] ? 260 : 190, .25); } catch (er) { } try { say(OPEN[k] ? '🚗 Garage door rolling up.' : '🚗 Garage door coming down.'); } catch (er) { } } catch (er) { warn('E', er); } }, true);
+    let said = 0; setInterval(() => { try { const k = near(); if (k && !said) { said = 1; say('🚗 Garage door — press E to open it.'); } if (!k) said = 0; } catch (e) { } }, 700);
+  } catch (e) { warn('init failed', e); }
+})();
 
 /*FARMEND*/
 </script>
