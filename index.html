@@ -37029,14 +37029,14 @@ window.CF_TRACKS = [
       O.text(0, -10.86, 1.75, 'PENTHOUSE SALES · $20,000,000 · PRESS E', { size: .22, col: '#d8b060', face: 'y', n: [0, 1] });
       LA.push({ x: 0, y: -6.6, r: 3.6, h: '🛗 Press E — the lifts', f: () => H.openLift() });
     }
-    /* the lobby is turned a quarter turn (east): the south door looked at the back of the next building; the street side is east */
-    { const rp = (x, y) => [-y, x], rn = n => n && n.length >= 2 ? [-n[1], n[0]].concat(n.slice(2)) : n;
+    /* the lobby is turned a quarter turn (west): Market Ave runs down the west side of the tower, so the door faces it */
+    { const rp = (x, y) => [y, -x], rn = n => n && n.length >= 2 ? [n[1], -n[0]].concat(n.slice(2)) : n;
       const rotO = O => { O.F.forEach(f => { if (f.P) f.P = f.P.map(q => { const r = rp(q[0], q[1]); return [r[0], r[1], q[2]]; }); if (f.n) f.n = rn(f.n); });
         (O.T || []).forEach(t => { const r = rp(t.x, t.y); t.x = r[0]; t.y = r[1]; if (t.n) t.n = rn(t.n); if (t.face === 'x') t.face = 'y'; else if (t.face === 'y') t.face = 'x'; });
         (O.G || []).forEach(g => { const r = rp(g.x, g.y); g.x = r[0]; g.y = r[1]; });
-        (O.B || []).forEach(q => { if (q.length >= 4) { const x0 = q[0], x1 = q[1], y0 = q[2], y1 = q[3]; q[0] = -y1; q[1] = -y0; q[2] = x0; q[3] = x1; } }); };
+        (O.B || []).forEach(q => { if (q.length >= 4) { const x0 = q[0], x1 = q[1], y0 = q[2], y1 = q[3]; q[0] = y0; q[1] = y1; q[2] = -x1; q[3] = -x0; } }); };
       rotO(LO); rotO(LCE);
-      for (let i = 0; i < LC.length; i++) { const [x0, x1, y0, y1] = LC[i]; LC[i] = [-y1, -y0, x0, x1]; }
+      for (let i = 0; i < LC.length; i++) { const [x0, x1, y0, y1] = LC[i]; LC[i] = [y0, y1, -x1, -x0]; }
       LA.forEach(q => { const r = rp(q.x, q.y); q.x = r[0]; q.y = r[1]; });
     }
     /* ───────── the roof: a pool deck ───────── */
@@ -37117,8 +37117,8 @@ window.CF_TRACKS = [
     H.countAll = () => { let n = 0; const per = {}; for (let i = 1; i < NF; i++) { const f = mkFloor(i); per[i] = f.faces; n += f.faces; } return { floors: n, ext: EXT.F.length, lobby: LO.F.length + LCE.F.length, roof: ROOF.F.length, total: n + EXT.F.length + LO.F.length + LCE.F.length + ROOF.F.length, per }; };
 
     /* ───────── on Housely: the Helix penthouse, $20,000,000 — floors 47, 48, 49, reached by the real lift ───────── */
-    try { if (typeof HOMES4S !== 'undefined' && !HOMES4S.some(h => h.id === 3900)) { const out = [TX + LH + 9, TY];
-        HOMES4S.push({ id: 3900, b: { num: 'PH', street: 'The Helix', addr: 'Penthouse, The Helix, Riverton', walk: out, porch: out, h: 0, x: TX + LH + 6, y: TY }, addr: 'Penthouse, The Helix, Riverton', price: 20000000, sign: out, pk: { s: [TX + 9.6, TY], p: [TX + 9.6, TY] }, helix: true, shared: true,
+    try { if (typeof HOMES4S !== 'undefined' && !HOMES4S.some(h => h.id === 3900)) { const out = [TX - LH - 9, TY];
+        HOMES4S.push({ id: 3900, b: { num: 'PH', street: 'The Helix', addr: 'Penthouse, The Helix, Riverton', walk: out, porch: out, h: Math.PI, x: TX - LH - 6, y: TY }, addr: 'Penthouse, The Helix, Riverton', price: 20000000, sign: out, pk: { s: [TX - 9.6, TY], p: [TX - 9.6, TY] }, helix: true, shared: true,
           spec: '3 levels (floors 47–49) · 4 bedroom suites · great room, media room, spa, gym and sky bar · glass all round the twisting tower · walk in through the lobby (press E at the lifts, pick Penthouse) — a real lift ride, no loading screen' }); }
       H.price = 20000000; } catch (e) { warn('helix listing', e); }
     H.go = arrive; H.ensure = ensure;
@@ -37130,6 +37130,224 @@ window.CF_TRACKS = [
 
 /* if the browser cannot keep the save (storage full or blocked), say so: a purchase would be lost on reload */
 (function () { try { let said = 0; setInterval(() => { try { if (typeof SAVE === 'undefined' || document.hidden) return; if ((SAVE.state === 'full' || SAVE.state === 'blocked') && Date.now() - said > 120000) { said = Date.now(); say(SAVE.state === 'full' ? '⚠ Your browser storage is FULL — progress is not being saved. Use Pause menu → Export save, then clear site data.' : '⚠ Your browser is blocking saves (private mode or blocked storage) — progress will be lost on reload.'); } } catch (e) { } }, 15000); } catch (e) { } })();
+
+/* ── RIVERTON JET CENTER: a 10-bay hangar on the apron east of the gates, ten private jets for sale (financing, like a house), the pilots who hang around the office
+   and fly you anywhere there is an airport, and engines you can upgrade so the same trip takes less time ── */
+(function () {
+  'use strict';
+  const warn = (...a) => { try { console.error('[privatejets]', ...a); } catch (e) { } };
+  try {
+    if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof AIRNET === 'undefined' || typeof LIFE === 'undefined' || typeof sbPlaceRot !== 'function' || typeof WALK === 'undefined') return;
+    const PI = Math.PI, TAU = PI * 2, GR = '#bfc4c9';
+    const JETS = [
+      { n: 'Sparrow VLJ', walk: 1, L: 13, R: 1.25, sp: 11.5, kt: 360, seats: 4, rng: 1900, p: 1600000, body: '#f2f4f6', acc: '#e53935' },
+      { n: 'Aero Lynx 300', L: 12.5, R: .92, sp: 13.4, kt: 440, seats: 6, rng: 3100, p: 2400000, body: '#f2f4f6', acc: '#1e88e5' },
+      { n: 'Zephyr Z-Twin', L: 13, R: .95, sp: 14, kt: 430, seats: 7, rng: 3400, p: 3300000, body: '#eef1f4', acc: '#43a047' },
+      { n: 'Meridian M7', L: 14, R: 1.0, sp: 15, kt: 450, seats: 8, rng: 3900, p: 4200000, body: '#f4f1ea', acc: '#fb8c00' },
+      { n: 'Falcon-X 500', L: 15, R: 1.05, sp: 16, kt: 470, seats: 8, rng: 4800, p: 6800000, body: '#f2f4f6', acc: '#8e24aa' },
+      { n: 'Vector V2 Sprint', L: 15.5, R: 1.05, sp: 14.5, kt: 520, seats: 8, rng: 4200, p: 7900000, body: '#2b2f36', acc: '#ff3d71' },
+      { n: 'Orion O5', L: 16.5, R: 1.15, sp: 17, kt: 490, seats: 10, rng: 6100, p: 9500000, body: '#f2f4f6', acc: '#00acc1' },
+      { n: 'Stratos S100', L: 17.5, R: 1.25, sp: 19, kt: 500, seats: 12, rng: 7400, p: 14000000, body: '#e9edf1', acc: '#5e35b1' },
+      { n: 'Halcyon H900', L: 18, R: 1.3, sp: 20, kt: 510, seats: 14, rng: 8800, p: 21000000, body: '#f6f2e8', acc: '#c0a062' },
+      { n: 'Gulfwing G650', L: 19, R: 1.35, sp: 22, kt: 516, seats: 16, rng: 12000, p: 38000000, body: '#f2f4f6', acc: '#37474f' }];
+    const PIL = [
+      { n: 'Capt. Dana Reyes', rate: 900, x: 1.0, bio: 'Smooth and steady. Never spilled a coffee.', sk: '#c68e6a' },
+      { n: 'Mav Ortiz', rate: 1400, x: 1.08, bio: 'Flies it like he stole it. Fast, and a little loud about it.', sk: '#8d5a3b' },
+      { n: 'Col. Hale (ret.)', rate: 2100, x: 1.15, bio: 'Thirty years of fast jets. Knows every shortcut in the sky.', sk: '#e0b090' },
+      { n: 'F/O Priya Nair', rate: 600, x: .95, bio: 'Newly rated, cheap, careful. Takes the long way round.', sk: '#a86a46' }];
+    const ENG = [{ n: 'Stock turbofans', x: 1, p: 0 }, { n: 'Quiet-Fan II', x: 1.22, p: 250000 }, { n: 'Hyperfan 9', x: 1.52, p: 750000 }, { n: 'Plasma-Duct X', x: 1.95, p: 2200000 }];
+    const KEY = 'jla_jets_v1'; let ST = { eng: {}, back: null }; try { ST = Object.assign(ST, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ eng: ST.eng, back: ST.back })); } catch (e) { } };
+    JETS.forEach((j, i) => { j.id = 9001 + i; j.tail = 'N' + (101 + i * 7) + 'RW'; });
+    const own = j => LIFE.homes.includes(j.id), tier = j => Math.min(3, ST.eng[j.id] || 0), ktOf = j => Math.round(j.kt * ENG[tier(j)].x);
+
+    /* ── the jet, in its own metres: x forward from the middle, y left, z up from the ground ── */
+    function jetObj(J) { const O = new Obj(), L = J.L, R = J.R, k = L / 15, zc = R + .55, N = 12, D = '#1e2630', BEL = '#cfd3d7';
+      const prof = x => { const u = x / L; if (u > .22) { const t = Math.min(1, (u - .22) / .28); return { r: R * Math.sqrt(Math.max(.0001, 1 - Math.pow(t, 2.2))), z: zc - .35 * R * t * t }; } if (u < -.12) { const t = Math.min(1, (-.12 - u) / .38); return { r: R * (1 - t * .72), z: zc + t * .55 * R }; } return { r: R, z: zc }; };
+      const XS = [-.5, -.46, -.4, -.32, -.22, -.12, 0, .1, .2, .28, .36, .42, .46, .49, .5].map(f => f * L);
+      const ring = x => { const p = prof(x); return Array.from({ length: N }, (_, i) => { const a = i / N * TAU; return [x, Math.cos(a) * p.r, p.z + Math.sin(a) * p.r, Math.sin(a)]; }); };
+      for (let i = 0; i < XS.length - 1; i++) { const A = ring(XS[i]), B = ring(XS[i + 1]); for (let q = 0; q < N; q++) { if (J.walk && i === 7 && (q === 11 || q === 0 || q === 1)) continue; const a = A[q], b = A[(q + 1) % N], c = B[(q + 1) % N], d = B[q], s = (a[3] + b[3]) / 2; O.face([a, b, c, d].map(p => p.slice(0, 3)), s < -.35 ? BEL : J.body, { seam: 1 }); } }
+      const at = (x, a) => { const p = prof(x); return [x, Math.cos(a) * (p.r + .015), p.z + Math.sin(a) * (p.r + .015)]; }, W = (x0, x1, a0, a1) => { const P = []; for (let j = 0; j <= 3; j++) P.push(at(x0, a0 + (a1 - a0) * j / 3)); for (let j = 3; j >= 0; j--) P.push(at(x1, a0 + (a1 - a0) * j / 3)); O.face(P, D, { bias: .3 }); }, d2r = PI / 180;
+      [[50, 78], [102, 130]].forEach(([a0, a1]) => W(.34 * L, .385 * L, a0 * d2r, a1 * d2r)); [[28, 44], [136, 152]].forEach(([a0, a1]) => W(.30 * L, .335 * L, a0 * d2r, a1 * d2r));
+      [1, -1].forEach(s => { const n = [0, s], F = (x0, x1, z0, z1, col, o, yy) => { const y = s * yy; O.face(s > 0 ? [[x1, y, z0], [x0, y, z0], [x0, y, z1], [x1, y, z1]] : [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], col, Object.assign({ n, bias: .2 }, o)); };
+        for (let i = 0; i < 7; i++) { const x = -.1 * L + i * .045 * L; F(x, x + .028 * L, zc + .26 * R, zc + .6 * R, D, null, R * .9 + .012); }
+        for (let i = 0; i < XS.length - 1; i++) { const x0 = XS[i], x1 = XS[i + 1]; if (x0 < -.44 * L || x1 > .3 * L) continue; const p0 = prof(x0), p1 = prof(x1); O.face(s > 0 ? [[x1, s * (p1.r + .012), p1.z - .13 * R], [x0, s * (p0.r + .012), p0.z - .13 * R], [x0, s * (p0.r + .012), p0.z + .06 * R], [x1, s * (p1.r + .012), p1.z + .06 * R]] : [[x0, s * (p0.r + .012), p0.z - .13 * R], [x1, s * (p1.r + .012), p1.z - .13 * R], [x1, s * (p1.r + .012), p1.z + .06 * R], [x0, s * (p0.r + .012), p0.z + .06 * R]], J.acc, { n, bias: .2 }); }
+        if (!(J.walk && s > 0)) F(.14 * L, .2 * L, zc - .85 * R, zc + .55 * R, '#dfe3e6', { line: '#9aa0a6' }, R * .86 + .02);
+        /* the wing, swept, a little dihedral, with its winglet */
+        const P = (x, y, z) => [x, s * y, z], rt = R * .82, tp = J.sp / 2, top = [P(.07 * L, rt, zc - .5 * R), P(-.2 * L, tp, zc - .5 * R + tp * .06), P(-.29 * L, tp, zc - .5 * R + tp * .06), P(-.17 * L, rt, zc - .5 * R)], bot = top.map(p => [p[0], p[1], p[2] - (Math.abs(p[1]) < rt + 2 ? .3 * k : .1 * k)]);
+        O.face(top, GR, { bias: .3 }); O.face(bot.slice().reverse(), '#a8acb0'); O.face([top[0], top[1], bot[1], bot[0]], '#b8bcc0'); O.face([top[3], top[2], bot[2], bot[3]], '#b8bcc0'); O.face([top[1], top[2], bot[2], bot[1]], '#b0b4b8');
+        O.face([P(-.2 * L, tp, top[1][2]), P(-.29 * L, tp, top[1][2]), P(-.285 * L, tp + .03, top[1][2] + 1.0 * k), P(-.235 * L, tp + .03, top[1][2] + 1.0 * k)], J.acc);
+        O.glowDot(-.26 * L, s * (tp + .05), top[1][2] + .4 * k, .09 * k + .04, s > 0 ? '#ff3030' : '#30ff60');
+        /* the rear engines: a nacelle each, on a pylon */
+        const ey = s * (R + .62 * R * .9), ez = zc + .32 * R, re = .4 * R, ER = (x, r) => Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU; return [x, ey + Math.cos(a) * r, ez + Math.sin(a) * r]; }), ex = [-.17 * L, -.22 * L, -.31 * L, -.4 * L, -.45 * L], er = [.92 * re, re, re, .86 * re, .66 * re];
+        for (let i = 0; i < ex.length - 1; i++) { const A = ER(ex[i], er[i]), B = ER(ex[i + 1], er[i + 1]); for (let q = 0; q < 10; q++) O.face([A[q], A[(q + 1) % 10], B[(q + 1) % 10], B[q]], i === 0 ? '#c8ccd0' : J.body, { seam: 1 }); }
+        O.face(ER(-.168 * L, .85 * re), '#14161a', { bias: .2 }); O.face(ER(-.452 * L, .5 * re), '#3a3e44'); O.box(-.36 * L, -.2 * L, Math.min(s * R * .8, ey - s * .1), Math.max(s * R * .8, ey + s * .1), ez - .1, ez + .1, GR, { noTop: 0 });
+        /* the tail: a fin in the livery colour, the tailplane across its top */
+        const H = zc + R + .3 * L, fin = [[-.27 * L, zc + R * .98], [-.47 * L, zc + R * .75], [-.52 * L, H], [-.42 * L, H]], y = s * .09; O.face(s > 0 ? fin.map(([x, z]) => [x, y, z]) : fin.map(([x, z]) => [x, y, z]).reverse(), J.acc, { n });
+        O.face([[-.42 * L, s * .02, H], [-.52 * L, s * .02, H], [-.55 * L, s * .16 * L, H], [-.47 * L, s * .16 * L, H]], J.body, { bias: .3 }); O.face([[-.47 * L, s * .16 * L, H - .05], [-.55 * L, s * .16 * L, H - .05], [-.52 * L, s * .02, H - .05], [-.42 * L, s * .02, H - .05]], '#aeb2b6');
+        O.text(-.44 * L, s * .1, H - .34 * L * .3 - .2, J.tail, { size: .2 * k + .1, col: J.body === '#2b2f36' ? '#fff' : '#fff', face: 'y', n }); });
+      /* the gear */
+      O.cyl(.3 * L, 0, .06 * k + .03, .25, zc - R * .85, '#9aa0a6', { n: 6 }); [-.1, .1].forEach(y => O.cyl(.3 * L, y * k, .17 * k + .06, 0, .28, '#1a1a1a', { n: 8 }));
+      [1, -1].forEach(s => { O.cyl(-.04 * L, s * R * .62, .07 * k + .03, .3, zc - R * .8, '#9aa0a6', { n: 6 }); [-.1, .1].forEach(x => O.cyl(-.04 * L + x * k, s * R * .62, .2 * k + .06, 0, .38, '#1a1a1a', { n: 8 })); });
+      O.glowDot(-.52 * L, 0, zc + R + .3 * L, .1, '#ffffff'); O.glowDot(0, 0, zc + R + .04, .1, '#ff2020');
+      if (J.walk) walkParts(O, J);
+      return O; }
+    /* ── a jet you can walk into: the door in her left side, the airstair, the floor, the seats and the flight deck are all part of the one jet you see on the apron (same frame: x forward, y left, z up) ── */
+    function walkParts(O, J) { const L = J.L, R = J.R, zc = R + .55, zf = zc - .5 * R, S = [], LEA = J.body === '#2b2f36' ? '#2a2e36' : '#d9c9a8', CAR = '#8a7f70', WAL = '#ece8e0';
+      J.zf = zf; J.solids = S; const sol = (x0, x1, y0, y1, z0, z1, c, o) => { O.box(x0, x1, y0, y1, z0, z1, c, o); S.push([x0, x1, y0, y1]); };
+      O.box(-.26 * L, .31 * L, -1.02, 1.02, zf - .05, zf, CAR, { top: CAR }); O.box(-.26 * L, .31 * L, -.22, .22, zf, zf + .012, J.acc);   /* the floor and its carpet runner */
+      const xb = -.26 * L + .02, tb = (-.12 + .26) / .38, rb = R * (1 - tb * .72) * .97, zb = zc + tb * .55 * R; { const P = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; P.push([xb, Math.cos(a) * rb, zb + Math.sin(a) * rb]); } O.face(P, WAL, { bias: .2 }); O.face(P.slice().reverse(), WAL, { bias: .2 }); }   /* the rear bulkhead */
+      /* the cabin: seats in rows, facing forward, an aisle between */
+      const rows = Math.max(1, Math.min(Math.ceil(J.seats / 2), 3));
+      for (let p = 0; p < rows; p++) { const x = -.3 - p * 1.3; [1, -1].forEach(d => { const y0 = d > 0 ? .4 : -1.0, y1 = d > 0 ? 1.0 : -.4; sol(x - .4, x + .4, y0, y1, zf, zf + .42, LEA); O.box(x - .4, x - .2, y0, y1, zf + .42, zf + 1.1, LEA); O.box(x - .42, x - .18, y0 + .12, y1 - .12, zf + 1.1, zf + 1.3, J.acc); O.box(x - .3, x + .4, d > 0 ? y1 : y0 - .08, d > 0 ? y1 + .08 : y0, zf + .42, zf + .6, '#2a2e34'); }); }
+      sol(-.26 * L + .1, -.26 * L + .7, .35, 1.0, zf, zf + .9, '#2a2e34', { top: '#e8e4dc' }); O.glowDot(-.26 * L + .4, .7, zf + 1.05, .08, '#ff8a3a');   /* the galley cabinet at the back */
+      for (let x = -2.6; x < 1.2; x += 1.2) O.glowDot(x, 0, zc + R * .86, .1, '#fff4d8');
+      /* the flight deck: two seats, the panel and its screens */
+      [-.5, .5].forEach(y => { sol(3.0 - .35, 3.0 + .35, y - .3, y + .3, zf, zf + .42, '#4a5866'); O.box(3.0 - .4, 3.0 - .2, y - .3, y + .3, zf + .42, zf + 1.1, '#4a5866'); });
+      sol(4.3, 4.6, -.85, .85, zf, zf + .8, '#3a4048', { top: '#5a626c' }); [0, 1, 2, 3].forEach(i => { const y0 = -.8 + i * .4; O.face([[4.29, y0, zf + .82], [4.29, y0 + .34, zf + .82], [4.29, y0 + .34, zf + 1.15], [4.29, y0, zf + 1.15]], '#08121c', { glow: ['#3a8aff', '#38e0ff', '#8aff9c', '#ffd24a'][i], n: [-1, 0] }); });
+      /* the door: a sill and a trim in her colour, and the airstair down to the apron */
+      const dx0 = .1 * L, dx1 = .2 * L; O.box(dx0, dx1, R * .78, R * 1.02, zf - .05, zf + .02, '#aab4bc'); O.box(dx0 - .03, dx0 + .03, R * .5, R * .9, zf, zc + .86 * R, J.acc); O.box(dx1 - .03, dx1 + .03, R * .5, R * .9, zf, zc + .86 * R, J.acc);
+      const n = 6, y0 = 1.25, y1 = 3.0, dy = (y1 - y0) / n, sx0 = dx0 + .15, sx1 = dx1 - .15; for (let i = 0; i < n; i++) { const top = zf * (n - i) / (n + 1) * 1.0, ya = y0 + i * dy; O.box(sx0, sx1, ya, ya + dy, 0, top, '#3a3f46', { top: '#9aa0a6' }); }
+      [sx0, sx1].forEach(x => { O.face([[x - .02, y0, zf + .95], [x - .02, y1, 1.0], [x - .02, y1, 1.05], [x - .02, y0, zf + 1.0]], '#cfd3d7'); O.face([[x + .02, y0, zf + 1.0], [x + .02, y1, 1.05], [x + .02, y1, 1.0], [x + .02, y0, zf + .95]], '#cfd3d7'); O.cyl(x, y1, .03, 0, 1.05, '#cfd3d7', { n: 5 }); O.cyl(x, y0, .03, zf, zf + 1.0, '#cfd3d7', { n: 5 }); });
+      J.stair = { x0: sx0 - .02, x1: sx1 + .02, y0, y1 }; }
+
+    /* ── the hangar ── */
+    const HX0 = 1004, HY0 = -868, HY1 = -846, GAP = 3; let acc = HX0 + GAP; JETS.forEach(j => { j.cx = acc + j.sp / 2; acc += j.sp + GAP; j.cy = HY0 + 1.6 + j.L / 2; });
+    const HX1 = Math.ceil(acc), CX = (HX0 + HX1) / 2, CY = (HY0 + HY1) / 2, RAD = (HX1 - HX0) / 2 + 20;
+    const O = new Obj(), lx = x => x - CX, ly = y => y - CY, X0 = lx(HX0), X1 = lx(HX1), Y0 = ly(HY0), Y1 = ly(HY1);
+    O.box(X0, X1, Y0, Y1, 0, .13, '#8f9094', { top: '#9a9a98' });
+    O.box(X0, X1, Y0 - .5, Y0, 0, 10.6, '#cfd3d8'); O.box(X0 - .5, X0, Y0 - .5, Y1 + .3, 0, 10.6, '#cfd3d8'); O.box(X1, X1 + .5, Y0 - .5, Y1 + .3, 0, 10.6, '#cfd3d8');
+    O.box(X0 - .6, X1 + .6, Y0 - .6, Y1 + .6, 10.6, 11.3, '#5d6b79', { top: '#6d7a88' }); O.box(X0 - .1, X1 + .1, Y1 - .1, Y1 + .5, 7.9, 10.6, '#173b57');
+    for (let x = X0; x <= X1 + .1; x += (X1 - X0) / 12) O.box(x - .3, x + .3, Y1 - .1, Y1 + .4, 0, 7.9, '#b9bfc6');
+    for (let x = X0 + 4; x < X1 - 3; x += 7) { O.box(x - .12, x + .12, Y0, Y1, 10.2, 10.6, '#8a949e'); }
+    for (let x = X0 + 6; x < X1 - 3; x += 12) for (let y = Y0 + 4; y < Y1 - 3; y += 8) O.glowDot(x, y, 10.0, .45, '#fff6d8');
+    O.text(0, Y1 + .55, 9.3, 'RIVERTON JET CENTER', { size: 1.5, col: '#ffffff', face: 'y', n: [0, 1] }); O.text(0, Y1 + .55, 8.3, 'PRIVATE AVIATION  ·  10 BAYS  ·  JETS FOR SALE  ·  PILOTS FOR HIRE', { size: .5, col: '#ffd24a', face: 'y', n: [0, 1] });
+    JETS.forEach((j, i) => { const x = lx(j.cx); O.text(x, Y0 + .02, 7.4, String(i + 1), { size: 1.6, col: '#ffd24a', face: 'y', n: [0, 1] }); O.box(x - j.sp / 2 + .3, x - j.sp / 2 + .45, Y0, Y1, .13, .15, '#f2c230'); O.box(x + j.sp / 2 - .45, x + j.sp / 2 - .3, Y0, Y1, .13, .15, '#f2c230');
+      O.box(x - .5, x + .5, ly(HY0 + 1.6 + j.L + 1.6) - .08, ly(HY0 + 1.6 + j.L + 1.6) + .08, .13, .15, '#f2c230'); });
+    PLACES.push({ O, x: CX, y: CY, r: RAD });
+    /* the office: glass front, a counter you can see, the sign; the four pilots stand outside */
+    const AX0 = HX1 + 1, AX1 = AX0 + 26, A = new Obj(), acx = (AX0 + AX1) / 2, a = x => x - acx, ay = y => y - CY;
+    A.box(a(AX0), a(AX1), ay(HY0), ay(HY1), 0, 5.2, '#d9dde1'); A.box(a(AX0) - .3, a(AX1) + .3, ay(HY0) - .3, ay(HY1) + .3, 5.2, 5.7, '#5d6b79');
+    A.box(a(AX0) + 1.5, a(AX1) - 1.5, ay(HY1), ay(HY1) + .08, .4, 3.6, '#1a2a3a', { a: .8 }); A.box(a(acx) - 1.3, a(acx) + 1.3, ay(HY1), ay(HY1) + .1, 0, 2.6, '#0a1620');
+    A.text(0, ay(HY1) + .12, 4.5, 'JET CENTER OFFICE', { size: .7, col: '#173b57', face: 'y', n: [0, 1] }); A.text(0, ay(HY1) + .12, 3.9, 'pilots for hire · charters · engines', { size: .3, col: '#334', face: 'y', n: [0, 1] });
+    PLACES.push({ O: A, x: acx, y: CY, r: 30 });
+    const fig = (P, x, y, p, i) => { const c = ['#223a66', '#7a1f2b', '#1f5a4a', '#4a3a6a'][i]; P.box(x - .22, x - .02, y - .12, y + .12, 0, .85, '#1f2a44'); P.box(x + .02, x + .22, y - .12, y + .12, 0, .85, '#1f2a44'); P.box(x - .25, x + .25, y - .15, y + .15, .85, 1.45, c); P.box(x - .08, x + .08, y + .15, y + .16, .9, 1.4, '#f2f2ee');
+      P.box(x - .36, x - .26, y - .1, y + .1, .85, 1.42, c); P.box(x + .26, x + .36, y - .1, y + .1, .85, 1.42, c); P.box(x - .3, x - .12, y - .14, y + .14, 1.4, 1.46, '#d4aa2a'); P.box(x + .12, x + .3, y - .14, y + .14, 1.4, 1.46, '#d4aa2a');
+      P.ball(x, y, 1.62, .17, p.sk, { n: 6 }); P.box(x - .2, x + .2, y - .2, y + .2, 1.72, 1.82, c); P.box(x - .2, x + .2, y + .2, y + .36, 1.72, 1.76, c); P.text(x, y, 2.2, p.n, { size: .17, col: '#ffffff', face: 'y', n: [0, 1], bg: '#10202c' }); };
+    const PF = new Obj(), px0 = acx - 5; PIL.forEach((p, i) => fig(PF, px0 + i * 3.3 - acx, ay(HY1 - 2), p, i)); PLACES.push({ O: PF, x: acx, y: CY, r: 12 });
+    const DESK = [acx, HY1 - 1.5];
+    /* the jets, one to a bay, each in its own livery; the price board in front; engine glow that grows with the engines you fit */
+    const SOLD = j => own(j);
+    JETS.forEach((j, i) => { try { const P = jetObj(j), J = new Obj(); sbPlaceRot(J, P, PI / 2, 0, 0); PLACES.push({ O: J, x: j.cx, y: j.cy, r: j.sp / 2 + 4 });
+      [false, true].forEach(yours => { const B = new Obj(), by = HY1 + 1.2 - j.cy; B.box(-.06, .06, by, by + .1, 0, 1.2, '#3a3f46'); B.box(-1.5, 1.5, by - .02, by + .1, 1.05, 2.45, yours ? '#0d5a3a' : '#10202c', { top: '#1c3550' });
+        B.text(0, by + .13, 2.12, j.n, { size: .27, col: '#ffffff', face: 'y', n: [0, 1] }); B.text(0, by + .13, 1.72, yours ? 'YOURS  ·  ' + j.tail : '$' + j.p.toLocaleString('en-US'), { size: .3, col: yours ? '#8aff9c' : '#ffd24a', face: 'y', n: [0, 1] }); B.text(0, by + .13, 1.34, j.seats + ' seats · ' + j.rng.toLocaleString('en-US') + ' km · ' + ktOf(j) + ' kt', { size: .15, col: '#cfe0ea', face: 'y', n: [0, 1] });
+        const vf = () => SOLD(j) === yours; PLACES.push({ O: B, x: j.cx, y: j.cy, r: 3, view: vf, fview: vf }); });
+      [1, 2, 3].forEach(t => { const F = new Obj(), Pf = new Obj(), L = j.L, R = j.R, zc = R + .55; [1, -1].forEach(s => { const ey = s * (R + .62 * R * .9), ez = zc + .32 * R, r = .26 * R * (1 + t * .35); Pf.glowDot(-.46 * L - t * .5, ey, ez, r, t === 1 ? '#ffb347' : t === 2 ? '#7fd8ff' : '#d58cff'); if (t > 1) Pf.glowDot(-.46 * L - t * 1.1, ey, ez, r * .6, '#ffffff'); }); sbPlaceRot(F, Pf, PI / 2, 0, 0); const vf = () => tier(j) === t && own(j); PLACES.push({ O: F, x: j.cx, y: j.cy, r: j.L, view: vf, fview: vf }); }); } catch (e) { warn('jet ' + i, e); } });
+    /* a way there on the GPS */
+    try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['✈️ Riverton Jet Center (private jets)', CX, HY1 + 6]); } catch (e) { }
+
+    /* ── the screens ── */
+    const money$ = n => '$' + Math.round(n).toLocaleString('en-US');
+    const css = 'position:fixed;inset:0;z-index:99980;background:rgba(5,8,14,.74);display:flex;align-items:center;justify-content:center;font:14px system-ui,sans-serif;color:#e8eef5';
+    const BT = 'all:unset;cursor:pointer;display:block;margin:7px 0;padding:11px 14px;border:1px solid #3a4a60;border-radius:10px;background:#18222f';
+    let M = null; const closeM = () => { if (M) { M.remove(); M = null; } };
+    function modal(html, bind) { closeM(); M = document.createElement('div'); M.style.cssText = css; M.innerHTML = '<div style="width:min(600px,94vw);max-height:90vh;overflow:auto;background:#101822;border:1px solid #4a5d78;border-radius:14px;padding:18px 20px">' + html + '<button id="jx" style="all:unset;cursor:pointer;margin-top:8px;padding:8px 14px;border:1px solid #3a4a60;border-radius:8px">Close</button></div>'; document.body.appendChild(M); M.addEventListener('keydown', e => e.stopPropagation()); M.querySelector('#jx').onclick = closeM; if (bind) bind(M); }
+    const apts = () => AIRNET.A.filter(q => q.id !== 0);
+    const spot = q => { const s = q.stands && (q.stands[1] || q.stands[0]); return s ? [s.x - 24, s.y - 26] : (q.arr ? [q.arr[0], q.arr[1]] : [q.X || 0, q.rwyY || 0]); };
+    function jetMenu(j) { const t = tier(j), nx = ENG[t + 1];
+      modal(`<div style="font-size:19px;font-weight:700">🛩️ ${j.n} <span style="color:#9fb2c6;font-weight:400;font-size:14px">· ${j.tail}</span></div><div style="color:#9fb2c6;margin:5px 0 8px">${j.seats} seats · range ${j.rng.toLocaleString('en-US')} km · cruise <b style="color:#fff">${ktOf(j)} kt</b> (${ENG[t].n})<br>${own(j) ? '<b style="color:#8aff9c">You own this jet.</b>' : 'For sale: <b style="color:#ffd24a">' + money$(j.p) + '</b> · you have ' + money$(LIFE.cash)}</div>` +
+        `<button data-a="in" style="${BT}"><b>🛋️ Step aboard</b><br><span style="color:#9fb2c6;font-size:12.5px">The cabin, the galley, the flight deck.</span></button>` + (own(j) ? `<button data-a="fly" style="${BT}"><b>✈️ Charter a flight</b><br><span style="color:#9fb2c6;font-size:12.5px">Hire a pilot and go anywhere there is an airport.</span></button>` + (nx ? `<button data-a="eng" style="${BT}"><b>🔧 Fit ${nx.n}</b> · ${money$(nx.p)}<br><span style="color:#9fb2c6;font-size:12.5px">Cruise ${ktOf(j)} → ${Math.round(j.kt * nx.x)} kt: the same trip in ${Math.round((1 - ENG[t].x / nx.x) * 100)}% less time.</span></button>` : '<div style="padding:8px 0;color:#8aff9c">🔧 Top engines fitted: Plasma-Duct X.</div>')
+          : `<button data-a="buy" style="${BT}"><b>🔑 Buy · financing available</b><br><span style="color:#9fb2c6;font-size:12.5px">Cash, 30-year, 15-year or interest-only, like a house.</span></button>`), m => m.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => { const a = b.dataset.a; if (a === 'buy') { closeM(); const H = { id: j.id, addr: j.n + ' · ' + j.tail, price: j.p, spec: j.seats + ' seats · range ' + j.rng + ' km · ' + j.kt + ' kt' }; if (window.mortOffer) window.mortOffer(H); else if (spend(j.p, 'bought ' + j.n)) LIFE.homes.push(j.id); } else if (a === 'eng') { if (spend(nx.p, 'engines · ' + j.n)) { ST.eng[j.id] = t + 1; save(); say('🔧 ' + j.n + ' now flies on ' + nx.n + ' — ' + ktOf(j) + ' kt.'); jetMenu(j); } } else if (a === 'fly') charter(j); else if (a === 'in') boardJet(j); })); }
+    function pilotList(sel) { return PIL.map((p, i) => `<button data-p="${i}" style="${BT};${sel === i ? 'border-color:#ffd24a;background:#26323f' : ''}"><b>${p.n}</b> · ${money$(p.rate)}/hr · ${p.x > 1 ? '+' + Math.round((p.x - 1) * 100) + '% faster' : p.x < 1 ? '−' + Math.round((1 - p.x) * 100) + '% slower' : 'standard pace'}<br><span style="color:#9fb2c6;font-size:12.5px">${p.bio}</span></button>`).join(''); }
+    function charter(j0, pi) { const mine = JETS.filter(own); if (!mine.length) { modal(`<div style="font-size:19px;font-weight:700">🧑‍✈️ Pilots for hire</div><div style="color:#9fb2c6;margin:6px 0">Buy a jet and any of these will fly it for you.</div>` + pilotList(-1)); return; }
+      const j = j0 || mine[0]; pi = pi == null ? 0 : pi; const p = PIL[pi], from = [j.cx, HY1 + 6];
+      const rows = apts().map(q => { const s = spot(q), km = Math.hypot(s[0] - from[0], s[1] - from[1]) / 1000, h = km / (ktOf(j) * 1.852 * p.x), cost = Math.round(h * p.rate * 2 + 250), far = km > j.rng; return { q, km, h, cost, far }; });
+      modal(`<div style="font-size:19px;font-weight:700">✈️ Charter · ${j.n}</div><div style="color:#9fb2c6;margin:4px 0">Round trip: she flies you there, waits, and flies you home. You have ${money$(LIFE.cash)}.</div>${mine.length > 1 ? '<div style="margin:6px 0">' + mine.map(q => `<button data-j="${q.id}" style="all:unset;cursor:pointer;margin:2px 4px 2px 0;padding:5px 10px;border:1px solid ${q === j ? '#ffd24a' : '#3a4a60'};border-radius:8px">${q.n}</button>`).join('') + '</div>' : ''}<div style="font-weight:700;margin-top:8px">Pilot</div>${pilotList(pi)}<div style="font-weight:700;margin-top:10px">Where to</div>` +
+        rows.map((r, i) => `<button data-d="${i}" style="${BT};${r.far ? 'opacity:.45' : ''}"><b>${r.q.city}</b> (${r.q.code}) · ${Math.round(r.km).toLocaleString('en-US')} km · ${r.h < 1 ? Math.max(1, Math.round(r.h * 60)) + ' min' : r.h.toFixed(1) + ' h'} each way · <b style="color:#ffd24a">${money$(r.cost)}</b> round trip${r.far ? ' · out of range' : ''}</button>`).join(''),
+        m => { m.querySelectorAll('button[data-p]').forEach(b => b.onclick = () => charter(j, +b.dataset.p)); m.querySelectorAll('button[data-j]').forEach(b => b.onclick = () => charter(JETS.find(q => q.id === +b.dataset.j), pi)); m.querySelectorAll('button[data-d]').forEach(b => b.onclick = () => { const r = rows[+b.dataset.d]; if (r.far) { say('✈️ ' + j.n + ' cannot reach ' + r.q.city + ' — ' + j.rng + ' km range.'); return; } if (!WALK.on || WALK.inBus || driving) { say('✈️ Get out of the vehicle first — the pilot meets you on foot.'); return; } if (!spend(r.cost, 'charter · ' + r.q.city)) return; closeM(); flight(j, p, r, false); }); }); }
+    /* ── the flight: a cabin window over the clouds; the time it takes is the distance over the engines you fitted ── */
+    let FO = null;
+    function tp(x, y, f) { WALK.on = true; WALK.inBus = false; WALK.ride = null; WALK.x = x; WALK.y = y; WALK.z = 0; WALK.face = f; try { if (typeof PPL !== 'undefined' && PPL.eye) PPL.eye = [x, y]; } catch (e) { } try { FPV.look = f; } catch (e) { } try { whud.hidden = false; walkHud(); } catch (e) { } }
+    function flight(j, p, r, back) { if (FO) return; const sec = Math.max(8, Math.min(70, r.h * 3600 / 40)), t0 = performance.now(), from = back ? r.q.city : 'Riverton', to = back ? 'Riverton' : r.q.city, kt = Math.round(ktOf(j) * p.x);
+      const el = document.createElement('div'); el.style.cssText = 'position:fixed;inset:0;z-index:99985;overflow:hidden;font:600 15px system-ui,sans-serif;color:#fff;background:linear-gradient(#0a2a5e,#3f8fd8 55%,#bfe3ff);text-shadow:0 1px 4px #0008;opacity:0;transition:opacity .6s';
+      el.innerHTML = '<style>@keyframes jcl{from{transform:translateX(120vw)}to{transform:translateX(-60vw)}}</style>' + Array.from({ length: 9 }, (_, i) => `<div style="position:absolute;top:${10 + i * 9}%;left:0;width:${160 + (i * 53) % 200}px;height:${34 + (i * 17) % 40}px;border-radius:50%;background:#fffd;filter:blur(7px);animation:jcl ${5 + (i * 7) % 9}s linear infinite;animation-delay:-${i * 1.7}s"></div>`).join('') +
+        `<div style="position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-4deg);font-size:min(30vw,260px);filter:drop-shadow(0 12px 18px #0007)">✈️</div><div style="position:absolute;left:0;right:0;top:22px;text-align:center;font-size:20px">${j.n} · ${j.tail}<br><span style="font-size:15px;opacity:.9">${from} → ${to} · pilot ${p.n}</span></div><div id="jfl" style="position:absolute;left:0;right:0;bottom:92px;text-align:center;font-size:16px"></div><div style="position:absolute;left:12%;right:12%;bottom:62px;height:8px;border-radius:5px;background:#0006"><div id="jfb" style="height:100%;width:0;border-radius:5px;background:#ffd24a"></div></div><button id="jfs" style="position:absolute;right:16px;bottom:16px;font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #fff8;background:#0007;color:#fff;cursor:pointer">⏩ Land now</button>`;
+      document.body.appendChild(el); FO = el; requestAnimationFrame(() => el.style.opacity = 1);
+      const say1 = ['“Tower, ' + j.tail + ' ready for departure.”', '“Cleared for takeoff. Hold on to your drink.”', '“Climbing through ten thousand. Smooth air up here.”', '“We\'re at cruise, ' + kt + ' knots. Sit back.”', '“Beginning our descent. Seatbelts, please.”', '“Wheels down, welcome to ' + to + '.”'];
+      let done = false; const fin = () => { if (done) return; done = true; clearInterval(iv); el.style.opacity = 0; setTimeout(() => el.remove(), 700); FO = null; if (back) { const q = r.q; tp(j.cx, HY1 + 8, -PI / 2 + PI); ST.back = null; save(); rmBack(); say('🛬 Home at Riverton Jet Center. ' + p.n + ' parks the ' + j.n + ' back in bay ' + (JETS.indexOf(j) + 1) + '.'); } else { const s = spot(r.q); tp(s[0], s[1], PI / 2); ST.back = { j: j.id, p: PIL.indexOf(p), r: { q: r.q.id, km: r.km, h: r.h } }; save(); showBack(); say('🛬 Welcome to ' + r.q.city + '. ' + p.n + ' will wait with the jet — tap "Fly home" when you are ready.'); } };
+      const iv = setInterval(() => { const f = Math.min(1, (performance.now() - t0) / 1000 / sec), a = el.querySelector('#jfb'), l = el.querySelector('#jfl'); if (!a) return; a.style.width = (f * 100) + '%'; l.innerHTML = say1[Math.min(5, Math.floor(f * 6))] + `<br><span style="font-size:13px;opacity:.85">${Math.round(Math.sin(Math.min(1, f * 4, (1 - f) * 4) * PI / 2) * 38000).toLocaleString('en-US')} ft · ${Math.round(kt * Math.min(1, f * 5, (1 - f) * 5))} kt</span>`; if (f >= 1) fin(); }, 120);
+      el.querySelector('#jfs').onclick = fin; }
+    let BB = null; const rmBack = () => { if (BB) { BB.remove(); BB = null; } };
+    function showBack() { rmBack(); const b = ST.back; if (!b) return; const j = JETS.find(q => q.id === b.j), p = PIL[b.p], q = AIRNET.A.find(z => z.id === b.r.q); BB = document.createElement('button'); BB.textContent = '🛩️ Fly home with ' + p.n; BB.style.cssText = 'position:fixed;right:16px;bottom:150px;z-index:99970;padding:10px 16px;border-radius:12px;border:1px solid #ffd24a;background:rgba(16,24,34,.94);color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer'; BB.onclick = () => { if (!WALK.on || WALK.inBus || driving) { say('✈️ Get out of the vehicle first.'); return; } const r = { q, km: b.r.km, h: b.r.h }; rmBack(); flight(j, p, r, true); }; document.body.appendChild(BB); }
+    /* ── press E at a jet or at the office ── */
+    const hint = document.createElement('div'); hint.style.cssText = 'position:fixed;left:50%;bottom:130px;transform:translateX(-50%);z-index:99940;padding:8px 16px;border-radius:20px;background:rgba(10,18,28,.9);color:#fff;font:600 14px system-ui,sans-serif;border:1px solid #ffd24a;display:none;pointer-events:none'; document.body.appendChild(hint);
+    const near = () => { if (!WALK.on || WALK.inBus || driving || FO || M || CAB.in) return null; const x = WALK.x, y = WALK.y; if (Math.abs(x - CX) > RAD + 30 || y < HY0 - 25 || y > HY1 + 25) return null;
+      let best = null, bd = 20; JETS.forEach(j => { const d = Math.hypot(x - j.cx, y - (j.cy + j.L * .35)); if (d < bd) { bd = d; best = { k: 'jet', j }; } }); if (best) return best; if (Math.hypot(x - DESK[0], y - DESK[1]) < 9) return { k: 'desk' }; return null; };
+    setInterval(() => { try { const n = near(); hint.style.display = n ? 'block' : 'none'; if (n) hint.textContent = n.k === 'jet' ? '🛩️ Press E — ' + n.j.n + (own(n.j) ? ' (yours)' : ' · ' + money$(n.j.p)) : '🧑‍✈️ Press E — pilots for hire, charters'; } catch (e) { } }, 250);
+    window.addEventListener('keydown', e => { if ((e.key === 'e' || e.key === 'E') && !e.repeat) { if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; const n = near(); if (!n) return; e.stopImmediatePropagation(); e.preventDefault(); if (n.k === 'jet') jetMenu(n.j); else charter(null, 0); } }, true);
+    showBack();
+
+    /* ── inside the jet: a pocket of sky with the cabin to scale — seats, galley, cockpit, windows onto the clouds ── */
+    const CPX = 7000, CPY = -16200, CPZ = 340, CAB = { in: false, j: null, ret: null, rooms: {} };
+    function cabinBuild(j) { const R = j.R, Wc = Math.max(2.8, R * 2.3), Lc = Math.round(j.L * .78 * 10) / 10, Hc = 2.0 + R * .2, O = new Obj(), C = [], A = [], Z = CPZ, DV = Lc - 2.4;
+      const b = (x0, x1, y0, y1, z0, z1, c, o) => O.box(x0, x1, y0, y1, Z + z0, Z + z1, c, o), q = (P, c, o) => { O.face(P.map(p => [p[0], p[1], Z + p[2]]), c, o); O.face(P.map(p => [p[0], p[1], Z + p[2]]).reverse(), c, o); }, g = (x, y, z, r, c) => O.glowDot(x, y, Z + z, r, c), sol = (x0, x1, y0, y1, z0, z1, c, o) => { b(x0, x1, y0, y1, z0, z1, c, o); C.push([x0, x1, y0, y1]); };
+      const LEA = j.body === '#2b2f36' ? '#2a2e36' : '#d9c9a8', WALLC = '#ece8e0', CAR = '#8a7f70';
+      b(0, Lc, 0, Wc, -.1, 0, CAR, { top: CAR }); b(Wc * .5 - .3, Wc * .5 + .3, 0, 0, 0, 0, CAR); for (let x = .3; x < Lc - .3; x += .9) q([[x, Wc / 2 - .25, .02], [x + .5, Wc / 2 - .25, .02], [x + .5, Wc / 2 + .25, .02], [x, Wc / 2 + .25, .02]], j.acc, { bias: .3 });
+      q([[0, 0, Hc], [Lc, 0, Hc], [Lc, Wc, Hc], [0, Wc, Hc]], '#f4f2ee', { bias: .3 }); for (let x = .8; x < Lc - .5; x += 1.4) { g(x, Wc * .25, Hc - .05, .13, '#fff4d8'); g(x, Wc * .75, Hc - .05, .13, '#fff4d8'); }
+      const nw = Math.max(2, Math.floor((DV - 1.6) / 1.1)); [0, Wc].forEach(y => { const sgn = y ? 1 : -1; q([[0, y, 0], [Lc, y, 0], [Lc, y, .95], [0, y, .95]], WALLC, { bias: .3 }); q([[0, y, 1.55], [Lc, y, 1.55], [Lc, y, Hc], [0, y, Hc]], WALLC, { bias: .3 });
+        for (let i = 0; i <= nw; i++) { const x = 1.5 + i * 1.1; q([[x - .05, y, .95], [x + .05, y, .95], [x + .05, y, 1.55], [x - .05, y, 1.55]], WALLC, { bias: .3 }); if (i < nw) { q([[x + .05, y + sgn * -.01, .95], [x + 1.05, y + sgn * -.01, .95], [x + 1.05, y + sgn * -.01, 1.55], [x + .05, y + sgn * -.01, 1.55]], '#bfe4f4', { bias: .35, a: .18 }); b(x + .04, x + 1.06, y ? y - .06 : 0, y ? y : .06, .93, .97, j.acc); } }
+        q([[0, y, .95], [Lc, y, .95], [Lc, y, 1.0], [0, y, 1.0]], '#cfc8b8', { bias: .4 }); });
+      q([[0, 0, 0], [0, Wc, 0], [0, Wc, Hc], [0, 0, Hc]], WALLC, { bias: .3 }); q([[Lc, 0, 0], [Lc, Wc, 0], [Lc, Wc, 1.0], [Lc, 0, 1.0]], '#2a2e34', { bias: .3 }); q([[Lc, 0, 1.0], [Lc, Wc, 1.0], [Lc, Wc, Hc], [Lc, 0, Hc]], '#bfe4f4', { bias: .35, a: .18 });
+      /* the partition to the flight deck, with its door */
+      sol(DV, DV + .1, 0, Wc / 2 - .45, 0, Hc, WALLC); sol(DV, DV + .1, Wc / 2 + .45, Wc, 0, Hc, WALLC); b(DV, DV + .1, Wc / 2 - .45, Wc / 2 + .45, 2.0, Hc, WALLC);
+      /* the seats: leather, in rows along both walls, the aisle clear down the middle */
+      const rows = Math.max(1, Math.min(Math.ceil(j.seats / 2), Math.floor((DV - 2.3) / 1.45)));
+      for (let p = 0; p < rows; p++) { const x = 2.3 + p * 1.45; [[.08, 1], [Wc - .88, -1]].forEach(([ys, d]) => { sol(x - .4, x + .4, ys, ys + .8, 0, .46, LEA); b(x - .4, x - .22, ys, ys + .8, .46, 1.2, LEA); b(x - .42, x - .2, ys + .22, ys + .58, 1.2, 1.38, j.acc); const ay = d > 0 ? ys + .8 : ys - .08; b(x - .3, x + .4, ay, ay + .08, .46, .62, '#2a2e34'); const ai = d > 0 ? ys - .08 : ys + .8; b(x - .3, x + .4, ai, ai + .08, .46, .62, '#2a2e34'); }); b(x + .45, x + .75, 0, .35, .5, .56, '#8a6a46'); b(x + .45, x + .75, Wc - .35, Wc, .5, .56, '#8a6a46'); }
+      /* the galley and the bar at the back, the door down to the apron, the lavatory */
+      sol(.2, 1.7, Wc - .75, Wc - .02, 0, .95, '#2a2e34', { top: '#e8e4dc' }); b(.3, .8, Wc - .6, Wc - .2, .95, 1.2, '#c8ccd0'); g(.55, Wc - .4, 1.25, .1, '#ff8a3a'); b(1.0, 1.5, Wc - .7, Wc - .1, 0, .05, '#3a3e44');
+      b(.2, .5, .02, .9, 0, 1.8, '#10202c'); q([[.55, .02, 0], [1.5, .02, 0], [1.5, .02, 2.0], [.55, .02, 2.0]], '#b8d8e8', { bias: .4, a: .5, glow: '#7ff0ff' }); b(.5, 1.55, 0, .08, 1.95, 2.05, '#2a3a4a'); g(1.0, .25, 2.1, .2, '#7ff0ff');
+      /* the flight deck: two seats, the panel and its screens, the windscreen */
+      [-.5, .5].forEach(d => { const y = Wc / 2 + d, x = Lc - 1.35; sol(x - .35, x + .35, y - .3, y + .3, 0, .45, '#1e2630'); b(x - .4, x - .22, y - .3, y + .3, .45, 1.2, '#1e2630'); b(x - .08, x + .1, y - .06, y + .06, .45, .8, '#2a2e34'); });
+      sol(Lc - .55, Lc - .1, .3, Wc - .3, 0, .9, '#1a1e24', { top: '#2a2e34' }); [0, 1, 2, 3].forEach(i => { const y0 = .55 + i * (Wc - 1.1) / 4; O.face([[Lc - .56, y0, Z + .95], [Lc - .56, y0 + (Wc - 1.1) / 4 - .1, Z + .95], [Lc - .56, y0 + (Wc - 1.1) / 4 - .1, Z + 1.35], [Lc - .56, y0, Z + 1.35]], '#08121c', { glow: ['#3a8aff', '#38e0ff', '#8aff9c', '#ffd24a'][i], n: [-1, 0] }); });
+      A.push({ x: 1.0, y: .9, r: 1.3, h: '🚪 Press E — down to the apron', f: 'out' }); A.push({ x: 1.0, y: Wc - .9, r: 1.3, h: '☕ Press E — the galley: a coffee', f: 'bar' }); A.push({ x: DV - .5, y: Wc / 2, r: 1.4, h: '🧑‍✈️ Press E — talk to the pilot, charter a flight', f: 'pilot' });
+      A.push({ x: DV * .55, y: Wc / 2, r: 1.2, h: '🛋️ Press E — take a seat', f: 'seat' });
+      /* outside the windows: the sky, the cloud-tops below, the wing */
+      const SK = (xa, xb, y, dir) => { [[-14, -2, '#eef4fa'], [-2, 2, '#dbeeff'], [2, 7, '#b4dcf2'], [7, 14, '#7fb8e8'], [14, 40, '#4a98dc']].forEach(([a, c, col]) => q([[xa, y, a], [xb, y, a], [xb, y, c], [xa, y, c]], col, { bias: .1 })); };
+      SK(-30, Lc + 30, -14); SK(-30, Lc + 30, Wc + 14); q([[Lc + 16, -30, -14], [Lc + 16, Wc + 30, -14], [Lc + 16, Wc + 30, 6], [Lc + 16, -30, 6]], '#c8e2f6', { bias: .1 }); q([[Lc + 16, -30, 6], [Lc + 16, Wc + 30, 6], [Lc + 16, Wc + 30, 40], [Lc + 16, -30, 40]], '#5aa4e0', { bias: .1 });
+      for (let i = 0; i < 14; i++) { const x = -20 + i * (Lc + 40) / 13, y = (i % 2 ? -1 : 1) * (6 + (i * 5) % 7) + (i % 2 ? 0 : Wc), z = -3.5 - (i % 3); O.ball(x, y, Z + z, 2.6 + (i % 3), '#ffffff', { n: 6 }); }
+      q([[Lc * .55, Wc + .02, .35], [Lc * .22, Wc + 8.5, .55], [Lc * .12, Wc + 8.5, .55], [Lc * .18, Wc + .02, .35]], '#c8ccd0', { bias: .3 }); q([[Lc * .13, Wc + 8.5, .55], [Lc * .11, Wc + 8.5, 1.4], [Lc * .15, Wc + 8.4, 1.3], [Lc * .16, Wc + 8.5, .55]], j.acc, { bias: .3 }); g(Lc * .12, Wc + 8.6, .6, .12, '#30ff60');
+      O.glowDot(Lc + 14, Wc / 2, Z + 24, 3, '#fff2b0');
+      return { O, C, A, W: Wc, L: Lc }; }
+    const cabVeil = document.createElement('div'); cabVeil.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:99950'; document.body.appendChild(cabVeil);
+    const cabFade = fn => { cabVeil.style.opacity = 1; setTimeout(() => { try { fn(); } catch (e) { warn('cab', e); } setTimeout(() => cabVeil.style.opacity = 0, 150); }, 380); };
+    JETS.forEach(j => { try { const R = cabinBuild(j); CAB.rooms[j.id] = R; PLACES.push({ O: R.O, x: CPX, y: CPY, z: 0, r: 120, view: () => CAB.in && CAB.j === j, fview: () => CAB.in && CAB.j === j }); } catch (e) { warn('cabin ' + j.n, e); } });
+    function boardJet(j) { closeM(); if (j.walk) { if (!WALK.on || WALK.inBus || driving) return; const lx = (j.stair.x0 + j.stair.x1) / 2, ly = j.stair.y1 + .5; WALK.x = j.cx - ly; WALK.y = j.cy + lx; WALK.z = 0; WALK.face = 0; try { PPL.eye = [WALK.x, WALK.y]; FPV.look = 0; } catch (e) { } say('🛩️ The ' + j.n + ' — ' + j.tail + ': up the steps, in through the door.'); return; } const R = CAB.rooms[j.id]; if (!R || CAB.in || !WALK.on || WALK.inBus || driving) { if (!R) say('🛩️ The cabin is locked.'); return; } cabFade(() => { CAB.ret = { x: WALK.x, y: WALK.y, z: WALK.z || 0, face: WALK.face || 0 }; CAB.in = true; CAB.j = j; WALK.x = CPX + 1.0; WALK.y = CPY + 1.3; WALK.z = CPZ; WALK.face = 0; try { PPL.eye = [WALK.x, WALK.y]; } catch (e) { } try { FPV.look = 0; } catch (e) { } say('🛩️ Aboard the ' + j.n + ' — ' + j.tail + '. ' + (own(j) ? 'She is yours.' : 'Take a look round.')); }); }
+    function leaveJet(then) { cabFade(() => { const r = CAB.ret; CAB.in = false; CAB.j = null; if (r) { WALK.x = r.x; WALK.y = r.y; WALK.z = r.z; WALK.face = r.face; try { PPL.eye = [WALK.x, WALK.y]; } catch (e) { } } if (then) setTimeout(then, 450); }); }
+    { const ws = walkStep; walkStep = function (dt, vr) { const ox = WALK.x, oy = WALK.y; ws.apply(this, arguments); try { if (!CAB.in || !WALK.on) return; const R = CAB.rooms[CAB.j.id]; let nx = WALK.x - CPX, ny = WALK.y - CPY; const px = ox - CPX, py = oy - CPY, bl = (x, y) => R.C.some(([x0, x1, y0, y1]) => x > x0 - .22 && x < x1 + .22 && y > y0 - .22 && y < y1 + .22);
+      if (bl(nx, ny) && !bl(px, py)) { if (!bl(nx, py)) ny = py; else if (!bl(px, ny)) nx = px; else { nx = px; ny = py; } } nx = Math.max(.4, Math.min(R.L - .45, nx)); ny = Math.max(.35, Math.min(R.W - .35, ny)); WALK.x = CPX + nx; WALK.y = CPY + ny; WALK.z = CPZ; } catch (e) { warn('cabwalk', e); } }; }
+    /* walking in a walk-in jet, in the jet's own frame (lx forward, ly left): world = (cx − ly, cy + lx) */
+    { const ws2 = walkStep; walkStep = function (dt, vr) { const ox = WALK.x, oy = WALK.y, oz = WALK.z || 0; ws2.apply(this, arguments);
+      try { if (!WALK.on || WALK.inBus || CAB.in) return; let j = null; for (const q of JETS) if (q.walk && q.solids && Math.abs(WALK.x - q.cx) < 14 && Math.abs(WALK.y - q.cy) < 12 || q.walk && q.solids && Math.abs(ox - q.cx) < 14 && Math.abs(oy - q.cy) < 12) { j = q; break; } if (!j) return;
+        const zf = j.zf, ST = j.stair, R = j.R, L = j.L, loc = (x, y) => [y - j.cy, j.cx - x], rr = .22;
+        const zone = (lx, ly) => { if (lx > -.26 * L + .3 && lx < 4.2 && Math.abs(ly) < .88) return 'cab'; if (lx > ST.x0 && lx < ST.x1 && ly >= .88 && ly < ST.y0) return 'door'; if (lx > ST.x0 && lx < ST.x1 && ly >= ST.y0 && ly <= ST.y1 + .3) return 'stair'; return null; };
+        const [olx, oly] = loc(ox, oy); let [nx, ny] = loc(WALK.x, WALK.y); const oz0 = zone(olx, oly);
+        const hit = (lx, ly) => j.solids.some(([x0, x1, y0, y1]) => lx > x0 - rr && lx < x1 + rr && ly > y0 - rr && ly < y1 + rr);
+        const ok = (lx, ly) => { const z = zone(lx, ly); if (z === 'cab') return !hit(lx, ly); if (z) { if (oz0 || ly > ST.y1 - .15) return true; return false; } if (oz0 && oz0 !== 'stair') return false; if (oz0 === 'stair' && oz > .5) return false; return !(Math.abs(ly) < R + .12 && lx > -.5 * L + .3 && lx < .5 * L - .3); };
+        if (!ok(nx, ny)) { if (ok(nx, oly)) ny = oly; else if (ok(olx, ny)) nx = olx; else { nx = olx; ny = oly; } }
+        WALK.x = j.cx - ny; WALK.y = j.cy + nx; const z = zone(nx, ny);
+        if (z === 'cab') WALK.z = zf - .3; else if (z === 'door') WALK.z = zf - .3 * (1 - Math.min(1, (ny - .88) / .37)); else if (z === 'stair') WALK.z = zf * Math.max(0, Math.min(1, (ST.y1 - ny) / (ST.y1 - ST.y0))); else if (oz > .001 && oz < zf + .1) WALK.z = 0;
+      } catch (e) { warn('jetwalk', e); } }; }
+    const cabAct = () => { if (!CAB.in) return null; const R = CAB.rooms[CAB.j.id], lx = WALK.x - CPX, ly = WALK.y - CPY; return R.A.find(a => Math.hypot(lx - a.x, ly - a.y) < a.r) || null; };
+    setInterval(() => { try { if (!CAB.in) return; const a = cabAct(); hint.style.display = a ? 'block' : 'none'; if (a) hint.textContent = a.h; } catch (e) { } }, 200);
+    window.addEventListener('keydown', e => { if ((e.key !== 'e' && e.key !== 'E') || e.repeat || !CAB.in || M) return; const a = cabAct(); if (!a) return; e.stopImmediatePropagation(); e.preventDefault(); const j = CAB.j;
+      if (a.f === 'out') leaveJet(); else if (a.f === 'bar') say('☕ A cortado from the galley, in a real cup. The ' + j.n + ' smells of leather and coffee.'); else if (a.f === 'seat') say('🛋️ ' + j.seats + ' seats in cream leather, a fold-out table at each one. Cruise ' + ktOf(j) + ' kt.');
+      else if (a.f === 'pilot') { if (own(j)) leaveJet(() => charter(j)); else say('🧑‍✈️ "She is not yours yet. Buy her from the Jet Center and I will fly you anywhere."'); } }, true);
+    /* a jet you bought on a mortgage has its loan in the save: if the home list lost her (an old save dropped ids it did not know), she is given back */
+    setInterval(() => { try { const m = (typeof est === 'function' && est().mort) || {}; JETS.forEach(j => { if (m[j.id] && !m[j.id].done && !LIFE.homes.includes(j.id)) { LIFE.homes.push(j.id); say('🛩️ Your ' + j.n + ' is back in your hangar.'); } }); } catch (e) { } }, 3000);
+    window.JETCAB = { CAB, boardJet, leaveJet };
+    window.JETCENTER = { JETS, PIL, ENG, charter, jetMenu, flight, near, hangar: [CX, CY, HX0, HX1] };
+  } catch (e) { warn('init failed', e); }
+})();
 
 /*FARMEND*/
 </script>
