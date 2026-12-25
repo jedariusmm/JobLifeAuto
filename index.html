@@ -7178,7 +7178,7 @@ function walkStep(dt, vr) { const K = WALK.keys; let ix = (K.d || K.arrowright ?
     const nx = WALK.lx + ux, ny = WALK.ly + uy; if (DRV.door > .8 && ny < -.35 && WALK.lx > WL()[0] - .02 && WALK.lx < WL()[1] + .02) { const p = busW(WALK.lx, -.5); WALK.inBus = false; WALK.x = p[0]; WALK.y = p[1]; WALK.z = cstHZ(p[0], p[1]); mailStepOut(); return; }   /* out of the door — a carrier takes the parcel with them */
     if (DRV.rear > .8 && nx < -.35) { const p = busW(-.6, WALK.ly); WALK.inBus = false; WALK.x = p[0]; WALK.y = p[1]; WALK.z = cstHZ(p[0], p[1]); say('You jumped down from the rear emergency door.'); return; }
     if (!try1(nx, ny)) { try1(nx, WALK.ly); try1(WALK.lx, ny); } WALK.z = floorZ(WALK.lx, WALK.ly); }
-  else { const tryW = (x, y) => { const [lx, ly] = busL(x, y); if ((DRV.door > .8 && lx > WL()[0] && lx < WL()[1] && ly < .2 && ly > -.4) || (DRV.rear > .8 && lx < .3 && lx > -.4 && ly > .9 && ly < 1.55)) { WALK.inBus = true; WALK.lx = Math.max(-.3, lx); WALK.ly = Math.max(-.35, ly); WALK.z = floorZ(WALK.lx, WALK.ly); return true; } if (blockedOut(x, y) || csBlocked(x, y) || clubBlocked(x, y) || mvBlocked(x, y) || skyBlocked(x, y) || homeBlocked(x, y) || nhBlocked(x, y) || chBlocked(x, y) || tmBlocked(x, y) || sgBlocked(x, y) || pgBlocked(x, y) || cwBlocked(x, y) || mnBlocked(x, y) || fdBlocked(x, y) || hsBlocked(x, y) || rmBlocked(x, y) || whBlocked(x, y) || bar2Blocked(x, y, WALK.z) || btBlocked(x, y)) return false; WALK.x = x; WALK.y = y; WALK.z = pgZ(x, y) ?? rbWalkZ(x, y) ?? Math.max(clubZ(x, y), skyZ(x, y), homeFloorZ(x, y), chZ(x, y), tmZ(x, y), cwZ(x, y), mnZ(x, y), fdZ(x, y), whZ(x, y), cstHZ(x, y), bar2Z(x, y, WALK.z), btZ(x, y)); return true; };
+  else { const tryW = (x, y) => { const [lx, ly] = busL(x, y); if ((DRV.door > .8 && lx > WL()[0] && lx < WL()[1] && ly < .2 && ly > -.4) || (DRV.rear > .8 && lx < .3 && lx > -.4 && ly > .9 && ly < 1.55)) { WALK.inBus = true; WALK.lx = Math.max(-.3, lx); WALK.ly = Math.max(-.35, ly); WALK.z = floorZ(WALK.lx, WALK.ly); return true; } if (blockedOut(x, y) || csBlocked(x, y) || clubBlocked(x, y) || mvBlocked(x, y) || skyBlocked(x, y) || homeBlocked(x, y) || nhBlocked(x, y) || chBlocked(x, y) || tmBlocked(x, y) || sgBlocked(x, y) || pgBlocked(x, y) || cwBlocked(x, y) || mnBlocked(x, y) || fdBlocked(x, y) || hsBlocked(x, y) || rmBlocked(x, y) || whBlocked(x, y) || bar2Blocked(x, y, WALK.z) || btBlocked(x, y)) return false; WALK.x = x; WALK.y = y; WALK.z = pgZ(x, y) ?? rbWalkZ(x, y) ?? Math.max(clubZ(x, y), skyZ(x, y), homeFloorZ(x, y), chZ(x, y), tmZ(x, y), cwZ(x, y), mnZ(x, y), fdZ(x, y), whZ(x, y), cstHZ(x, y), bar2Z(x, y, WALK.z), btZ(x, y), (window.OLWALK ? OLWALK(x, y, WALK.z) : 0)); return true; };
     if (!tryW(WALK.x + mx * sp, WALK.y + my * sp)) { tryW(WALK.x + mx * sp, WALK.y); tryW(WALK.x, WALK.y + my * sp); } } }
 /* you, drawn in the town: a ring round your feet, a yellow shirt, "YOU" overhead */
 function walkThing(things, V, vr, tt) { if (window.MV && window.MV.hide) return; const S = DRV, a = Math.round((S.h + vr) * 180 / Math.PI) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), [bvx, bvy] = V(S.x, S.y);
@@ -9886,7 +9886,7 @@ const roadTop = (() => { const CS = 24; let grid = null, big = [], nF = -1, cach
 /* the tread's flat underside must not lie exactly in the road's own surface (the two fight for the pixels and the road flickers): the tyres stand a hair inside it — 2.5 cm — which is out of sight */
 const TYRE_BITE = .025;
 const deckZ = (x, y, h, c) => { const pq = pgZ(x, y); if (pq != null) return pq; if (!c && HAUL.list) { const z = haulZ(x, y); if (z != null) return z; } return deckZ0(x, y, h, c) || Math.max(0, roadTop(x, y) - TYRE_BITE); };
-const deckZ0 = (x, y, h, c) => rbZ(x, y) ?? (Math.abs(y - R40.y) < OVP.w + 1.5 && Math.abs(x - 1300) < OVP.L && Math.abs(Math.cos(h)) > .5 ? ovpZ(x - 1300) : westDeck(x, y, h) ? ovpZ(x + 220) : y < 420 ? (cstDeckZ(x, y, h, c) || cltOvZ(x, y, h) || keysDeckZ(x, y) || miaDeckZ(x, y) || atlDeckZ(x, y, h, c) || flyDeckZ(x, y, h, c)) : r1DeckZ(x, y, h, c));   // (and on Route 33's viaduct and its double deck: bus_viaduct)
+const deckZ0 = (x, y, h, c) => rbZ(x, y) ?? (window.OLZ ? window.OLZ(x, y, c) : null) ?? (Math.abs(y - R40.y) < OVP.w + 1.5 && Math.abs(x - 1300) < OVP.L && Math.abs(Math.cos(h)) > .5 ? ovpZ(x - 1300) : westDeck(x, y, h) ? ovpZ(x + 220) : y < 420 ? (cstDeckZ(x, y, h, c) || cltOvZ(x, y, h) || keysDeckZ(x, y) || miaDeckZ(x, y) || atlDeckZ(x, y, h, c) || flyDeckZ(x, y, h, c)) : r1DeckZ(x, y, h, c));   // (and on Route 33's viaduct and its double deck: bus_viaduct)
 /* clear the way: the beltway lamp under the deck, the houses on Eastside Rd where Route 40 starts */
 for (let i = PLACES.length - 1; i >= 0; i--) { const p = PLACES[i]; if ((p.r === 5 && Math.hypot(p.x - 1300, p.y - R40.y) < 12) || (Math.abs(p.r - 15.9) < .1 && Math.abs(p.x - 1013) < 3 && Math.abs(p.y - R40.y) < 20)) PLACES.splice(i, 1); }
 /* the freeway: the beltway's cross-section — two carriageways of two lanes, their shoulders, the grass median — and at each end a taper
@@ -10853,8 +10853,8 @@ for (let i = PLACES.length - 1; i >= 0; i--) { const p = PLACES[i]; if (p.r <= 8
   // the wall round the grounds: limestone with a coping, a pier every ten metres; the hedge inside it
   { const O = new Obj(), wall = (a, b, c, d) => { const L = Math.hypot(b - a, d - c), ux = (b - a) / L, uy = (d - c) / L; for (let t = 0; t < L - .01; t += 10) { const t1 = Math.min(L, t + 10), p = [a + ux * t, c + uy * t], q = [a + ux * t1, c + uy * t1];
       O.box(Math.min(p[0], q[0]) - (uy ? .3 : 0), Math.max(p[0], q[0]) + (uy ? .3 : 0), Math.min(p[1], q[1]) - (ux ? .3 : 0), Math.max(p[1], q[1]) + (ux ? .3 : 0), 0, 2.0, MNC.stone, { top: MNC.stoneD }); O.box(p[0] - .45, p[0] + .45, p[1] - .45, p[1] + .45, 0, 2.4, MNC.stoneD, { top: MNC.stone }); } };
-    const { x0, x1, y0, y1, gate } = MNLOT; wall(x0, gate[0], y0, y0); wall(gate[1], x1, y0, y0); wall(x0, x0, y0, y1); wall(x0, x1, y1, y1);
-    [[x0 + 2, x1 - 4, y0 + 1.2, y0 + 2.4], [x0 + 1.2, x0 + 2.4, y0 + 2, y1 - 2], [x0 + 2, x1 - 4, y1 - 2.4, y1 - 1.2]].forEach(([a, b, c, d]) => { for (let x = a; x < b - .01; x += 6) for (let y = c; y < d - .01; y += 6) { if (y < y0 + 3 && x > gate[0] - 6 && x < gate[1] + 14) continue; O.box(x, Math.min(b, x + 6), y, Math.min(d, y + 6), 0, 1.6, '#3f6a34', { top: '#4a7a3c' }); } });
+    const { x0, x1, y0, y1, gate } = MNLOT; /* perimeter wall and hedge removed at the owner's request */
+    [].forEach(([a, b, c, d]) => { for (let x = a; x < b - .01; x += 6) for (let y = c; y < d - .01; y += 6) { if (y < y0 + 3 && x > gate[0] - 6 && x < gate[1] + 14) continue; O.box(x, Math.min(b, x + 6), y, Math.min(d, y + 6), 0, 1.6, '#3f6a34', { top: '#4a7a3c' }); } });
     [gate[0] - .6, gate[1] + .6].forEach(x => { O.box(x - .7, x + .7, y0 - .7, y0 + .7, 0, 3.0, MNC.stone, { top: MNC.stoneD }); O.ball(x, y0, 3.25, .25, '#f4ecd8', { n: 8 }); O.glowDot(x, y0, 3.25, .3, '#fff0c8'); });
     O.face([[gate[0] - 1.31, y0 - .3, 1.7], [gate[0] - 1.31, y0 + .3, 1.7], [gate[0] - 1.31, y0 + .3, 2.4], [gate[0] - 1.31, y0 - .3, 2.4]], MNC.brass, { n: [-1, 0] });
     O.text(gate[0] - 2.2, y0 - .72, 2.2, 'LAKEVIEW', { size: .2, col: MNC.fascia, face: 'y', n: [0, -1] }); O.text(gate[0] - 2.2, y0 - .72, 1.9, 'RESIDENCE OF THE MAYOR', { size: .09, col: MNC.fascia, face: 'y', n: [0, -1] }); O.text(gate[0] - 2.2, y0 - .72, 1.72, 'CITY OF RIVERTON', { size: .08, col: MNC.fascia, face: 'y', n: [0, -1] });
@@ -11874,7 +11874,7 @@ function gpsNet() { if (GPSN) return GPSN; const RD = [], seen = new Set();
   CARS.forEach(c => { if (!c.path || c.path.sky || c.path.trip || c.kind === 'garbage' || c.kind === 'mail') return; const P = c.path, Q = () => P.map(p => [p[0], p[1]]);   /* (copied only for a road not seen yet) */
     if (!c.off) { const k = 'h' + P.len.toFixed(1) + ':' + c.dir; if (seen.has(k)) return; seen.add(k); RD.push({ P: c.dir > 0 ? Q() : Q().reverse(), two: false, off: 0, hw: 1 }); }
     else { const k = 'l' + P.len.toFixed(1) + ':' + P[0][0].toFixed(0) + ':' + P[0][1].toFixed(0); if (seen.has(k)) return; seen.add(k); if (P.cst) { const F = Q(); RD.push({ P: F, two: false, off: CSTLN.right, cst: P.cst }, { P: F.slice().reverse(), two: false, off: CSTLN.right, cst: P.cst }); } else RD.push({ P: Q(), two: true, off: Math.abs(c.off), cst: P.cst }); } });   /* (Route 33: each carriageway its own way — divided all the way, so there is no turning round on it: only over a turnaround or through an exit) */
-  KERBROADS.forEach(([a, b]) => RD.push({ P: [a.slice(0, 2), b.slice(0, 2)], two: true, off: 1.8 })); CSTROADS.forEach(P => RD.push({ P: P.map(p => p.slice(0, 2)), two: true, off: 1.8 })); MIAGPS.concat(MXGPS).forEach(P => RD.push({ P: P.map(p => p.slice(0, 2)), two: true, off: 1.8, mia: 1 }));   /* (for the route only: its lanes are the streets' own, below) */ RD.push({ P: KEYPATH.map(([u, v]) => cstT(u, v)), two: true, off: 1.8 }); RD.push({ P: [cstT(keyU(105.75), KEYS.v), cstT(keyU(105.75), KEYS.v - 62)], two: true, off: 1.8 });   /* (the Overseas Highway: out of Miami's Collins Ave, the causeway, and 106 miles to Key West) */ MTNROADS.forEach(R => RD.push({ P: R.P.map(p => p.slice(0, 2)), two: true, off: 1.8, tee: 1 })); ((window.AURELIA && window.AURELIA.roads) || []).forEach(P => RD.push({ P: P.map(p => p.slice(0, 2)), two: true, off: 1.8, tee: 1 }));   /* (Aurelia's swirl streets) */ CREW.roads.forEach(R => RD.push(/^Exit \d+ .*Ramp$/.test(R.name) ? { P: R.pts.map(p => p.slice(0, 2)), two: false, off: 0, ramp: 1 } : { P: R.pts.map(p => p.slice(0, 2)), two: true, off: 1.8, tee: 1 }));   /* (an exit's ramps one way, as drawn: off the highway, or on to it) */   /* the crew's roads: the ramps, the new town */   // Summit Highway and Ridge Road, end to end: off the Beltway, into Lakeport — each meets the road at its end square on (a T)
+  KERBROADS.forEach(([a, b]) => RD.push({ P: [a.slice(0, 2), b.slice(0, 2)], two: true, off: 1.8 })); CSTROADS.forEach(P => RD.push({ P: P.map(p => p.slice(0, 2)), two: true, off: 1.8 })); MIAGPS.concat(MXGPS).forEach(P => RD.push({ P: P.map(p => p.slice(0, 2)), two: true, off: 1.8, mia: 1 }));   /* (for the route only: its lanes are the streets' own, below) */ RD.push({ P: KEYPATH.map(([u, v]) => cstT(u, v)), two: true, off: 1.8 }); RD.push({ P: [cstT(keyU(105.75), KEYS.v), cstT(keyU(105.75), KEYS.v - 62)], two: true, off: 1.8 });   /* (the Overseas Highway: out of Miami's Collins Ave, the causeway, and 106 miles to Key West) */ MTNROADS.forEach(R => RD.push({ P: R.P.map(p => p.slice(0, 2)), two: true, off: 1.8, tee: 1 })); ((window.AURELIA && window.AURELIA.roads) || []).forEach(P => RD.push({ P: P.map(p => p.slice(0, 2)), two: true, off: 1.8, tee: 1 }));   /* (Aurelia's swirl streets) */ CREW.roads.forEach(R => RD.push(/^Exit \d+ .*Ramp$/.test(R.name) ? { P: R.pts.map(p => p.slice(0, 2)), two: false, off: 0, ramp: 1 } : { P: R.pts.map(p => p.slice(0, 2)), two: true, off: R.name === 'Riverton Outer Loop' ? 7.8 : 1.8, tee: 1 }));   /* (an exit's ramps one way, as drawn: off the highway, or on to it) */   /* the crew's roads: the ramps, the new town */   // Summit Highway and Ridge Road, end to end: off the Beltway, into Lakeport — each meets the road at its end square on (a T)
   Object.values(RAMPS).forEach(P => RD.push({ P: P.map(p => p.slice(0, 2)), two: false, off: 0, ramp: 1 })); if (EXW) EXW.gps().forEach(r => RD.push(r)); skyGps().forEach(r => RD.push(r)); mtGps().forEach(r => RD.push(r)); PAVE.lines.forEach(L => { if (!L.ai && /^p/.test(L.k) && L.pts.length > 1) RD.push({ P: L.pts.map(p => p.slice(0, 2)), two: true, off: 0, tee: 1 }); });   /* (and the roads you paved yourself, named or not) */   /* the Riverton Skyway, each way */
   if (typeof ATLD !== 'undefined') { const A = atlInit(); A.W.forEach(w => { const m = w.P[w.P.length >> 1], [u, v] = atlLocal(m[0], m[1]); if (Math.hypot(u, v) > (w.c <= 3 ? 22000 : 8000)) return; const P = w.P.map(p => [p[0], p[1]]), Z = w.P.map(p => p[2]);   /* (and its main roads further out, where the back road from Charlotte comes in) */   /* Atlanta's roads out to 8 km round downtown, each at its own height (a bridge meets nothing it passes over): two-way streets; one-way streets, ramps and the freeways' carriageways their own way */
     RD.push(w.ow ? { P, Z, two: false, off: 0, ramp: 1, city: w.c >= 4 ? 1 : 0, atl: 1 } : { P, Z, two: true, off: 1.8, atl: 1 }); }); }
@@ -13289,7 +13289,7 @@ const CSTZ0 = () => 0;
    Asked plainly, a wheel's own point always gave the lower deck, so up a ramp the car stayed down below while you and the camera went up top) */
 function vdWheelZ(X, Y, h, pz) { const C = vdCands(X, Y), K = skyCand(X, Y); if (!C && !K) return null; let best = 0, bd = Math.abs(pz); const t = z => { if (z != null && Math.abs(z - pz) < bd) { bd = Math.abs(z - pz); best = z; } };
   if (C) { t(C.lo); t(C.up); t(C.rp); t(C.w); } if (K) t(K.z); return best; }
-function vehLift(x, y, h, fx, rx, lc, hw, c) { const ch = Math.cos(h), sh = Math.sin(h), me = !c && x === DRV.x && y === DRV.y, pz = me ? deckZ(x, y, h) : 0, g = (a, l) => { const X = x + ch * a - sh * l, Y = y + sh * a + ch * l; let z = !c && HAUL.list ? haulZ(X, Y) : null; if (z == null && me && VD.zone) z = vdWheelZ(X, Y, h, pz); if (z == null) z = deckZ(X, Y, h, c) || 0; return z + cstHZ(X, Y); };
+function vehLift(x, y, h, fx, rx, lc, hw, c) { const ch = Math.cos(h), sh = Math.sin(h), me = !c && x === DRV.x && y === DRV.y, pz = me ? deckZ(x, y, h) : 0, g = (a, l) => { const X = x + ch * a - sh * l, Y = y + sh * a + ch * l; let z = !c && HAUL.list ? haulZ(X, Y) : null; if (z == null && me && VD.zone && !(window.OL && OL.on)) z = vdWheelZ(X, Y, h, pz); if (z == null) z = deckZ(X, Y, h, c) || 0; return z + cstHZ(X, Y); };
   const FL = g(fx, lc + hw), FR = g(fx, lc - hw), RL = g(rx, lc + hw), RR = g(rx, lc - hw), gA = (FL + FR - RL - RR) / 2 / ((fx - rx) || 1), gL = (FL + RL - FR - RR) / 4 / (hw || 1), m = (fx + rx) / 2, z0 = (FL + FR + RL + RR) / 4, z = z0 - m * gA - lc * gL, e = (FL - FR - RL + RR) / 4;
   return { z, gx: gA * ch - gL * sh, gy: gA * sh + gL * ch, x, y, tw: e }; }   /* (tw: the twist — the front-left and rear-right grounds that far above the plane, the other two that far below) */
 const liftUp = L => (X, Y) => L.z + L.gx * (X - L.x) + L.gy * (Y - L.y);
@@ -24008,215 +24008,6 @@ try {
       d.innerHTML = '<b>🚛 Class 8 tractor</b><br><small style="color:#93a1ad">Sleeper cab, long hood, tandem drives, a fifth wheel for the 53 ft trailers. In the yard beside the lab.</small><br><button data-tl="tractor" style="margin-top:6px">Take the tractor</button>'; P.insertBefore(d, P.children[1]); }; }
   { const t1 = tlBuy; tlBuy = function (id) { if (id !== 'tractor') return t1(id); tlPanel(false); try { if (WALK.on) setWalk(false); if (!driving) setDrive(true); setType('SM'); } catch (e) { console.warn(e); say('🚛 Pick Class 8 semi tractor in the Bus section.'); } }; }
 
-
-  /* ════════ THE TRUCK DESIGN STUDIO — design a real truck in the Truck Lab, build it, park it in the yard, drive it ════════
-     Pick a weight class (3–8), cab, hood, axle layout, wheelbase, body and powertrain; the studio lays the truck out the way a body builder would — the cab sits on the frame,
-     the body fills what is left behind it, the fifth wheel goes just ahead of the drive axles — and prices, weighs and powers it. Designs are kept with your save. */
-  const TKC = {   // the weight classes: wheel radius, width, frame height, overall height of a box, chassis price, bare mass, fuel (US gal), mpg [gas, diesel], front overhang, hood, wheelbase range
-    3: { n: 'Class 3 · light duty', gv: '10,001–14,000 lb', kgw: 5500, R: .39, W: 2.2, zf: .78, top: 3.0, base: 38000, mass: 3000, tank: 25, mpg: [14, 17], fo: .85, hood: .95, cab: 1.45, cd: 1.45, wb: [3.2, 4.6], dual: 0 },
-    4: { n: 'Class 4 · medium duty', gv: '14,001–16,000 lb', kgw: 6800, R: .4, W: 2.3, zf: .82, top: 3.3, base: 52000, mass: 3700, tank: 30, mpg: [12, 15], fo: .9, hood: 1.05, cab: 1.5, cd: 1.5, wb: [3.6, 5.2], dual: 1 },
-    5: { n: 'Class 5 · medium duty', gv: '16,001–19,500 lb', kgw: 8300, R: .42, W: 2.35, zf: .88, top: 3.5, base: 70000, mass: 4500, tank: 40, mpg: [10, 13], fo: .92, hood: 1.15, cab: 1.55, cd: 1.55, wb: [3.8, 5.6], dual: 1 },
-    6: { n: 'Class 6 · medium duty', gv: '19,501–26,000 lb', kgw: 10500, R: .45, W: 2.4, zf: .95, top: 3.7, base: 88000, mass: 5700, tank: 55, mpg: [9, 11.5], fo: .95, hood: 1.3, cab: 1.65, cd: 1.6, wb: [4.2, 6.4], dual: 1 },
-    7: { n: 'Class 7 · heavy duty', gv: '26,001–33,000 lb', kgw: 13500, R: .5, W: 2.5, zf: 1.02, top: 3.9, base: 120000, mass: 7200, tank: 80, mpg: [7.5, 9], fo: 1.0, hood: 1.6, cab: 1.75, cd: 1.7, wb: [4.6, 7.2], dual: 1 },
-    8: { n: 'Class 8 · heavy duty', gv: 'over 33,000 lb', kgw: 16000, R: .52, W: 2.5, zf: 1.1, top: 4.1, base: 150000, mass: 7800, tank: 150, mpg: [6, 7.2], fo: 1.05, hood: 2.2, cab: 1.85, cd: 1.75, wb: [3.6, 8.0], dual: 1 } };
-  const TKP = {   // the powertrains: power (kW), the classes it is sold in, price, mass, economy factor
-    gas: { n: 'Gas V8 · 6.8 L · 230 kW', kw: 230, cls: [3, 6], add: 0, kg: 420, mk: 1 },
-    dsl6: { n: 'Diesel I6 · 6.7 L · 225 kW', kw: 225, cls: [3, 7], add: 9000, kg: 560, mk: 1 },
-    dsl9: { n: 'Diesel I6 · 9.0 L · 300 kW', kw: 300, cls: [5, 8], add: 16000, kg: 780, mk: .97 },
-    dsl13: { n: 'Diesel I6 · 13 L · 420 kW', kw: 420, cls: [7, 8], add: 26000, kg: 1150, mk: 1 },
-    cng: { n: 'Natural gas · 8.9 L · 250 kW', kw: 250, cls: [6, 8], add: 21000, kg: 900, mk: .88 },
-    evs: { n: 'Electric · 200 kWh · 200 kW', kw: 200, cls: [3, 7], ev: 1, pack: 200, add: 70000, kg: 1500, mk: 1 },
-    evl: { n: 'Electric · 450 kWh · 380 kW', kw: 380, cls: [6, 8], ev: 1, pack: 450, add: 150000, kg: 3000, mk: 1 } };
-  const TKB = { chassis: 'Cab & chassis (bare)', box: 'Dry van box', reefer: 'Refrigerated box', flat: 'Flatbed', dump: 'Dump body', tank: 'Tank body', tractor: 'Tractor (fifth wheel)' };
-  const TKBP = { chassis: 0, box: 14000, reefer: 38000, flat: 9000, dump: 36000, tank: 42000, tractor: 6000 };   // body prices
-  const TKO = { skirts: ['Side skirts', 2800], fairing: ['Roof fairing', 3500], stacks: ['Chrome stacks', 1800], bull: ['Bull bar', 1200], lightbar: ['Amber light bar', 900], flaps: ['Mud flaps', 300], visor: ['Sun visor', 500], hiroof: ['High-roof sleeper', 2500], lrtank: ['Long-range tanks', 2200] };
-  const TKCFG = { '4x2': [0], '6x2': [0, -1.35], '6x4': [.69, -.69], '8x4': [.69, -.69] };   // the rear axles, from the drive axle(s)
-  const tkClamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const tkMix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
-  const tkHex = c => /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : '#c8322a';
-  /* what the studio will let you pick, given what you have already picked */
-  function tkAllow(D) { const c = D.cls; return {
-    cfg: c >= 7 ? (D.body === 'tractor' ? ['4x2', '6x2', '6x4'] : ['4x2', '6x2', '6x4', '8x4']) : ['4x2'],
-    body: ['chassis', 'box', 'reefer', 'flat'].concat(c >= 5 ? ['dump', 'tank'] : []).concat(c >= 7 ? ['tractor'] : []),
-    cabsz: ['day', 'crew'].concat(c >= 7 && (D.body === 'tractor' || D.body === 'chassis') ? ['sleeper'] : []),
-    pw: Object.keys(TKP).filter(k => c >= TKP[k].cls[0] && c <= TKP[k].cls[1]) }; }
-  /* the layout: every x is metres forward of the rear of the truck, every y across it, every z up from the road */
-  function tkLay(D) { const C = TKC[D.cls], co = D.cab === 'cabover', W = C.W, zf = C.zf, R = C.R, rear = TKCFG[D.cfg] || [0], sl = D.cabsz === 'sleeper', crew = D.cabsz === 'crew';
-    const ro = { tractor: .78, chassis: 1.0, box: 1.3, reefer: 1.3, flat: 1.15, dump: 1.1, tank: 1.1 }[D.body] || 1.1, hl = co ? 0 : C.hood * (D.hood === 'long' ? 1.15 : .9), fo = co ? .7 : C.fo;
-    const cd = co ? (crew ? 2.6 : 1.9) + (D.cls >= 7 ? .1 : 0) : C.cd + (crew ? .85 : 0), slp = sl ? (D.o && D.o.hiroof ? 1.75 : 1.6) : 0, steer2 = D.cfg === '8x4';
-    const minB = { chassis: 0, box: 2.8, reefer: 2.8, flat: 2.4, dump: 2.6, tank: 2.8, tractor: 0 }[D.body] || 0;
-    const AXRr = ro - Math.min(...rear), cdT = cd + slp, wbMin = D.body === 'tractor' ? 1.25 + .12 + hl + cdT - fo + 0.0 : D.body === 'chassis' ? .6 + .12 + hl + cdT - fo : .2 + minB + .12 + hl + cdT - fo - AXRr * 0;
-    const lo = Math.max(C.wb[0], wbMin + (D.body === 'tractor' ? 0 : 0), steer2 ? 3.4 : 0, 2.6), hi = Math.max(C.wb[1], lo + .6), wb = tkClamp(D.wb || lo, lo, hi);
-    const AXR = AXRr, AXF = AXR + wb, XF = AXF + fo, cf = co ? XF - .1 : XF - .12 - hl, cr = cf - cdT, axles = rear.map(o => AXR + o).concat([AXF]).concat(steer2 ? [AXF - 1.45] : []).sort((a, b) => a - b);
-    const bx1 = cr - .14, bx0 = .06, cabH = ({ 3: 1.45, 4: 1.5, 5: 1.55, 6: 1.65, 7: 1.75, 8: 1.85 }[D.cls]) + (co ? .35 : 0), zr = zf + cabH, zs = zr + (sl ? (D.o && D.o.hiroof ? .62 : .28) : 0);
-    const top = D.body === 'tractor' ? (D.o && D.o.fairing ? zs + .85 : zs) : D.body === 'chassis' ? zs : Math.max(zs, C.top + (D.body === 'reefer' ? .1 : 0) + (D.body === 'dump' ? -.35 : 0));
-    return { C, W, zf, R, XF, L: XF, AXR, AXF, axles, rear: rear.map(o => AXR + o), steer: steer2 ? [AXF, AXF - 1.45] : [AXF], wb, wbLo: lo, wbHi: hi, co, hl, cf, cr, cd, cdT, slp, bx0, bx1, bl: bx1 - bx0, cabH, zr, zs, top, fw: AXR + .25, fo, ro }; }
-  function tkFix(D) { D.cls = tkClamp(Math.round(+D.cls) || 8, 3, 8); const A = tkAllow(D); if (!A.body.includes(D.body)) D.body = A.body[1]; const B = tkAllow(D);
-    if (!B.cfg.includes(D.cfg)) D.cfg = B.cfg.includes('4x2') && D.cls < 7 ? '4x2' : B.cfg[B.cfg.length > 2 ? 2 : 0]; if (!B.cabsz.includes(D.cabsz)) D.cabsz = 'day'; if (!B.pw.includes(D.pw)) D.pw = B.pw.includes('dsl6') ? 'dsl6' : B.pw[0];
-    if (D.cab !== 'conv' && D.cab !== 'cabover') D.cab = 'conv'; if (D.hood !== 'long' && D.hood !== 'short') D.hood = 'short'; D.o = D.o || {}; if (D.cabsz !== 'sleeper') D.o.hiroof = 0; if (D.body !== 'tractor') D.o.fairing = 0;
-    D.col = tkHex(D.col); D.col2 = tkHex(D.col2); D.stripe = tkHex(D.stripe); D.name = String(D.name || 'My Truck').slice(0, 28); D.text = String(D.text || '').slice(0, 24);
-    const Y = tkLay(D); D.wb = Math.round(tkClamp(+D.wb || Y.wb, Y.wbLo, Y.wbHi) * 20) / 20; return D; }
-  /* weight, power, pace, tank and price from the design */
-  function tkStats(D) { const Y = tkLay(D), C = Y.C, P = TKP[D.pw], n = Y.axles.length, bm = { chassis: 0, box: 330, reefer: 520, flat: 190, dump: 420, tank: 400, tractor: 0 }[D.body] * Y.bl + ({ reefer: 650, dump: 900, tractor: 380 }[D.body] || 0);
-    const mass = Math.round(C.mass + (P.kg - 560) + (D.cabsz === 'crew' ? 400 : D.cabsz === 'sleeper' ? 950 : 0) + (Y.co ? -150 : 0) + (n - 2) * 600 + bm + (D.o.skirts ? 120 : 0) + (D.o.fairing ? 80 : 0));
-    const kwt = P.kw / (mass / 1000), acc = tkClamp(.107 * kwt * (P.ev ? 1.12 : 1), 2.2, 6.2), vmax = { 3: 38, 4: 36, 5: 34, 6: 32, 7: 31, 8: 30 }[D.cls], gal = Math.round(C.tank * (D.o.lrtank ? 1.6 : 1));
-    const mpg = P.ev ? 0 : Math.max(3.5, (D.pw === 'gas' ? C.mpg[0] : C.mpg[1]) * P.mk * (1 - Math.max(0, mass - C.mass) / (C.mass * 3.2))), kpk = .10 + .085 * mass / 1000, rng = P.ev ? P.pack / kpk * .9 / 1.609 : gal * mpg;
-    let price = C.base + P.add + TKBP[D.body] + (D.cabsz === 'crew' ? 9000 : D.cabsz === 'sleeper' ? 22000 : 0) + (Y.co ? 4000 : 0) + (n - 2) * 9000 + (D.hood === 'long' && !Y.co ? 3000 : 0); Object.keys(D.o).forEach(k => { if (D.o[k] && TKO[k]) price += TKO[k][1]; });
-    if (D.body === 'dump' || D.body === 'tank' || D.body === 'reefer') price += Math.round(Y.bl * 1800);
-    return { mass, kw: P.kw, hp: Math.round(P.kw * 1.341), acc, vmax, mph: Math.round(vmax * 2.237), gal, mpg, kpk, rng: Math.round(rng), price: Math.round(price / 100) * 100, gv: C.gv, L: Y.L, W: Y.W, H: Y.top, wb: Y.wb, n, kgw: C.kgw }; }
-  /* the type the game drives: sized from the layout, pushed by the powertrain */
-  function tkType(D) { const Y = tkLay(D), S = tkStats(D), P = TKP[D.pw], C = Y.C, t = 'TK' + D.id, base = TYPES.TW, NB = TYPES.NB, seatX = Y.co ? Y.cf - 1.0 : Y.cf - 1.1;
-    TYPES[t] = Object.assign({}, base, { type: t, tk: 1, tkd: D, name: D.name, front: 'tk', tow: 0, semi: 0, noAir: 0, single: 0, fuel: P.ev ? 'electric' : 'diesel', gas: P.ev ? 0 : (D.pw === 'gas' || D.pw === 'cng') ? 1 : 0, L: Y.L, W: Y.W, X0: 0, XF: Y.XF, FLOOR: Y.zf + .2, SEATZ: .05 + (Y.zf - .78) * 1.1,
-      AXF: Y.AXF, AXR: Y.AXR, AXT: 0, R: Y.R, WR: Y.R, rim: '#9aa0a6', DOOR: [seatX - .7, seatX + .5], DX: -Y.L / 2, PIV: { x: Y.L / 2, y: Y.W / 2 }, SEAT: [seatX, Y.W * .74], FILL: [Y.AXR + Y.wb * .55, 0], STEPS: [[0, 0], [.3, Y.zf * .5], [.6, Y.zf], [.9, Y.zf + .3]],
-      MASS: S.mass, ACC: S.acc, VMAX: S.vmax, SHIFT: P.ev ? NB.SHIFT : .45, GR: P.ev ? NB.GR : [0, 560, 300, 186, 132, 104, 80], eng: P.ev ? NB.eng : D.pw === 'gas' ? Object.assign({}, TYPES.NR.eng, { gain: 1.0 }) : TYPES.GT.eng, year: 2026,
-      TANK: P.ev ? undefined : S.gal, MPG: P.ev ? undefined : S.mpg, PACK: P.ev ? P.pack : undefined, KW: P.ev ? 150 : undefined, KPK: P.ev ? S.kpk : undefined, HOTEL: P.ev ? 600 : undefined, CDA: P.ev ? Y.W * Y.top * .62 : undefined, RNGM: P.ev ? S.rng * 1609 : undefined, RNGCAP: P.ev ? P.pack : undefined,
-      KP: D.body === 'tractor' ? Y.fw : undefined });
-    if (D.body === 'tractor') HEAVY.includes(t) || HEAVY.push(t); return TYPES[t]; }
-  window.__tkType = tkType;
-  /* ── the wheels: every axle of the design, duals on the drives ── */
-  const tkW0 = busWheels; busWheels = function (side, steer, ph, near, T) { T = T || BUS; if (!T.tk || !T.tkd) return tkW0(side, steer, ph, near, T);
-    const sq = Math.round(steer / 2) * 2, st = Math.PI / 20, pq = ((Math.round(ph / st) % 4) + 4) % 4, key = T.type + '|' + (T.tkv || 0) + '|' + side + ',' + sq + ',' + pq + (near ? 'n' : ''); let O = WHEELCACHE.get(key); if (O) return O; O = new Obj();
-    const D = T.tkd, Y = tkLay(D), R = Y.R, W = Y.W, s = side ? 1 : -1, p = pq * st, a = sq * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), wd = near ? .12 : .34, dual = Y.C.dual && D.cls >= 4;
-    const yo = s < 0 ? -.05 : W + .05, put = (x, ya, yb, rot) => { const F = new Obj(); sbWheel(F, x, R, Math.min(ya, yb), Math.max(ya, yb), R, s, '#9aa0a6', p); const yc = (ya + yb) / 2; F.F.forEach(f => { if (rot) { f.P = f.P.map(([px, py, pz]) => [x + (px - x) * c - (py - yc) * sn, yc + (px - x) * sn + (py - yc) * c, pz]); if (f.n) f.n = [f.n[0] * c - f.n[1] * sn, f.n[0] * sn + f.n[1] * c]; } O.F.push(f); }); };
-    Y.axles.forEach(x => { const steered = Y.steer.includes(x); put(x, yo, yo - s * wd, steered); if (!steered && dual && !near) put(x, yo - s * (wd + .02), yo - s * (wd * 2 + .02), false); });
-    if (WHEELCACHE.size > 1500) WHEELCACHE.delete(WHEELCACHE.keys().next().value); WHEELCACHE.set(key, O); return O; };
-  /* ── the truck itself ── */
-  window.sbTruckExterior = function (O, o) { o = o || {}; const D = BUS.tkd; if (!D) return O; const Y = tkLay(D), C = Y.C, W = Y.W, yc = W / 2, zf = Y.zf, R = Y.R, XF = Y.XF, op = D.o || {}, P = TKP[D.pw], ev = !!P.ev;
-    const K = '#1c1c1f', CH = '#c9ccd0', GL = SB.glass, rail = '#2a2a2c', col = D.col, bcol = D.col2, st = D.stripe, bx = (a, b, c, d, e, f, k, q) => O.box(a, b, c, d, e, f, k, q), n8 = { n: 8 };
-    const word = (D.text || D.name).toUpperCase(), side = (x, z, txt, sz, k) => [-1, 1].forEach(s => O.text(x, (s > 0 ? W : 0) + s * .006, z, txt, { size: sz, col: k, face: 'y', n: [0, s] }));
-    /* the frame, the cross-members, the axles, the driveline */
-    [yc - .46, yc + .46].forEach(y => bx(.1, XF - .2, y - .07, y + .07, zf - .26, zf, rail)); for (let x = .6; x < XF - .5; x += 1.15) bx(x - .05, x + .05, yc - .5, yc + .5, zf - .2, zf - .06, rail);
-    Y.axles.forEach(x => { bx(x - .07, x + .07, .22, W - .22, R - .08, R + .08, '#222224'); if (!Y.steer.includes(x)) { O.cyl(x, yc, .2, R - .18, R + .18, '#3a3a3c', n8); [-1, 1].forEach(s => bx(x - .05, x + .05, yc + s * .52 - .05, yc + s * .52 + .05, R + .06, zf - .26, '#3a3a3e')); } else [-1, 1].forEach(s => bx(x - .04, x + .04, yc + s * .5 - .05, yc + s * .5 + .05, R + .06, zf - .26, '#3a3a3e')); });
-    if (!ev) bx(Y.AXR, Y.AXF, yc - .05, yc + .05, zf - .46, zf - .36, '#444448'); else bx(Y.AXR + .8, Y.AXF - .9, .3, W - .3, zf - .62, zf - .26, '#35393f');
-    /* the fuel, the batteries, the gas cylinders */
-    const tl = tkClamp(C.tank * (op.lrtank ? 1.6 : 1) / 70 + .6, .8, 1.9), xT = Y.AXR + Y.wb * .55 - (D.body === 'tractor' ? .2 : 0);
-    if (!ev) [0, 1].forEach(sd => { if (sd && C.tank * (op.lrtank ? 1.6 : 1) < 60) return; const y0 = sd ? W - .55 : .02; bx(xT - tl / 2, xT + tl / 2, y0, y0 + .53, zf - .66, zf + .02, D.pw === 'cng' ? '#2a8a4a' : '#b9bdc3', { top: '#d3d6da' }); bx(xT - tl / 2 + .1, xT - tl / 2 + .16, y0, y0 + .53, zf - .66, zf + .02, '#8a8e94'); bx(xT + tl / 2 - .16, xT + tl / 2 - .1, y0, y0 + .53, zf - .66, zf + .02, '#8a8e94'); });
-    else { side(Y.AXR + Y.wb * .5, zf - .3, 'ELECTRIC', .16, '#3aa0ff'); }
-    /* the cab ─────────────────────────────────────────────────────────────── */
-    const cr = Y.cr, cf = Y.cf, zr = Y.zr, z0 = zf + .24, ws = Y.co ? .3 : .42, wsB = Y.co ? zr - .75 : zf + .98 + (D.cls >= 7 ? .12 : 0), y0 = .08, y1 = W - .08, cdd = Y.cd;
-    ext(O, [[cr + Y.slp, z0], [cf, z0], [cf, wsB], [cf - ws, zr], [cr + Y.slp, zr]], y0, y1, col, { bias: 0 });
-    if (Y.slp) { const zs = Y.zs; ext(O, [[cr, z0], [cr + Y.slp + .02, z0], [cr + Y.slp + .02, zr], [cr + Y.slp * .6, zs], [cr, zs]], y0, y1, col); [-1, 1].forEach(s => { const yy = s > 0 ? y1 + .006 : y0 - .006; O.face([[cr + .35, yy, z0 + .45], [cr + Y.slp - .25, yy, z0 + .45], [cr + Y.slp - .25, yy, zs - .22], [cr + .35, yy, zs - .22]], GL, { a: .8, n: [0, s], bias: .12 }); }); bx(cr - .02, cr, y0 + .1, y1 - .1, z0 + .2, zs - .1, '#3a3a3e'); }
-    O.face([[cf, wsB + .06, y0 + .1], [cf - ws + .04, zr - .06, y0 + .1], [cf - ws + .04, zr - .06, y1 - .1], [cf, wsB + .06, y1 - .1]].map(([a, b, c]) => [a, c, b]), GL, { a: .9, bias: .12, n: [1, 0] });
-    [-1, 1].forEach(s => { const yy = s > 0 ? y1 + .007 : y0 - .007, xa = cf - ws - .12, xb = Math.max(cr + Y.slp + .3, cf - cdd * (D.cabsz === 'crew' ? 1 : 1) + .3 + (D.cabsz === 'crew' ? 0 : 0)); O.face([[xa, yy, zr - .1], [xb, yy, zr - .1], [xb, yy, wsB + .22], [xa + .12, yy, wsB + .22]], GL, { a: .85, n: [0, s], bias: .12 });
-      if (D.cabsz === 'crew') { const xm = (xa + xb) / 2; bx(xm - .015, xm + .015, yy - .01, yy + .01, z0 + .2, zr - .05, '#14141a'); } bx(cf - cdd * .45 - .01, cf - cdd * .45 + .01, yy - .01, yy + .01, z0 + .15, zr - .05, '#14141a', { noTop: 1 });
-      bx(cf - cdd * .45 + .1, cf - cdd * .45 + .3, yy - .02, yy + .02, wsB - .3, wsB - .27, CH);   /* the door handle */
-      bx(cf - cdd * .45 - .4, cf - cdd * .45 + .4, s > 0 ? y1 : -.12, s > 0 ? y1 + .12 : y0, z0 - .22, z0 - .17, '#3a3a3e');   /* the step */ });
-    if (st) [-1, 1].forEach(s => { const yy = s > 0 ? y1 + .004 : y0 - .004; O.face([[cr + Y.slp + .02, yy, z0 + .22], [cf - .02, yy, z0 + .22], [cf - .02, yy, z0 + .32], [cr + Y.slp + .02, yy, z0 + .32]], st, { n: [0, s], bias: .1 }); });
-    bx(cr + Y.slp - .02, cr + Y.slp, y0 + .05, y1 - .05, z0 + .1, zr - .05, tkMix(col, '#000000', .25));
-    /* the hood, the grille, the fenders, the bumper ───────────────────────── */
-    if (!Y.co) { const hz = zf + (D.cls >= 7 ? 1.12 : D.cls >= 5 ? .98 : .88), hx0 = XF - .12, hx1 = cf, hw0 = .26, w = W - 2 * hw0; ext(O, [[hx1, zf + .18], [hx0, zf + .18], [hx0, hz - .26], [hx0 - .22, hz], [hx1, hz + .05]], hw0, W - hw0, col, { bias: 0 });
-      bx(hx0 - .005, hx0 + .06, yc - w * .32, yc + w * .32, zf + .2, hz - .22, '#b9bdc3'); for (let z = zf + .26; z < hz - .26; z += .09) bx(hx0 + .05, hx0 + .07, yc - w * .3, yc + w * .3, z, z + .035, '#26262a');
-      bx(hx0 - .02, hx0 + .1, yc - w * .32 - .04, yc + w * .32 + .04, hz - .27, hz - .22, '#d6d9dd'); }
-    else { bx(cf, cf + .06, yc - .5, yc + .5, zf + .3, wsB - .1, '#b9bdc3'); for (let z = zf + .36; z < wsB - .15; z += .09) bx(cf + .05, cf + .07, yc - .46, yc + .46, z, z + .035, '#26262a'); }
-    [Y.AXF].concat(Y.steer.slice(1)).forEach(xa => [0, 1].forEach(sd => { const f0 = sd ? W - .62 : -.0; bx(xa - R * 1.15, xa + R * 1.15, f0 - (sd ? 0 : 0), f0 + .62, R * 2 + .02, R * 2 + .1, tkMix(col, '#000', .12)); }));
-    bx(XF - .14, XF + .1, 0, W, zf - .14, zf + .14, op.bull ? '#d6d9dd' : K, { top: '#2a2a2e' }); if (op.bull) [.25, W - .25].forEach(y => bx(XF + .05, XF + .12, y - .04, y + .04, zf + .1, zf + .85, '#d6d9dd')), bx(XF + .05, XF + .12, .25, W - .25, zf + .8, zf + .86, '#d6d9dd');
-    /* mirrors, stacks, the visor, the light bar, the roof fairing ─────────── */
-    [-1, 1].forEach(s => { const yy = s > 0 ? W : 0; bx(cf - ws - .04, cf - ws, yy + s * .02, yy + s * .22, zr - .4, zr - .36, K); bx(cf - ws - .1, cf - ws - .02, yy + s * .2, yy + s * .26, zr - .75, zr - .05, K); });
-    if (op.stacks && (D.body === 'tractor' || D.cls >= 7)) [W - .2, .2].slice(0, D.cls >= 7 ? 2 : 1).forEach(y => O.cyl(cr - .12, y, .075, zf + .3, zr + .35, '#d6d9dd', { n: 8 })); else if (!ev) O.cyl(cr - .12, W - .2, .065, zf + .25, zr - .1, '#6a6e74', { n: 8 });
-    if (op.visor) bx(cf - ws - .55, cf - ws + .08, y0 + .1, y1 - .1, zr - .08, zr, tkMix(col, '#000', .35));
-    if (op.lightbar) bx(cf - ws - .7, cf - ws - .5, yc - .5, yc + .5, zr, zr + .1, '#f2a020', { top: '#ffd060' });
-    if (op.fairing && D.body === 'tractor') ext(O, [[cf - ws - .3, zr], [cr + Y.slp, zr], [cr + Y.slp, Y.top]], .22, W - .22, tkMix(col, '#000000', .05));   /* the roof deflector, up to the trailer's height */
-    /* the lights */
-    [[.14, .56], [W - .56, W - .14]].forEach(([a, b], i) => { const hz = Y.co ? zf + .38 : zf + .3; const h = sbLamp(O, 'head', [[XF - .115, a, hz], [XF - .115, b, hz], [XF - .115, b, hz + .15], [XF - .115, a, hz + .15]], [1, 0], LAMP.head[0]); h.side = i; const t = sbLamp(O, 'turn', [[XF - .115, a, hz - .14], [XF - .115, b, hz - .14], [XF - .115, b, hz - .04], [XF - .115, a, hz - .04]], [1, 0], LAMP.turn[0]); t.side = i;
-      sbLamp(O, 'tail', [[-.005, b, zf - .18], [-.005, a, zf - .18], [-.005, a, zf - .02], [-.005, b, zf - .02]], [-1, 0], LAMP.tail[0]); sbLamp(O, 'brake', [[-.005, b, zf - .36], [-.005, a, zf - .36], [-.005, a, zf - .2], [-.005, b, zf - .2]], [-1, 0], LAMP.brake[0]); });
-    /* the cab inside: floor, seats, wheel, dash */
-    const sx = Y.co ? cf - 1.0 : cf - 1.1, dy = W * .74; O.face([[cr + Y.slp + .1, .2, zf + .27], [cf - .2, .2, zf + .27], [cf - .2, W - .2, zf + .27], [cr + Y.slp + .1, W - .2, zf + .27]], '#3a3a3e', { bias: -5 });
-    [dy, W * .27].forEach(y => { bx(sx - .32, sx + .32, y - .38, y + .38, zf + .3, zf + .66, '#2a2a2e'); bx(sx - .42, sx - .3, y - .38, y + .38, zf + .66, zf + 1.18, '#2a2a2e'); });
-    if (D.cabsz === 'crew') bx(sx - 1.1, sx - .55, .2, W - .2, zf + .3, zf + .66, '#2a2a2e'), bx(sx - 1.2, sx - 1.08, .2, W - .2, zf + .66, zf + 1.1, '#2a2a2e'); if (Y.slp) bx(cr + .15, cr + Y.slp - .1, .2, W - .2, zf + .5, zf + .75, '#5a6a7a');
-    bx(cf - ws - .1, cf - .15, .1, W - .1, zf + .38, zf + .86, '#1e1e22'); O.cyl(sx + .55, dy, .21, zf + .78, zf + .82, '#1a1a1c', { n: 12 });
-    /* the body, behind the cab ─────────────────────────────────────────────── */
-    const x0 = Y.bx0, x1 = Y.bx1, bz = zf + .02, bt = Y.top, tx = (x0 + x1) / 2, ic = '#3a3a3e', bumper = () => { bx(0, .16, .18, W - .18, zf - .5, zf - .34, ic); [.35, W - .35].forEach(y => bx(.05, .12, y - .02, y + .02, zf - .34, zf - .02, ic)); };
-    if (D.body === 'tractor') { const fx = Y.fw; O.cyl(fx, yc, .6, zf, zf + .14, '#3a3a3c', { n: 12 }); bx(fx - .7, fx + .7, yc - .13, yc + .13, zf - .02, zf + .12, '#2a2a2c'); [-1, 1].forEach(s => bx(fx - .9, fx - .4, yc + s * .55 - .08, yc + s * .55 + .08, zf + .12, zf + .3, '#2a2a2c')); [yc - .2, yc + .2].forEach(y => O.cyl(cr - .05, y, .04, zf + .35, zf + .6, '#d9332a', { n: 6 })); bx(cr - .08, cr, .3, W - .3, zf + .15, zf + 1.1, '#3a3a3e', { noTop: 1 });
-      Y.rear.forEach(x => [0, 1].forEach(sd => { bx(x - R * 1.1 - (Y.rear.length > 1 ? .0 : 0), x + R * 1.1, sd ? W - .38 : -.02, sd ? W + .02 : .38, R * 2 + .04, R * 2 + .1, tkMix(col, '#000', .12)); })); }
-    else if (D.body === 'chassis') { bx(x0, x1, yc - .46, yc + .46, zf + .0, zf + .06, '#2a2a2c'); [x0 + .4, x0 + 1.2].forEach(x => bx(x, x + .5, .25, W - .25, zf + .02, zf + .4, '#3a3a3e')); }
-    else if (D.body === 'box' || D.body === 'reefer') { const rf = D.body === 'reefer', thick = rf ? .0 : 0; bx(x0, x1, 0, W, bz, bt, bcol, { top: tkMix(bcol, '#ffffff', .55) }); bx(x0 - .03, x0, .12, W - .12, bz + .15, bt - .12, '#c8ccd0'); for (let z = bz + .2; z < bt - .15; z += .14) bx(x0 - .035, x0 - .025, .12, W - .12, z, z + .035, '#9a9ea4');
-      if (st) [-1, 1].forEach(s => { const yy = s > 0 ? W + .005 : -.005; O.face([[x0, yy, bz + .3], [x1, yy, bz + .3], [x1, yy, bz + .42], [x0, yy, bz + .42]], st, { n: [0, s], bias: .1 }); });
-      side(tx, bz + (bt - bz) * .55, word, Math.min(.9, 7 / Math.max(6, word.length * 1.05) * (rf ? 1 : 1)), tkMix(bcol, '#000', .72)); bumper();
-      if (rf) { bx(x1, x1 + .4, yc - .85, yc + .85, Math.max(Y.zs, zr) + .12, bt - .12, '#c8ccd0'); bx(x1 + .39, x1 + .42, yc - .7, yc + .7, Math.max(Y.zs, zr) + .22, bt - .22, '#4a4e54'); O.text(x1 + .43, yc, bt - .5, '❄', { size: .3, col: '#2a6aa8', face: 'x', n: [1, 0] }); } }
-    else if (D.body === 'flat') { bx(x0, x1, 0, W, bz, bz + .16, '#5a5e64', { top: '#8a6a46' }); bx(x1 - .1, x1, .1, W - .1, bz + .16, bz + 1.3 + (D.cls >= 7 ? .3 : 0), '#4a4e54'); for (let x = x0 + .3; x < x1 - .2; x += 1.1) [-1, 1].forEach(s => bx(x - .04, x + .04, (s > 0 ? W : 0) - .06, (s > 0 ? W : 0) + .06, bz + .16, bz + .5, '#3a3a3e')); bx(x0 - .02, x0 + .02, 0, W, bz + .16, bz + .24, '#4a4e54'); bumper();
-      [-1, 1].forEach(s => bx(x0, x1, (s > 0 ? W - .06 : 0), (s > 0 ? W : .06), bz - .18, bz, '#3a3a3e')); }
-    else if (D.body === 'dump') { const bh = 1.15 + D.cls * .07, zb = bz + .22; ext(O, [[x0, zb], [x1, zb], [x1 + .0, zb + bh + .1], [x1 - .15, zb + bh + .26], [x0, zb + bh]], 0, W, bcol, { bias: 0 }); bx(x0 - .04, x0 + .02, .04, W - .04, zb + .15, zb + bh - .05, tkMix(bcol, '#000', .25)); for (let x = x0 + .5; x < x1 - .3; x += .9) bx(x - .03, x + .03, -.02, W + .02, zb + .1, zb + bh - .05, tkMix(bcol, '#000', .15));
-      bx(x1 - .45, x1 - .3, yc - .08, yc + .08, bz, zb + .75, '#d9332a'); bx(x0, x1, .1, W - .1, bz - .02, zb, '#3a3a3e'); bx(x1, x1 + .72, .06, W - .06, zb + bh + .12, zb + bh + .2, tkMix(bcol, '#000', .12)); side(tx, zb + bh * .5, word, .5, tkMix(bcol, '#000', .72)); bumper(); }
-    else if (D.body === 'tank') { const r = .78 + D.cls * .045, cz = bz + .16 + r, N = 14, A = [], B = []; bx(x0, x1, .1, W - .1, bz, bz + .16, '#3a3a3e'); for (let i = 0; i < N; i++) { const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2, ya = yc + Math.cos(a0) * r, za = cz + Math.sin(a0) * r, yb = yc + Math.cos(a1) * r, zb = cz + Math.sin(a1) * r, k = i % 2 ? tkMix(bcol, '#000', .08) : bcol;
-        O.face([[x0, ya, za], [x1, ya, za], [x1, yb, zb], [x0, yb, zb]], k, { bias: 0 }); A.push([x0, ya, za]); B.push([x1, ya, za]); } O.face(A, tkMix(bcol, '#000', .15)); O.face(B, tkMix(bcol, '#000', .15)); for (let x = x0 + (x1 - x0) / 4; x < x1; x += (x1 - x0) / 4) bx(x - .03, x + .03, yc - r - .02, yc + r + .02, cz - r * .35, cz + r * .35, tkMix(bcol, '#000', .22));
-      O.cyl(tx, yc, .24, cz + r - .04, cz + r + .1, '#8a8e94', { n: 10 }); bx(x0 - .05, x0 + .15, yc - .25, yc + .25, bz + .25, bz + .7, '#8a8e94'); side(tx, cz, word, .45, tkMix(bcol, '#000', .75)); bumper(); }
-    /* the finishing touches */
-    if (op.skirts && D.body !== 'dump') [-1, 1].forEach(s => bx(Y.rear[Y.rear.length - 1] + R * 1.2, Y.AXF - R * 1.3, s > 0 ? W + .005 : -.04, s > 0 ? W + .04 : -.005, R * 1.15, zf - .02, tkMix(col, '#000', .1)));
-    if (op.flaps) Y.rear.slice(0, 1).concat(Y.rear.slice(-1)).forEach(x => [-1, 1].forEach(s => bx(x - R - .1, x - R - .06, s > 0 ? W - .35 : .0, s > 0 ? W : .35, .1, R * 1.5, '#16161a')));
-    if (o.wheels !== false) [0, 1].forEach(sd => busWheels(sd, 0, 0, false, BUS).F.forEach(f => O.F.push(f))); return O; };
-  /* ── the drawing board: a side view drawn from the same layout the 3D model is built from ── */
-  function tkSVG(D) { const Y = tkLay(D), C = Y.C, S = tkStats(D), s = 36, pad = 26, Wd = Math.ceil(Y.L * s + pad * 2 + 20), Hd = Math.ceil(5.3 * s + 46), g = Hd - 34, X = x => (pad + x * s).toFixed(1), Z = z => (g - z * s).toFixed(1), op = D.o || {}, P = TKP[D.pw], zf = Y.zf, R = Y.R, XF = Y.XF;
-    const poly = (pts, f, k, w) => `<polygon points="${pts.map(p => X(p[0]) + ',' + Z(p[1])).join(' ')}" fill="${f}" stroke="${k || 'rgba(0,0,0,.45)'}" stroke-width="${w || 1}" stroke-linejoin="round"/>`, rect = (a, b, c, d, f, k) => poly([[a, c], [b, c], [b, d], [a, d]], f, k);
-    let h = `<svg viewBox="0 0 ${Wd} ${Hd}" style="width:100%;height:auto;display:block;background:linear-gradient(#1a2733,#243847 70%,#3a3f44 70%)" xmlns="http://www.w3.org/2000/svg">`;
-    h += `<line x1="0" x2="${Wd}" y1="${Z(0)}" y2="${Z(0)}" stroke="#7a8590" stroke-width="2"/>`; h += rect(.1, XF - .2, zf - .26, zf, '#2a2a2c');
-    const tl = tkClamp(C.tank * (op.lrtank ? 1.6 : 1) / 70 + .6, .8, 1.9), xT = Y.AXR + Y.wb * .55 - (D.body === 'tractor' ? .2 : 0); h += P.ev ? rect(Y.AXR + .8, Y.AXF - .9, zf - .62, zf - .26, '#35393f', '#3aa0ff') : rect(xT - tl / 2, xT + tl / 2, zf - .66, zf + .02, D.pw === 'cng' ? '#2a8a4a' : '#b9bdc3');
-    const x0 = Y.bx0, x1 = Y.bx1, bz = zf + .02, bt = Y.top, bc = D.col2, st = D.stripe;
-    if (D.body === 'tractor') { h += `<ellipse cx="${X(Y.fw)}" cy="${Z(zf + .07)}" rx="${(.6 * s).toFixed(1)}" ry="4" fill="#3a3a3c"/><line x1="${X(Y.fw)}" x2="${X(Y.fw)}" y1="${Z(zf + .1)}" y2="${Z(zf + 1.4)}" stroke="#f2c230" stroke-dasharray="3 3"/><text x="${X(Y.fw)}" y="${Z(zf + 1.5)}" fill="#f2c230" font-size="10" text-anchor="middle">kingpin</text>`; }
-    else if (D.body === 'chassis') h += rect(x0, x1, zf, zf + .06, '#2a2a2c');
-    else if (D.body === 'box' || D.body === 'reefer') { h += rect(x0, x1, bz, bt, bc); h += rect(x0, x1, bz + .3, bz + .42, st, 'none'); if (D.body === 'reefer') h += rect(x1, x1 + .4, Math.max(Y.zs, Y.zr) + .12, bt - .12, '#c8ccd0'); }
-    else if (D.body === 'flat') { h += rect(x0, x1, bz, bz + .16, '#8a6a46'); h += rect(x1 - .1, x1, bz + .16, bz + 1.3 + (D.cls >= 7 ? .3 : 0), '#4a4e54'); }
-    else if (D.body === 'dump') { const bh = 1.15 + D.cls * .07, zb = bz + .22; h += poly([[x0, zb], [x1, zb], [x1, zb + bh + .1], [x1 - .15, zb + bh + .26], [x0, zb + bh]], bc) + rect(x1, x1 + .72, zb + bh + .12, zb + bh + .2, tkMix(bc, '#000000', .12)); }
-    else if (D.body === 'tank') { const r = .78 + D.cls * .045, cz = bz + .16 + r; h += rect(x0, x1, bz, bz + .16, '#3a3a3e'); h += `<rect x="${X(x0)}" y="${Z(cz + r)}" width="${((x1 - x0) * s).toFixed(1)}" height="${(2 * r * s).toFixed(1)}" rx="${(r * s * .9).toFixed(1)}" fill="${bc}" stroke="rgba(0,0,0,.45)"/>`; }
-    /* the cab, the hood */
-    const cr = Y.cr, cf = Y.cf, zr = Y.zr, z0 = zf + .24, ws = Y.co ? .3 : .42, wsB = Y.co ? zr - .75 : zf + .98 + (D.cls >= 7 ? .12 : 0);
-    if (!Y.co) { const hz = zf + (D.cls >= 7 ? 1.12 : D.cls >= 5 ? .98 : .88); h += poly([[cf, zf + .18], [XF - .12, zf + .18], [XF - .12, hz - .26], [XF - .34, hz], [cf, hz + .05]], D.col); }
-    h += poly([[cr + Y.slp, z0], [cf, z0], [cf, wsB], [cf - ws, zr], [cr + Y.slp, zr]], D.col); if (Y.slp) h += poly([[cr, z0], [cr + Y.slp + .02, z0], [cr + Y.slp + .02, zr], [cr + Y.slp * .6, Y.zs], [cr, Y.zs]], D.col);
-    h += poly([[cf - ws - .12, zr - .1], [Math.max(cr + Y.slp + .3, cf - Y.cd + .3), zr - .1], [Math.max(cr + Y.slp + .3, cf - Y.cd + .3), wsB + .22], [cf - ws - .0, wsB + .22]], '#2c4a64', 'rgba(0,0,0,.5)');
-    h += rect(cr + Y.slp, cf, z0 + .22, z0 + .32, st, 'none'); if (op.fairing && D.body === 'tractor') h += poly([[cf - ws - .3, zr], [cr + Y.slp, zr], [cr + Y.slp, Y.top]], tkMix(D.col, '#000000', .05)); if (op.lightbar) h += rect(cf - ws - .7, cf - ws - .5, zr, zr + .1, '#f2a020'); if (op.stacks && (D.body === 'tractor' || D.cls >= 7)) h += rect(cr - .17, cr - .07, zf + .3, zr + .35, '#d6d9dd');
-    h += rect(XF - .14, XF + .1, zf - .14, zf + .14, op.bull ? '#d6d9dd' : '#1c1c1f'); if (op.skirts && D.body !== 'dump') h += rect(Y.rear[Y.rear.length - 1] + R * 1.2, Y.AXF - R * 1.3, R * 1.15, zf - .02, tkMix(D.col, '#000000', .1));
-    Y.axles.forEach(x => { h += `<circle cx="${X(x)}" cy="${Z(R)}" r="${(R * s).toFixed(1)}" fill="#16161a" stroke="#000"/><circle cx="${X(x)}" cy="${Z(R)}" r="${(R * s * .55).toFixed(1)}" fill="#9aa0a6"/><circle cx="${X(x)}" cy="${Z(R)}" r="${(R * s * .18).toFixed(1)}" fill="#3a3e44"/>`; });
-    h += `<line x1="${X(0)}" x2="${X(Y.L)}" y1="${Z(0) - -14}" y2="${Z(0) - -14}" stroke="#93a1ad"/><text x="${X(Y.L / 2)}" y="${Hd - 4}" fill="#cfd8df" font-size="11" text-anchor="middle">${Y.L.toFixed(1)} m long · wheelbase ${Y.wb.toFixed(2)} m · ${(Y.top).toFixed(1)} m tall</text>`; return h + '</svg>'; }
-  /* ── the studio: the designs, the yard, the panel ── */
-  const TKS = { rv: 0, designs: [], next: 1, slot: 0, open: false, cur: null, built: false, msg: '' };
-  window.TKPARKED = [];
-  const tkSlot = i => [2830 + Math.floor(i / 6) * 18, 1075 + 6.5 * ((i % 6) + 1)];
-  const tkNew = () => tkFix({ id: null, name: 'My Truck', cls: 8, cab: 'conv', cabsz: 'sleeper', hood: 'long', cfg: '6x4', wb: 6.0, body: 'tractor', pw: 'dsl13', col: '#c8322a', col2: '#e8eaec', stripe: '#f2c230', text: '', o: { fairing: 1, skirts: 1, stacks: 1, flaps: 1, visor: 1, hiroof: 1 } });
-  TKS.cur = tkNew();
-  function tkReg(D) { tkFix(D); const t = tkType(D); t.tkv = ++TKS.rv; return t; }
-  function tkBtn(D) { const t = 'TK' + D.id, H = document.getElementById('hud') || document; if (document.querySelector('[data-type="' + t + '"]')) return; const M = document.querySelector('[data-type="SM"]') || document.querySelector('[data-type="TW"]'); if (!M) return; const b = document.createElement('button'); b.dataset.type = t; b.textContent = '🚚 ' + D.name; M.insertAdjacentElement('afterend', b); }
-  const TKL = { cls: 'Weight class', cab: 'Cab', cabsz: 'Cab size', hood: 'Hood', cfg: 'Axles', body: 'Body', pw: 'Powertrain' };
-  const tkLabel = { conv: 'Conventional (hood)', cabover: 'Cab-over-engine', day: 'Day cab', crew: 'Crew cab', sleeper: 'Sleeper cab', short: 'Short hood', long: 'Long hood', '4x2': '4×2 · single drive axle', '6x2': '6×2 · drive + lift tag', '6x4': '6×4 · tandem drive', '8x4': '8×4 · twin steer + tandem' };
-  function tkPanel(on) { const P = lhEl('tkm', lhCss + 'left:50%;top:44px;transform:translateX(-50%);width:min(860px,calc(100% - 16px));max-height:86%;overflow:auto'); if (!P) return; TKS.open = on; P.hidden = !on; if (!on) return; if (!P.dataset.ready) tkBuildUI(P); tkSync(); }
-  function tkBuildUI(P) { P.dataset.ready = 1; const o = (k, arr) => `<label style="display:block;margin:5px 0"><span style="color:#93a1ad;font-size:11px">${TKL[k]}</span><br><select data-k="${k}" style="width:100%"></select></label>`;
-    P.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">🎨 Truck Design Studio</b><span id="tkw" style="color:#93a1ad"></span><button data-tk="x">✕</button></div>
-<div style="display:grid;grid-template-columns:minmax(230px,1fr) minmax(280px,1.5fr);gap:14px;margin-top:8px">
-<div><label style="display:block;margin:5px 0"><span style="color:#93a1ad;font-size:11px">Name</span><br><input data-k="name" maxlength="28" style="width:100%"></label>${o('cls')}${o('cab')}${o('cabsz')}<div id="tkh">${o('hood')}</div>${o('cfg')}${o('body')}${o('pw')}
-<label style="display:block;margin:5px 0"><span style="color:#93a1ad;font-size:11px">Wheelbase <b id="tkwbv"></b></span><br><input type="range" data-k="wb" step=".05" style="width:100%"></label></div>
-<div><div id="tkv" style="border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.14)"></div><div id="tks" style="margin:8px 0;font-size:12px;line-height:1.55"></div>
-<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label style="font-size:11px;color:#93a1ad">Cab<br><input type="color" data-k="col"></label><label style="font-size:11px;color:#93a1ad">Body<br><input type="color" data-k="col2"></label><label style="font-size:11px;color:#93a1ad">Stripe<br><input type="color" data-k="stripe"></label><label style="font-size:11px;color:#93a1ad;flex:1">Lettering<br><input data-k="text" maxlength="24" placeholder="company name on the body" style="width:100%"></label></div>
-<div id="tko" style="margin:8px 0;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:12px"></div></div></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button data-tk="save">💾 Save design</button><button data-tk="new">＋ New truck</button><b id="tkp" style="margin-left:auto;align-self:center"></b></div><div id="tkn" style="color:#ffd24a;font-size:12px;min-height:16px"></div>
-<b>Your designs</b><div id="tkl" style="margin-top:4px"></div>
-<p style="color:#93a1ad;font-size:12px;margin:8px 0 0">Save a design, then <b>Build</b> it: the Truck Lab builds it, parks it in the yard and puts it in the Bus section. A built truck can't be changed — use <b>Copy to editor</b> to make a revised one. Tractors pull the 53 ft trailers (the kingpin goes over the fifth wheel).</p>`;
-    const opts = P.querySelector('#tko'); opts.innerHTML = Object.entries(TKO).map(([k, v]) => `<label data-ok="${k}"><input type="checkbox" data-o="${k}"> ${v[0]} <span style="color:#93a1ad">${money(v[1])}</span></label>`).join('');
-    P.addEventListener('input', e => { const t = e.target, D = TKS.cur; if (t.dataset.o) { D.o[t.dataset.o] = t.checked ? 1 : 0; } else if (t.dataset.k) { const k = t.dataset.k; D[k] = (k === 'cls' || k === 'wb') ? +t.value : t.value; } else return; tkFix(D); tkSync(t); });
-    P.addEventListener('change', e => { const t = e.target; if (t.dataset.k && t.tagName === 'SELECT') { const D = TKS.cur, k = t.dataset.k; D[k] = k === 'cls' ? +t.value : t.value; tkFix(D); tkSync(t); } });
-    P.addEventListener('click', e => { const b = e.target.closest('[data-tk]'); if (!b) return; const v = b.dataset.tk, i = +b.dataset.i; if (v === 'x') tkPanel(false); else if (v === 'save') tkSave(); else if (v === 'new') { TKS.cur = tkNew(); TKS.built = false; tkNote(''); tkSync(); } else if (v === 'copy') { const D = JSON.parse(JSON.stringify(TKS.designs[i])); D.id = null; D.built = 0; D.name = D.name.replace(/ \(copy\)$/, '') + ' (copy)'; TKS.cur = tkFix(D); tkNote('Copied into the editor — change it and save as a new design.'); tkSync(); } else if (v === 'edit') { TKS.cur = JSON.parse(JSON.stringify(TKS.designs[i])); TKS.editing = i; tkNote('Editing — save to update this design.'); tkSync(); } else if (v === 'build') tkBuild(i, false); else if (v === 'drive') tkBuild(i, true); else if (v === 'del') tkDel(i); }); }
-  const tkNote = m => { TKS.msg = m; const e = document.getElementById('tkn'); if (e) e.textContent = m; };
-  function tkSync(active) { const P = document.getElementById('tkm'); if (!P || P.hidden) return; const D = TKS.cur, A = tkAllow(D), Y = tkLay(D), S = tkStats(D); const set = (k, vals, lab) => { const el = P.querySelector(`select[data-k="${k}"]`); if (!el || el === active) return; const cur = String(D[k]); el.innerHTML = vals.map(v => `<option value="${v}"${String(v) === cur ? ' selected' : ''}>${lab(v)}</option>`).join(''); };
-    set('cls', [3, 4, 5, 6, 7, 8], v => TKC[v].n + ' · ' + TKC[v].gv); set('cab', ['conv', 'cabover'], v => tkLabel[v]); set('cabsz', A.cabsz, v => tkLabel[v]); set('hood', ['short', 'long'], v => tkLabel[v]); set('cfg', A.cfg, v => tkLabel[v]); set('body', A.body, v => TKB[v] + (TKBP[v] ? ' · ' + money(TKBP[v]) : '')); set('pw', A.pw, v => TKP[v].n + ' · ' + money(TKP[v].add));
-    P.querySelector('#tkh').style.display = D.cab === 'conv' ? '' : 'none'; P.querySelectorAll('[data-k]').forEach(el => { if (el === active || el.tagName === 'SELECT') return; const k = el.dataset.k; if (el.type === 'range') { el.min = Y.wbLo; el.max = Y.wbHi; el.value = D.wb; } else if (document.activeElement !== el) el.value = D[k] == null ? '' : D[k]; });
-    P.querySelector('#tkwbv').textContent = D.wb.toFixed(2) + ' m'; P.querySelectorAll('[data-o]').forEach(el => { const k = el.dataset.o, ok = k === 'hiroof' ? D.cabsz === 'sleeper' : k === 'fairing' ? D.body === 'tractor' : true; el.checked = !!D.o[k]; el.disabled = !ok; el.parentNode.style.opacity = ok ? 1 : .35; });
-    P.querySelector('#tkv').innerHTML = tkSVG(D); P.querySelector('#tkw').textContent = 'wallet ' + money(LIFE.cash); P.querySelector('#tkp').textContent = 'Price ' + money(S.price);
-    const T = TKP[D.pw]; P.querySelector('#tks').innerHTML = `<b>${money(S.price)}</b> · GVWR class: ${S.gv}${D.body === 'tractor' ? ' · pulls up to 80,000 lb' : ''}<br>${S.hp} hp (${S.kw} kW) · ${S.mass.toLocaleString('en-US')} kg empty · top speed ${S.mph} mph (governed) · acceleration ${S.acc.toFixed(1)} m/s²<br>${T.ev ? `battery ${T.pack} kWh · about ${S.rng} mi range` : `${S.gal} gal tank · ${S.mpg.toFixed(1)} mpg · about ${S.rng} mi range`}<br>${S.n} axles · ${Y.L.toFixed(1)} × ${Y.W.toFixed(2)} × ${S.H.toFixed(1)} m` + (D.body !== 'tractor' && D.body !== 'chassis' ? ` · body ${Y.bl.toFixed(1)} m long` : '');
-    const L = P.querySelector('#tkl'); L.innerHTML = TKS.designs.length ? TKS.designs.map((d, i) => { const s = tkStats(d); return `<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)"><span style="width:14px;height:14px;border-radius:3px;background:${d.col};border:2px solid ${d.col2}"></span><span style="flex:1"><b>${d.name}</b><br><small style="color:#93a1ad">${TKC[d.cls].n.split(' · ')[0]} · ${TKB[d.body]} · ${d.cfg} · ${s.hp} hp · ${money(s.price)}</small></span>${d.built ? '<b style="color:#3ad07a">✔ built</b><button data-tk="drive" data-i="' + i + '">Drive</button><button data-tk="copy" data-i="' + i + '">Copy to editor</button>' : `<button data-tk="edit" data-i="${i}">Edit</button><button data-tk="build" data-i="${i}">Build · ${money(s.price)}</button><button data-tk="drive" data-i="${i}">Build &amp; drive</button>`}<button data-tk="del" data-i="${i}">🗑</button></div>`; }).join('') : '<small style="color:#93a1ad">Nothing saved yet.</small>'; }
-  function tkSave() { const D = JSON.parse(JSON.stringify(TKS.cur)); tkFix(D); if (TKS.editing != null && TKS.designs[TKS.editing] && !TKS.designs[TKS.editing].built) { D.id = TKS.designs[TKS.editing].id; TKS.designs[TKS.editing] = D; } else { D.id = TKS.next++; TKS.designs.push(D); } TKS.editing = null; tkReg(D); TKS.cur = JSON.parse(JSON.stringify(D)); TKS.cur.id = null; tkNote('💾 Saved “' + D.name + '”. Build it from the list below.'); tkSync(); }
-  function tkBuild(i, drive) { const D = TKS.designs[i]; if (!D) return; tkReg(D); if (!D.built) { const S = tkStats(D); if (!spend(S.price, 'Truck: ' + D.name)) return; D.built = 1; D.slot = TKS.slot++; const q = tkSlot(D.slot); TKPARKED.push({ x: q[0], y: q[1], h: 0, type: 'TK' + D.id }); tkBtn(D); say('🚚 The Truck Lab built your ' + D.name + ' — it is in the yard, and in the Bus section.'); }
-    tkSync(); if (drive) { tkPanel(false); try { if (WALK.on) setWalk(false); if (!driving) setDrive(true); setType('TK' + D.id); } catch (e) { console.warn(e); say('🚚 Pick “' + D.name + '” in the Bus section.'); } } }
-  function tkDel(i) { const D = TKS.designs[i]; if (!D) return; if (DRV.type === 'TK' + D.id) { tkNote('Get out of it first.'); return; } if (D.built) { const k = TKPARKED.findIndex(p => p.type === 'TK' + D.id); if (k >= 0) TKPARKED.splice(k, 1); const b = document.querySelector('[data-type="TK' + D.id + '"]'); if (b) b.remove(); } TKS.designs.splice(i, 1); tkNote('Deleted.'); tkSync(); }
-  /* the lab's counter, and the Bus section */
-  { const t0 = tlPanel; tlPanel = function (on) { t0(on); const P = document.getElementById('tlm'); if (!on || !P) return; const d = document.createElement('div'); d.style.cssText = 'margin:8px 0;padding:8px;border:1px solid rgba(255,255,255,.14);border-radius:10px';
-      d.innerHTML = '<b>🎨 Truck Design Studio</b><br><small style="color:#93a1ad">Design your own truck — Class 3 to Class 8, any cab, axles, body and powertrain — then build it and drive it out of the yard.</small><br><button data-tl="studio" style="margin-top:6px">Open the studio</button>'; P.insertBefore(d, P.children[1]); }; }
-  { const t1 = tlBuy; tlBuy = function (id) { if (id !== 'studio') return t1(id); tlPanel(false); tkPanel(true); }; }
-  { const M = document.querySelector('[data-type="SM"]') || document.querySelector('[data-type="TW"]'); if (M) { const b = document.createElement('button'); b.id = 'tkb'; b.textContent = '🎨 Truck Studio'; b.onclick = () => tkPanel(!TKS.open); M.insertAdjacentElement('afterend', b); } }
-  /* kept with your save */
-  const tkSnap = () => ({ next: TKS.next, slot: TKS.slot, designs: TKS.designs.map(d => Object.assign({}, d)), cur: TKS.cur });
-  function tkLoad(S) { if (!S || !Array.isArray(S.designs)) throw new Error('truck studio: not a save'); TKS.next = +S.next > 0 ? +S.next : 1; TKS.slot = +S.slot > 0 ? +S.slot : 0; TKS.designs = []; TKPARKED.length = 0;
-    S.designs.forEach(d => { if (!d || !(d.id > 0)) return; try { tkFix(d); TKS.designs.push(d); TKS.next = Math.max(TKS.next, d.id + 1); tkReg(d); if (d.built) { const q = tkSlot(d.slot || 0); TKPARKED.push({ x: q[0], y: q[1], h: 0, type: 'TK' + d.id }); tkBtn(d); } } catch (e) { console.warn('truck studio: skipped a design', e); } });
-    if (S.cur) try { TKS.cur = tkFix(S.cur); } catch (e) { } }
-  SAVE.parts.trucklab = [tkSnap, tkLoad];
-  try { const raw = localStorage.getItem(SAVE.key('trucklab')); if (raw) tkLoad(JSON.parse(raw)); SAVE.last.trucklab = JSON.stringify(tkSnap()); } catch (e) { console.warn('truck studio: no saved designs', e); }
-  setInterval(() => { if (TKS.open) { const w = document.getElementById('tkw'); if (w) w.textContent = 'wallet ' + money(LIFE.cash); } }, 1500);
 
 
   /* ════════ THE LOGBOOK, THE TRUCK STOPS, AND KEEPING THE LOAD ════════
@@ -35431,69 +35222,101 @@ ${d.sz && d.sz.length > 1 ? `<small>Size</small><div class="row">${d.sz.map(s =>
 })();
 
 /* ── LAKEPORT STREETCAR ───────────────────────────────────────────────────────────────────────────────────────
-   Two lines of street railway in Lakeport's own streets, one cream-and-teal car on each, shuttling end to end and dwelling at every stop:
-   LINE 1 · LAKE BLVD: Lakeshore Ave — Pine Ave — Cedar Ave — Bay Ave — the Lakefront.   LINE 2 · BAY AVE: the Gallery — Lakeport Center (change here) — Hill St — Tech Park.
-   Rails laid flush in the road, poles and wire overhead, a shelter at each stop. Walk up to a shelter, press E, pick where you're going, and ride. ── */
+   Street-running cars that obey the road. Each car keeps to its own lane (right-hand traffic, the kerb lane), stops at the red lights, holds behind any car, person or truck in its lane, and
+   never leaves the street grid: LINE 1 · LAKE BLVD (Lakeshore Ave to Bay Ave), LINE 2 · BAY AVE (the Gallery on its own right-of-way, then down Bay Ave to Hill St), LINE 3 · HELIX QUARTER
+   (its own reserved track at y=60). A shelter on each kerb at every stop; walk up, press E, pick where you are going. ── */
 (function () {
   'use strict';
   const warn = (...a) => { try { console.error('[streetcar]', ...a); } catch (e) { } };
   try {
-    if (typeof CITY === 'undefined' || typeof LAKE === 'undefined' || typeof blueStep !== 'function' || typeof blueThings !== 'function' || typeof blueSpot !== 'function' || typeof stripFaces !== 'function' || typeof BLUE === 'undefined') return;
-    const AH = CITY.AH, AS = CITY.AS, SIDE = AH + AS * .5, teal = '#0f7a78', cream = '#f2ecdc';
+    if (typeof CITY === 'undefined' || typeof LAKE === 'undefined' || typeof blueStep !== 'function' || typeof blueThings !== 'function' || typeof blueSpot !== 'function' || typeof flatFace !== 'function' || typeof BLUE === 'undefined') return;
+    const AH = CITY.AH, AS = CITY.AS, teal = '#0f7a78', cream = '#f2ecdc', ROAD = { a: AH - 1.9, p: AH + AS / 2, pole: AH + .9 }, OWN = { a: 1.9, p: 5.3, pole: 4.2 };
     const SC = window.SC = { vmax: 11, acc: .9, dec: 1.0, dwell: 14, lines: [], on: true };
-    /* a line: o the start, d the unit direction, len; stops [name, s] */
-    const mkLine = (id, nm, o, d, len, stops, side) => { const L = { id, nm, o, d, len, side, S: [], trains: [] }; L.at = (s, lat) => [o[0] + d[0] * s - d[1] * (lat || 0), o[1] + d[1] * s + d[0] * (lat || 0)];
-      stops.forEach(([n, s]) => { const door = L.at(s, side * SIDE); L.S.push({ n, s, door, tr: !!/change/i.test(n) }); });
-      L.S.forEach(S => { S.n = S.n.replace(/ \(change\)/, ''); }); const mid = (L.S.length - 1) >> 1; L.trains.push({ s: L.S[0].s, dir: 1, v: 0, a: 0, si: 0, at: 0, dw: 4 }); L.trains.push({ s: L.S[L.S.length - 1].s, dir: -1, v: 0, a: 0, si: L.S.length - 1, at: L.S.length - 1, dw: 9 }); SC.lines.push(L); return L; };
-    mkLine(0, 'Line 1 · Lake Blvd', [2545, 480], [1, 0], 755, [['Lakeshore Ave', 85], ['Pine Ave', 255], ['Cedar Ave', 435], ['Bay Ave (change)', 600], ['Lakefront', 745]], -1);
-    mkLine(1, 'Line 2 · Bay Ave', [3140, 60], [0, 1], 900, [['The Gallery', 70], ['Lakeport Center (change)', 420], ['Hill St', 680], ['Tech Park', 820]], 1);
-    mkLine(2, 'Line 3 · Helix Quarter', [2615, 60], [1, 0], 505, [['Heron Central', 40], ['Helix Plaza', 170], ['Market Row', 300], ['Heron Park', 470]], -1);
-    /* the stop's own x/y for the platform: the shelter stands at lat side*(SIDE+.6) away from the stop's s plus 24 m so it's mid-block */
-    SC.lines.forEach(L => L.S.forEach(S => { S.s += L.S.length ? 0 : 0; }));
-    /* ── the street itself: rails, track bed, poles, wire, shelters (built in 120 m pieces) ── */
-    SC.lines.forEach(L => { const P = [L.at(0, 0), L.at(L.len, 0)];
-      stripFaces(P, -1.05, 1.05, '#6a6a70', .125); [-.72, .72].forEach(r => { stripFaces(P, r - .045, r + .045, '#8a8e94', .135); }); for (let s = 4; s < L.len - 2; s += 3) { const a = L.at(s, -1.0), b = L.at(s, 1.0), c = L.at(s + .4, 1.0), d = L.at(s + .4, -1.0); flatFace([[a[0], a[1], .13], [b[0], b[1], .13], [c[0], c[1], .13], [d[0], d[1], .13]], '#4a4640'); }
+    const sm = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+    /* a line: o the start, d the unit direction, len; segs: [[s_end, {a,p,pole}], ...] (the lane the cars keep to, where the shelters stand, where the poles stand); stops [name, s] */
+    const mkLine = (id, nm, o, d, len, segs, stops) => { const L = { id, nm, o, d, len, segs, S: [], trains: [] };
+      L.at = (s, lat) => [o[0] + d[0] * s - d[1] * (lat || 0), o[1] + d[1] * s + d[0] * (lat || 0)];
+      L.v = (k, s) => { let v = segs[0][1][k]; for (let i = 0; i < segs.length - 1; i++) v += (segs[i + 1][1][k] - segs[i][1][k]) * sm((s - (segs[i][0] - 8)) / 16); return v; };
+      stops.forEach(([n, s]) => { const tr = /change/i.test(n); L.S.push({ n: n.replace(/ \(change\)/, ''), s, tr, dd: { 1: L.at(s, L.v('p', s)), '-1': L.at(s, -L.v('p', s)) } }); L.S.forEach(S => { S.door = S.dd[1]; }); });
+      const e = L.S.length - 1, T0 = { s: L.S[0].s, dir: 1, v: 0, a: 0, si: 0, at: 0, dw: 4 }, T1 = { s: L.S[e].s, dir: -1, v: 0, a: 0, si: e, at: e, dw: 9 };
+      [T0, T1].forEach(T => { T.lat = T.dir * L.v('a', T.s); L.trains.push(T); }); SC.lines.push(L); return L; };
+    mkLine(0, 'Line 1 · Lake Blvd', [2600, 480], [1, 0], 540, [[540, ROAD]], [['Lakeshore Ave', 25], ['Pine Ave', 199], ['Cedar Ave', 379], ['Bay Ave (change)', 521]]);
+    mkLine(1, 'Line 2 · Bay Ave', [3140, 60], [0, 1], 640, [[300, OWN], [640, ROAD]], [['The Gallery', 70], ['Water St', 280], ['Lakeport Center (change)', 445], ['Park St', 560], ['Hill St', 640]]);
+    mkLine(2, 'Line 3 · Helix Quarter', [2615, 60], [1, 0], 505, [[505, OWN]], [['Heron Central', 40], ['Helix Plaza', 170], ['Market Row', 300], ['Heron Park', 470]]);
+    /* ── the track: a bed and two rails in each direction's lane, ties, poles and wire (built in 120 m pieces) ── */
+    const cuts = L => { const c = new Set([0, L.len]); for (let i = 0; i < L.segs.length - 1; i++) { const b = L.segs[i][0]; for (let k = -8; k <= 8; k += 2) c.add(b + k); } return [...c].filter(v => v >= 0 && v <= L.len).sort((a, b) => a - b); };
+    const quad = (L, s0, s1, l0, l1, sd, col, z) => { const A = L.at(s0, sd * l0.a0), B = L.at(s1, sd * l0.a1); void B; };
+    SC.lines.forEach(L => { const CS = cuts(L);
+      [1, -1].forEach(sd => { for (let i = 0; i < CS.length - 1; i++) { const s0 = CS[i], s1 = CS[i + 1], a0 = L.v('a', s0), a1 = L.v('a', s1);
+          const strip = (o0, o1, col, z) => flatFace([[...L.at(s0, sd * (a0 + o0)), z], [...L.at(s1, sd * (a1 + o0)), z], [...L.at(s1, sd * (a1 + o1)), z], [...L.at(s0, sd * (a0 + o1)), z]], col);
+          strip(-1.05, 1.05, '#6a6a70', .125); strip(-.765, -.675, '#8a8e94', .135); strip(.675, .765, '#8a8e94', .135); }
+        for (let s = 4; s < L.len - 2; s += 4.5) { const a = L.v('a', s); flatFace([[...L.at(s, sd * (a - 1)), .13], [...L.at(s, sd * (a + 1)), .13], [...L.at(s + .4, sd * (a + 1)), .13], [...L.at(s + .4, sd * (a - 1)), .13]], '#4a4640'); } });
       for (let s0 = 0; s0 < L.len; s0 += 120) { const s1 = Math.min(L.len, s0 + 120), m = L.at((s0 + s1) / 2, 0), O = new Obj(), loc = (s, lat, z) => { const q = L.at(s, lat); return [q[0] - m[0], q[1] - m[1], z]; };
-        for (let s = Math.ceil(s0 / 30) * 30 + 10; s < s1; s += 30) { const [x, y] = loc(s, -L.side * 0 + (AH + .9), 0), a = loc(s, AH + .9, 5.4), b = loc(s, 0, 5.4); O.cyl(x, y, .11, 0, 5.6, '#7a7e84', { n: 6 }); O.face([[a[0], a[1], 5.3], [b[0], b[1], 5.3], [b[0], b[1], 5.4], [a[0], a[1], 5.4]], '#7a7e84'); }
-        O.face([loc(s0, -.03, 5.3), loc(s1, -.03, 5.3), loc(s1, .03, 5.34), loc(s0, .03, 5.34)], '#2a2a2e');
+        for (let s = Math.ceil(s0 / 30) * 30 + 10; s < s1; s += 30) [1, -1].forEach(sd => { const pl = sd * L.v('pole', s), la = sd * L.v('a', s), [x, y] = loc(s, pl, 0), a = loc(s, pl, 5.4), b = loc(s, la, 5.4); O.cyl(x, y, .11, 0, 5.6, '#7a7e84', { n: 6 }); O.box(Math.min(a[0], b[0]) - .05, Math.max(a[0], b[0]) + .05, Math.min(a[1], b[1]) - .05, Math.max(a[1], b[1]) + .05, 5.3, 5.4, '#7a7e84'); });
+        [1, -1].forEach(sd => { for (let s = s0; s < s1 - .01; s += 8) { const t = Math.min(s1, s + 8), a0 = L.v('a', s), a1 = L.v('a', t); O.face([loc(s, sd * a0 - .03, 5.3), loc(t, sd * a1 - .03, 5.3), loc(t, sd * a1 + .03, 5.34), loc(s, sd * a0 + .03, 5.34)], '#2a2a2e'); } });
         PLACES.push({ O, x: m[0], y: m[1], r: 70 }); }
-      L.S.forEach((S, i) => { const O = new Obj(), c = L.at(S.s + 22, L.side * (SIDE + .2)), q = L.at(S.s + 22, L.side * (SIDE + .2)), loc = (s, lat, z) => { const p = L.at(s, lat); return [p[0] - c[0], p[1] - c[1], z]; }, bx = (s0, s1, l0, l1, z0, z1, col, o) => { const A = loc(s0, l0, 0), B = loc(s1, l1, 0); O.box(Math.min(A[0], B[0]), Math.max(A[0], B[0]), Math.min(A[1], B[1]), Math.max(A[1], B[1]), z0, z1, col, o); };
-        bx(-4, 4, -1.1 * L.side, 1.1 * L.side, 0, .14, '#c8c4bc', { top: '#d8d4cc' }); [-3.6, 3.6].forEach(s => [-.9, .9].forEach(l => { const p = loc(s, l, 0); O.cyl(p[0], p[1], .06, 0, 2.7, '#5a6068', { n: 5 }); })); bx(-4.2, 4.2, -1.2, 1.2, 2.7, 2.85, teal, { top: '#e8eef0' }); bx(-3.6, 3.6, L.side * .85 - .05, L.side * .85 + .05, .5, 2.6, '#bcdcd8', { a: .45 }); bx(-2.4, 1.0, L.side * .5 - .2, L.side * .5 + .2, .5, .58, '#7a5a3a'); bx(-4, 4, -L.side * 1.0 - .08, -L.side * 1.0 + .08, 0, .3, '#f2c230');
-        const t = loc(0, -.2 * L.side, 3.2); O.text(t[0], t[1], 3.0, '🚋 ' + S.n.toUpperCase(), { size: .26, col: '#ffffff', bg: teal }); const t2 = loc(0, -.2 * L.side, 3.2); O.text(t2[0], t2[1], 2.5, L.nm, { size: .17, col: '#d8f0ee', bg: '#0b4a48' });
-        S.door = L.at(S.s + 22, L.side * (SIDE + .2)); S.dr = L.at(S.s + 22, 0);
-        PLACES.push({ O, x: c[0], y: c[1], r: 14 }); }); });
-    /* ── the car ── */
-    const CAR = (() => { const O = new Obj(), Ln = 13.4, W = 2.3, H = 3.3, glass = '#24343e';
-      O.box(-Ln / 2, Ln / 2, -W / 2, W / 2, .4, 1.15, teal, { top: teal }); O.box(-Ln / 2, Ln / 2, -W / 2, W / 2, 1.15, H, cream, { top: '#e8e4d8' }); O.box(-Ln / 2 + .4, Ln / 2 - .4, -W / 2 + .2, W / 2 - .2, 0, .4, '#2a2a2e'); O.box(-Ln / 2, Ln / 2, -W / 2 - .01, W / 2 + .01, 1.15, 1.3, teal, { noTop: 1 });
-      [-1, 1].forEach(sd => { const y = sd * (W / 2 + .012); for (let x = -Ln / 2 + .8; x < Ln / 2 - 1; x += 1.7) O.face([[x, y, 1.45], [x + 1.45, y, 1.45], [x + 1.45, y, 2.85], [x, y, 2.85]], glass, { n: [0, sd], glow: '#f2e8b8' }); [-3.2, 3.2].forEach(x => O.face([[x - .55, y * 1.001, .5], [x + .55, y * 1.001, .5], [x + .55, y * 1.001, 2.9], [x - .55, y * 1.001, 2.9]], '#0a5a58', { n: [0, sd], bias: .2 })); O.text(0, y * 1.002, .8, 'LAKEPORT STREETCAR', { size: .24, col: '#ffffff', face: 'y', n: [0, sd] }); });
-      [-1, 1].forEach(e => { const x = e * (Ln / 2 + .012); O.face([[x, -.95, 1.45], [x, .95, 1.45], [x, .95, 2.9], [x, -.95, 2.9]], glass, { n: [e, 0], glow: '#f2e8b8' }); [-.8, .8].forEach(y => O.face([[x, y - .13, .6], [x, y + .13, .6], [x, y + .13, .8], [x, y - .13, .8]], '#fff4d8', { n: [e, 0], glow: '#fffbe8' })); O.face([[x * 1.001, -.7, 2.95], [x * 1.001, .7, 2.95], [x * 1.001, .7, 3.2], [x * 1.001, -.7, 3.2]], '#101014', { n: [e, 0], glow: '#ffb020' }); });
-      O.box(-1.2, 1.2, -.7, .7, H, H + .15, '#7a7e84'); O.box(-.05, .05, -.5, .5, H + .15, H + 2.0, '#7a7e84'); O.box(-.6, .6, -.04, .04, H + 2.0, H + 2.06, '#2a2a2e'); return O; })();
+      /* a shelter on each kerb at every stop, right where the car halts */
+      L.S.forEach(S => [1, -1].forEach(sd => { const O = new Obj(), pl = L.v('p', S.s), c = L.at(S.s, sd * pl), loc = (s, lat, z) => { const p = L.at(S.s + s, sd * pl + lat); return [p[0] - c[0], p[1] - c[1], z]; }, bx = (s0, s1, l0, l1, z0, z1, col, o) => { const A = loc(s0, l0, 0), B = loc(s1, l1, 0); O.box(Math.min(A[0], B[0]), Math.max(A[0], B[0]), Math.min(A[1], B[1]), Math.max(A[1], B[1]), z0, z1, col, o); };
+        bx(-4.5, 4.5, -1.5 * sd, 1.5 * sd, 0, .14, '#c8c4bc', { top: '#d8d4cc' }); [-3.6, 3.6].forEach(s => [-.9, .9].forEach(l => { const p = loc(s, l, 0); O.cyl(p[0], p[1], .06, 0, 2.7, '#5a6068', { n: 5 }); })); bx(-4.2, 4.2, -1.2, 1.2, 2.7, 2.85, teal, { top: '#e8eef0' }); bx(-3.6, 3.6, sd * .85 - .05, sd * .85 + .05, .5, 2.6, '#bcdcd8', { a: .45 }); bx(-2.4, 1.0, sd * .5 - .2, sd * .5 + .2, .5, .58, '#7a5a3a'); bx(-4.5, 4.5, -sd * 1.3 - .08, -sd * 1.3 + .08, 0, .16, '#f2c230');
+        const t = loc(0, -.2 * sd, 3.2); O.text(t[0], t[1], 3.0, '🚋 ' + S.n.toUpperCase(), { size: .26, col: '#ffffff', bg: teal }); O.text(t[0], t[1], 2.5, L.nm, { size: .17, col: '#d8f0ee', bg: '#0b4a48' });
+        PLACES.push({ O, x: c[0], y: c[1], r: 14 }); }));
+    });
+    /* ── the car: a low-floor two-section tram — skirt and bogies with wheels, teal waist band, doors and windows, a sloped nose with lamps and a destination blind, roof gear and a pantograph ── */
+    const CAR = (() => { const O = new Obj(), Ln = 13.4, W = 2.3, H = 3.3, glass = '#24343e', dark = '#2a2a2e', hw = W / 2, nose = 1.1;
+      O.box(-Ln / 2 + .3, Ln / 2 - .3, -hw + .16, hw - .16, .32, 1.15, '#1c2b2c', { top: teal });                                    // skirt and underframe
+      O.box(-Ln / 2, Ln / 2, -hw, hw, .55, 1.25, teal, { top: teal });                                                              // waist: the teal band
+      O.box(-Ln / 2, Ln / 2, -hw, hw, 1.25, H - .25, cream, { top: cream });                                                        // windows band
+      O.box(-Ln / 2 + nose, Ln / 2 - nose, -hw + .1, hw - .1, H - .25, H, cream, { top: '#e8e4d8' });                              // the roof, narrower than the walls
+      O.box(-Ln / 2 + .2, -Ln / 2 + nose, -hw + .25, hw - .25, H - .25, H - .1, cream, { top: '#e8e4d8' }); O.box(Ln / 2 - nose, Ln / 2 - .2, -hw + .25, hw - .25, H - .25, H - .1, cream, { top: '#e8e4d8' });   // sloped ends
+      O.box(-1.9, 1.9, -.6, .6, H, H + .3, '#8a8e94'); O.box(-5.2, -3.4, -.55, .55, H, H + .22, '#8a8e94'); O.box(3.4, 5.2, -.55, .55, H, H + .22, '#8a8e94');   // roof air units
+      /* the articulation: a bellows band mid-car */
+      O.box(-.45, .45, -hw + .08, hw - .08, .6, H - .3, '#1c1c20', { top: '#1c1c20' });
+      /* pantograph */
+      [[-.9, 0], [.9, 0]].forEach(([x]) => O.box(x - .03, x + .03, -.5, -.46, H + .3, H + 1.6, '#3a3a40')); O.box(-.9, .9, -.55, .55, H + 1.6, H + 1.66, '#2a2a2e'); O.box(-.05, .05, -.5, .5, H + 1.62, H + 1.7, '#e0b040');
+      [-1, 1].forEach(sd => { const y = sd * (hw + .012), n = [0, sd];
+        for (let x0 = -Ln / 2 + 1; x0 < Ln / 2 - .8; x0 += 1.6) { if (Math.abs(x0 + .75) < 1.1) continue; const doorHere = [-4.6, 3.2].some(dx => x0 > dx - .5 && x0 < dx + 1.8); if (doorHere) continue; O.face([[x0, y, 1.5], [x0 + 1.35, y, 1.5], [x0 + 1.35, y, 2.8], [x0, y, 2.8]], glass, { n, glow: '#f2e8b8' }); }
+        [-4.6, 3.2].forEach(dx => { O.face([[dx, y * 1.001, .45], [dx + 1.7, y * 1.001, .45], [dx + 1.7, y * 1.001, 2.9], [dx, y * 1.001, 2.9]], '#0a5a58', { n, bias: .2 }); [0, .85].forEach(o => O.face([[dx + .08 + o, y * 1.002, 1.2], [dx + .77 + o, y * 1.002, 1.2], [dx + .77 + o, y * 1.002, 2.75], [dx + .08 + o, y * 1.002, 2.75]], glass, { n, glow: '#f2e8b8', bias: .3 })); O.face([[dx - .05, y * 1.003, .3], [dx + 1.75, y * 1.003, .3], [dx + 1.75, y * 1.003, .45], [dx - .05, y * 1.003, .45]], '#f2c230', { n }); });   // double doors with a yellow step edge
+        O.text(-1.7, y * 1.002, .95, 'LAKEPORT STREETCAR', { size: .22, col: '#ffffff', face: 'y', n });
+        [-4.2, -3.3, 3.3, 4.2].forEach(x => { const pts = []; for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; pts.push([x + Math.cos(a) * .36, (hw - .02) * sd, .38 + Math.sin(a) * .36]); } O.face(pts, '#17171b', { n, bias: .4 }); const h = []; for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; h.push([x + Math.cos(a) * .14, (hw - .02) * sd * 1.002, .38 + Math.sin(a) * .14]); } O.face(h, '#9a9ea4', { n, bias: .5 }); });   // wheels
+      });
+      [-3.75, 3.75].forEach(x => O.box(x - .8, x + .8, -hw + .3, hw - .3, .25, .5, '#2a2a2e'));                                       // bogie frames
+      [-1, 1].forEach(e => { const x = e * (Ln / 2 + .012), xn = e * (Ln / 2 - nose * .5);
+        O.face([[x, -hw + .12, 1.4], [x, hw - .12, 1.4], [x, hw - .12, H - .35], [x, -hw + .12, H - .35]], glass, { n: [e, 0], glow: '#f2e8b8' });                          // the cab glass
+        O.face([[x * 1.001, -.9, H - .33], [x * 1.001, .9, H - .33], [x * 1.001, .9, H - .1], [x * 1.001, -.9, H - .1]], '#101014', { n: [e, 0], glow: '#ffb020' });    // the destination blind
+        O.text(x * 1.002, 0, H - .22, 'LAKEPORT', { size: .14, col: '#ffb020', face: 'x', n: [e, 0] });
+        [-.8, .8].forEach(y => { O.face([[x * 1.001, y - .16, .75], [x * 1.001, y + .16, .75], [x * 1.001, y + .16, .98], [x * 1.001, y - .16, .98]], '#fff4d8', { n: [e, 0], glow: '#fffbe8' }); O.face([[x * 1.001, y - .1, 1.0], [x * 1.001, y + .1, 1.0], [x * 1.001, y + .1, 1.1], [x * 1.001, y - .1, 1.1]], '#ff2a1a', { n: [e, 0], glow: '#ff5a40' }); });   // headlamps and tail lamps
+        O.box(e * (Ln / 2 + .1) - .1, e * (Ln / 2 + .1) + .1, -hw + .1, hw - .1, .38, .6, '#3a3a40');                                                                       // the bumper
+        O.box(xn - .02, xn + .02, -hw + .1, hw - .1, .55, 1.25, teal);
+      });
+      return O; })();
     const nextDir = (L, T) => (T.si + T.dir < 0 || T.si + T.dir >= L.S.length) ? -T.dir : T.dir;
-    /* the rules of the road: stop short of a red light, and never run into anything on the rails — a car crossing or stopped in the track, a pedestrian, the player's own car */
-    SC.limit = (L, T) => { const nz = L.at(T.s + T.dir * 7.4, 0), dx = L.d[0] * T.dir, dy = L.d[1] * T.dir; let w = 1e9;
+    /* the rules of the road: stop short of a red light, hold behind anything in the lane — a car, a truck, a person, your own car, the car ahead on this line — and keep to the lane */
+    SC.limit = (L, T) => { const dx = L.d[0] * T.dir, dy = L.d[1] * T.dir, nz = L.at(T.s + T.dir * 7.4, T.lat); let w = 1e9;
       try { if (typeof citySignalWant === 'function') w = Math.min(w, citySignalWant(nz[0], nz[1], dx, dy)); } catch (e) { }
-      const chk = (x, y, spd) => { const rx = x - nz[0], ry = y - nz[1], ahead = rx * dx + ry * dy, lat = Math.abs(rx * dy - ry * dx); if (ahead < -2 || ahead > 34 || lat > 1.7) return; w = Math.min(w, Math.max(0, (ahead - 5) * .5)); };
+      const chk = (x, y) => { const rx = x - nz[0], ry = y - nz[1], ahead = rx * dx + ry * dy, lat = Math.abs(rx * dy - ry * dx); if (ahead < -2 || ahead > 34 || lat > 2.0) return; w = Math.min(w, Math.max(0, (ahead - 5) * .5)); };
       try { if (typeof CARS !== 'undefined') CARS.forEach(c => { if (c && c.x != null && !c.hide) chk(c.x, c.y); }); if (typeof DRV !== 'undefined' && typeof driving !== 'undefined' && driving) chk(DRV.x, DRV.y); if (typeof WALK !== 'undefined' && WALK.on && !WALK.inBus && !BLUE.ride) chk(WALK.x, WALK.y); } catch (e) { }
-      const other = L.trains.find(o => o !== T && (o.s - T.s) * T.dir > 0 && (o.s - T.s) * T.dir < 36); if (other) w = Math.min(w, Math.max(0, ((other.s - T.s) * T.dir - 20) * .4));   /* the car ahead on the same line */
+      const other = L.trains.find(o => o !== T && o.dir === T.dir && (o.s - T.s) * T.dir > 0 && (o.s - T.s) * T.dir < 36); if (other) w = Math.min(w, Math.max(0, ((other.s - T.s) * T.dir - 20) * .4));
       return w; };
     function step(dt) { SC.lines.forEach(L => L.trains.forEach(T => { const v0 = T.v;
+      const nd = nextDir(L, T), flip = T.dw > 0 && T.dw < 4.5 && nd !== T.dir, tgt0 = (flip ? nd : T.dir) * L.v('a', T.s); T.lat += Math.max(-5 * dt, Math.min(5 * dt, tgt0 - T.lat));
       if (T.dw > 0) { T.dw -= dt; T.v = 0; T.a = 0; if (T.dw <= 0) { T.dir = nextDir(L, T); T.si += T.dir; T.at = null; } return; }
       const tgt = L.S[T.si].s, d = (tgt - T.s) * T.dir, lim = SC.limit(L, T), want = Math.min(SC.vmax, Math.sqrt(2 * SC.dec * Math.max(0, d - .3)), lim);
       T.v = T.v < want ? Math.min(want, T.v + SC.acc * dt) : Math.max(want, T.v - (lim < 1e8 ? 4.2 : 2.2) * dt); T.lim = lim < 1e8 ? lim : null; T.s += T.v * dt * T.dir; T.a = dt > 0 ? (T.v - v0) / dt : 0; if (d < .4 && T.v < .3) { T.s = tgt; T.v = 0; T.dw = SC.dwell; T.at = T.si; } }));
       const R = BLUE.ride; if (!R || !R.sc) return; const L = SC.lines[R.line];
       if (!R.on) { const T = L.trains.find(T => T.at === R.from && T.dw > 0 && (T.si === R.from) && nextDir(L, T) === Math.sign(L.S[R.to].s - L.S[R.from].s)); if (T) { R.on = T; say(`🚋 The streetcar rings in to ${L.S[R.from].n} — you step aboard.`); } return; }
-      const T = R.on, c = L.at(T.s, 0); WALK.x = c[0]; WALK.y = c[1]; WALK.z = .45; WALK.face = Math.atan2(L.d[1] * T.dir, L.d[0] * T.dir);
-      if (T.at === R.to) { const S = L.S[R.to]; BLUE.ride = null; WALK.x = S.door[0]; WALK.y = S.door[1]; WALK.z = 0; say(`🚋 ${S.n} — you step off the streetcar.`); try { walkHud(); } catch (e) { } } }
-    const things = () => { const out = []; SC.lines.forEach(L => L.trains.forEach(T => { const c = L.at(T.s, 0); out.push([CAR, c[0], c[1], Math.atan2(L.d[1] * T.dir, L.d[0] * T.dir), .14]); })); return out; };
-    const spot = () => { if (!WALK.on || WALK.inBus || BLUE.ride) return null; for (const L of SC.lines) for (let i = 0; i < L.S.length; i++) { const S = L.S[i]; if (Math.hypot(WALK.x - S.door[0], WALK.y - S.door[1]) < 7) return { i, sc: 1, line: L.id, t: `🚋 ${L.nm} · ${S.n} — press E to choose where you are going.` }; } return null; };
-    const open = sp => { const el = document.getElementById('wshop'); if (!el) return; el.hidden = false; const L = SC.lines[sp.line], S = L.S[sp.i];
-      el.innerHTML = `<div style="border:1px solid #0f7a78;border-radius:8px;padding:8px;background:#0a1e1e"><b>🚋 ${L.nm} · ${S.n}</b><div style="color:#9ac8c4;font-size:12px;margin:4px 0">Where to? You board the next car that way.${S.tr ? ' <i>Change here for the other line.</i>' : ''}</div>` + L.S.map((T, j) => j === sp.i ? '' : `<button onclick="scGo(${sp.line},${sp.i},${j})" style="margin:2px;padding:3px 7px;font-size:12px;border-radius:6px;border:1px solid #0f7a78;background:#0f2a2a;color:#e8f4f2">${T.n}</button>`).join('') + `<div style="margin-top:6px"><button onclick="document.getElementById('wshop').hidden=true" style="margin:2px;padding:3px 7px;font-size:12px;border-radius:6px;border:1px solid #3a4a5a;background:#1c2630;color:#e8eef4">Not now</button></div></div>`; };
-    window.scGo = (line, from, to) => { document.getElementById('wshop').hidden = true; const L = SC.lines[line], S = L.S[from]; BLUE.ride = { sc: 1, line, from, to, on: null }; say(`🚋 On the platform at ${S.n}. The next car toward ${L.S[to].n} — wait for it here.`); const p = L.at(S.s, L.side * (SIDE + .2)); WALK.x = S.door[0]; WALK.y = S.door[1]; WALK.z = 0; };
+      const T = R.on, c = L.at(T.s, T.lat); WALK.x = c[0]; WALK.y = c[1]; WALK.z = .45; WALK.face = Math.atan2(L.d[1] * T.dir, L.d[0] * T.dir);
+      if (T.at === R.to) { const S = L.S[R.to], dd = S.dd[T.dir > 0 ? 1 : -1]; BLUE.ride = null; WALK.x = dd[0]; WALK.y = dd[1]; WALK.z = 0; say(`🚋 ${S.n} — you step off the streetcar.`); try { walkHud(); } catch (e) { } } }
+    const things = () => { const out = []; SC.lines.forEach(L => L.trains.forEach(T => { const c = L.at(T.s, T.lat); out.push([CAR, c[0], c[1], Math.atan2(L.d[1] * T.dir, L.d[0] * T.dir), .14]); })); return out; };
+    const spot = () => { if (!WALK.on || WALK.inBus || BLUE.ride) return null; for (const L of SC.lines) for (let i = 0; i < L.S.length; i++) { const S = L.S[i]; for (const sd of [1, -1]) { const dd = S.dd[sd]; if (Math.hypot(WALK.x - dd[0], WALK.y - dd[1]) < 6) return { i, sc: 1, line: L.id, sd, t: `🚋 ${L.nm} · ${S.n} — press E to choose where you are going.` }; } } return null; };
+    const open = sp => { const el = document.getElementById('wshop'); if (!el) return; el.hidden = false; const L = SC.lines[sp.line], S = L.S[sp.i], term = sp.i === 0 || sp.i === L.S.length - 1;
+      const ok = j => j !== sp.i && (term || Math.sign(L.S[j].s - S.s) === sp.sd);
+      el.innerHTML = `<div style="border:1px solid #0f7a78;border-radius:8px;padding:8px;background:#0a1e1e"><b>🚋 ${L.nm} · ${S.n}</b><div style="color:#9ac8c4;font-size:12px;margin:4px 0">Where to? You board the next car that way.${S.tr ? ' <i>Change here for the other line.</i>' : ''}${term ? '' : ' <i>This kerb is for cars going one way — cross the street for the other.</i>'}</div>` + L.S.map((T, j) => ok(j) ? `<button onclick="scGo(${sp.line},${sp.i},${j},${sp.sd})" style="margin:2px;padding:3px 7px;font-size:12px;border-radius:6px;border:1px solid #0f7a78;background:#0f2a2a;color:#e8f4f2">${T.n}</button>` : '').join('') + `<div style="margin-top:6px"><button onclick="document.getElementById('wshop').hidden=true" style="margin:2px;padding:3px 7px;font-size:12px;border-radius:6px;border:1px solid #3a4a5a;background:#1c2630;color:#e8eef4">Not now</button></div></div>`; };
+    window.scGo = (line, from, to, sd) => { document.getElementById('wshop').hidden = true; const L = SC.lines[line], S = L.S[from]; BLUE.ride = { sc: 1, line, from, to, on: null }; say(`🚋 On the platform at ${S.n}. The next car toward ${L.S[to].n} — wait for it here.`); const dd = S.dd[sd >= 0 ? 1 : -1]; WALK.x = dd[0]; WALK.y = dd[1]; WALK.z = 0; };
     { const bs = blueStep, bt = blueThings, bp = blueSpot, bo = blueOpen, bx = typeof blueRideTxt === 'function' ? blueRideTxt : null;
       blueStep = dt => { const R = BLUE.ride, mine = R && R.sc; if (mine) BLUE.ride = null; bs(dt); if (mine && !BLUE.ride) BLUE.ride = R; try { step(dt); } catch (e) { warn('step', e); } };
       blueThings = () => bt().concat(things()); blueSpot = () => bp() || spot(); blueOpen = sp => sp && sp.sc ? open(sp) : bo(sp);
       if (bx) blueRideTxt = () => { const R = BLUE.ride; if (R && R.sc) { const L = SC.lines[R.line], nm = L.S[R.to].n; return R.on ? `🚋 On the streetcar to ${nm}.` : `🚋 At ${L.S[R.from].n}, waiting for the streetcar toward ${nm}.`; } return bx(); }; }
-    try { if (typeof CSTDESTS !== 'undefined') SC.lines.forEach(L => L.S.forEach(S => CSTDESTS.push(['🚋 Lakeport streetcar · ' + S.n, S.door[0], S.door[1]]))); } catch (e) { }
+    try { if (typeof CSTDESTS !== 'undefined') SC.lines.forEach(L => L.S.forEach(S => CSTDESTS.push(['🚋 Lakeport streetcar · ' + S.n, S.dd[1][0], S.dd[1][1]]))); } catch (e) { }
   } catch (e) { warn('init', e); }
 })();
 
@@ -37351,8 +37174,8 @@ window.LKPHOTOS={"0": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     const below = () => window.__UGOFF || eyeZ() < .9;
     const sweep = () => { let changed = false;
       for (let i = 0, n = PLACES.length; i < n; i++) { const q = PLACES[i]; if (!q || seen.has(q)) continue; seen.add(q); if (q.ug || q.view || q.fview || !q.O || !q.O.F || q.O.F.length < 4) continue;
-        let mn = 1e9; const F = q.O.F; for (let k = 0; k < F.length; k++) { const P = F[k].P; for (let j = 0; j < P.length; j++) if (P[j][2] < mn) mn = P[j][2]; } if (mn > -.25) continue;
-        const keep = [], under = []; for (let k = 0; k < F.length; k++) { const P = F[k].P; let mx = -1e9; for (let j = 0; j < P.length; j++) if (P[j][2] > mx) mx = P[j][2]; (mx <= -.25 ? under : keep).push(F[k]); }
+        const zo = q.z || 0; let mn = 1e9; const F = q.O.F; for (let k = 0; k < F.length; k++) { const P = F[k].P; for (let j = 0; j < P.length; j++) if (P[j][2] + zo < mn) mn = P[j][2] + zo; } if (mn > -.25) continue;
+        const keep = [], under = []; for (let k = 0; k < F.length; k++) { const P = F[k].P; let mx = -1e9; for (let j = 0; j < P.length; j++) if (P[j][2] + zo > mx) mx = P[j][2] + zo; (mx <= -.25 ? under : keep).push(F[k]); }
         if (under.length < 3) continue;
         const U = new Obj(); U.F = under; U.T = []; U.G = []; q.O.F = keep; if (q.O.L) { for (const j in q.O.L) { const set = new Set(under); q.O.L[j] = q.O.L[j].filter(f => !set.has(f)); } }
         const c = { O: U, x: q.x, y: q.y, r: q.r, ug: 1, view: below, fview: below }; if (q.z != null) c.z = q.z; seen.add(c); PLACES.push(c); split++; faces += under.length; changed = true; }
@@ -37730,6 +37553,237 @@ window.LKPHOTOS={"0": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     window.HERONAVE = { x: XC, y0: YA, y1: YW, xe: XE };
     try { G3.pv = (G3.pv || 0) + 1; } catch (e) { }
   } catch (e) { try { console.error('[heronave]', e); } catch (_) { } }
+})();
+
+/* ── LAKEVIEW IS FOR SALE: the Mayor's Residence on Bay Ave goes on Housely. The house itself is the real walk-in one; the listing and its sign at the gate are new. ── */
+(function () {
+  'use strict';
+  try {
+    if (typeof HOMES4S === 'undefined' || typeof PLACES === 'undefined' || typeof sbPlaceRot !== 'function' || HOMES4S.some(h => h.id === 4600)) return;
+    const id = 4600, porch = [3178, 866], gate = [3146, 744], addr = 'Lakeview, 1 Bay Ave, Lakeport';
+    HOMES4S.push({ id, b: { num: 1, street: 'Bay Ave', addr, walk: porch, porch, h: Math.atan2(-1, 0), x: porch[0], y: porch[1] }, addr, price: 38000000, sign: gate, pk: { s: porch, p: porch }, town: true,
+      spec: 'Lakeview · the former Mayor’s Residence · three wings round an open court · library, dining room, kitchen with island, study, living rooms · upstairs suites · pool and terrace · lawn down to the beach and a private dock · tennis court · garage · gatehouse and grounds on Lake Heron — walk it before you buy' });
+    const O = new Obj(); O.box(-.04, .04, -.04, .04, 0, 1.6, '#5a5e64'); O.box(-.06, .06, -.9, .9, .9, 1.7, '#f2f2ee', { top: '#d8d8d4' }); O.text(.08, 0, 1.45, 'FOR SALE', { size: .2, col: '#c8322a', face: 'x', n: [1, 0] }); O.text(.08, 0, 1.15, 'LAKEVIEW · THE MAYOR’S RESIDENCE', { size: .09, col: '#2a3a5a', face: 'x', n: [1, 0] });
+    const Q = new Obj(); sbPlaceRot(Q, O, Math.PI, 0, 0);
+    PLACES.push({ O: Q, x: gate[0], y: gate[1], z: 0, r: 6, view: () => !(typeof LIFE !== 'undefined' && LIFE.homes && LIFE.homes.includes(id)) });
+    try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['🏡 For sale · ' + addr, porch[0], porch[1]]); } catch (e) { }
+    try { G3.pv = (G3.pv || 0) + 1; } catch (e) { }
+  } catch (e) { try { console.error('[mayorsale]', e); } catch (_) { } }
+})();
+
+/* ── LAKEPORT WEST: a transit-oriented civic and commercial district on the open field between the speedway and the Lakeport grid. Nine blocks on two-lane streets with kerbs, sidewalks and
+   crosswalks: the transit hub with its bus bays, canopies, boards and kiosks; the three-storey park-and-ride garage; the streetcar and bus depot; City Hall Annex and the Public Library on a brick
+   plaza set up for Election Day; a pocket park with a fountain and food trucks; a gas station, store and fast-food drive-thru; and three 5-over-1 apartment buildings. x 2005–2455, y 817–1112. ── */
+(function () {
+  'use strict';
+  try {
+    if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof flatRect !== 'function' || window.LKWEST) return;
+    const rect = (x0, x1, y0, y1, col, z) => flatRect(Math.min(x0, x1), Math.max(x0, x1), Math.min(y0, y1), Math.max(y0, y1), col, z);
+    const X0 = 2005, X1 = 2455, Y0 = 817, Y1 = 1112, VX = [2010, 2140, 2260, 2385], HY = [822, 950, 1035], RH = 4.4, SW = 3;
+    const STONE = '#d8d2c4', STONED = '#b8b2a4', BRICK = '#a4533f', GLASS = '#5a7a8c', CONC = '#a8a8a4', CONCD = '#8a8a86', ASPH = '#3a3c40', TEAL = '#0f7a78';
+    /* a builder that takes world coordinates and stores them local to the block's centre */
+    const B = (cx, cy, r, fn) => { const O = new Obj(), T = (p) => [p[0] - cx, p[1] - cy, p[2]];
+      const w = { box: (a, b, c, d, e, f, col, o) => O.box(a - cx, b - cx, c - cy, d - cy, e, f, col, o), face: (pts, col, o) => O.face(pts.map(T), col, o), cyl: (x, y, rr, z0, z1, col, o) => O.cyl(x - cx, y - cy, rr, z0, z1, col, o), ball: (x, y, z, rr, col, o) => O.ball(x - cx, y - cy, z, rr, col, o),
+        text: (x, y, z, s, o) => O.text(x - cx, y - cy, z, s, o), glow: (x, y, z, rr, col) => O.glowDot(x - cx, y - cy, z, rr, col) };
+      fn(w); PLACES.push({ O, x: cx, y: cy, r }); return O; };
+    const car = (w, x, y, ax, col) => { const L = 4.4, Wd = 1.8; if (ax === 'x') { w.box(x - L / 2, x + L / 2, y - Wd / 2, y + Wd / 2, .25, .95, col, { top: col }); w.box(x - 1.3, x + 1.0, y - .8, y + .8, .95, 1.5, '#27323c', { top: col }); } else { w.box(x - Wd / 2, x + Wd / 2, y - L / 2, y + L / 2, .25, .95, col, { top: col }); w.box(x - .8, x + .8, y - 1.3, y + 1.0, .95, 1.5, '#27323c', { top: col }); } };
+    const CC = ['#c83a2a', '#2a5ab8', '#e8e8ea', '#2a2a2e', '#8a8e94', '#e0b02a', '#3a8a5a', '#6a3a8a'];
+    const lamp = (w, x, y) => { w.cyl(x, y, .09, 0, 6.2, '#4a4e54', { n: 5 }); w.box(x - .5, x + .5, y - .12, y + .12, 6.1, 6.25, '#4a4e54'); w.glow(x, y, 6.0, .5, '#fff0c8'); };
+    const tree = (w, x, y, h) => { w.cyl(x, y, .22, 0, 2.4, '#5a4030', { n: 5 }); w.ball(x, y, 2.4 + (h || 1.6), 1.7 + (h || 1.6) * .25, '#3f7a38', { n: 6 }); };
+    const hydrant = (w, x, y) => w.cyl(x, y, .2, 0, .75, '#c8322a', { n: 6 });
+    const bin = (w, x, y) => w.cyl(x, y, .3, 0, .9, '#3a5a4a', { n: 6 });
+    const bench = (w, x, y, ax) => { if (ax === 'x') { w.box(x - .9, x + .9, y - .25, y + .25, .42, .5, '#7a5a3a'); w.box(x - .9, x + .9, y - .27, y - .21, .5, .9, '#7a5a3a'); } else { w.box(x - .25, x + .25, y - .9, y + .9, .42, .5, '#7a5a3a'); w.box(x - .27, x - .21, y - .9, y + .9, .5, .9, '#7a5a3a'); } };
+    const stalls = (x0, x1, y, depth, col) => { for (let x = x0; x <= x1 + .01; x += 2.8) rect(x - .06, x + .06, y, y + depth, col || '#f2f2ee', .075); };
+    const lot = (x0, x1, y0, y1) => { rect(x0, x1, y0, y1, ASPH, .04); };
+    const wheelstops = (x0, x1, y) => { for (let x = x0 + 1.4; x < x1; x += 2.8) rect(x - .6, x + .6, y, y + .22, '#b8b6ae', .09); };
+    /* ── the streets ── */
+    rect(X0 - 8, X1 + 5, Y0 - 3, Y1 + 3, '#4f7a42', .015);                                                                // a mown verge under everything
+    VX.forEach(x => { rect(x - RH, x + RH, Y0, Y1, ASPH, .03); rect(x - RH - .3, x - RH, Y0, Y1, '#c8c4bc', .06); rect(x + RH, x + RH + .3, Y0, Y1, '#c8c4bc', .06); rect(x - RH - SW, x - RH - .3, Y0, Y1, '#b4b0a8', .05); rect(x + RH + .3, x + RH + SW, Y0, Y1, '#b4b0a8', .05); });
+    HY.forEach((y, k) => { const xe = k === 1 ? 2462 : VX[3] + RH; rect(VX[0] - RH, xe, y - RH, y + RH, ASPH, .031); rect(VX[0] - RH, xe, y - RH - .3, y - RH, '#c8c4bc', .06); rect(VX[0] - RH, xe, y + RH, y + RH + .3, '#c8c4bc', .06); rect(VX[0] + RH, xe, y - RH - SW, y - RH - .3, '#b4b0a8', .05); rect(VX[0] + RH, xe, y + RH + .3, y + RH + SW, '#b4b0a8', .05); });
+    VX.forEach(x => HY.forEach(y => rect(x - RH, x + RH, y - RH, y + RH, ASPH, .032)));                                   // intersections clean
+    VX.forEach(x => { for (let y = Y0 + 4; y < Y1 - 6; y += 8) if (!HY.some(h => Math.abs(h - y - 3) < RH + 6)) rect(x - .1, x + .1, y, y + 4, '#e8c030', .07); });
+    HY.forEach((y, k) => { const xe = k === 1 ? 2455 : VX[3]; for (let x = VX[0] + 6; x < xe - 4; x += 8) if (!VX.some(v => Math.abs(v - x - 2) < RH + 6)) rect(x, x + 4, y - .1, y + .1, '#e8c030', .07); });
+    VX.forEach(x => HY.forEach(y => { [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dx, dy]) => { const cx = x + dx * (RH + 2), cy = y + dy * (RH + 2); if ((dx && (x === VX[0] && dx < 0 || x === VX[3] && dx > 0)) || (dy && (y === HY[0] && dy < 0 || y === HY[2] && dy > 0))) return; for (let o = -RH + .8; o < RH; o += 1.5) { if (dx) rect(cx - .7, cx + .7, y + o, y + o + .7, '#f2f2ee', .075); else rect(x + o, x + o + .7, cy - .7, cy + .7, '#f2f2ee', .075); } }); }));
+    /* ── lights, trees, hydrants, bins along every street (one small place per street piece) ── */
+    VX.forEach(x => { for (let y0 = Y0; y0 < Y1; y0 += 100) { const y1 = Math.min(Y1, y0 + 100); B(x, (y0 + y1) / 2, 70, w => { for (let y = y0 + 12; y < y1; y += 30) { lamp(w, x - RH - SW + .6, y); lamp(w, x + RH + SW - .6, y + 15); } for (let y = y0 + 20; y < y1; y += 30) { tree(w, x - RH - 1.6, y + 8, 1.2); tree(w, x + RH + 1.6, y - 3, 1.2); } hydrant(w, x + RH + 1, y0 + 30); bin(w, x - RH - 1, y0 + 44); }); } });
+    HY.forEach((y, k) => { const xe = k === 1 ? 2455 : VX[3]; for (let x0 = VX[0]; x0 < xe; x0 += 110) { const x1 = Math.min(xe, x0 + 110); B((x0 + x1) / 2, y, 70, w => { for (let x = x0 + 14; x < x1; x += 30) { lamp(w, x, y - RH - SW + .6); lamp(w, x + 15, y + RH + SW - .6); } for (let x = x0 + 22; x < x1; x += 30) { tree(w, x, y - RH - 1.6, 1.2); tree(w, x + 6, y + RH + 1.6, 1.2); } hydrant(w, x0 + 40, y + RH + 1); bin(w, x0 + 52, y - RH - 1); }); } });
+    /* signal heads at the four corners of the middle crossing and the entry (they show a fixed cycle: the streets are quiet) */
+    [[VX[1], HY[1]], [VX[2], HY[1]], [VX[1], HY[0]], [VX[2], HY[2]]].forEach(([x, y]) => B(x, y, 22, w => [[-1, -1], [1, 1]].forEach(([sx, sy]) => { const px = x + sx * (RH + 1.2), py = y + sy * (RH + 1.2); w.cyl(px, py, .1, 0, 4.6, '#3a3e44', { n: 5 }); w.box(px - .5, px + .5, py - .2, py + .2, 4.6, 6.0, '#2a2a2e'); [['#d83a2a', 5.7], ['#d8b02a', 5.3], ['#2a8a4a', 4.9]].forEach(([c, z]) => w.glow(px, py - sy * .22, z, .18, c)); })));
+    /* ── 1 · STREETCAR AND BUS DEPOT (north-west block, beside the speedway): fenced, with four garage bays, buses and two cars laid over ── */
+    B(2075, 886, 70, w => { const x0 = 2018, x1 = 2132, y0 = 830, y1 = 942; lot(x0, x1, y0, y1); rect(x0 + 3, x1 - 3, y0 + 3, y0 + 6, '#4a4e54', .05);
+      w.box(x0 + 8, x0 + 78, y0 + 8, y0 + 30, 0, 6.5, '#8a8e94', { top: '#5a5e64', solid: 1 }); for (let i = 0; i < 4; i++) { const bx = x0 + 11 + i * 17; w.box(bx, bx + 13, y0 + 30, y0 + 30.2, 0, 4.6, '#c8ccd0'); for (let k = 0; k < 6; k++) w.box(bx, bx + 13, y0 + 30.22, y0 + 30.26, .2 + k * .72, .2 + k * .72 + .08, '#9a9ea4'); }
+      w.text(x0 + 43, y0 + 30.3, 6.0, 'LAKEPORT TRANSIT · DEPOT', { size: .7, col: '#ffffff', face: 'y', n: [0, 1], bg: TEAL }); w.box(x0 + 80, x0 + 106, y0 + 8, y0 + 20, 0, 3.4, '#c8c4bc', { top: '#8a8e94', solid: 1 }); w.text(x0 + 93, y0 + 20.1, 2.6, 'OFFICE · DISPATCH', { size: .35, col: '#2a3a4a', face: 'y', n: [0, 1] });
+      for (let i = 0; i < 4; i++) { const by = y0 + 45 + i * 11; w.box(x0 + 10, x0 + 22, by, by + 3, .3, 3.2, i % 2 ? '#f2f2ee' : TEAL, { top: '#e8e8e4' }); w.box(x0 + 10.2, x0 + 21.8, by - .03, by, 1.2, 2.5, '#24343e'); [[11.5], [19.5]].forEach(([dx]) => { w.cyl(x0 + dx, by + 1.5, .5, 0, .5, '#17171b', { n: 6 }); }); }
+      for (let i = 0; i < 2; i++) { const sy = y0 + 48 + i * 18; rect(x0 + 34, x1 - 6, sy, sy + .12, '#8a8e94', .06); rect(x0 + 34, x1 - 6, sy + 1.4, sy + 1.52, '#8a8e94', .06); w.box(x0 + 40 + i * 6, x0 + 53.4 + i * 6, sy + .1, sy + 1.4, .3, 3.3, '#f2ecdc', { top: '#e8e4d8' }); w.box(x0 + 40 + i * 6, x0 + 53.4 + i * 6, sy + .1, sy + 1.4, .3, 1.2, TEAL); }
+      [[x0 + 2, y0 + 2, x1 - 2, y0 + 2], [x0 + 2, y1 - 2, x1 - 2, y1 - 2], [x0 + 2, y0 + 2, x0 + 2, y1 - 2], [x1 - 2, y0 + 2, x1 - 2, y1 - 2]].forEach(([a, b, c, d]) => { w.face([[a, b, 0], [c, d, 0], [c, d, 2.4], [a, b, 2.4]], '#7a7e84', { a: .3 }); const n = Math.hypot(c - a, d - b); for (let t = 0; t <= n; t += 6) w.cyl(a + (c - a) * t / n, b + (d - b) * t / n, .06, 0, 2.5, '#5a5e64', { n: 4 }); });
+      w.box(x1 - 3, x1 - 2, y0 + 1.5, y0 + 5, 0, 2.2, '#3a3e44'); w.text(x1 - 2.4, y0 + 3, 1.9, 'GATE', { size: .3, col: '#fff', face: 'x', n: [-1, 0] }); });
+    /* ── 2 · LAKEPORT TRANSIT HUB (north-middle): a red bus lane pulled off the street, three glass-and-steel canopy bays, boards, kiosks, benches ── */
+    B(2200, 836, 70, w => { const x0 = 2148, x1 = 2252, ys = 829.4;
+      rect(x0, x1, ys, ys + 8, '#9a3a34', .05); rect(x0, x1, ys + 7.8, ys + 8.1, '#f2f2ee', .08); for (let x = x0 + 4; x < x1 - 2; x += 8) rect(x, x + 4, ys + 4, ys + 4.15, '#f2f2ee', .08);                                   // the pull-off lane
+      rect(x0, x1, ys + 8.1, ys + 52, '#c8c4bc', .045); rect(x0 + 2, x1 - 2, ys + 30, ys + 50, '#d4d0c8', .05);
+      [0, 1, 2].forEach(i => { const bx = x0 + 6 + i * 33; w.box(bx, bx + 28, ys + 9, ys + 15, 3.4, 3.6, '#3a5a7a', { top: '#e8eef2' }); [bx + 1, bx + 27].forEach(px => [ys + 9.5, ys + 14.5].forEach(py => w.cyl(px, py, .11, 0, 3.4, '#5a6068', { n: 6 }))); w.face([[bx, ys + 15, .6], [bx + 28, ys + 15, .6], [bx + 28, ys + 15, 3.3], [bx, ys + 15, 3.3]], '#bcdcd8', { a: .35, n: [0, 1] });
+        w.box(bx + 2, bx + 8, ys + 13.4, ys + 14.4, .45, .55, '#7a5a3a'); w.box(bx + 12, bx + 18, ys + 13.4, ys + 14.4, .45, .55, '#7a5a3a'); w.box(bx + 6, bx + 7.6, ys + 9.2, ys + 9.6, .6, 2.4, '#1a1a22', { top: '#1a1a22' }); w.text(bx + 14, ys + 9.1, 3.1, 'BAY ' + (i + 1) + ' · ' + ['BUS 14 · 22', 'STREETCAR L1 · L2', 'BUS 7 · EXPRESS'][i], { size: .34, col: '#ffd060', face: 'y', n: [0, -1], bg: '#14181e' }); w.glow(bx + 14, ys + 9.0, 3.1, .5, '#ffd060');
+        w.box(bx + 22, bx + 23.1, ys + 13.5, ys + 14.4, 0, 1.9, '#2a5a8a', { top: '#3a6a9a', solid: 1 }); w.text(bx + 22.5, ys + 13.4, 1.6, 'TICKETS', { size: .22, col: '#fff', face: 'y', n: [0, -1] }); });
+      w.box(x0 + 2, x0 + 14, ys + 36, ys + 46, 0, 4.0, '#e8e8e4', { top: '#3a5a7a', solid: 1 }); w.text(x0 + 8, ys + 35.9, 3.0, 'TRANSIT CENTER', { size: .45, col: '#0f4a5a', face: 'y', n: [0, -1] }); w.text(x0 + 8, ys + 35.9, 2.3, 'Tickets · Info · Lost & found', { size: .22, col: '#3a4a5a', face: 'y', n: [0, -1] });
+      w.box(x1 - 14, x1 - 12, ys + 36, ys + 36.3, 0, 3.4, '#2a2a2e'); w.face([[x1 - 14, ys + 35.9, 1.7], [x1 - 12, ys + 35.9, 1.7], [x1 - 12, ys + 35.9, 3.3], [x1 - 14, ys + 35.9, 3.3]], '#101820', { n: [0, -1], glow: '#4aa0c8' }); w.text(x1 - 13, ys + 35.8, 3.0, 'NEXT ARRIVALS', { size: .16, col: '#8ad0e8', face: 'y', n: [0, -1] });
+      [[x0 + 24, ys + 40], [x0 + 60, ys + 40], [x0 + 80, ys + 44]].forEach(([x, y]) => bench(w, x, y, 'x')); for (let x = x0 + 8; x < x1; x += 22) tree(w, x, ys + 49, 1); bin(w, x0 + 20, ys + 32); bin(w, x0 + 70, ys + 32); [[x0 + 30, ys + 18], [x0 + 62, ys + 18]].forEach(([x, y]) => { w.cyl(x, y, .08, 0, 3.4, '#4a4e54', { n: 5 }); w.box(x - .7, x + .7, y - .1, y + .1, 2.4, 3.3, '#14181e', { top: '#14181e' }); w.glow(x, y - .15, 2.9, .3, '#8ad0e8'); });
+      for (let i = 0; i < 2; i++) { const bx = x0 + 10 + i * 40; w.box(bx, bx + 11.5, ys + .8, ys + 3, .3, 3.0, i ? '#f2f2ee' : TEAL, { top: '#e8e8e4' }); w.box(bx + .2, bx + 11.3, ys + .75, ys + .8, 1.1, 2.3, '#24343e'); } });
+    /* ── 3 · PARK-AND-RIDE GARAGE (north-east): three open decks on columns, a ramp up each end, cars parked on every level ── */
+    B(2322, 886, 90, w => { const x0 = 2270, x1 = 2375, y0 = 836, y1 = 936, zf = [0, 3.4, 6.8], zt = 10.2; rect(x0 - 3, x1 + 3, y0 - 3, y1 + 3, ASPH, .04);
+      zf.forEach((z, k) => { w.box(x0, x1, y0, y1, z, z + .3, CONC, { top: k ? CONCD : '#6a6c70', solid: k === 0 ? 1 : 0 }); w.box(x0, x1, y0, y0 + .5, z + .3, z + 1.1, CONC, { top: CONCD }); w.box(x0, x1, y1 - .5, y1, z + .3, z + 1.1, CONC, { top: CONCD }); w.box(x0, x0 + .5, y0, y1, z + .3, z + 1.1, CONC, { top: CONCD }); w.box(x1 - .5, x1, y0, y1, z + .3, z + 1.1, CONC, { top: CONCD });
+        for (let x = x0 + 8; x < x1 - 3; x += 14) for (let y = y0 + 8; y < y1 - 3; y += 14) w.box(x - .35, x + .35, y - .35, y + .35, z + .3, z + 3.4, CONC, { top: CONC });
+        for (let x = x0 + 4; x < x1 - 8; x += 2.8) { if (Math.abs(x - (x0 + x1) / 2) < 6) continue; [y0 + 3, y1 - 8].forEach(y => { const rr = Math.floor((x * 7 + y * 3 + k * 5) % 8); if (rr < 5) car(w, x + 1.4, y + 2.7, 'y', CC[rr % CC.length]); }); } });
+      w.box(x0, x1, y0, y1, zt, zt + .3, CONC, { top: '#6a6c70' }); w.box(x0, x1, y0, y0 + .6, zt + .3, zt + 1.2, CONC); w.box(x0, x1, y1 - .6, y1, zt + .3, zt + 1.2, CONC);
+      for (let k = 0; k < 3; k++) { const z0 = zf[k], z1 = k < 2 ? zf[k + 1] : zt, xa = k % 2 ? x0 + 3 : x1 - 28, xb = xa + 25; [0, 1].forEach(s => w.face([[xa, y0 + 12 + s * 3, z0 + .3], [xb, y0 + 12 + s * 3, z1 + .3], [xb, y0 + 18 + s * 3, z1 + .3], [xa, y0 + 18 + s * 3, z0 + .3]], '#5a5c60'));  }
+      w.text((x0 + x1) / 2, y1 + .1, 8.6, 'PARK & RIDE · LAKEPORT WEST', { size: .9, col: '#ffffff', face: 'y', n: [0, 1], bg: TEAL }); w.text((x0 + x1) / 2, y1 + .1, 7.0, '3 LEVELS · FREE FOR TRANSIT RIDERS', { size: .4, col: '#e8f4f2', face: 'y', n: [0, 1] }); [x0 + 20, x1 - 20].forEach(x => w.glow(x, y1 + .5, 9.5, .6, '#fff0c8')); });
+    /* ── 4 · CIVIC PLAZA (south-west, centre of the civic block): City Hall Annex with its portico and steps, the Library, a brick courtyard set up for Election Day ── */
+    B(2075, 993, 80, w => { const x0 = 2018, x1 = 2132, y0 = 958, y1 = 1026; rect(x0, x1, y0, y1, '#b4b0a8', .05); rect(x0 + 6, x1 - 6, y0 + 30, y1 - 2, BRICK, .055); for (let x = x0 + 6; x < x1 - 6; x += 3) rect(x, x + .08, y0 + 30, y1 - 2, '#7a3a2a', .06); for (let y = y0 + 30; y < y1 - 2; y += 3) rect(x0 + 6, x1 - 6, y, y + .08, '#7a3a2a', .06);
+      const hx0 = x0 + 4, hx1 = x0 + 62, hy0 = y0 + 3, hy1 = y0 + 22; /* City Hall Annex removed at the owner's request */
+      const lx0 = x0 + 68, lx1 = x1 - 4; w.box(lx0, lx1, hy0, hy1 + 2, 0, 8, '#c8ccd0', { top: '#5a5e64', solid: 1 }); w.face([[lx0 + 2, hy1 + 2.05, 1], [lx1 - 2, hy1 + 2.05, 1], [lx1 - 2, hy1 + 2.05, 7], [lx0 + 2, hy1 + 2.05, 7]], GLASS, { n: [0, 1], glow: '#f2e8b8' }); w.box(lx0 + 14, lx0 + 36, hy1 + 2, hy1 + 5, 5.5, 5.8, '#3a3e44'); w.text((lx0 + lx1) / 2, hy1 + 2.1, 7.6, 'LAKEPORT PUBLIC LIBRARY', { size: .5, col: '#2a3a4a', face: 'y', n: [0, 1] });
+      [x0 + 10, x0 + 18, x0 + 26].forEach((fx, i) => { w.cyl(fx, y0 + 38, .1, 0, 11, '#e8e8e4', { n: 6 }); w.face([[fx, y0 + 38, 10.8], [fx + 3.4, y0 + 38, 10.8], [fx + 3.4, y0 + 38, 8.6], [fx, y0 + 38, 8.6]], ['#b22234', '#2a3a8a', '#f2f2ee'][i], { n: [0, 1], a: 1 }); w.ball(fx, y0 + 38, 11.1, .16, '#e0b030', { n: 6 }); });
+      w.box(x0 + 42, x0 + 62, y0 + 46, y0 + 56, 0, .5, '#8a8e94', { top: '#9a9ea4' }); w.box(x0 + 51, x0 + 53, y0 + 49, y0 + 50, .5, 1.5, '#5a3a22'); w.box(x0 + 42, x0 + 62, y0 + 55.5, y0 + 56, .5, 4.6, '#f2f2ee', { top: '#f2f2ee' }); w.text(x0 + 52, y0 + 55.4, 3.7, 'ELECTION DAY · POLLS OPEN 7–8', { size: .32, col: '#b22234', face: 'y', n: [0, -1] }); w.text(x0 + 52, y0 + 55.4, 2.6, 'Make your voice heard', { size: .22, col: '#2a3a8a', face: 'y', n: [0, -1] });
+      for (let i = 0; i < 5; i++) { const sx = x0 + 68 + i * 8, sy = y0 + 38 + (i % 2) * 8; w.cyl(sx, sy, .05, 0, 1.1, '#5a5e64', { n: 4 }); w.box(sx - .6, sx + .6, sy - .03, sy + .03, 1.1, 1.8, '#f2f2ee', { top: '#f2f2ee' }); w.text(sx, sy - .04, 1.55, 'VOTE HERE', { size: .16, col: '#b22234', face: 'y', n: [0, -1] }); w.text(sx, sy - .04, 1.3, '←  POLLING PLACE', { size: .1, col: '#2a3a8a', face: 'y', n: [0, -1] }); }
+      [x0 + 6, x1 - 6].forEach(bx => { w.cyl(bx, y0 + 29, .08, 0, 4, '#5a5e64', { n: 5 }); w.cyl(bx + 3, y0 + 29, .08, 0, 4, '#5a5e64', { n: 5 }); w.face([[bx, y0 + 29, 3.6], [bx + 3, y0 + 29, 3.6], [bx + 3, y0 + 29, 2.4], [bx, y0 + 29, 2.4]], '#2a3a8a', { n: [0, -1] }); w.text(bx + 1.5, y0 + 28.9, 3.0, 'VOTE', { size: .3, col: '#fff', face: 'y', n: [0, -1] }); });
+      [[x0 + 36, y0 + 45], [x0 + 62, y0 + 62], [x0 + 12, y0 + 62]].forEach(([x, y]) => bench(w, x, y, 'x')); [[x0 + 8, y0 + 36], [x1 - 8, y0 + 36], [x0 + 8, y1 - 4], [x1 - 8, y1 - 4]].forEach(([x, y]) => tree(w, x, y, 1.3)); });
+    /* ── 5 · POCKET PARK (south-middle): paved paths, a central fountain, trees, benches, three food trucks ── */
+    B(2200, 993, 60, w => { const x0 = 2148, x1 = 2252, y0 = 958, y1 = 1026, cx = 2200, cy = 992; rect(x0, x1, y0, y1, '#6aa058', .05); rect(x0, x1, cy - 1.8, cy + 1.8, '#d4d0c4', .06); rect(cx - 1.8, cx + 1.8, y0, y1, '#d4d0c4', .06); rect(cx - 12, cx + 12, cy - 12, cy + 12, '#d4d0c4', .062);
+      w.cyl(cx, cy, 6, 0, .7, '#c8c4bc', { n: 24 }); w.cyl(cx, cy, 5.2, .7, .72, '#3a8ab8', { n: 24 }); w.cyl(cx, cy, .9, .7, 2.4, '#c8c4bc', { n: 12 }); w.cyl(cx, cy, 2.4, 2.4, 2.55, '#c8c4bc', { n: 14 }); w.ball(cx, cy, 3.4, .5, '#a8d8f0', { n: 8 }); w.glow(cx, cy, 3.4, .8, '#8ad0f0');
+      [[-20, -22], [20, -22], [-20, 22], [20, 22], [-38, 0], [38, 0], [-34, -24], [34, 24], [0, -26], [0, 26], [-34, 22], [34, -22]].forEach(([dx, dy]) => tree(w, cx + dx, cy + dy, 1.5 + ((dx * dy) % 3 + 3) % 3 * .2)); [[-8, 4], [8, -4], [4, 8], [-4, -8]].forEach(([dx, dy]) => bench(w, cx + dx * 1.7, cy + dy * 1.7, dx ? 'y' : 'x')); bin(w, cx + 14, cy + 2); bin(w, cx - 14, cy - 2);
+      [[x0 + 8, y1 - 5, TEAL, 'TACO LAKEPORT'], [x0 + 32, y1 - 5, '#c8322a', 'DOGS & FRIES'], [x1 - 36, y1 - 5, '#e0a82a', 'COFFEE CART']].forEach(([x, y, col, nm]) => { w.box(x, x + 6.2, y - 1.2, y + 1.2, .45, 2.7, col, { top: '#e8e8e4', solid: 1 }); w.box(x + .8, x + 5.4, y - 1.25, y - 1.2, 1.4, 2.2, '#f2e8b8'); w.face([[x + .2, y - 1.3, 2.3], [x + 6, y - 1.3, 2.3], [x + 6.4, y - 3, 2.0], [x - .2, y - 3, 2.0]], '#f2f2ee', {}); w.cyl(x + 1.2, y, .4, 0, .5, '#17171b', { n: 6 }); w.cyl(x + 5, y, .4, 0, .5, '#17171b', { n: 6 }); w.text(x + 3.1, y - 1.3, 2.9, nm, { size: .22, col: '#fff', face: 'y', n: [0, -1] }); });
+      w.text(cx, y1 + .2, 3, 'SENATOR HERON POCKET PARK', { size: .3, col: '#2a4a2a', face: 'y', n: [0, 1] }); });
+    /* ── 6 · COMMERCIAL CORNER (south-east): gas station with a lit canopy, a convenience store, a burger place with a drive-thru lane ── */
+    B(2322, 993, 70, w => { const x0 = 2268, x1 = 2377, y0 = 958, y1 = 1026; lot(x0, x1, y0, y1); rect(x0 + 2, x1 - 2, y1 - 2, y1, '#6a9a58', .05);
+      w.box(x0 + 6, x0 + 40, y0 + 4, y0 + 20, 5.0, 5.5, '#e8e8e4', { top: '#c8322a' }); w.box(x0 + 6, x0 + 40, y0 + 3.8, y0 + 20, 5.5, 6.1, '#c8322a', { top: '#c8322a' }); [x0 + 8, x0 + 38].forEach(px => [y0 + 6, y0 + 18].forEach(py => w.cyl(px, py, .28, 0, 5, '#e8e8e4', { n: 8 }))); for (let x = x0 + 10; x <= x0 + 36; x += 6) w.glow(x, y0 + 12, 4.9, .7, '#fff6d8');
+      [x0 + 12, x0 + 24, x0 + 34].forEach(px => [y0 + 9, y0 + 15].forEach(py => { w.box(px - .5, px + .5, py - .3, py + .3, 0, 1.5, '#c8322a', { top: '#2a2a2e' }); w.glow(px, py, 1.4, .18, '#8aff8a'); })); w.text(x0 + 23, y0 + 3.7, 5.7, 'LAKEPORT FUEL', { size: .5, col: '#fff', face: 'y', n: [0, -1] });
+      w.box(x0 + 8, x0 + 30, y0 + 28, y0 + 40, 0, 4.2, '#e8e0cc', { top: '#5a5e64', solid: 1 }); w.face([[x0 + 9, y0 + 27.95, .8], [x0 + 29, y0 + 27.95, .8], [x0 + 29, y0 + 27.95, 3.4], [x0 + 9, y0 + 27.95, 3.4]], GLASS, { n: [0, -1], glow: '#f2e8b8' }); w.box(x0 + 8, x0 + 30, y0 + 26.6, y0 + 28, 3.4, 3.8, '#c8322a'); w.text(x0 + 19, y0 + 26.5, 3.55, 'QUIK STOP · OPEN 24H', { size: .28, col: '#fff', face: 'y', n: [0, -1] });
+      w.box(x0 + 52, x0 + 82, y0 + 30, y0 + 44, 0, 5.2, '#e0a82a', { top: '#8a5a22', solid: 1 }); w.face([[x0 + 54, y0 + 29.95, .8], [x0 + 80, y0 + 29.95, .8], [x0 + 80, y0 + 29.95, 3.8], [x0 + 54, y0 + 29.95, 3.8]], GLASS, { n: [0, -1], glow: '#f2e8b8' }); w.text(x0 + 67, y0 + 29.9, 4.6, 'BURGER BARN', { size: .6, col: '#c8322a', face: 'y', n: [0, -1], bg: '#fff0c8' });
+      rect(x0 + 48, x0 + 88, y0 + 44, y0 + 52, '#34363a', .05); rect(x0 + 48, x0 + 52, y0 + 26, y0 + 52, '#34363a', .05); rect(x0 + 84, x0 + 88, y0 + 26, y0 + 52, '#34363a', .05); for (let y = y0 + 28; y < y0 + 50; y += 4) { rect(x0 + 49.9, x0 + 50.1, y, y + 2, '#f2f2ee', .08); } w.box(x0 + 82.2, x0 + 84, y0 + 36, y0 + 38, 0, 2.6, '#1a1a22'); w.text(x0 + 83, y0 + 35.9, 1.8, 'DRIVE-THRU', { size: .15, col: '#ffd060', face: 'y', n: [0, -1] }); w.box(x0 + 82, x0 + 86, y0 + 36, y0 + 44, 3.0, 3.2, '#c8322a'); [[x0 + 84, y0 + 46]].forEach(([x, y]) => car(w, x, y, 'y', '#2a5ab8'));
+      lot(x0 + 6, x0 + 100, y0 + 54, y1 - 3); stalls(x0 + 8, x0 + 52, y0 + 56, 5.2); stalls(x0 + 8, x0 + 52, y0 + 62, 5.2); rect(x0 + 40, x0 + 43, y0 + 56, y0 + 61, '#2a5ab8', .08); wheelstops(x0 + 8, x0 + 52, y0 + 56.2); for (let i = 0; i < 7; i++) if (i !== 3) car(w, x0 + 9.4 + i * 2.8, y0 + 58.6, 'y', CC[i]); [x0 + 60, x0 + 90].forEach(x => lamp(w, x, y0 + 54)); });
+    /* ── 7 · THREE 5-OVER-1 BUILDINGS (south row): glass storefronts and awnings under four floors of flats with balconies ── */
+    [[2017.4, 2132.6, 5], [2147.4, 2252.6, 6], [2267.4, 2377.6, 4]].forEach(([x0, x1, fl], bi) => B((x0 + x1) / 2, 1077, 90, w => { const y0 = 1048, y1 = 1100, yf = y0; w.box(x0, x1, y0, y1, 0, 4.4 + fl * 3.2 - 3.2 + 3.2, '#b09a82', { top: '#5a5e64', solid: 1 }); w.box(x0, x1, yf - .05, yf, 0, 4.4, '#d8d2c4'); const awn = ['#c8322a', TEAL, '#2a3a8a', '#e0a82a'];
+      let k = 0; for (let x = x0 + 2; x < x1 - 6; x += 9) { w.face([[x, yf - .1, .3], [x + 7.4, yf - .1, .3], [x + 7.4, yf - .1, 3.6], [x, yf - .1, 3.6]], GLASS, { n: [0, -1], glow: '#f2e8b8' }); w.face([[x - .3, yf - .15, 3.7], [x + 7.7, yf - .15, 3.7], [x + 7.7, yf - 1.8, 3.0], [x - .3, yf - 1.8, 3.0]], awn[(k + bi) % 4], {}); w.text(x + 3.7, yf - .12, 4.05, ['CAFÉ', 'PHARMACY', 'DELI', 'BOOKS', 'DRY CLEAN', 'NAILS', 'PIZZA', 'BARBER', 'BANK', 'FLORIST', 'SUBS', 'YOGA'][(k + bi * 4) % 12], { size: .26, col: '#2a2a2e', face: 'y', n: [0, -1] }); k++; }
+      w.box(x0, x1, yf - .6, yf + .1, 4.4, 4.7, '#8a7a66', { top: '#9a8a76' });
+      for (let f = 0; f < fl - 1; f++) { const z = 4.7 + f * 3.2; for (let x = x0 + 2; x < x1 - 3; x += 4.5) { w.face([[x, yf - .05, z + .6], [x + 2.4, yf - .05, z + .6], [x + 2.4, yf - .05, z + 2.4], [x, yf - .05, z + 2.4]], '#24343e', { n: [0, -1], glow: f % 2 ? '#f2e8b8' : null }); if ((Math.floor(x / 4.5) + f) % 2 === 0) { w.box(x - .2, x + 2.6, yf - 1.3, yf, z, z + .14, '#c8c4bc', { top: '#d8d4cc' }); w.box(x - .2, x + 2.6, yf - 1.3, yf - 1.24, z + .14, z + 1.1, '#5a5e64'); } } }
+      for (let f = 0; f < fl - 1; f++) { const z = 4.7 + f * 3.2; w.face([[x0 + 1, y1 + .05, z + .6], [x1 - 1, y1 + .05, z + .6], [x1 - 1, y1 + .05, z + 2.4], [x0 + 1, y1 + .05, z + 2.4]], '#3a4a54', { n: [0, 1] }); }
+      w.box(x0, x1, y0, y1, 4.4 + (fl - 1) * 3.2 + .3, 4.4 + (fl - 1) * 3.2 + 1.0, '#8a7a66', { top: '#5a5e64' }); }));
+    window.LKWEST = { x0: X0, x1: X1, y0: Y0, y1: Y1 };
+    try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['🚏 Lakeport West Transit Hub', 2200, 842], ['🅿 Park & Ride garage', 2322, 930], ['📚 Public Library · Election Plaza', 2085, 985], ['⛽ Quik Stop · Burger Barn', 2310, 975], ['🌳 Pocket Park', 2200, 992], ['🚌 Transit Depot', 2075, 886]); } catch (e) { }
+    try { G3.pv = (G3.pv || 0) + 1; } catch (e) { }
+  } catch (e) { try { console.error('[lkwest]', e); } catch (_) { } }
+})();
+
+/* ── SKYLINE CAMS: a camera head on a mast above the tallest towers of Riverton (the Helix), Lakeport and Oak Hills. A 🏙️ Skyline app on the phone; tap a city to watch the game's own picture from up there,
+   slowly sweeping round, with buttons to turn it, tilt it, change city, and leave. ── */
+(function () {
+  'use strict';
+  const warn = (...a) => { try { console.error('[skycams]', ...a); } catch (e) { } };
+  try {
+    if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof fpvEye !== 'function') return;
+    const CITIES = [{ n: 'Riverton · The Helix', x: 225, y: -987, top: 256 }, { n: 'Lakeport', x: 2989, y: 506, top: 154 }, { n: 'Oak Hills', x: 724, y: 758, top: 157 }];
+    CITIES.forEach(c => { const O = new Obj();
+      O.cyl(0, 0, .22, 0, 7, '#8a8e96', { n: 8 }); O.cyl(0, 0, .6, 0, .5, '#6a6e76', { n: 8 });
+      O.box(-.55, .55, -.55, .55, 6.4, 7.2, '#2a2e36', { top: '#4a4e56' }); O.box(-.35, .35, .55, .8, 6.6, 7.0, '#101216'); O.ball(0, .8, 6.8, .22, '#1a2a4a', { n: 8 }); O.box(-.2, .2, -.55, -.5, 7.0, 7.1, '#e8e8e4');
+      O.box(.3, .9, -.2, .2, 6.9, 7.0, '#243a6a'); O.glowDot(0, 0, 7.45, .16, '#ff3a2a'); O.text(0, -.58, 6.8, 'SKYLINE CAM', { size: .12, col: '#ffffff', face: 'y', n: [0, -1] });
+      PLACES.push({ O, x: c.x, y: c.y, z: c.top, r: 6 }); });
+    const SC = { on: false, i: 0, yaw: 0, pitch: -.16, auto: true, E: null, was: null };
+    const hud = document.createElement('div'); hud.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:99960;display:none;font:700 14px system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000';
+    hud.innerHTML = '<div style="position:absolute;left:0;right:0;top:0;padding:42px 16px 10px 330px;background:linear-gradient(#000a,#0000);display:flex;gap:12px"><span id="sc-t"></span><span style="flex:1"></span><span style="color:#ff3a2a">● LIVE <span id="sc-c"></span></span></div><div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px;background:linear-gradient(#0000,#000a);display:flex;gap:8px;align-items:center;pointer-events:auto;flex-wrap:wrap"><button data-k="prev">◀ City</button><button data-k="next">City ▶</button><button data-k="l">⟲ Turn</button><button data-k="r">Turn ⟳</button><button data-k="up">▲ Tilt</button><button data-k="dn">▼ Tilt</button><button data-k="auto">Sweep</button><span style="flex:1"></span><button data-k="exit">✕ Exit</button></div><div style="position:absolute;inset:0;box-shadow:inset 0 0 120px #0008"></div>';
+    hud.querySelectorAll('button').forEach(b => b.style.cssText = 'font:inherit;color:#fff;background:#000a;border:1px solid #fff6;border-radius:8px;padding:7px 12px;cursor:pointer'); document.body.appendChild(hud);
+    const setE = () => { const c = CITIES[SC.i]; SC.E = { x: c.x, y: c.y, z: c.top + 7.4, yaw: SC.yaw, pitch: SC.pitch, roll: 0, tp: true }; };
+    const label = () => { hud.querySelector('#sc-t').textContent = '🏙️ SKYLINE CAM · ' + CITIES[SC.i].n; try { hud.querySelector('#sc-c').textContent = typeof skyClock === 'function' ? skyClock() : ''; } catch (e) { } };
+    function watch(i) { try { if (!SC.on) { SC.was = { on: FPV.on }; try { FPV.on = true; } catch (e) { } } SC.on = true; SC.i = (i + CITIES.length) % CITIES.length; setE(); hud.style.display = 'block'; try { PHONE.app = null; phoneRender(); const P = document.getElementById('phone'); if (P) P.hidden = true; } catch (e) { } label(); } catch (e) { warn('watch', e); } }
+    function stop() { if (!SC.on) return; SC.on = false; SC.E = null; hud.style.display = 'none'; try { if (SC.was) FPV.on = SC.was.on; } catch (e) { } }
+    hud.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const k = b.dataset.k;
+      if (k === 'exit') stop(); else if (k === 'next') watch(SC.i + 1); else if (k === 'prev') watch(SC.i - 1); else if (k === 'l') { SC.yaw -= .35; SC.auto = false; } else if (k === 'r') { SC.yaw += .35; SC.auto = false; } else if (k === 'up') SC.pitch = Math.min(.5, SC.pitch + .06); else if (k === 'dn') SC.pitch = Math.max(-.8, SC.pitch - .06); else if (k === 'auto') SC.auto = !SC.auto; setE(); });
+    let last = performance.now(); setInterval(() => { const t = performance.now(), dt = (t - last) / 1000; last = t; if (SC.on) { if (SC.auto) SC.yaw += dt * .12; setE(); label(); } }, 100);
+    window.addEventListener('keydown', e => { if (SC.on && e.key === 'Escape') { stop(); e.stopImmediatePropagation(); } }, true);
+    { const fe0 = fpvEye; fpvEye = function () { if (SC.on && SC.E) return SC.E; return fe0.apply(this, arguments); }; }
+    const open = () => { try { PHONE.app = 'skycam'; PHONE.v = {}; phoneRender(); const P = document.getElementById('phone'); if (P) P.hidden = false; } catch (e) { warn('open', e); } };
+    if (typeof PHAPPS !== 'undefined' && typeof phScreen === 'function' && typeof PHGRID !== 'undefined') {
+      PHAPPS.skycam = ['Skyline', '🏙️', '#0d47a1']; if (!PHGRID.includes('skycam')) PHGRID.push('skycam');
+      const bs = phScreen; phScreen = function (app) { if (app === 'skycam') return phApp('🏙️ Skyline cams', '#0d47a1', '<div style="color:#9ab;font-size:11px;margin-bottom:8px">Cameras on top of the tallest towers. Tap a city for the live 3D picture.</div>' + CITIES.map((c, i) => `<button onclick="window.SKYCAMS.watch(${i})" style="display:block;width:100%;margin-bottom:8px;padding:14px;border-radius:10px;border:1px solid #2c3a4e;background:#0c1a2e;color:#fff;font:700 14px system-ui;text-align:left">📹 ${c.n}<br><span style="font-weight:400;font-size:11px;color:#9ab">${Math.round(c.top)} m up</span></button>`).join('')); return bs(app); };
+    }
+    window.SKYCAMS = { cams: CITIES, watch, stop, open, SC };
+  } catch (e) { warn('init', e); }
+})();
+/* ── the self-driving and Autopilot look ahead down the road for its limit, but the Riverton Skyway's 55 was only returned for the exact spot you stood on, so the points ahead read the street below it: 25.
+   While you are on the Skyway, any point of the deck within 300 m reads the Skyway's own limit. ── */
+(function () {
+  'use strict';
+  try {
+    if (typeof limitAt !== 'function' || typeof RSKY === 'undefined' || typeof skyNear !== 'function' || window.__apSky) return; window.__apSky = 1;
+    const l0 = limitAt;
+    limitAt = function (x, y, h) { const r = l0.apply(this, arguments);
+      try { if (r < RSKY.lim && typeof VD !== 'undefined' && VD.on === 'sk' && typeof DRV !== 'undefined' && Math.abs(x - DRV.x) < 300 && Math.abs(y - DRV.y) < 300) { const N = skyNear(x, y); if (N && N.d <= RSKY.hw + 1.5) return RSKY.lim; } } catch (e) { }
+      return r; };
+  } catch (e) { try { console.error('[apsky]', e); } catch (_) { } }
+})();
+
+/* ── RIVERTON OUTER LOOP: a real expressway — four lanes each way, 90 mph, raised over Route 33, the NW Expressway and the whole of Westland, graded up and over the mountains ── */
+window.OL = { on: false, pz: -1 };
+(() => {
+  const R0 = (CREW.roads || []).find(R => R.name === 'Riverton Outer Loop'); if (!R0) return;
+  const P = makePath(R0.pts.map(q => q.slice(0, 2))), LEN = P.len, N = Math.floor(LEN / 20), SP = LEN / N;
+  const HW = 20.2, MED = 1.0, LW = 3.75, ISH = 1.2, lim0 = limitAt, nr0 = newRoadAt;
+  const A = [];
+  for (let i = 0; i < N; i++) { const p = pathPose(P, i * SP); A.push({ x: p.x, y: p.y, tx: p.dx, ty: p.dy, nx: -p.dy, ny: p.dx, zc: 0, zt: 0, z: 0 }); }
+  A.forEach(a => { a.zc = cstHZ(a.x, a.y); let m = a.zc; [-21, -10, 10, 21].forEach(l => { m = Math.max(m, cstHZ(a.x + a.nx * l, a.y + a.ny * l)); }); a.zt = m; });
+  /* the roadbed: over the highest ground in its width, a little above; raised where it has to clear something */
+  A.forEach((a, i) => { let m = a.zt; for (let k = -2; k <= 2; k++) m = Math.max(m, A[(i + k + N) % N].zt); a.z = m + .3; });
+  const near = (x, y) => { let bi = 0, bd = 1e18; A.forEach((a, i) => { const d = (a.x - x) ** 2 + (a.y - y) ** 2; if (d < bd) { bd = d; bi = i; } }); return bi; };
+  const raise = (i0, half, H) => { const k = Math.ceil(half / SP); for (let d = -k; d <= k; d++) { const a = A[(i0 + d + N) % N]; a.z = Math.max(a.z, a.zc + H); } };
+  raise(near(2986, -2779), 170, 19);      /* over Route 33's viaduct */
+  raise(near(519, -3398), 120, 9.5);      /* over the NW Expressway */
+  A.forEach((a, i) => { if (a.x < -300) a.z = Math.max(a.z, a.zc + 12); });   /* Westland: raised on a deck the whole way through */
+  const S = .04 * SP;                       /* 4 % grades */
+  for (let pass = 0; pass < 3; pass++) { for (let k = 1; k <= N * 2; k++) { const i = k % N, j = (k - 1) % N; A[i].z = Math.max(A[i].z, A[j].z - S); } for (let k = N * 2; k >= 1; k--) { const i = (k - 1) % N, j = k % N; A[i].z = Math.max(A[i].z, A[j].z - S); } }
+  /* spatial lookup */
+  const CELL = 40, GR = new Map(), ck = (cx, cy) => cx * 100003 + cy; A.forEach((a, i) => { const k = ck(Math.floor(a.x / CELL), Math.floor(a.y / CELL)); (GR.get(k) || GR.set(k, []).get(k)).push(i); });
+  const qry = (x, y, lim) => { lim = lim || HW; let best = null; const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const L = GR.get(ck(cx + i, cy + j)); if (!L) continue; for (const k of L) for (const q of [(k - 1 + N) % N, k]) { const a = A[q], b = A[(q + 1) % N], dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy))), px = a.x + dx * t, py = a.y + dy * t, d = Math.hypot(x - px, y - py); if (d < lim && (!best || d < best.d)) best = { d, z: a.z + (b.z - a.z) * t, i: q, t }; } } return best; };
+  window.OLQ = qry;
+  const relAt = (x, y, q) => q.z - cstHZ(x, y);
+  const mine = (x, y, q) => { const r = relAt(x, y, q); return OL.pz < 0 ? r < 2.5 : (r < 2.5 && OL.pz < 2.5) || Math.abs(r - OL.pz) <= 1.6; };
+  window.OLZ = (x, y, c) => { if (c) return null; const me = typeof DRV !== 'undefined' && x === DRV.x && y === DRV.y, q = qry(x, y); if (!q) { if (me) { OL.on = false; OL.pz = 0; } return null; }
+    const r = relAt(x, y, q), m = mine(x, y, q); if (me) { OL.on = m; OL.pz = m ? r : 0; } return m ? r : null; };
+  window.OLWALK = (x, y, wz) => { const q = qry(x, y); return q && Math.abs(q.z - wz) <= 1.4 ? q.z : 0; };
+  /* limit and road: on the deck you are on */
+  const wrapLim = f => (x, y, h) => { const q = qry(x, y, HW + 1); if (q && mine(x, y, q)) return 90; return f(x, y, h); };
+  const _lim = limitAt; limitAt = wrapLim(_lim);
+  const _nr = newRoadAt; newRoadAt = (x, y) => { const q = qry(x, y, HW + .5); if (q && mine(x, y, q)) return 'Riverton Outer Loop'; return _nr(x, y); };
+  /* the lanes for lane-keep and self-driving: four each way */
+  const _rl = rmLanes0; rmLanes0 = function () { const G = _rl.apply(this, arguments);
+    [1, -1].forEach(dir => [0, 1, 2, 3].forEach(k => { const off = MED + ISH + LW * (k + .5);
+      for (let i = 0; i < P.length - 1; i++) { const L = P[i + 1][2] - P[i][2]; if (L < .01) continue; const a = laneXY(P, P[i][2] + .001, dir, off), b = laneXY(P, P[i + 1][2] - .001, dir, off), dd = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, g = { ax: a[0], ay: a[1], bx: b[0], by: b[1], ux: (b[0] - a[0]) / dd * dir, uy: (b[1] - a[1]) / dd * dir, P, dir, off, s0: P[i][2], s1: P[i + 1][2], real: 1 };
+        const n = Math.ceil(L / 15); for (let j = 0; j <= n; j++) { const x = a[0] + (b[0] - a[0]) * j / n, y = a[1] + (b[1] - a[1]) * j / n, key = Math.floor(x / 25) * 100003 + Math.floor(y / 25); (G.get(key) || G.set(key, []).get(key)).push(g); } } }));
+    return G; };
+  /* clear the way: trees, signs, the bus stop — everything small that sits on the roadbed where it is low (not under the raised deck) */
+  for (let i = PLACES.length - 1; i >= 0; i--) { const p = PLACES[i]; if (!p.O || (p.z || 0) > 5 || (p.r || 0) > 45) continue; const q = qry(p.x, p.y, HW + 3); if (q && relAt(p.x, p.y, q) < 4) PLACES.splice(i, 1); }
+  /* the structure: 40 m at a time */
+  const stone = '#9a968c', conc = '#c8c4bc', concD = '#8d8a82', asph = '#3e3e43', wh = '#f2f2ee', ye = '#f2c230';
+  for (let i0 = 0; i0 < N; i0 += 2) { const a1 = A[(i0 + 1) % N], ox = a1.x, oy = a1.y, O = new Obj();
+    const pt = (i, u, lat, z) => { const a = A[i % N], b = A[(i + 1) % N], x = a.x + (b.x - a.x) * u + (a.nx + (b.nx - a.nx) * u) * lat, y = a.y + (b.y - a.y) * u + (a.ny + (b.ny - a.ny) * u) * lat; return [x, y, a.z + (b.z - a.z) * u + z]; };
+    const L = (p) => [p[0] - ox, p[1] - oy, p[2]];
+    for (let i = i0; i < i0 + 2; i++) { let tmax = 0;
+      const band = (l0, l1, dz, col) => O.face([L(pt(i, 0, l0, dz)), L(pt(i, 1, l0, dz)), L(pt(i, 1, l1, dz)), L(pt(i, 0, l1, dz))], col);
+      const dash = (lat, u0, u1, dz, col, w) => O.face([L(pt(i, u0, lat - w, dz)), L(pt(i, u1, lat - w, dz)), L(pt(i, u1, lat + w, dz)), L(pt(i, u0, lat + w, dz))], col);
+      const wall = (lat, z0, z1, col, bot) => { const p0 = pt(i, 0, lat, 0), p1 = pt(i, 1, lat, 0), b0 = bot ? Math.min(p0[2] - 1.2, Math.min(cstHZ(p0[0], p0[1]), cstHZ(p1[0], p1[1])) - .6) : p0[2] + z0, b1 = bot ? b0 : p1[2] + z0; O.face([L([p0[0], p0[1], b0]), L([p1[0], p1[1], b1]), L([p1[0], p1[1], p1[2] + z1]), L([p0[0], p0[1], p0[2] + z1])], col); };
+      [1, -1].forEach(sd => { band(sd * MED, sd * HW, 0, asph);
+        const e0 = MED + ISH; band(sd * (e0 - .08), sd * (e0 + .08), .02, ye); band(sd * (HW - 3 - .08), sd * (HW - 3 + .08), .02, wh);
+        [1, 2, 3].forEach(k => { const lat = sd * (e0 + LW * k); [[.05, .15], [.5, .6]].forEach(([u0, u1]) => dash(lat, u0, u1, .02, wh, .07)); });
+        band(sd * HW, sd * (HW + .5), .9, conc); wall(sd * HW, 0, .9, concD); wall(sd * (HW + .5), 0, .9, concD); wall(sd * (HW + .5), 0, 0, stone, true);
+        /* underside */ band(sd * HW, sd * (HW + .5), -1.2, concD); });
+      band(-MED, MED, .9, conc); wall(MED, 0, .9, concD); wall(-MED, 0, .9, concD);
+      if (a1.z - a1.zc > 1.5) band(-HW - .5, HW + .5, -1.2, concD);
+    }
+    /* piers */
+    const m = a1, hgt = m.z - m.zc; if (hgt > 3.5) { const blocked = [-9, 9].some(l => { const x = m.x + m.nx * l, y = m.y + m.ny * l; return lim0(x, y, 0) > 25 || PLACES.some(p => p.O && (p.r || 0) > 2.5 && (p.z || 0) < 30 && Math.hypot(p.x - x, p.y - y) < (p.r || 0) * .6 + 3); });
+      if (!blocked) { const rb = (l0, l1, hs, z0, z1, col) => { const c = [[-hs, l0], [hs, l0], [hs, l1], [-hs, l1]].map(([u, v]) => [m.x + m.tx * u + m.nx * v - ox, m.y + m.ty * u + m.ny * v - oy]);
+          for (let k = 0; k < 4; k++) { const p = c[k], q = c[(k + 1) % 4]; O.face([[p[0], p[1], z0], [q[0], q[1], z0], [q[0], q[1], z1], [p[0], p[1], z1]], col); } O.face(c.map(q => [q[0], q[1], z1]), col); };
+        [-9, 9].forEach(l => { const g = cstHZ(m.x + m.nx * l, m.y + m.ny * l); rb(l - .9, l + .9, .9, g - .3, m.z - 1.2, conc); }); rb(-12, 12, 1.1, m.z - 2.6, m.z - 1.2, concD); } }
+    O.cache = 0; PLACES.push({ O, x: ox, y: oy, z: 0, r: 36 }); }
+  G3.pv++;
+  window.OLINFO = { N, SP, LEN, A };
 })();
 
 /*FARMEND*/
