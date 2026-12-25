@@ -8780,6 +8780,7 @@ WEST.towns.forEach((T, ti) => { const B = T.B = [], k0 = 300 + ti * 40; let k = 
     if (sx > 0 && sy < 0) B.push({ tower: 1, P: [cx + 95, cy - 95], k: k++ });   // the water tower behind the shops
     if (sx < 0 && sy < 0) B.push({ green: 1, P: [cx - 90, cy - 90], k: k++ });   // the town green
     for (let i = 0; i < 6; i++) { const y = cy + sy * (20 + i * 34), x = cx + sx * (160 + 4.2 + 3.5); if (Math.abs(y - cy) < 26 || Math.abs(Math.abs(y - cy) - 160) < 14) continue; B.push({ house: (k * 5) % HOUSES.length, w: 14, d: 14, P: [x, y], nr: [-sx, 0], k: k++ }); } })); });
+WEST.towns.forEach(T => { T.B = T.B.filter(b => b.house == null && !b.green); });   /* no seeded houses round the perimeter, no green plaza */
 /* what Westgate has: the park in the middle; shop rows facing the streets round it and flats and offices behind; houses down every other street */
 { const T = WGT, B = T.B = [], cx = T.x, cy = T.y, s = 4.2 + 2.2; let k = 900; const L = T.L, centre = (x, y) => Math.abs(x - cx) < 185 && Math.abs(y - cy) < 185;
   B.push({ green: 1, P: [cx, cy], k: k++ });
@@ -33481,7 +33482,7 @@ window.HSL_DRONE={"A": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD
 (function () {
   if (typeof LVD === 'undefined' || !LVD.auto || typeof placeDesign !== 'function') return;
   const CITIES = [['Riverton', 270, -740], ['Maple Valley', 400, -75], ['Uptown', 740, 850], ['Lakeport', 2870, 540]];
-  try { WEST.towns.forEach(t => CITIES.push([t.n, t.x, t.y])); } catch (e) { }
+  try { WEST.towns.forEach(t => CITIES.push([t.n, t.x, t.y, 340])); } catch (e) { }
   try { CSTTOWNS.forEach(t => { const q = cstAt(t.m * CSTMI, 0); if (q) CITIES.push([t.n, q[0], q[1]]); }); } catch (e) { }
   const W = 40, D = 24, SPOTS = [], hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 9973; return h; };
   const westRoad = (x, y) => { try { if (x > -300 || x < -12500) return false; return WEST.xs.some(v => Math.abs(x - v) < 16) || WEST.ys.some(v => Math.abs(y - v) < 16) || Math.abs(y - WEST.py) < 16; } catch (e) { return false; } };
@@ -33499,8 +33500,8 @@ window.HSL_DRONE={"A": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD
         if (!best) continue; const { d: H, dx, dy } = best, nx = -dy * 3.2, ny = dx * 3.2;
         for (let u = 0; u < H - .5; u += 5) { const u1 = Math.min(H - .5, u + 5.05), p0 = [A[0] + dx * u, A[1] + dy * u], p1 = [A[0] + dx * u1, A[1] + dy * u1], z = cstHZ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2) + .06;
           FLAT.push({ P: [[p0[0] - nx, p0[1] - ny, z], [p0[0] + nx, p0[1] + ny, z], [p1[0] + nx, p1[1] + ny, z], [p1[0] - nx, p1[1] - ny, z]], col: '#3f3f44' }); } } } catch (e) { console.warn('autoshop drive', e); } }
-  function plan() { for (const [name, cx, cy] of CITIES) { const h = hash(name); let got = 0;
-      for (let k = 0; k < 3; k++) { let done = false; for (let r = 90; r <= 420 && !done; r += 30) for (let da = 0; da <= 70 && !done; da += 7) for (const sg of da ? [1, -1] : [1]) { const a = (h % 360) * Math.PI / 180 + k * 2.0944 + sg * da * Math.PI / 180, P = [cx + Math.cos(a) * r, cy + Math.sin(a) * r], nr = [-Math.cos(a), -Math.sin(a)];
+  function plan() { for (const [name, cx, cy, rmin] of CITIES) { const h = hash(name); let got = 0;
+      for (let k = 0; k < 3; k++) { let done = false; for (let r = rmin || 90; r <= (rmin ? 700 : 420) && !done; r += 30) for (let da = 0; da <= 70 && !done; da += 7) for (const sg of da ? [1, -1] : [1]) { const a = (h % 360) * Math.PI / 180 + k * 2.0944 + sg * da * Math.PI / 180, P = [cx + Math.cos(a) * r, cy + Math.sin(a) * r], nr = [-Math.cos(a), -Math.sin(a)];
             if (okSpot(P, nr)) { const C = frame(P, nr)(W / 2, D / 2); SPOTS.push({ city: name, x: C[0], y: C[1], P, nr, built: false }); done = true; got++; break; } } } }
     window.AUTOSHOPS = SPOTS.map(s => ({ n: '🔧 East Auto Repair · ' + s.city, x: s.P[0], y: s.P[1] })); }
   /* a shop that is far behind you is let go (its faces were the heap's biggest single item once all the shops had been visited), and built again when you come back */
