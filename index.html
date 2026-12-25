@@ -5715,7 +5715,7 @@ CITY.R.push({ P: [[R40.x0, 480], [1215, 480]], h: CITY.AH, sw: CITY.AS, n: 'Rout
 CITY.X.push({ x: 1200, y: 480, hx: 4, hy: CITY.AH + CITY.AS, n: 'Route 40 & the beltway ramps', ramp: 1, teeS: 1 }, { x: 1400, y: 480, hx: 4, hy: CITY.AH, n: 'Route 40 & the beltway ramps', ramp: 1, tee: 1 });   // the ramps come in from one side only
 /* ── FEDERATION PARKWAY (Greater Riverton's link to Lakeport): off the beltway's east side across from Riverside Dr (Exit 5B), south along the loop's outside, east across the open country, south again to Water St — with Meridian Ave and Federation Row crossing it ── */
 { const H = CITY.AH, S = CITY.AS, W = H + S, P = (pts, n, o) => CITY.R.push(Object.assign({ P: pts, h: H, sw: S, n, lim: 40, av: 1 }, o || {}));
-  P([[1440, -640], [1440, -30]], 'Federation Pkwy'); P([[1360, -130], [2400, -130]], 'Federation Pkwy'); P([[2300, -190], [2300, 360]], 'Federation Pkwy'); P([[2180, 360], [2589, 360]], 'Water St', { h: CITY.SH, sw: CITY.SS, lim: 25, av: 0 });
+  P([[1440, -640], [1440, -30]], 'Federation Pkwy'); P([[1440, -130], [2400, -130]], 'Federation Pkwy'); P([[2300, -190], [2300, 360]], 'Federation Pkwy'); P([[2180, 360], [2589, 360]], 'Water St', { h: CITY.SH, sw: CITY.SS, lim: 25, av: 0 });
   P([[1870, -190], [1870, -30]], 'Meridian Ave', { h: CITY.SH, sw: CITY.SS, lim: 25, av: 0 }); P([[2180, 60], [2420, 60]], 'Federation Row', { h: CITY.SH, sw: CITY.SS, lim: 25, av: 0 });
   CITY.X.push({ x: 1440, y: -130, hx: W, hy: W, n: 'Federation Pkwy & Federation Pkwy' }, { x: 2300, y: -130, hx: W, hy: W, n: 'Federation Pkwy & Federation Pkwy' }, { x: 2300, y: 360, hx: W, hy: CITY.SH + CITY.SS, n: 'Federation Pkwy & Water St' }, { x: 1870, y: -130, hx: CITY.SH + CITY.SS, hy: W, n: 'Meridian Ave & Federation Pkwy' }, { x: 2300, y: 60, hx: W, hy: CITY.SH + CITY.SS, n: 'Federation Pkwy & Federation Row' }); }
 /* ── MILLSIDE and the Center Ave Bridge (added): a second way over the Maple River, Center Ave carried on up to South St in Maple Valley; and east of Harbor Ave a new avenue, Mill Ave, with 1st, 2nd and 3rd St run on to meet it ── */
@@ -37093,8 +37093,8 @@ window.EHL = [];
   const stairZ = y => F1 + RISE * (y - SY0) / (SY1 - SY0);
   const PAL = [{ wall: '#ebe4d2', roof: '#4c4f56', trim: '#f6f3ea', door: '#7a4a28' }, { wall: '#efe6d2', roof: '#a8583a', trim: '#faf6ec', door: '#5a3a22' },
     { flat: 1, wall: '#f5f5f1', roof: '#2c3036', trim: '#ffffff', door: '#2a3a4a' }, { flat: 1, wall: '#d9d5cc', roof: '#3a3f46', trim: '#f0eee8', door: '#1f2f3f' }];
-  window.HERONDESIGN = (k, idx) => {
-    const P = PAL[k % 4], O = new Obj(), c1 = [], c2 = [], wood = '#b08a5a', ceil = '#f4f1ea', glassC = '#8fb4cc', dk = '#3a3c42';
+  window.HERONDESIGN = (k, idx, opts) => {
+    const P = (opts && opts.pal) || PAL[k % 4], O = new Obj(), c1 = [], c2 = [], wood = '#b08a5a', ceil = '#f4f1ea', glassC = '#8fb4cc', dk = '#3a3c42';
     const box = (a, b, c, d, z0, z1, col, o) => O.box(a, b, c, d, z0, z1, col, o);
     /* a wall run with openings: piers, sills, lintels, glass in the windows; the doors are left open and carry no collision */
     const wall = (ax, f0, f1, a, b, z0, z1, ops, col, floors) => {
@@ -37110,7 +37110,7 @@ window.EHL = [];
       floors.forEach(L => segs.forEach(([u0, u1]) => L.push(R(u0, u1)))); };
     const win = (a, b, z0, z1) => ({ a, b, z0, z1, g: 1 }), door = (a, b, z0, z1) => ({ a, b, z0, z1, g: 0 });
     /* the ground: lawn, pavement, path */
-    O.face([[0, 1.6, .05], [32, 1.6, .05], [32, 40, .05], [0, 40, .05]], '#6a9a4a'); O.face([[0, 0, .06], [32, 0, .06], [32, 1.6, .06], [0, 1.6, .06]], '#c8c4bc'); O.face([[14.6, 1.6, .07], [17.4, 1.6, .07], [17.4, 7.6, .07], [14.6, 7.6, .07]], '#d6d0c4');
+    if (!(opts && opts.noGround)) { O.face([[0, 1.6, .05], [32, 1.6, .05], [32, 40, .05], [0, 40, .05]], '#6a9a4a'); O.face([[0, 0, .06], [32, 0, .06], [32, 1.6, .06], [0, 1.6, .06]], '#c8c4bc'); O.face([[14.6, 1.6, .07], [17.4, 1.6, .07], [17.4, 7.6, .07], [14.6, 7.6, .07]], '#d6d0c4'); }
     /* the plinth and the interior floor */
     box(X0 - .2, X1 + .2, Y0 - .2, Y1 + .2, .02, F1, '#d4cbb4', { top: wood });
     for (let i = 0; i < 3; i++) box(14.0 - i * .3, 18.0 + i * .3, 7.6 + i * .8, Y0 - .2, .02, F1 * (i + 1) / 3 + .02, '#d8d2c6', { top: '#d8d2c6' });   /* the steps to the door */
@@ -37124,9 +37124,9 @@ window.EHL = [];
     const slab = (a, b, c, d) => box(a, b, c, d, C1, F2, ceil, { top: wood });
     slab(X0 + T, SX0, Y0 + T, Y1 - T); slab(SX1, X1 - T, Y0 + T, Y1 - T); slab(SX0, SX1, Y0 + T, HY0); slab(SX0, SX1, SY1, Y1 - T);
     box(X0 - .1, X1 + .1, Y0 - .1, Y0, C1, F2, P.trim); box(X0 - .1, X1 + .1, Y1, Y1 + .1, C1, F2, P.trim); box(X0 - .1, X0, Y0, Y1, C1, F2, P.trim); box(X1, X1 + .1, Y0, Y1, C1, F2, P.trim);
-    box(X0 + T, X1 - T, Y0 + T, Y1 - T, C2, C2 + .15, ceil);
+    if (opts && opts.atticHole) { const [hx0, hx1, hy0, hy1] = opts.atticHole; box(X0 + T, hx0, Y0 + T, Y1 - T, C2, C2 + .15, ceil); box(hx1, X1 - T, Y0 + T, Y1 - T, C2, C2 + .15, ceil); box(hx0, hx1, Y0 + T, hy0, C2, C2 + .15, ceil); box(hx0, hx1, hy1, Y1 - T, C2, C2 + .15, ceil); } else box(X0 + T, X1 - T, Y0 + T, Y1 - T, C2, C2 + .15, ceil);
     const cq = (a, b, c, d, z) => O.face([[a, c, z], [b, c, z], [b, d, z], [a, d, z]], '#fbfaf6');   /* ceilings you can see from below (a box has no underside) */
-    cq(X0 + T, SX0, Y0 + T, Y1 - T, C1 - .01); cq(SX1, X1 - T, Y0 + T, Y1 - T, C1 - .01); cq(SX0, SX1, Y0 + T, HY0, C1 - .01); cq(SX0, SX1, SY1, Y1 - T, C1 - .01); cq(X0 + T, X1 - T, Y0 + T, Y1 - T, C2 - .01);
+    cq(X0 + T, SX0, Y0 + T, Y1 - T, C1 - .01); cq(SX1, X1 - T, Y0 + T, Y1 - T, C1 - .01); cq(SX0, SX1, Y0 + T, HY0, C1 - .01); cq(SX0, SX1, SY1, Y1 - T, C1 - .01); if (opts && opts.atticHole) { const [hx0, hx1, hy0, hy1] = opts.atticHole; cq(X0 + T, hx0, Y0 + T, Y1 - T, C2 - .01); cq(hx1, X1 - T, Y0 + T, Y1 - T, C2 - .01); cq(hx0, hx1, Y0 + T, hy0, C2 - .01); cq(hx0, hx1, hy1, Y1 - T, C2 - .01); } else cq(X0 + T, X1 - T, Y0 + T, Y1 - T, C2 - .01);
     /* the doors, standing open: a leaf swung back against the hall wall at the front and the back */
     box(14.5, 14.58, Y0 + T, Y0 + T + 2.9, F1, 3.3, P.door); box(14.4, 14.5, Y0 + T + 2.5, Y0 + T + 2.65, 1.5, 1.6, '#c8a850'); box(17.42, 17.5, Y1 - T - 2.9, Y1 - T, F1, 3.3, P.door);
     /* rooms: partitions with doorways */
@@ -37149,28 +37149,31 @@ window.EHL = [];
     box(16.0, 19.2, 21.8, 23.5, F2, F2 + .9, '#6a6f78'); box(15.2, 16.2, 11.0, 12.2, F2, F2 + 1.4, '#4a6a4a');
     [[8, 17], [16, 17], [24, 17]].forEach(([x, y]) => O.glowDot(x, y, C1 - .15, .35, '#ffe6b0')); [[8, 17], [16, 17], [24, 13.4], [24, 20.4]].forEach(([x, y]) => O.glowDot(x, y, C2 - .15, .35, '#ffe6b0'));
     /* the portico: two columns and a balcony over the door */
-    [14.0, 18.0].forEach(x => O.cyl(x, 8.6, .22, F1, F2 - .1, P.trim, { n: 8 })); box(13.4, 18.6, 8.0, Y0, F2 - .1, F2 + .15, P.trim); box(13.4, 18.6, 8.0, 8.12, F2 + .15, F2 + 1.0, P.trim);
+    if (!(opts && opts.noPortico)) { [14.0, 18.0].forEach(x => O.cyl(x, 8.6, .22, F1, F2 - .1, P.trim, { n: 8 })); box(13.4, 18.6, 8.0, Y0, F2 - .1, F2 + .15, P.trim); box(13.4, 18.6, 8.0, 8.12, F2 + .15, F2 + 1.0, P.trim); }
     /* the roof: hip, with eaves */
     const e = .9, rz0 = C2 + .1, rz1 = C2 + 2.8, ra = X0 + 7, rb = X1 - 7, ym = (Y0 + Y1) / 2;
-    if (P.flat) { box(X0 - 1.6, X1 + 1.6, Y0 - 2.4, Y1 + 1.6, C2 + .15, C2 + .55, P.roof, { top: '#5a5e64' }); box(X0 - 1.6, X1 + 1.6, Y0 - 2.4, Y0 - 2.3, C2 + .55, C2 + .95, P.trim); [12, 24].forEach(x => box(x, x + .3, Y0 - 2.3, Y0 + 2, C2 + .55, C2 + .6, P.trim)); } else {
+    if (opts && opts.noRoof) { } else if (P.flat) { box(X0 - 1.6, X1 + 1.6, Y0 - 2.4, Y1 + 1.6, C2 + .15, C2 + .55, P.roof, { top: '#5a5e64' }); box(X0 - 1.6, X1 + 1.6, Y0 - 2.4, Y0 - 2.3, C2 + .55, C2 + .95, P.trim); [12, 24].forEach(x => box(x, x + .3, Y0 - 2.3, Y0 + 2, C2 + .55, C2 + .6, P.trim)); } else {
     O.face([[X0 - e, Y0 - e, rz0], [X1 + e, Y0 - e, rz0], [rb, ym, rz1], [ra, ym, rz1]], P.roof); O.face([[X1 + e, Y1 + e, rz0], [X0 - e, Y1 + e, rz0], [ra, ym, rz1], [rb, ym, rz1]], P.roof);
     O.face([[X0 - e, Y1 + e, rz0], [X0 - e, Y0 - e, rz0], [ra, ym, rz1], [ra, ym, rz1]], P.roof); O.face([[X1 + e, Y0 - e, rz0], [X1 + e, Y1 + e, rz0], [rb, ym, rz1], [rb, ym, rz1]], P.roof);
     }
-    if (!P.flat) box(X0 - e, X1 + e, Y0 - e - .05, Y0 - e, rz0 - .3, rz0, P.trim);
+    if (!P.flat && !(opts && opts.noRoof)) box(X0 - e, X1 + e, Y0 - e - .05, Y0 - e, rz0 - .3, rz0, P.trim);
     /* the garden */
-    sbTree(O, 3, 4, 6.2, '#4a8a3e'); sbTree(O, 29, 4, 6.5, '#4a8a3e'); sbTree(O, 2.5, 33, 7, '#3f7a36'); sbTree(O, 29.5, 33, 7, '#3f7a36');
-    box(4, 13, 6.0, 6.9, 0, 1.0, '#3a7234'); box(19, 28, 6.0, 6.9, 0, 1.0, '#3a7234');
-    window.__ehLast = { c1, c2 }; return O; };
+    if (!(opts && opts.noGarden)) { sbTree(O, 3, 4, 6.2, '#4a8a3e'); sbTree(O, 29, 4, 6.5, '#4a8a3e'); sbTree(O, 2.5, 33, 7, '#3f7a36'); sbTree(O, 29.5, 33, 7, '#3f7a36');
+    box(4, 13, 6.0, 6.9, 0, 1.0, '#3a7234'); box(19, 28, 6.0, 6.9, 0, 1.0, '#3a7234'); }
+    if (opts && opts.ext) opts.ext({ O, box, P, F1, F2, C1, C2, X0, X1, Y0, Y1, T, glassC, wood, c1, c2 });
+    window.__ehLast = { c1, c2 }; window.__ehMeta = (opts && opts.meta) || null; return O; };
   /* its place in the world: where it stands, so a walker is stopped by its walls and lifted by its floors */
-  window.EHREG = (pl) => { const L = pl.L, o = L(0, 0), ex = L(1, 0), ey = L(0, 1), E = window.__ehLast || { c1: [], c2: [] }; window.EHL.push({ ox: o[0], oy: o[1], ex: [ex[0] - o[0], ex[1] - o[1]], ey: [ey[0] - o[0], ey[1] - o[1]], c1: E.c1, c2: E.c2, cx: pl.x, cy: pl.y }); };
+  window.EHREG = (pl, sol) => { const L = pl.L, o = L(0, 0), ex = L(1, 0), ey = L(0, 1), E = window.__ehLast || { c1: [], c2: [] }; window.EHL.push({ ox: o[0], oy: o[1], ex: [ex[0] - o[0], ex[1] - o[1]], ey: [ey[0] - o[0], ey[1] - o[1]], c1: E.c1, c2: E.c2, cx: pl.x, cy: pl.y, sol: sol || null, bb: (window.__ehMeta || {}).bb || null, stp: (window.__ehMeta || {}).stp || null, at: (window.__ehMeta || {}).at || null, c3: (window.__ehMeta || {}).c3 || null }); };
   const loc = (H, x, y) => { const dx = x - H.ox, dy = y - H.oy; return [dx * H.ex[0] + dy * H.ex[1], dx * H.ey[0] + dy * H.ey[1]]; };
-  window.EHCAR = (x, y) => { for (const H of window.EHL) { if (Math.abs(H.cx - x) > 24 || Math.abs(H.cy - y) > 24) continue; const [u, v] = loc(H, x, y); if (u > X0 - 1.2 && u < X1 + 1.2 && v > Y0 - 1.6 && v < Y1 + 1.2) return true; } return false; };
+  window.EHCAR = (x, y) => { for (const H of window.EHL) { if (Math.abs(H.cx - x) > 24 || Math.abs(H.cy - y) > 24) continue; const [u, v] = loc(H, x, y); if (H.sol) for (const r of H.sol) if (u > r[0] - 1 && u < r[1] + 1 && v > r[2] - 1.2 && v < r[3] + 1) return true; { const q = H.bb || [X0, X1, Y0, Y1]; if (u > q[0] - 1.2 && u < q[1] + 1.2 && v > q[2] - 1.6 && v < q[3] + 1.2) return true; } } return false; };
   { const _b = blockedAt; blockedAt = function (x, y) { const r = _b.apply(this, arguments); if (r) return r; if (typeof driving !== 'undefined' && driving && window.EHCAR(x, y)) return '🏠 That is a house — stay on Shore Drive.'; return null; }; }
-  window.EHB = (x, y, wz) => { for (const H of window.EHL) { if (Math.abs(H.cx - x) > 24 || Math.abs(H.cy - y) > 24) continue; const [u, v] = loc(H, x, y); if (u < X0 - .6 || u > X1 + .6 || v < Y0 - .6 || v > Y1 + .6) continue; const list = wz > 3.5 ? H.c2 : H.c1, m = .3;
+  window.EHB = (x, y, wz) => { for (const H of window.EHL) { if (Math.abs(H.cx - x) > 24 || Math.abs(H.cy - y) > 24) continue; const [u, v] = loc(H, x, y); if (H.sol) for (const r of H.sol) if (u > r[0] - .3 && u < r[1] + .3 && v > r[2] - .3 && v < r[3] + .3) return true; { const q = H.bb || [X0, X1, Y0, Y1]; if (u < q[0] - .6 || u > q[1] + .6 || v < q[2] - .6 || v > q[3] + .6) continue; } const list = (H.c3 && wz > 6.8) ? H.c3 : (wz > 3.5 ? H.c2 : H.c1), m = .3;
       for (const r of list) if (u > r[0] - m && u < r[1] + m && v > r[2] - m && v < r[3] + m) return true; } return false; };
   window.EHZ = (x, y, wz) => { for (const H of window.EHL) { if (Math.abs(H.cx - x) > 24 || Math.abs(H.cy - y) > 24) continue; const [u, v] = loc(H, x, y);
+      if (H.bb) { const q = H.bb; if (H.stp && u > H.stp[0] && u < H.stp[1] && v > H.stp[2] && v < q[2]) return Math.max(0, Math.min(F1, F1 * (v - H.stp[2]) / (q[2] - H.stp[2]))); if (u < q[0] || u > q[1] || v < q[2] || v > q[3]) continue; return F1; }
       if (u > 13.2 && u < 18.8 && v > 7.5 && v < Y0) return Math.max(0, Math.min(F1, F1 * (v - 7.6) / 2.4));   /* the steps */
       if (u < X0 || u > X1 || v < Y0 || v > Y1) continue;
+      if (H.at && wz >= 3.6) { const A = H.at; if (u > A.sx0 && u < A.sx1 && v > A.sy0 && v < A.sy1) return F2 + (A.zt - F2) * (v - A.sy0) / (A.sy1 - A.sy0); if (wz >= 6.8 && u > A.x0 && u < A.x1 && v > A.y0 && v < A.y1) return A.zt; }
       if (u > SX0 && u < SX1 && v > SY0 && v < SY1) { if (v < HY0 && wz >= 3.6) return F2; return stairZ(v); }
       return wz >= 3.6 ? F2 : F1; } return 0; };
 })();
@@ -37852,6 +37855,314 @@ window.OL = { on: false, pz: -1 };
   });
   const push0 = PLACES.push.bind(PLACES); PLACES.push = function (...a) { return push0(...a.filter(p => !CLABS.some(L => L.ax != null && inLot(p, L)))); };
   window.CLABDT = found;
+})();
+
+/* ── RIVER ESTATES: a new neighbourhood on the Riverton–Lakeport road, on the north bank of the river. Each home is one of the reference photos, built as a real walk-in house (open door, glass, rooms, stairs, upstairs). One at a time. ── */
+(function () {
+  'use strict';
+  try {
+    if (typeof HERONDESIGN === 'undefined' || typeof HOMES4S === 'undefined' || typeof placeDesign !== 'function') return;
+    const RX = 1342;   /* just east of the road's pavement (x 1248–1316) */
+    const homes = [];
+    /* 1 — the tan-brick colonial: centre-door portico, a cross gable over the entry, a row of windows upstairs, and a two-car garage with a bonus-room dormer row, on the right */
+    homes.push({ y: -170, name: 'The Brick Colonial', price: 1295000, spec: 'tan brick · slate roof · portico entry · two-car garage · 3 bed · 1 bath · two storeys · walk right in (real rooms, stairs and an upstairs; the garage stays shut)',
+      sol: [[28, 41.4, 8.6, 23.4]],
+      pal: { wall: '#c9ae86', roof: '#383a40', trim: '#f7f4ec', door: '#6e4426' },
+      ext: (H) => { const { O, box, P, F1, C2, X0, X1, Y0, Y1 } = H, br = P.wall, rf = P.roof, tr = P.trim, F = (pts, col, o) => O.face(pts, col, o);
+        /* lot: lawn, pavement, drive, walks, back-yard patio and fence */
+        F([[0, 0, .05], [44, 0, .05], [44, 42, .05], [0, 42, .05]], '#6a9a4a'); F([[0, 0, .06], [44, 0, .06], [44, 1.6, .06], [0, 1.6, .06]], '#c8c4bc');
+        F([[29, 0, .07], [41, 0, .07], [41, 9, .07], [29, 9, .07]], '#c2bfb7'); F([[14.6, 1.6, .07], [17.4, 1.6, .07], [17.4, 7.6, .07], [14.6, 7.6, .07]], '#d6d0c4'); F([[17.4, 5.2, .07], [29, 5.2, .07], [29, 6.6, .07], [17.4, 6.6, .07]], '#d6d0c4');
+        F([[9, 24.4, .06], [23, 24.4, .06], [23, 31, .06], [9, 31, .06]], '#c9c3b6');
+        box(.2, .5, 1.6, 41.6, 0, 1.8, '#a8825a'); box(43.5, 43.8, 1.6, 41.6, 0, 1.8, '#a8825a'); box(.2, 43.8, 41.3, 41.6, 0, 1.8, '#a8825a');
+        /* main roof: steep side gable, brick gable ends */
+        const e = .8, z0 = C2 + .1, zr = z0 + 5.0, ym = (Y0 + Y1) / 2;
+        F([[X0 - e, Y0 - e, z0], [X1 + e, Y0 - e, z0], [X1 + e, ym, zr], [X0 - e, ym, zr]], rf); F([[X1 + e, Y1 + e, z0], [X0 - e, Y1 + e, z0], [X0 - e, ym, zr], [X1 + e, ym, zr]], rf);
+        F([[X0, Y0 - e, z0 - .05], [X0, Y1 + e, z0 - .05], [X0, ym, zr]], br); F([[X1, Y1 + e, z0 - .05], [X1, Y0 - e, z0 - .05], [X1, ym, zr]], br);
+        box(X0 - e, X1 + e, Y0 - e - .06, Y0 - e, z0 - .3, z0, tr);
+        /* the cross gable over the entry (valleys run out to the main slope) */
+        const gz = z0 + 3.7, vy = (Y0 - e) + (gz - z0) / 5.0 * (ym - (Y0 - e));
+        F([[10.4, Y0 - e, z0], [16, Y0 - e, gz], [16, vy, gz]], rf); F([[21.6, Y0 - e, z0], [16, Y0 - e, gz], [16, vy, gz]], rf);
+        F([[10.4, Y0 - e, z0], [21.6, Y0 - e, z0], [16, Y0 - e, gz]], br); F([[14.8, Y0 - e - .03, z0 + 1.0], [17.2, Y0 - e - .03, z0 + 1.0], [17.2, Y0 - e - .03, z0 + 2.4], [14.8, Y0 - e - .03, z0 + 2.4]], P.door === '' ? '#000' : '#8fb4cc', { a: .28 });
+        box(14.7, 17.3, Y0 - e - .08, Y0 - e - .02, z0 + .95, z0 + 1.0, tr); box(14.7, 17.3, Y0 - e - .08, Y0 - e - .02, z0 + 2.4, z0 + 2.45, tr); box(14.7, 14.8, Y0 - e - .08, Y0 - e - .02, z0 + .95, z0 + 2.45, tr); box(17.2, 17.3, Y0 - e - .08, Y0 - e - .02, z0 + .95, z0 + 2.45, tr);
+        /* the portico: gabled porch roof on two columns over a stone landing */
+        box(12.6, 19.4, 6.6, Y0 - .2, .02, F1, '#cfc8ba', { top: '#d6d0c4' }); [13.1, 18.9].forEach(x => O.cyl(x, 6.9, .2, F1, 3.85, tr, { n: 8 }));
+        F([[12.4, 6.4, 3.9], [16, 6.4, 5.5], [16, Y0, 5.5], [12.4, Y0, 3.9]], rf); F([[19.6, Y0, 3.9], [16, Y0, 5.5], [16, 6.4, 5.5], [19.6, 6.4, 3.9]], rf); F([[12.4, 6.4, 3.9], [19.6, 6.4, 3.9], [16, 6.4, 5.5]], tr); F([[12.5, 6.5, 3.85], [19.5, 6.5, 3.85], [19.5, Y0, 3.85], [12.5, Y0, 3.85]], '#fbfaf6');
+        /* sidelights and a transom round the front door */
+        [[13.4, 14.4], [17.6, 18.6]].forEach(([a, b]) => F([[a, Y0 - .03, 1.2], [b, Y0 - .03, 1.2], [b, Y0 - .03, 3.3], [a, Y0 - .03, 3.3]], '#8fb4cc', { a: .28 })); [14.4, 17.6].forEach(x => box(x - .08, x + .08, Y0 - .1, Y0, F1, 3.4, tr));
+        /* the garage wing: brick, a two-car door, a row of dormers in the roof */
+        box(28, 41, 9, 23, .02, 4.4, br, { noTop: 1 });
+        const gd = '#86592f'; box(29.4, 39.6, 8.9, 9.0, F1, 2.9, gd); for (let i = 1; i < 4; i++) box(29.4, 39.6, 8.86, 8.9, F1 + i * .6, F1 + i * .6 + .06, '#5a3a1c'); [34.5].forEach(x => box(x - .03, x + .03, 8.86, 8.9, F1, 2.9, '#5a3a1c'));
+        box(29.1, 39.9, 8.84, 9.0, 2.9, 3.15, tr); box(29.1, 29.4, 8.84, 9.0, F1, 2.9, tr); box(39.6, 39.9, 8.84, 9.0, F1, 2.9, tr); [30.5, 38.5].forEach(x => O.glowDot(x, 8.7, 3.4, .3, '#ffe6b0'));
+        const wz = 4.4, wr = 8.6, wy = 16, we = .8;
+        F([[28, 9 - we, wz], [41.8, 9 - we, wz], [41.8, wy, wr], [28, wy, wr]], rf); F([[41.8, 23 + we, wz], [28, 23 + we, wz], [28, wy, wr], [41.8, wy, wr]], rf); F([[41, 23 + we, wz - .05], [41, 9 - we, wz - .05], [41, wy, wr]], br);
+        const sl = y => wz + (wr - wz) * (y - (9 - we)) / (wy - (9 - we));
+        [31, 34.5, 38].forEach(c => { box(c - .8, c + .8, 10.2, 11.7, sl(10.2) - .3, sl(10.2) + 1.5, br, { noTop: 1 }); F([[c - .5, 10.17, sl(10.2) + .35], [c + .5, 10.17, sl(10.2) + .35], [c + .5, 10.17, sl(10.2) + 1.3], [c - .5, 10.17, sl(10.2) + 1.3]], '#8fb4cc', { a: .28 });
+          const t = sl(10.2) + 1.5; F([[c - .95, 10.1, t], [c, 10.1, t + .55], [c, 11.8, t + .55], [c - .95, 11.8, t]], rf); F([[c + .95, 11.8, t], [c, 11.8, t + .55], [c, 10.1, t + .55], [c + .95, 10.1, t]], rf); F([[c - .95, 10.1, t], [c + .95, 10.1, t], [c, 10.1, t + .55]], tr); });
+        /* planting and trees */
+        box(4.6, 12.6, 8.5, 9.5, .05, .9, '#3d7a3a'); box(19.4, 27.4, 8.5, 9.5, .05, .9, '#3d7a3a'); sbTree(O, 4, 4.5, 7, '#4a8a3e'); sbTree(O, 25, 4, 6.2, '#4a8a3e'); sbTree(O, 3, 34, 8.5, '#3f7a36'); sbTree(O, 40, 36, 8, '#3f7a36'); } });
+
+    /* 2 — the grey board-and-batten farmhouse: a front-facing gabled roof, a covered porch on posts, black garage door under its own front gable */
+    homes.push({ y: -124, name: 'The Modern Farmhouse', price: 1085000, spec: 'board-and-batten · front gables · covered porch · two-car garage · 3 bed · 1 bath · two storeys · walk right in (real rooms, stairs and an upstairs; the garage stays shut)',
+      sol: [[28, 41.4, 8.6, 23.4]],
+      pal: { wall: '#cdd3d8', roof: '#3b3c40', trim: '#2f3237', door: '#26282c' },
+      ext: (H) => { const { O, box, P, F1, F2, C1, C2, X0, X1, Y0, Y1 } = H, sd = P.wall, rf = P.roof, tr = P.trim, wh = '#f1f2f0', F = (pts, col, o) => O.face(pts, col, o), bat = '#bcc3c9';
+        F([[0, 0, .05], [44, 0, .05], [44, 42, .05], [0, 42, .05]], '#6a9a4a'); F([[0, 0, .06], [44, 0, .06], [44, 1.6, .06], [0, 1.6, .06]], '#c8c4bc');
+        F([[29, 0, .07], [41, 0, .07], [41, 9, .07], [29, 9, .07]], '#c2bfb7'); F([[14.6, 1.6, .07], [17.4, 1.6, .07], [17.4, 7.6, .07], [14.6, 7.6, .07]], '#d6d0c4'); F([[17.4, 5.2, .07], [29, 5.2, .07], [29, 6.6, .07], [17.4, 6.6, .07]], '#d6d0c4');
+        F([[9, 24.4, .06], [23, 24.4, .06], [23, 31, .06], [9, 31, .06]], '#c9c3b6');
+        box(.2, .5, 1.6, 41.6, 0, 1.8, '#8a7a66'); box(43.5, 43.8, 1.6, 41.6, 0, 1.8, '#8a7a66'); box(.2, 43.8, 41.3, 41.6, 0, 1.8, '#8a7a66');
+        /* vertical battens on the front of the house, left out where a window or door is */
+        const W1 = [[6, 8.6], [9.4, 12], [14.5, 17.5], [20, 22.6], [23.4, 26]], W2 = [[6, 8.6], [9.4, 12], [14.8, 17.2], [20, 22.6], [23.4, 26]], hit = (x, W) => W.some(([a, b]) => x > a - .12 && x < b + .12);
+        for (let x = X0 + .4; x < X1; x += .8) { if (!hit(x, W1)) box(x - .03, x + .03, Y0 - .045, Y0, F1, C1, bat); if (!hit(x, W2)) box(x - .03, x + .03, Y0 - .045, Y0, F2, C2, bat); }
+        /* the main roof: a front-facing gable, steep, with a deep eave */
+        const e = .8, z0 = C2 + .1, zr = z0 + 6.0, xm = (X0 + X1) / 2;
+        F([[X0 - e, Y0 - e, z0], [xm, Y0 - e, zr], [xm, Y1 + e, zr], [X0 - e, Y1 + e, z0]], rf); F([[X1 + e, Y1 + e, z0], [xm, Y1 + e, zr], [xm, Y0 - e, zr], [X1 + e, Y0 - e, z0]], rf);
+        F([[X0, Y0 - .02, C2], [X1, Y0 - .02, C2], [xm, Y0 - .02, zr - .45]], sd); F([[X1, Y1 + .02, C2], [X0, Y1 + .02, C2], [xm, Y1 + .02, zr - .45]], sd);
+        box(xm - .12, xm + .12, Y0 - e - .05, Y1 + e, zr - .02, zr + .1, tr);
+        F([[xm - 3.6, Y0 - .06, C2 + 1.5], [xm + 3.6, Y0 - .06, C2 + 1.5], [xm + 3.6, Y0 - .06, C2 + 1.5], [xm - 3.6, Y0 - .06, C2 + 1.5]], sd);
+        [[xm - 1.1, xm + 1.1]].forEach(([a, b]) => { F([[a, Y0 - .08, C2 + 1.3], [b, Y0 - .08, C2 + 1.3], [b, Y0 - .08, C2 + 3.2], [a, Y0 - .08, C2 + 3.2]], '#8fb4cc', { a: .28 }); box(a - .1, b + .1, Y0 - .12, Y0 - .04, C2 + 3.2, C2 + 3.35, tr); box(a - .1, b + .1, Y0 - .12, Y0 - .04, C2 + 1.2, C2 + 1.3, tr); box(a - .1, a, Y0 - .12, Y0 - .04, C2 + 1.2, C2 + 3.35, tr); box(b, b + .1, Y0 - .12, Y0 - .04, C2 + 1.2, C2 + 3.35, tr); });
+        /* the covered porch: a shed roof on square posts across the left of the front */
+        box(X0, 13.4, 7.6, Y0 - .2, .02, F1, '#cfc8ba', { top: '#d6d0c4' }); box(18.6, 19.6, 7.6, Y0 - .2, .02, F1, '#cfc8ba', { top: '#d6d0c4' }); box(X0, 19.6, 6.6, 7.6, .02, F1, '#cfc8ba', { top: '#d6d0c4' });
+        [4.6, 10.2, 19.0].forEach(x => box(x - .14, x + .14, 6.8 - .14, 6.8 + .14, F1, 3.7, wh));
+        F([[3.6, 6.2, 3.55], [19.8, 6.2, 3.55], [19.8, Y0, 4.6], [3.6, Y0, 4.6]], rf); F([[3.8, 6.4, 3.5], [19.6, 6.4, 3.5], [19.6, Y0, 3.5], [3.8, Y0, 3.5]], '#e8e8e4'); box(3.6, 19.8, 6.14, 6.24, 3.4, 3.6, tr);
+        box(5.2, 8.2, 8.4, 9.2, F1, F1 + .55, '#8a6a48'); box(5.2, 8.2, 9.0, 9.2, F1 + .55, F1 + 1.3, '#8a6a48');
+        /* the garage wing under its own front gable, black door with panels and two carriage lamps */
+        box(28, 41, 9, 23, .02, 4.4, sd, { noTop: 1 }); for (let x = 28.4; x < 41; x += .8) if (x < 29.2 || x > 39.8) box(x - .03, x + .03, 8.955, 9.0, F1, 4.4, bat);
+        box(29.4, 39.6, 8.9, 9.0, F1, 2.9, '#1d1f23'); for (let i = 1; i < 4; i++) box(29.4, 39.6, 8.86, 8.9, F1 + i * .6, F1 + i * .6 + .05, '#3a3d44'); [31.9, 34.5, 37.1].forEach(x => box(x - .03, x + .03, 8.86, 8.9, F1, 2.9, '#3a3d44'));
+        box(29.1, 39.9, 8.84, 9.0, 2.9, 3.05, wh); [29.1, 39.6].forEach(x => box(x, x + .3, 8.84, 9.0, F1, 2.9, wh)); [28.7, 40.3].forEach(x => { box(x - .08, x + .08, 8.7, 8.9, 3.0, 3.5, '#1d1f23'); O.glowDot(x, 8.65, 3.25, .28, '#ffe6b0'); });
+        const wz = 4.4, wr = 7.7, ex2 = .8, wxm = 34.5;
+        F([[28, 9 - ex2, wz], [wxm, 9 - ex2, wr], [wxm, 23 + ex2, wr], [28, 23 + ex2, wz]], rf); F([[41 + ex2, 23 + ex2, wz], [wxm, 23 + ex2, wr], [wxm, 9 - ex2, wr], [41 + ex2, 9 - ex2, wz]], rf);
+        F([[28, 9 - .02, wz], [41, 9 - .02, wz], [wxm, 9 - .02, wr - .4]], sd); F([[33.7, 8.93, 5.2], [35.3, 8.93, 5.2], [35.3, 8.93, 6.4], [33.7, 8.93, 6.4]], '#8fb4cc', { a: .28 }); box(33.6, 35.4, 8.9, 8.96, 6.4, 6.5, tr); box(33.6, 35.4, 8.9, 8.96, 5.1, 5.2, tr);
+        /* planting, trees */
+        box(4.4, 12.4, 6.2, 6.6, .05, .5, '#3d7a3a'); box(20.4, 27.4, 8.4, 9.4, .05, .8, '#3d7a3a'); sbTree(O, 25, 3.2, 6.4, '#4a8a3e'); sbTree(O, 3.2, 3.2, 5.4, '#4a8a3e'); sbTree(O, 3, 35, 8.5, '#3f7a36'); sbTree(O, 40, 36, 8, '#3f7a36'); } });
+
+    /* 3 — the narrow modern two-storey: grey siding, a cedar-clad panel with three tall windows over the entry, a black metal awning across the front, a cedar garage door, hip roof of shakes */
+    homes.push({ y: -78, name: 'The Modern Cedar', price: 1190000, spec: 'grey siding · cedar-clad upper floor · black awning · cedar garage door · shake roof · 3 bed · 1 bath · two storeys · walk right in (real rooms, stairs and an upstairs; the garage stays shut)',
+      sol: [[28, 41.4, 8.6, 23.4]],
+      pal: { wall: '#85796d', roof: '#6d5f4c', trim: '#2d2f33', door: '#9a5a30' },
+      ext: (H) => { const { O, box, P, F1, F2, C1, C2, X0, X1, Y0, Y1 } = H, sd = P.wall, rf = P.roof, tr = P.trim, ced = '#b37d4c', cedD = '#8a5a34', blk = '#25272b', F = (pts, col, o) => O.face(pts, col, o);
+        F([[0, 0, .05], [44, 0, .05], [44, 42, .05], [0, 42, .05]], '#6a9a4a'); F([[0, 0, .06], [44, 0, .06], [44, 1.6, .06], [0, 1.6, .06]], '#c8c4bc');
+        F([[29, 0, .07], [41, 0, .07], [41, 9, .07], [29, 9, .07]], '#bdbab2'); F([[14.6, 1.6, .07], [17.4, 1.6, .07], [17.4, 7.6, .07], [14.6, 7.6, .07]], '#d6d0c4'); F([[17.4, 5.2, .07], [29, 5.2, .07], [29, 6.6, .07], [17.4, 6.6, .07]], '#d6d0c4');
+        F([[9, 24.4, .06], [23, 24.4, .06], [23, 31, .06], [9, 31, .06]], '#c9c3b6');
+        box(.2, .5, 1.6, 41.6, 0, 1.8, '#6a5a48'); box(43.5, 43.8, 1.6, 41.6, 0, 1.8, '#6a5a48'); box(.2, 43.8, 41.3, 41.6, 0, 1.8, '#6a5a48');
+        /* the cedar panel over the entry: a cladding in front of the upper wall, left open at the three tall windows, with grooves between the boards */
+        const WU = [[9.4, 12], [14.8, 17.2], [20, 22.6]], zb = F2 + .5, zt = C2 - .1, y0 = Y0 - .12, y1 = Y0;
+        box(8.6, 9.4, y0, y1, zb - .3, zt, ced); box(12, 14.8, y0, y1, zb - .3, zt, ced); box(17.2, 20, y0, y1, zb - .3, zt, ced); box(22.6, 23.4, y0, y1, zb - .3, zt, ced);
+        WU.forEach(([a, b]) => { box(a, b, y0, y1, zb - .3, 4.9, ced); box(a, b, y0, y1, 6.7, zt, ced); });
+        for (let x = 8.9; x < 23.4; x += .6) { if (WU.some(([a, b]) => x > a - .1 && x < b + .1)) continue; box(x - .015, x + .015, y0 - .02, y0, zb - .3, zt, cedD); }
+        /* the black metal awning across the whole front, over the door and the garage, with a sheet-metal edge */
+        box(5, 28, 8.5, Y0, 3.55, 3.7, blk, { top: '#34373c' }); box(28, 41.2, 7.6, 9, 3.55, 3.7, blk, { top: '#34373c' }); box(5, 28, 8.46, 8.5, 3.45, 3.7, '#34373c'); box(28, 41.2, 7.56, 7.6, 3.45, 3.7, '#34373c');
+        [14.4, 17.6].forEach(x => box(x - .1, x + .1, Y0 - .12, Y0, F1, 3.5, cedD));   /* the wood surround of the door */
+        [13.6, 18.4].forEach(x => { box(x - .08, x + .08, Y0 - .3, Y0 - .1, 2.2, 2.7, blk); O.glowDot(x, Y0 - .35, 2.45, .3, '#ffe6b0'); });
+        /* the shake hip roof over the house */
+        const e = .9, z0 = C2 + .1, zr = z0 + 4.6, ym = (Y0 + Y1) / 2, ra = X0 + 7.5, rb = X1 - 7.5;
+        F([[X0 - e, Y0 - e, z0], [X1 + e, Y0 - e, z0], [rb, ym, zr], [ra, ym, zr]], rf); F([[X1 + e, Y1 + e, z0], [X0 - e, Y1 + e, z0], [ra, ym, zr], [rb, ym, zr]], rf);
+        F([[X0 - e, Y1 + e, z0], [X0 - e, Y0 - e, z0], [ra, ym, zr]], rf); F([[X1 + e, Y0 - e, z0], [X1 + e, Y1 + e, z0], [rb, ym, zr]], rf);
+        box(X0 - e, X1 + e, Y0 - e - .06, Y0 - e, z0 - .3, z0, tr);
+        /* the garage: a darker low wing with a cedar door, and its own small hip roof */
+        const wl = '#6f675d'; box(28, 41, 9, 23, .02, 4.4, wl, { noTop: 1 });
+        box(29.5, 39.5, 8.9, 9.0, F1, 2.9, '#a56f3f'); for (let i = 1; i < 5; i++) box(29.5, 39.5, 8.86, 8.9, F1 + i * .48, F1 + i * .48 + .04, cedD); box(29.3, 39.7, 8.84, 9.0, 2.9, 3.1, blk); [29.3, 39.5].forEach(x => box(x, x + .2, 8.84, 9.0, F1, 2.9, blk));
+        [28.7, 40.3].forEach(x => { box(x - .08, x + .08, 8.7, 8.9, 3.0, 3.5, blk); O.glowDot(x, 8.65, 3.25, .28, '#ffe6b0'); });
+        const ap = [34.5, 16, 7.6], wz = 4.4, we = .8;
+        F([[28, 9 - we, wz], [41 + we, 9 - we, wz], ap], rf); F([[41 + we, 23 + we, wz], [28, 23 + we, wz], ap], rf); F([[41 + we, 9 - we, wz], [41 + we, 23 + we, wz], ap], rf); F([[28, 23 + we, wz], [28, 9 - we, wz], ap], rf);
+        /* tall evergreens and a clipped lawn */
+        [[5.2, 8.0], [12.6, 8.6], [20.6, 8.6], [27, 8.0]].forEach(([x, y]) => { O.cyl(x, y, .5, .05, 4.6, '#2f5a34', { n: 8 }); O.cyl(x, y, .3, 4.6, 5.4, '#2f5a34', { n: 8 }); });
+        box(5, 12, 9.0, 9.7, .05, .5, '#3d7a3a'); sbTree(O, 3.2, 30, 8.5, '#3f7a36'); sbTree(O, 40, 35, 8, '#3f7a36'); sbTree(O, 24, 4.2, 6, '#4a8a3e'); } });
+
+    /* 4 — the white-stucco Florida ranch: one storey, terracotta hip roof, a two-car garage on the left (two grey doors), a taller entry, palms and a gravel bed. Its own plan: garage, foyer, living, kitchen, a hall with a bath and three bedrooms. */
+    window.RANCHDESIGN = (o) => {
+      const O = new Obj(), c1 = [], F1 = .5, C1 = 3.4, ZT = 3.6, T = .3, X0 = 5, X1 = 46, Y0 = 10, Y1 = 28, glassC = '#8fb4cc', st = '#f1eee7', tr = '#e2ddd0', rf = '#9a5236', wood = '#b08a5a', ceil = '#f4f1ea';
+      const box = (a, b, c, d, z0, z1, col, q) => O.box(a, b, c, d, z0, z1, col, q), F = (pts, col, q) => O.face(pts, col, q);
+      const wall = (ax, f0, f1, a, b, z0, z1, ops, col) => {
+        const B = (u0, u1, zz0, zz1, q) => ax === 'x' ? box(u0, u1, f0, f1, zz0, zz1, col, q) : box(f0, f1, u0, u1, zz0, zz1, col, q), R = (u0, u1) => ax === 'x' ? [u0, u1, f0, f1] : [f0, f1, u0, u1];
+        const sorted = ops.slice().sort((p, q) => p.a - q.a); let cur = a;
+        sorted.forEach(op => { if (op.a > cur) B(cur, op.a, z0, z1, { noTop: 1 }); if (op.z0 > z0 + .01) B(op.a, op.b, z0, op.z0); if (op.z1 < z1 - .01) B(op.a, op.b, op.z1, z1, { noTop: 1 });
+          if (op.g) { const m = (f0 + f1) / 2, pts = ax === 'x' ? [[op.a, m, op.z0], [op.b, m, op.z0], [op.b, m, op.z1], [op.a, m, op.z1]] : [[m, op.a, op.z0], [m, op.b, op.z0], [m, op.b, op.z1], [m, op.a, op.z1]]; F(pts, glassC, { a: .28 });
+            const e = ax === 'x' ? (u0, u1, y0, y1) => box(u0, u1, f0 - .06, f0, y0, y1, tr) : (u0, u1, y0, y1) => box(f0 - .06, f0, u0, u1, y0, y1, tr); e(op.a, op.b, op.z0 - .1, op.z0); e(op.a - .1, op.a, op.z0 - .1, op.z1 + .1); e(op.b, op.b + .1, op.z0 - .1, op.z1 + .1); e(op.a - .1, op.b + .1, op.z1, op.z1 + .12); }
+          cur = op.b; });
+        if (cur < b) B(cur, b, z0, z1, { noTop: 1 });
+        const doors = sorted.filter(op => !op.g); let c = a; const segs = []; doors.forEach(op => { if (op.a > c) segs.push([c, op.a]); c = op.b; }); if (c < b) segs.push([c, b]); segs.forEach(([u0, u1]) => c1.push(R(u0, u1))); };
+      const win = (a, b, z0, z1) => ({ a, b, z0, z1, g: 1 }), dr = (a, b, z1) => ({ a, b, z0: F1, z1: z1 || 3.1, g: 0 }), part = (ax, f, a, b, ops) => wall(ax, f, f + .2, a, b, F1, C1, ops, '#f3eee3');
+      /* floor: one slab, a different top for the garage and the wet rooms */
+      box(X0 - .2, X1 + .2, Y0 - .2, Y1 + .2, .02, F1, '#e6e1d6', { top: wood });
+      F([[X0 + .3, Y0 + .3, F1 + .01], [16.5, Y0 + .3, F1 + .01], [16.5, Y1 - .3, F1 + .01], [X0 + .3, Y1 - .3, F1 + .01]], '#a09e9a'); F([[16.9, 19.2, F1 + .01], [23.9, 19.2, F1 + .01], [23.9, Y1 - .3, F1 + .01], [16.9, Y1 - .3, F1 + .01]], '#d8d4cc'); F([[24.2, 21.4, F1 + .01], [26.9, 21.4, F1 + .01], [26.9, Y1 - .3, F1 + .01], [24.2, Y1 - .3, F1 + .01]], '#cfd6da');
+      /* the outer walls */
+      wall('x', Y0, Y0 + T, X0, X1, F1, ZT, [dr(19.2, 21.8, 3.3), win(25.2, 28.2, 1.2, 2.8), win(29.4, 33.4, 1.2, 2.8), win(34.6, 37.6, 1.2, 2.8), win(38.8, 42.0, 1.2, 2.8), win(43.2, 45.2, 1.2, 2.8)], st);
+      wall('x', Y1 - T, Y1, X0, X1, F1, ZT, [win(18, 20, 1.4, 2.7), dr(20.7, 22.6, 3.1), win(28.2, 31.2, 1.4, 2.7), win(34.5, 37.6, 1.4, 2.7), win(40.8, 44.2, 1.4, 2.7)], st);
+      wall('y', X0, X0 + T, Y0 + T, Y1 - T, F1, ZT, [win(14, 17, 1.6, 2.6)], st); wall('y', X1 - T, X1, Y0 + T, Y1 - T, F1, ZT, [win(12, 16, 1.2, 2.8), win(23.4, 26.2, 1.4, 2.7)], st);
+      /* the ceiling, seen from below as well */
+      box(X0 + T, X1 - T, Y0 + T, Y1 - T, C1, ZT + .1, ceil); F([[X0 + T, Y0 + T, C1 - .01], [X1 - T, Y0 + T, C1 - .01], [X1 - T, Y1 - T, C1 - .01], [X0 + T, Y1 - T, C1 - .01]], '#fbfaf6');
+      /* the rooms */
+      part('y', 16.6, Y0 + T, Y1 - T, [dr(19.6, 22.0)]); part('y', 24.0, Y0 + T, 19.0, [dr(12.2, 17.4)]); part('y', 24.0, 19.0, Y1 - T, [dr(19.3, 21.2)]);
+      part('x', 19.0, 16.6, X1 - T, [dr(17.6, 22.8), dr(26.4, 29.2)]); part('x', 21.2, 24.0, X1 - T, [dr(24.8, 26.2), dr(28.0, 29.2), dr(34.4, 35.6), dr(40.6, 41.8)]);
+      part('y', 27.0, 21.4, Y1 - T, []); part('y', 33.3, 21.4, Y1 - T, []); part('y', 39.7, 21.4, Y1 - T, []);
+      /* the entry door, standing open against the foyer wall */
+      box(19.2, 19.28, Y0 + T, Y0 + T + 2.5, F1, 3.3, '#5a3a22'); box(21.72, 21.8, Y0 + T, Y0 + T + 2.5, F1, 3.3, '#5a3a22');
+      /* furniture: garage bench, foyer, living room, kitchen, hall bath, beds */
+      box(5.4, 6.2, 21, 27, F1, 1.2, '#6a5a48'); box(5.4, 6.4, 12, 14.4, F1, 2.4, '#8a8a88'); box(10.5, 11.5, 27, 27.8, F1, 1.0, '#c04a3a');
+      box(23.0, 23.6, 13, 15.6, F1, 1.1, '#8a6a48', { top: '#a07e58' }); box(20.4, 21.2, 12.2, 13, F1, .95, '#7a6a5a');
+      box(45.2, 45.9, 11.6, 16.4, F1, 1.2, '#5a4a3a'); box(45.6, 45.8, 12, 16, 1.6, 2.8, '#1a1a1e'); box(35.2, 36.8, 11.6, 17.4, F1, .95, '#6a6f78'); box(34.8, 35.2, 11.6, 17.4, F1, 1.55, '#5a5f68'); box(35.2, 36.8, 11.6, 12.1, F1, 1.2, '#5a5f68'); box(35.2, 36.8, 16.9, 17.4, F1, 1.2, '#5a5f68');
+      box(39.2, 41.4, 13, 16, F1, .9, '#8a6a48', { top: '#a07e58' }); F([[37.4, 11.6, F1 + .02], [43.8, 11.6, F1 + .02], [43.8, 17.8, F1 + .02], [37.4, 17.8, F1 + .02]], '#8a4a4a'); box(30.2, 31.4, 17.4, 18.7, F1, 1.0, '#6a6f78'); box(26.2, 27.2, 12, 13.2, F1, 2.0, '#4a6a4a');
+      box(16.8, 18.2, 22.6, 27.6, F1, 1.4, '#d8d6d0', { top: '#3a3a40' }); box(18.2, 20.4, 26.7, 27.8, F1, 1.4, '#d8d6d0', { top: '#3a3a40' }); box(18.2, 20.4, 27.4, 27.8, 2.0, 3.0, '#e4e0d6'); box(22.6, 23.8, 26.8, 27.8, F1, 2.4, '#c0c4c8'); box(19.2, 21.8, 23.2, 24.6, F1, 1.4, '#d8d6d0', { top: '#3a3a40' }); [19.6, 20.5, 21.4].forEach(x => box(x - .2, x + .2, 25.0, 25.4, F1, 1.0, '#5a4a3a'));
+      box(24.3, 26.7, 26.4, 27.7, F1, 1.2, '#f4f4f4'); box(24.4, 25.4, 22.0, 23.4, F1, 1.0, '#f0f0f0'); box(26.1, 26.8, 24.0, 24.9, F1, .9, '#f0f0f0');
+      const bed = (x0, y0, x1, y1) => { box(x0, x1, y0, y1, F1, F1 + .5, '#8a6a4a'); box(x0 + .1, x1 - .1, y0 + .1, y1 - .1, F1 + .5, F1 + .8, '#f2f0ea'); box(x0, x1, y1 - .2, y1, F1 + .5, F1 + 1.4, '#6a4a2a'); };
+      bed(28.5, 24.4, 31.7, 27.7); box(27.2, 28.2, 21.6, 23.6, F1, 2.4, '#9a7a56'); bed(34.6, 24.4, 37.8, 27.7); box(33.6, 34.6, 21.6, 23.6, F1, 2.4, '#9a7a56'); bed(41.0, 24.0, 44.6, 27.7); box(40.0, 41.2, 21.6, 23.8, F1, 2.4, '#9a7a56'); box(44.6, 45.7, 21.6, 25.6, F1, 2.2, '#9a7a56');
+      [[20, 14.5], [30, 14.5], [41, 14.5], [20, 23.5], [30, 24.5], [36, 24.5], [42, 24.5], [10.8, 19], [25.5, 24.5], [32, 20]].forEach(([x, y]) => O.glowDot(x, y, C1 - .15, .35, '#ffe6b0'));
+      /* ── outside ── */
+      F([[0, 0, .05], [52, 0, .05], [52, 46, .05], [0, 46, .05]], '#6a9a4a'); F([[0, 0, .06], [52, 0, .06], [52, 1.6, .06], [0, 1.6, .06]], '#c8c4bc');
+      F([[5.2, 0, .07], [16.2, 0, .07], [16.2, 10, .07], [5.2, 10, .07]], '#d3c3a8'); F([[5.2, 0, .075], [5.6, 0, .075], [5.6, 10, .075], [5.2, 10, .075]], '#b9a88c'); F([[15.8, 0, .075], [16.2, 0, .075], [16.2, 10, .075], [15.8, 10, .075]], '#b9a88c');
+      F([[19.4, 1.6, .07], [21.6, 1.6, .07], [21.6, 8.4, .07], [19.4, 8.4, .07]], '#d3c3a8'); F([[17, 5, .07], [19.4, 5, .07], [19.4, 6.2, .07], [17, 6.2, .07]], '#d3c3a8');
+      F([[17, 28.2, .06], [30, 28.2, .06], [30, 35, .06], [17, 35, .06]], '#cdbfa6');
+      F([[23, 3, .065], [34, 3, .065], [34, 9.4, .065], [23, 9.4, .065]], '#dcd8cc'); F([[3, 6.5, .065], [14.5, 6.5, .065], [14.5, 9.4, .065], [3, 9.4, .065]], '#dcd8cc');   /* gravel beds */
+      box(18.4, 22.6, 8.4, Y0, .02, F1, '#d9d1c1', { top: '#d9d1c1' });
+      box(.2, .5, 1.6, 45.6, 0, 1.8, '#e8e4d8'); box(51.5, 51.8, 1.6, 45.6, 0, 1.8, '#e8e4d8'); box(.2, 51.8, 45.3, 45.6, 0, 1.8, '#e8e4d8');
+      /* the garage doors: two grey panelled doors, a plaster header, carriage lamps */
+      [[6.0, 10.4], [11.2, 15.6]].forEach(([a, b]) => { box(a, b, Y0 - .1, Y0, F1, 2.8, '#8a8c90'); for (let i = 1; i < 5; i++) box(a, b, Y0 - .14, Y0 - .1, F1 + i * .46, F1 + i * .46 + .04, '#6a6c70'); box(a - .15, b + .15, Y0 - .16, Y0, 2.8, 3.0, tr); });
+      [5.4, 10.8, 16.0].forEach(x => { box(x - .07, x + .07, Y0 - .3, Y0 - .1, 2.9, 3.3, '#2a2a2e'); O.glowDot(x, Y0 - .36, 3.1, .28, '#ffe6b0'); });
+      /* the entry: a taller stucco block with a glass transom, and its own pyramid roof */
+      box(16.6, 24.0, Y0 - .3, 19, ZT, 5.0, st, { noTop: 1 }); F([[19.0, Y0 - .33, 3.75], [21.8, Y0 - .33, 3.75], [21.8, Y0 - .33, 4.8], [19.0, Y0 - .33, 4.8]], glassC, { a: .28 }); box(18.9, 21.9, Y0 - .36, Y0 - .3, 4.8, 4.9, tr); box(18.9, 21.9, Y0 - .36, Y0 - .3, 3.65, 3.75, tr);
+      { const ex = .7, ap = [20.3, 14.6, 6.4]; F([[16.6 - ex, Y0 - .3 - ex, 5.0], [24.0 + ex, Y0 - .3 - ex, 5.0], ap], rf); F([[24.0 + ex, 19 + ex, 5.0], [16.6 - ex, 19 + ex, 5.0], ap], rf); F([[16.6 - ex, 19 + ex, 5.0], [16.6 - ex, Y0 - .3 - ex, 5.0], ap], rf); F([[24.0 + ex, Y0 - .3 - ex, 5.0], [24.0 + ex, 19 + ex, 5.0], ap], rf); }
+      /* the main roof: a low terracotta hip, deep eaves */
+      { const e = 1.1, z0 = ZT + .1, zr = z0 + 2.6, ym = (Y0 + Y1) / 2, ra = X0 + 9.5, rb = X1 - 9.5;
+        F([[X0 - e, Y0 - e, z0], [X1 + e, Y0 - e, z0], [rb, ym, zr], [ra, ym, zr]], rf); F([[X1 + e, Y1 + e, z0], [X0 - e, Y1 + e, z0], [ra, ym, zr], [rb, ym, zr]], rf); F([[X0 - e, Y1 + e, z0], [X0 - e, Y0 - e, z0], [ra, ym, zr]], rf); F([[X1 + e, Y0 - e, z0], [X1 + e, Y1 + e, z0], [rb, ym, zr]], rf);
+        box(X0 - e, X1 + e, Y0 - e - .06, Y0 - e, z0 - .3, z0, tr); }
+      /* planting: palms, hedges, cactus */
+      const palm = (x, y, h) => { O.cyl(x, y, .26, 0, h, '#8a7a5a', { n: 8 }); for (let k = 0; k < 7; k++) { const a = k * .8976, l = 3.2; F([[x, y, h + .1], [x + Math.cos(a - .28) * l, y + Math.sin(a - .28) * l, h - 1.0], [x + Math.cos(a + .28) * l, y + Math.sin(a + .28) * l, h - 1.0]], '#3f7a3a'); } };
+      palm(24.6, 5.2, 7.2); palm(34.5, 5.5, 6.4); palm(3.5, 7.8, 5.6); palm(41, 8, 6.0);
+      box(24.5, 30.5, 8.6, 9.6, .05, .8, '#3d7a3a'); box(31.5, 39.5, 8.6, 9.6, .05, .8, '#3d7a3a'); box(40.5, 46, 8.6, 9.6, .05, .8, '#3d7a3a'); [[26, 5], [28.5, 6.5], [30, 4.5], [8, 8]].forEach(([x, y]) => box(x - .3, x + .3, y - .3, y + .3, .05, .9, '#5a8a4a'));
+      sbTree(O, 49, 8, 7, '#4a8a3e'); sbTree(O, 3, 38, 8.5, '#3f7a36'); sbTree(O, 49, 40, 8, '#3f7a36');
+      window.__ehLast = { c1, c2: [] }; window.__ehMeta = { bb: [X0, X1, Y0, Y1], stp: [18.4, 22.6, 8.4] }; return O; };
+    homes.push({ y: -28, ranch: 1, name: 'The Florida Ranch', price: 925000, w: 52, d: 46, porchL: [20.5, 5.5], signL: [19, 2.4], spec: 'white stucco · terracotta roof · palms · two-car garage · single storey: foyer, living room, kitchen, hall bath, 3 bedrooms · walk right in (real rooms; the garage doors stay shut, the garage opens from the kitchen)', sol: null });
+
+    /* 5 — the white-painted-brick modern farmhouse: a tall front gable with a pair of tall windows and an arched front door, black frames, a second gable on the right, stone steps and terraced boxwood */
+    homes.push({ y: 22, name: 'The White Farmhouse', price: 1425000, spec: 'white painted brick · arched front door · tall black-framed windows · front gables · stone steps and terraced hedges · 3 bed · 1 bath · two storeys · walk right in (real rooms, stairs and an upstairs)',
+      pal: { wall: '#f3f1ec', roof: '#6e625a', trim: '#26282c', door: '#8a5a34' },
+      ext: (H) => { const { O, box, P, F1, F2, C1, C2, X0, X1, Y0, Y1 } = H, wl = P.wall, rf = P.roof, bk = P.trim, wh = '#f7f5f0', stn = '#bdb6a8', F = (pts, col, o) => O.face(pts, col, o);
+        F([[0, 0, .05], [44, 0, .05], [44, 42, .05], [0, 42, .05]], '#6a9a4a'); F([[0, 0, .06], [44, 0, .06], [44, 1.6, .06], [0, 1.6, .06]], '#c8c4bc');
+        F([[29, 0, .07], [41, 0, .07], [41, 6, .07], [29, 6, .07]], '#c2bfb7'); F([[9, 24.4, .06], [23, 24.4, .06], [23, 31, .06], [9, 31, .06]], '#c9c3b6');
+        box(.2, .5, 1.6, 41.6, 0, 1.8, '#f0ede6'); box(43.5, 43.8, 1.6, 41.6, 0, 1.8, '#f0ede6'); box(.2, 43.8, 41.3, 41.6, 0, 1.8, '#f0ede6');
+        /* the arched door: white spandrels fill the top corners of the opening */
+        [[14.5, 16, -1], [17.5, 16, 1]].forEach(([ex, cx, sg]) => { const pts = [[ex, 3.3]]; for (let k = 0; k <= 4; k++) { pts.push([cx + 1.5 * Math.cos(sg < 0 ? Math.PI / 2 + k * Math.PI / 8 : Math.PI / 2 - k * Math.PI / 8), 1.8 + 1.5 * Math.sin(sg < 0 ? Math.PI / 2 + k * Math.PI / 8 : Math.PI / 2 - k * Math.PI / 8)]); } F(pts.map(([x, z]) => [x, Y0 - .04, z]), wh); });
+        box(14.3, 14.5, Y0 - .12, Y0, F1, 3.4, bk); box(17.5, 17.7, Y0 - .12, Y0, F1, 3.4, bk); box(14.3, 17.7, Y0 - .12, Y0, 3.3, 3.45, bk);
+        [13.2, 18.8].forEach(x => { box(x - .08, x + .08, Y0 - .3, Y0 - .1, 2.2, 2.7, bk); O.glowDot(x, Y0 - .35, 2.45, .3, '#ffe6b0'); });
+        /* the main roof: steep side gable, white gable ends, white fascia */
+        const e = .8, z0 = C2 + .1, zr = z0 + 4.8, ym = (Y0 + Y1) / 2, by = Y0 - e;
+        { const gx0 = 16 - 5.8, gx1 = 16 + 5.8, gzz = z0 + 4.3, vy0 = by + 4.3 / 4.8 * (ym - by);   /* the front slope in three pieces, so the cross gable is never painted over */
+          F([[X0 - e, by, z0], [gx0, by, z0], [gx0, ym, zr], [X0 - e, ym, zr]], rf); F([[gx1, by, z0], [X1 + e, by, z0], [X1 + e, ym, zr], [gx1, ym, zr]], rf); F([[gx0, by, z0], [16, vy0, gzz], [gx1, by, z0], [gx1, ym, zr], [gx0, ym, zr]], rf); }
+        F([[X1 + e, Y1 + e, z0], [X0 - e, Y1 + e, z0], [X0 - e, ym, zr], [X1 + e, ym, zr]], rf);
+        F([[X0, by, z0 - .05], [X0, Y1 + e, z0 - .05], [X0, ym, zr]], wl); F([[X1, Y1 + e, z0 - .05], [X1, by, z0 - .05], [X1, ym, zr]], wl); box(X0 - e, X1 + e, by - .06, by, z0 - .3, z0, wh);
+        const gable = (cx, hw, rise, win) => { const gz = z0 + rise, vy = by + rise / 4.8 * (ym - by); F([[cx - hw, by, z0], [cx, by, gz], [cx, vy, gz]], rf); F([[cx + hw, by, z0], [cx, by, gz], [cx, vy, gz]], rf); F([[cx - hw, by, z0], [cx + hw, by, z0], [cx, by, gz]], wl);
+          if (win) { const a = cx - win[0] / 2, b = cx + win[0] / 2; F([[a, by - .04, win[1]], [b, by - .04, win[1]], [b, by - .04, win[2]], [a, by - .04, win[2]]], '#8fb4cc', { a: .28 }); box(a - .1, a, by - .08, by - .02, win[1] - .1, win[2] + .1, bk); box(b, b + .1, by - .08, by - .02, win[1] - .1, win[2] + .1, bk); box(a - .1, b + .1, by - .08, by - .02, win[2], win[2] + .1, bk); box(a - .1, b + .1, by - .08, by - .02, win[1] - .1, win[1], bk); box(cx - .03, cx + .03, by - .08, by - .02, win[1], win[2], bk); } };
+        gable(16, 5.8, 4.3, [2.2, z0 + 1.1, z0 + 3.1]);
+        /* stone steps and terraces: a stone walk up between low stone walls topped with boxwood */
+        for (let i = 0; i < 5; i++) box(13.0 - i * .1, 19.0 + i * .1, 2.0 + i * 1.1, 3.1 + i * 1.1 + .01, 0, .1 * (i + 1), stn, { top: '#cfc9bc' });
+        F([[14.4, 7.6, .075], [17.6, 7.6, .075], [17.6, 1.6, .075], [14.4, 1.6, .075]], '#cfc9bc');
+        box(4, 12.4, 6.6, 7.4, 0, .9, stn, { top: '#cfc9bc' }); box(19.6, 28.6, 6.6, 7.4, 0, .9, stn, { top: '#cfc9bc' }); box(4.2, 12.2, 6.8, 7.2, .9, 1.7, '#3d7a3a'); box(19.8, 28.4, 6.8, 7.2, .9, 1.7, '#3d7a3a');
+        [[5, 8.6], [8, 8.6], [11, 8.6], [21, 8.6], [24, 8.6], [27, 8.6]].forEach(([x, y]) => box(x - .6, x + .6, y - .5, y + .5, .05, 1.0, '#3d7a3a'));
+        box(4, 4.6, 7.4, 10, 0, .5, stn); box(27.4, 28, 7.4, 10, 0, .5, stn);
+        sbTree(O, 2.2, 5, 10, '#4a8a3e'); sbTree(O, 35, 6, 7.5, '#4a8a3e'); sbTree(O, 3, 34, 8.5, '#3f7a36'); sbTree(O, 40, 36, 8, '#3f7a36'); } });
+
+    /* 6 — the French-style house: cream stucco, a steep terracotta hip roof with three arched dormers, arched windows and an arched door, quoin corners, a round drive with a hedge island */
+    homes.push({ y: 68, name: 'The French Manor', price: 1675000, spec: 'cream stucco · steep hip roof with arched dormers · arched windows and door · quoins · round drive · 3 bed · 1 bath · two storeys · walk right in (real rooms, stairs and an upstairs)',
+      pal: { wall: '#ecdfc6', roof: '#8a4a38', trim: '#f7f1e3', door: '#6a4a30' },
+      ext: (H) => { const { O, box, P, F1, F2, C1, C2, X0, X1, Y0, Y1 } = H, wl = P.wall, rf = P.roof, tr = P.trim, stn = '#d8cdb4', F = (pts, col, o) => O.face(pts, col, o);
+        /* lawn, pavement, the round drive and its hedge island, the walk and the back patio */
+        F([[0, 0, .05], [44, 0, .05], [44, 42, .05], [0, 42, .05]], '#6a9a4a'); F([[0, 0, .06], [44, 0, .06], [44, 1.6, .06], [0, 1.6, .06]], '#c8c4bc');
+        const N = 28, cx = 16, cy = 4.6, rxo = 12.5, ryo = 3.5, rxi = 9.4, ryi = 1.7; for (let k = 0; k < N; k++) { const a0 = k / N * Math.PI * 2, a1 = (k + 1) / N * Math.PI * 2, pt = (a, rx, ry) => [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, .07]; F([pt(a0, rxo, ryo), pt(a1, rxo, ryo), pt(a1, rxi, ryi), pt(a0, rxi, ryi)], '#d9d3c5'); }
+        F([[14.2, 0, .07], [17.8, 0, .07], [17.8, 1.7, .07], [14.2, 1.7, .07]], '#d9d3c5'); F([[14.6, 6.4, .075], [17.4, 6.4, .075], [17.4, 8.0, .075], [14.6, 8.0, .075]], '#d9d3c5');
+        for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2; box(cx + Math.cos(a) * 7.8 - .5, cx + Math.cos(a) * 7.8 + .5, cy + Math.sin(a) * 1.15 - .5, cy + Math.sin(a) * 1.15 + .5, .05, .9, '#3d7a3a'); }
+        F([[9, 24.4, .06], [23, 24.4, .06], [23, 31, .06], [9, 31, .06]], '#c9c3b6');
+        box(.2, .5, 1.6, 41.6, 0, 1.8, '#d8cdb4'); box(43.5, 43.8, 1.6, 41.6, 0, 1.8, '#d8cdb4'); box(.2, 43.8, 41.3, 41.6, 0, 1.8, '#d8cdb4');
+        /* arches: plaster fills the top corners of each window and the door (and a keystone), made as polygons round a half circle */
+        const arch = (a, b, zt, col) => { const r = (b - a) / 2, zc = zt - r, c = (a + b) / 2, yy = Y0 - .075; [[a, -1], [b, 1]].forEach(([ex, sg]) => { const pts = [[ex, zt]]; for (let k = 0; k <= 4; k++) { const an = sg < 0 ? Math.PI / 2 + k * Math.PI / 8 : Math.PI / 2 - k * Math.PI / 8; pts.push([c + r * Math.cos(an), zc + r * Math.sin(an)]); } F(pts.map(([x, z]) => [x, yy, z]), col); }); box(c - .12, c + .12, Y0 - .13, Y0 - .06, zt - .02, zt + .16, stn); };
+        [[6, 8.6, 3.1], [9.4, 12, 3.1], [20, 22.6, 3.1], [23.4, 26, 3.1], [14.5, 17.5, 3.3]].forEach(([a, b, zt]) => arch(a, b, zt, wl)); [[6, 8.6, 6.7], [9.4, 12, 6.7], [14.8, 17.2, 6.7], [20, 22.6, 6.7], [23.4, 26, 6.7]].forEach(([a, b, zt]) => arch(a, b, zt, wl));
+        /* quoins on the front corners, steps up to the door with two urns */
+        [X0, X1].forEach((x, ci) => { for (let z = F1; z < C2 - .3; z += .7) { const w = ((z - F1) / .7 | 0) % 2 ? .45 : .8; box(ci ? x - w : x, ci ? x : x + w, Y0 - .06, Y0 + .02, z, z + .6, stn); } });
+        for (let i = 0; i < 3; i++) box(13.0 - i * .25, 19.0 + i * .25, 7.4 - i * .1 + .3 * 0, 8.0 + .0, 0, .15 * (i + 1), stn);
+        [12.6, 19.4].forEach(x => { O.cyl(x, 7.8, .35, F1, F1 + .55, stn, { n: 10 }); box(x - .3, x + .3, 7.5, 8.1, F1 + .55, F1 + .85, '#3d7a3a'); });
+        /* the steep hip roof, an eave band, and three arched dormers on the front slope */
+        const e = .9, z0 = C2 + .1, zr = z0 + 5.4, by = Y0 - e, ym = (Y0 + Y1) / 2, ra = X0 + 7.5, rb = X1 - 7.5;
+        F([[X0 - e, by, z0], [X1 + e, by, z0], [rb, ym, zr], [ra, ym, zr]], rf); F([[X1 + e, Y1 + e, z0], [X0 - e, Y1 + e, z0], [ra, ym, zr], [rb, ym, zr]], rf); F([[X0 - e, Y1 + e, z0], [X0 - e, by, z0], [ra, ym, zr]], rf); F([[X1 + e, by, z0], [X1 + e, Y1 + e, z0], [rb, ym, zr]], rf);
+        box(X0 - e, X1 + e, by - .06, by, z0 - .3, z0, tr); box(ra - .1, rb + .1, ym - .1, ym + .1, zr, zr + .12, '#6a3a2c');
+        const zs = y => z0 + (zr - z0) * (y - by) / (ym - by);
+        [9.6, 16, 22.4].forEach(c => { const yd = 11.9, zb = zs(yd), top = zb + 1.9, g0 = zb + .35, gc = zb + 1.15, rr = .55;
+          box(c - .95, c + .95, yd, 14.6, zb - .5, top, wl, { noTop: 1 }); const gp = [[c - rr, yd - .02, g0], [c + rr, yd - .02, g0], [c + rr, yd - .02, gc]]; for (let k = 1; k <= 7; k++) { const an = k * Math.PI / 8; gp.push([c + rr * Math.cos(an), yd - .02, gc + rr * Math.sin(an)]); } gp.push([c - rr, yd - .02, gc]); F(gp, '#8fb4cc', { a: .28 });
+          box(c - rr - .08, c - rr, yd - .06, yd, g0 - .05, gc, tr); box(c + rr, c + rr + .08, yd - .06, yd, g0 - .05, gc, tr); box(c - rr - .08, c + rr + .08, yd - .06, yd, g0 - .1, g0, tr);
+          F([[c - 1.15, yd - .5, top - .1], [c, yd - .5, top + .75], [c, 14.7, top + .75], [c - 1.15, 14.7, top - .1]], rf); F([[c + 1.15, 14.7, top - .1], [c, 14.7, top + .75], [c, yd - .5, top + .75], [c + 1.15, yd - .5, top - .1]], rf); F([[c - 1.05, yd - .01, top - .05], [c + 1.05, yd - .01, top - .05], [c, yd - .01, top + .7]], wl); });
+        /* trees and clipped hedges */
+        [[4, 8.2], [28, 8.2]].forEach(([x, y]) => box(x - 1.2, x + 1.2, y - .6, y + .6, .05, 1.2, '#3d7a3a')); sbTree(O, 2.2, 3.5, 8, '#4a8a3e'); sbTree(O, 31, 3.5, 7.5, '#4a8a3e'); sbTree(O, 3, 34, 8.5, '#3f7a36'); sbTree(O, 40, 36, 8, '#3f7a36'); } });
+
+    /* 7 — the brick traditional with a front-gabled bay window, a gabled entry, a side garage, a chimney, curved drive, picket-fenced yard — and a real ATTIC: a second stair from the upstairs hall up into a floored room under the roof (windows in both gable ends, a chest, shelves, a sofa) */
+    const ATT = { sx0: 16.2, sx1: 18.0, sy0: 13.0, sy1: 20.4, zt: 7.55, x0: 4.9, x1: 27.1, y0: 11.8, y1: 22.2 };
+    homes.push({ y: 114, name: 'The Brick Traditional', price: 1550000, spec: 'brick and stone trim · bay window · gabled entry · side garage · chimney · picket-fenced yard · 3 bed · 1 bath · two storeys PLUS A FINISHED ATTIC (a second stair up from the hall) · walk right in (real rooms, stairs, an upstairs and an attic)',
+      pal: { wall: '#a9754f', roof: '#4a4642', trim: '#ece1ca', door: '#3a2a20' }, hole: [ATT.sx0, ATT.sx1, ATT.sy0, ATT.sy1],
+      meta: { at: ATT, c3: [[5.0, 27.0, 11.0, 11.8], [5.0, 27.0, 22.2, 23.0], [4.0, 4.9, 11, 23], [27.1, 28, 11, 23]] },
+      sol: [[28, 41.4, 11.6, 25.4]],
+      ext: (H) => { const { O, box, P, F1, F2, C1, C2, X0, X1, Y0, Y1, c2 } = H, br = P.wall, rf = P.roof, tr = P.trim, stn = '#d8cdb4', mort = '#7a5238', F = (pts, col, o) => O.face(pts, col, o);
+        /* the lot: lawn, pavement, a curved drive, a walk, patio and a picket fence at the back */
+        F([[0, 0, .05], [44, 0, .05], [44, 42, .05], [0, 42, .05]], '#6a9a4a'); F([[0, 0, .06], [44, 0, .06], [44, 1.6, .06], [0, 1.6, .06]], '#c8c4bc');
+        { const bz = t => { const u = 1 - t, P0 = [34.5, 12], P1 = [34.5, 5], P2 = [30, 5], P3 = [27, 0]; return [u * u * u * P0[0] + 3 * u * u * t * P1[0] + 3 * u * t * t * P2[0] + t * t * t * P3[0], u * u * u * P0[1] + 3 * u * u * t * P1[1] + 3 * u * t * t * P2[1] + t * t * t * P3[1]]; };
+          for (let k = 0; k < 14; k++) { const a = bz(k / 14), b = bz((k + 1) / 14), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L * 2.6, ny = dx / L * 2.6; F([[a[0] + nx, a[1] + ny, .07], [b[0] + nx, b[1] + ny, .07], [b[0] - nx, b[1] - ny, .07], [a[0] - nx, a[1] - ny, .07]], '#bdbab2'); } }
+        F([[14.6, 1.6, .07], [17.4, 1.6, .07], [17.4, 6.6, .07], [14.6, 6.6, .07]], '#d6d0c4'); F([[9, 24.4, .06], [23, 24.4, .06], [23, 31, .06], [9, 31, .06]], '#c9c3b6');
+        for (let x = .6; x < 43.5; x += .45) box(x - .06, x + .06, 41.3, 41.38, 0, 1.5, '#f2efe8'); box(.2, 43.8, 41.3, 41.34, .3, .4, '#e0dccf'); box(.2, 43.8, 41.3, 41.34, 1.0, 1.1, '#e0dccf');
+        box(.2, .5, 1.6, 41.6, 0, 1.4, '#e8e4d8'); box(43.5, 43.8, 1.6, 41.6, 0, 1.4, '#e8e4d8');
+        /* brickwork: mortar courses along the front wall, left out wherever there is a window or the door */
+        const GO = [[20, 22.6], [23.4, 26]], UP = [[6, 8.6], [9.4, 12], [14.8, 17.2], [20, 22.6], [23.4, 26]];
+        const segs = (blk) => { let cur = X0 + .35, out = []; blk.slice().sort((p, q) => p[0] - q[0]).forEach(([a, b]) => { if (a - .12 > cur) out.push([cur, a - .12]); cur = Math.max(cur, b + .12); }); if (cur < X1 - .35) out.push([cur, X1 - .35]); return out; };
+        for (let z = .8; z < 3.6; z += .3) segs([[4, 12.2], [14.4, 17.6], ...(z > 1.15 && z < 3.2 ? GO : [])]).forEach(([a, b]) => box(a, b, Y0 - .025, Y0, z, z + .035, mort));
+        for (let z = 4.6; z < 7.3; z += .3) segs(z > 4.75 && z < 6.8 ? UP : []).forEach(([a, b]) => box(a, b, Y0 - .025, Y0, z, z + .035, mort));
+        [...GO.map(([a, b]) => [a, b, 3.1]), ...UP.map(([a, b]) => [a, b, 6.7])].forEach(([a, b, zt]) => { box(a - .2, b + .2, Y0 - .1, Y0, zt + .1, zt + .3, stn); box(a - .15, b + .15, Y0 - .12, Y0, zt - 1.9 - .16, zt - 1.9 - .02, stn); });
+        [X0, X1].forEach((x, ci) => { for (let z = F1; z < C2 - .3; z += .65) { const w = ((z - F1) / .65 | 0) % 2 ? .4 : .75; box(ci ? x - w : x, ci ? x : x + w, Y0 - .06, Y0 + .02, z, z + .6, stn); } });
+        /* the bay window: three glazed faces, a stone sill and a flat roof */
+        box(4.8, 11.6, 7.6, Y0 - .2, .02, F1, '#d4cbb4', { top: '#d4cbb4' }); box(4.8, 5.5, 7.6, Y0, F1, 3.4, br); box(10.9, 11.6, 7.6, Y0, F1, 3.4, br); box(4.8, 11.6, 7.6, 7.9, 3.0, 3.4, br); box(4.8, 11.6, 7.6, 7.9, F1, 1.0, br);
+        F([[5.5, 7.75, 1.0], [10.9, 7.75, 1.0], [10.9, 7.75, 3.0], [5.5, 7.75, 3.0]], '#8fb4cc', { a: .28 }); [7.3, 9.1].forEach(x => box(x - .04, x + .04, 7.7, 7.8, 1.0, 3.0, tr)); box(5.4, 11.0, 7.6, 7.9, .95, 1.05, tr); box(5.4, 11.0, 7.6, 7.9, 3.0, 3.1, tr);
+        F([[4.5, 7.3, 3.55], [11.9, 7.3, 3.55], [11.9, Y0, 4.0], [4.5, Y0, 4.0]], '#3a3836'); box(4.5, 11.9, 7.26, 7.34, 3.4, 3.6, tr);
+        /* the gabled entry */
+        box(12.8, 19.2, 6.6, Y0 - .2, .02, F1, '#cfc8ba', { top: '#d6d0c4' }); [13.3, 18.7].forEach(x => O.cyl(x, 6.9, .2, F1, 3.85, tr, { n: 8 }));
+        F([[12.6, 6.4, 3.9], [16, 6.4, 5.4], [16, Y0, 5.4], [12.6, Y0, 3.9]], rf); F([[19.4, Y0, 3.9], [16, Y0, 5.4], [16, 6.4, 5.4], [19.4, 6.4, 3.9]], rf); F([[12.6, 6.4, 3.9], [19.4, 6.4, 3.9], [16, 6.4, 5.4]], tr); F([[12.7, 6.5, 3.85], [19.3, 6.5, 3.85], [19.3, Y0, 3.85], [12.7, Y0, 3.85]], '#fbfaf6');
+        /* the roof: steep side gable with a front gable over the bay, built in pieces so nothing is painted over */
+        const e = .8, z0 = C2 + .1, zr = z0 + 6.6, ym = (Y0 + Y1) / 2, by = Y0 - e, cx = 9.3, hw = 5.9, gx0 = cx - hw, gx1 = cx + hw, gzz = z0 + 3.6, vy0 = by + 3.6 / 6.6 * (ym - by);
+        F([[X0 - e, by, z0], [gx0, by, z0], [gx0, ym, zr], [X0 - e, ym, zr]], rf); F([[gx1, by, z0], [X1 + e, by, z0], [X1 + e, ym, zr], [gx1, ym, zr]], rf); F([[gx0, by, z0], [cx, vy0, gzz], [gx1, by, z0], [gx1, ym, zr], [gx0, ym, zr]], rf);
+        F([[X1 + e, Y1 + e, z0], [X0 - e, Y1 + e, z0], [X0 - e, ym, zr], [X1 + e, ym, zr]], rf);
+        F([[gx0, by, z0], [cx, by, gzz], [cx, vy0, gzz]], rf); F([[gx1, by, z0], [cx, by, gzz], [cx, vy0, gzz]], rf); F([[gx0, by, z0], [gx1, by, z0], [cx, by, gzz]], br);
+        F([[cx - 1.1, by - .03, z0 + .8], [cx + 1.1, by - .03, z0 + .8], [cx + 1.1, by - .03, z0 + 2.4], [cx - 1.1, by - .03, z0 + 2.4]], '#8fb4cc', { a: .28 }); box(cx - 1.2, cx + 1.2, by - .07, by - .02, z0 + 2.4, z0 + 2.5, tr); box(cx - 1.2, cx + 1.2, by - .07, by - .02, z0 + .7, z0 + .8, tr);
+        /* the attic's sloped ceiling: a plaster lining under both slopes */
+        F([[X0 - e, by, z0 - .08], [X1 + e, by, z0 - .08], [X1 + e, ym, zr - .08], [X0 - e, ym, zr - .08]], '#ece6d8'); F([[X1 + e, Y1 + e, z0 - .08], [X0 - e, Y1 + e, z0 - .08], [X0 - e, ym, zr - .08], [X1 + e, ym, zr - .08]], '#ece6d8');
+        /* gable ends: brick, with the attic windows */
+        F([[X0, by, z0 - .05], [X0, Y1 + e, z0 - .05], [X0, ym, zr]], br); F([[X1, Y1 + e, z0 - .05], [X1, by, z0 - .05], [X1, ym, zr]], br);
+        [[X0 - .03], [X1 + .03]].forEach(([x]) => { F([[x, 15.6, z0 + 1.0], [x, 18.4, z0 + 1.0], [x, 18.4, z0 + 3.3], [x, 15.6, z0 + 3.3]], '#8fb4cc', { a: .28 }); const fx = x < 10 ? x - .04 : x + .04; box(Math.min(x, fx) - .03, Math.max(x, fx) + .03, 15.5, 18.5, z0 + .9, z0 + 1.0, tr); box(Math.min(x, fx) - .03, Math.max(x, fx) + .03, 15.5, 18.5, z0 + 3.3, z0 + 3.4, tr); box(Math.min(x, fx) - .03, Math.max(x, fx) + .03, 15.5, 15.6, z0 + .9, z0 + 3.4, tr); box(Math.min(x, fx) - .03, Math.max(x, fx) + .03, 18.4, 18.5, z0 + .9, z0 + 3.4, tr); box(Math.min(x, fx) - .02, Math.max(x, fx) + .02, 16.97, 17.03, z0 + 1.0, z0 + 3.3, tr); });
+        box(X0 - e, X1 + e, by - .06, by, z0 - .3, z0, tr); box(X0 - e, X1 + e, ym - .12, ym + .12, zr, zr + .14, '#38342f');
+        /* shingle courses on the back slope */
+        for (let k = 1; k < 14; k++) { const t = k / 14, y = Y1 + e - t * (Y1 + e - ym), z = z0 + t * (zr - z0); F([[X0 - e + .05, y, z + .015], [X1 + e - .05, y, z + .015], [X1 + e - .05, y - .06, z + .02], [X0 - e + .05, y - .06, z + .02]], '#3a3733'); }
+        /* a chimney */
+        box(24.2, 26.2, 12.2, 14.2, 7.0, 15.0, br); box(24.0, 26.4, 12.0, 14.4, 15.0, 15.3, stn); O.cyl(25.2, 13.2, .3, 15.3, 15.9, '#8a8278', { n: 8 }); for (let z = 7.5; z < 15; z += .35) box(24.18, 26.22, 12.18, 14.22, z, z + .03, mort);
+        /* the side garage: brick walls, a dark panelled door set back, a small hip roof, a carriage lamp */
+        box(28, 41, 12, 25, .02, 4.4, br, { noTop: 1 }); box(29.5, 39.5, 11.9, 12.0, F1, 2.9, '#4a3a2c'); for (let i = 1; i < 5; i++) box(29.5, 39.5, 11.86, 11.9, F1 + i * .48, F1 + i * .48 + .04, '#2e241b'); [32, 34.5, 37].forEach(x => box(x - .03, x + .03, 11.86, 11.9, F1, 2.9, '#2e241b'));
+        box(29.3, 39.7, 11.84, 12.0, 2.9, 3.1, tr); [29.3, 39.5].forEach(x => box(x, x + .2, 11.84, 12.0, F1, 2.9, tr)); [28.7, 40.3].forEach(x => { box(x - .08, x + .08, 11.7, 11.9, 3.0, 3.5, '#2a2a2e'); O.glowDot(x, 11.65, 3.25, .28, '#ffe6b0'); });
+        for (let z = .8; z < 4.2; z += .3) { segs([]); box(28.2, 29.3, 11.975, 12.0, z, z + .035, mort); box(39.9, 40.9, 11.975, 12.0, z, z + .035, mort); }
+        { const ap = [34.5, 18.5, 7.2], wz = 4.4, we = .8; F([[28, 12 - we, wz], [41 + we, 12 - we, wz], ap], rf); F([[41 + we, 25 + we, wz], [28, 25 + we, wz], ap], rf); F([[41 + we, 12 - we, wz], [41 + we, 25 + we, wz], ap], rf); F([[28, 25 + we, wz], [28, 12 - we, wz], ap], rf); }
+        /* ── the attic: a second stair from the upstairs hall, a floored room under the roof ── */
+        const N = 16, A = ATT; for (let i = 0; i < N; i++) { const y0 = A.sy0 + (A.sy1 - A.sy0) * i / N, y1 = A.sy0 + (A.sy1 - A.sy0) * (i + 1) / N; box(A.sx0, A.sx1, y0, y1, F2, F2 + (A.zt - F2) * (i + 1) / N, '#a67c4e', { top: '#c29a68' }); }
+        box(A.sx0 - .1, A.sx0, A.sy0, A.sy1, F2, F2 + .95, '#6a4a2a'); box(A.sx1, A.sx1 + .1, A.sy0, A.sy1, F2, F2 + .95, '#6a4a2a'); c2.push([A.sx0 - .12, A.sx0, A.sy0, A.sy1], [A.sx1, A.sx1 + .12, A.sy0, A.sy1]);
+        F([[A.x0, A.y0, A.zt + .01], [A.x1, A.y0, A.zt + .01], [A.x1, A.y1, A.zt + .01], [A.x0, A.y1, A.zt + .01]], '#b08a5a'); F([[9, 13, A.zt + .02], [16, 13, A.zt + .02], [16, 19, A.zt + .02], [9, 19, A.zt + .02]], '#8a4a4a');
+        box(A.x0, A.x1, 11.7, 11.8, A.zt, 9.15, '#efe9dc', { noTop: 1 }); box(A.x0, A.x1, 22.2, 22.3, A.zt, 9.15, '#efe9dc', { noTop: 1 });
+        box(5.2, 7.4, 20.4, 22.1, A.zt, A.zt + .95, '#6a4a2a', { top: '#8a6a48' }); box(5.2, 7.4, 20.4, 22.1, A.zt + .95, A.zt + 1.05, '#b08a5a'); box(8.0, 9.2, 13.2, 14.4, A.zt, A.zt + .6, '#8a6a48'); box(8.0, 9.2, 14.8, 16.0, A.zt, A.zt + .6, '#9a7a56');
+        box(21.0, 22.2, 12.0, 17.8, A.zt, A.zt + 1.9, '#6a4a2a'); for (let k = 1; k < 4; k++) box(21.0, 22.2, 12.0, 17.8, A.zt + k * .45, A.zt + k * .45 + .05, '#9a7a56'); [[12.4, 13.2], [13.8, 14.6], [15.2, 16.0]].forEach(([a, b]) => box(21.1, 21.9, a, b, A.zt + .5, A.zt + 1.4, '#4a6a4a'));
+        box(22.4, 26.4, 19.0, 21.4, A.zt, A.zt + .55, '#6a6f78'); box(22.4, 23.0, 19.0, 21.4, A.zt, A.zt + 1.2, '#5a5f68'); box(10.0, 12.0, 20.0, 21.6, A.zt, A.zt + .8, '#8a6a48', { top: '#a07e58' });
+        [[10, 17], [16, 17], [22, 17], [26, 14.2]].forEach(([x, y]) => O.glowDot(x, y, 11.5, .4, '#ffe6b0'));
+        /* planting, trees, lamp post, mailbox */
+        [[5, 9.2, 7.2], [12.4, 9.2, 7.2]].forEach(([x0, y, y1]) => box(x0, x0 + 4.5, 7.4, 9.2, .05, .8, '#3d7a3a')); box(20.4, 27.4, 8.4, 9.6, .05, .8, '#3d7a3a'); box(19.6, 20.2, 6.4, 8.4, .05, .6, '#c04a4a'); box(7, 11, 5.4, 6.4, .05, .35, '#e8a838'); box(21, 24, 5.4, 6.4, .05, .35, '#d86a8a');
+        O.cyl(30.2, 1.1, .08, 0, 3.2, '#2a2a2e', { n: 8 }); O.glowDot(30.2, 1.1, 3.35, .35, '#ffe6b0'); box(42.5, 43.2, 1.2, 1.8, .9, 1.5, '#5a5e64'); box(42.8, 42.9, 1.2, 1.8, 0, .9, '#5a5e64');
+        sbTree(O, 2.2, 5, 9, '#4a8a3e'); sbTree(O, 40, 5.5, 8, '#4a8a3e'); sbTree(O, 25, 4.0, 6.2, '#4a8a3e'); sbTree(O, 3, 34, 9, '#3f7a36'); sbTree(O, 40, 35, 8.5, '#3f7a36'); sbTree(O, 30, 38, 7, '#3f7a36'); } });
+    homes.forEach((h, i) => {
+      const id = 4700 + i, P = [RX, h.y], nr = [-1, 0], pl = placeDesign(h.ranch ? window.RANCHDESIGN() : HERONDESIGN(0, i, { pal: h.pal, noGround: 1, noRoof: 1, noPortico: 1, noGarden: 1, ext: h.ext, meta: h.meta, atticHole: h.hole }), h.w || 44, h.d || 42, P, nr), L = pl.L;
+      EHREG(pl, h.sol); const porch = L.apply(null, h.porchL || [16, 5.5]), num = 3000 + i * 2, addr = `${num} River Road, Lakeport`;
+      HOMES4S.push({ id, b: { num, street: 'River Road', addr, walk: porch, porch, h: Math.atan2(nr[1], nr[0]) + Math.PI, x: porch[0], y: porch[1] }, addr, price: h.price, sign: porch, pk: { s: porch, p: porch }, town: true, spec: `${h.name} · River Estates · ${h.spec}` });
+      const O = new Obj(); O.box(-.04, .04, -.04, .04, 0, 1.3, '#5a5e64'); O.box(-.06, .06, -.55, .55, .75, 1.35, '#f2f2ee', { top: '#d8d8d4' }); O.text(.08, 0, 1.12, 'FOR SALE', { size: .13, col: '#c8322a', face: 'x', n: [1, 0] }); O.text(.08, 0, .9, 'RIVER ESTATES', { size: .085, col: '#2a3a5a', face: 'x', n: [1, 0] });
+      try { const Q = new Obj(); sbPlaceRot(Q, O, Math.atan2(nr[1], nr[0]), 0, 0); const sp = L.apply(null, h.signL || [11, 2.4]); PLACES.push({ O: Q, x: sp[0], y: sp[1], z: 0, r: 5, view: () => !(typeof LIFE !== 'undefined' && LIFE.homes && LIFE.homes.includes(id)) }); } catch (e) { }
+      try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['🏡 For sale · ' + addr, porch[0], porch[1]]); } catch (e) { }
+    });
+    try { G3.pv = (G3.pv || 0) + 1; } catch (e) { }
+  } catch (e) { try { console.error('[riverestates]', e); } catch (_) { } }
 })();
 
 /*FARMEND*/
