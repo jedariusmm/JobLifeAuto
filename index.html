@@ -5715,7 +5715,7 @@ CITY.R.push({ P: [[R40.x0, 480], [1215, 480]], h: CITY.AH, sw: CITY.AS, n: 'Rout
 CITY.X.push({ x: 1200, y: 480, hx: 4, hy: CITY.AH + CITY.AS, n: 'Route 40 & the beltway ramps', ramp: 1, teeS: 1 }, { x: 1400, y: 480, hx: 4, hy: CITY.AH, n: 'Route 40 & the beltway ramps', ramp: 1, tee: 1 });   // the ramps come in from one side only
 /* ── FEDERATION PARKWAY (Greater Riverton's link to Lakeport): off the beltway's east side across from Riverside Dr (Exit 5B), south along the loop's outside, east across the open country, south again to Water St — with Meridian Ave and Federation Row crossing it ── */
 { const H = CITY.AH, S = CITY.AS, W = H + S, P = (pts, n, o) => CITY.R.push(Object.assign({ P: pts, h: H, sw: S, n, lim: 40, av: 1 }, o || {}));
-  P([[1440, -640], [1440, -30]], 'Federation Pkwy'); P([[1440, -130], [2400, -130]], 'Federation Pkwy'); P([[2300, -190], [2300, 360]], 'Federation Pkwy'); P([[1860, 360], [2589, 360]], 'Water St', { h: CITY.SH, sw: CITY.SS, lim: 25, av: 0 });
+  P([[1440, -640], [1440, -30]], 'Federation Pkwy'); P([[1440, -130], [2400, -130]], 'Federation Pkwy'); P([[2300, -190], [2300, 360]], 'Federation Pkwy'); P([[1630, 360], [2589, 360]], 'Water St', { h: CITY.SH, sw: CITY.SS, lim: 25, av: 0 });
   P([[1870, -190], [1870, -30]], 'Meridian Ave', { h: CITY.SH, sw: CITY.SS, lim: 25, av: 0 }); P([[2180, 60], [2420, 60]], 'Federation Row', { h: CITY.SH, sw: CITY.SS, lim: 25, av: 0 });
   CITY.X.push({ x: 1440, y: -130, hx: W, hy: W, n: 'Federation Pkwy & Federation Pkwy' }, { x: 2300, y: -130, hx: W, hy: W, n: 'Federation Pkwy & Federation Pkwy' }, { x: 2300, y: 360, hx: W, hy: CITY.SH + CITY.SS, n: 'Federation Pkwy & Water St' }, { x: 1870, y: -130, hx: CITY.SH + CITY.SS, hy: W, n: 'Meridian Ave & Federation Pkwy' }, { x: 2300, y: 60, hx: W, hy: CITY.SH + CITY.SS, n: 'Federation Pkwy & Federation Row' }); }
 /* ── MILLSIDE and the Center Ave Bridge (added): a second way over the Maple River, Center Ave carried on up to South St in Maple Valley; and east of Harbor Ave a new avenue, Mill Ave, with 1st, 2nd and 3rd St run on to meet it ── */
@@ -38311,6 +38311,267 @@ window.OL = { on: false, pz: -1 };
     });
     try { G3.pv = (G3.pv || 0) + 1; } catch (e) { }
   } catch (e) { try { console.error('[riverestates]', e); } catch (_) { } }
+})();
+
+/* ── HARBOR COVE APARTMENTS: a three-storey apartment block at the new west end of Water St. Real walk-in building: a lobby and leasing office, a corridor on every floor, two stairwells, and furnished flats you can walk into. ── */
+(function () {
+  'use strict';
+  try {
+    if (typeof placeDesign !== 'function' || typeof Obj === 'undefined' || typeof sbTree !== 'function') return;
+    const make = cfg => {
+    const W = 84, Y0 = 10, Y1 = 34, F1 = .4, F2 = 3.8, F3 = 7.2, CT = 10.4, FT = .3, FLR = [F1, F2, F3];
+    const SID = cfg.pal.SID, BRK = cfg.pal.BRK, STN = '#928f89', BRD = cfg.pal.BRD, ROOF = cfg.pal.ROOF, RAIL = cfg.rail, TRIM = '#ffffff', GL = '#8fb4cc', WOOD = '#b99a6c', CEIL = '#f6f4ee', DK = '#2a2c30', PART = '#ece7dc';
+    const O = new Obj(), C = [[], [], []];
+    const box = (a, b, c, d, z0, z1, col, o) => O.box(a, b, c, d, z0, z1, col, o);
+    const lv = ls => ls === 'all' ? [0, 1, 2] : ls;
+    const solid = (ls, r) => lv(ls).forEach(i => C[i].push(r));
+    const zTop = n => n < 2 ? FLR[n + 1] - FT : CT;
+    /* a wall run with openings (glass in windows, doors left open without collision) */
+    const wall = (ax, f0, f1, a, b, z0, z1, ops, col, ls, noGlass) => {
+      const B = (u0, u1, q0, q1, o) => ax === 'x' ? box(u0, u1, f0, f1, q0, q1, col, o) : box(f0, f1, u0, u1, q0, q1, col, o);
+      const sorted = ops.slice().sort((p, q) => p.a - q.a); let cur = a;
+      sorted.forEach(op => { if (op.a > cur) B(cur, op.a, z0, z1, { noTop: 1 }); if (op.z0 > z0 + .01) B(op.a, op.b, z0, op.z0, { noTop: 1 }); if (op.z1 < z1 - .01) B(op.a, op.b, op.z1, z1, { noTop: 1 });
+        if (op.g && !noGlass) { const m = (f0 + f1) / 2; O.face(ax === 'x' ? [[op.a, m, op.z0], [op.b, m, op.z0], [op.b, m, op.z1], [op.a, m, op.z1]] : [[m, op.a, op.z0], [m, op.b, op.z0], [m, op.b, op.z1], [m, op.a, op.z1]], GL, { a: .28 });
+          if (op.z0 > z0 + .3) { if (ax === 'x') box(op.a - .08, op.b + .08, f0 - .1, f0, op.z0 - .1, op.z0, TRIM, { noTop: 1 }); else box(f0 - .1, f0, op.a - .08, op.b + .08, op.z0 - .1, op.z0, TRIM, { noTop: 1 }); } }
+        cur = op.b; });
+      if (cur < b) B(cur, b, z0, z1, { noTop: 1 });
+      if (ls) { let c = a; const segs = []; sorted.filter(op => !op.g).forEach(op => { if (op.a > c) segs.push([c, op.a]); c = op.b; }); if (c < b) segs.push([c, b]);
+        segs.forEach(([u0, u1]) => solid(ls, ax === 'x' ? [u0, u1, f0, f1] : [f0, f1, u0, u1])); } };
+    const win = (a, b, z0, z1) => ({ a, b, z0, z1, g: 1 }), door = (a, b, z0, z1) => ({ a, b, z0, z1, g: 0 });
+    /* the units */
+    const FU = [[.4, 8.4], [8.4, 19.6], [19.6, 30.8], [30.8, 42], [42, 53.2], [53.2, 64.4], [64.4, 75.6], [75.6, 83.6]];
+    const BU = [0, 1, 2, 3, 4, 5].map(k => [8.4 + 11.2 * k, 19.6 + 11.2 * k]);
+    const BAY = cfg.bays.map(b => Object.assign({ col: b.stone ? STN : BRK }, b));   /* the bays: brick and stone below, board above, a balcony off each */
+    const bayOf = u => BAY.find(b => b.u === u);
+    const SOFA = ['#5a6e86', '#8a5a4a', '#6a7a5a', '#7a6a8a', '#4a6a6a', '#9a8060'], BEDC = ['#e8e2d6', '#d6dde6', '#e6d6d6', '#d6e6d8'];
+    /* one flat: its walls, a bedroom door, and furniture that stops you */
+    const unit = (n, ix, x0, x1, ya, yb, ext, num) => {
+      const w = x1 - x0, D = yb - ya, z0 = FLR[n], z1 = zTop(n), pw = w * .58, xp = x0 + pw, ys = v => ext === 'F' ? ya + v : yb - v;
+      const R = (u0, u1, v0, v1) => { const a = ys(v0), b = ys(v1); return [x0 + u0, x0 + u1, Math.min(a, b), Math.max(a, b)]; };
+      const bx = (u0, u1, v0, v1, h, col, o, hz) => { const r = R(u0, u1, v0, v1); box(r[0], r[1], r[2], r[3], z0 + (hz || 0), z0 + h, col, o); solid([n], r); };
+      /* the bedroom wall, with a doorway near the corridor */
+      [[0, D - 2.7], [D - 1.3, D]].forEach(([v0, v1]) => { const r = R(pw - .12, pw + .12, v0, v1); box(r[0], r[1], r[2], r[3], z0, z1, PART, { noTop: 1 }); solid([n], r); });
+      /* living room */
+      bx(pw * .22, pw * .72, .3, .75, .55, '#3a3a3e'); bx(pw * .3, pw * .64, .35, .5, 1.5, '#16181c', { noTop: 0 }, .55);   // TV on its stand
+      const sc = SOFA[(ix + n) % 6]; bx(pw * .2, pw * .74, 3.5, 4.5, .5, sc); bx(pw * .2, pw * .74, 4.3, 4.6, 1.0, sc);   // sofa
+      bx(pw * .32, pw * .62, 2.3, 3.1, .38, '#8a6a46');   // coffee table
+      bx(2.5, Math.max(3.2, pw - 1.0), D - 1.15, D, .95, '#d8d4cc', { top: '#5a5a5e' }); bx(pw - .85, pw - .2, D - .85, D, 2.0, '#c9ccd0');   // kitchen counter and fridge
+      /* bedroom */
+      const bu = Math.min(pw + 1.0, w - 2.8); bx(bu, bu + 2.0, .3, 2.0, .5, BEDC[(ix + n) % 4], { top: '#cfd8e4' }); bx(bu, bu + 2.0, .25, .45, 1.1, '#6a4a30');
+      bx(pw + .6, pw + 1.3, 1.9, 2.5, .5, '#7a5a3a'); bx(Math.min(pw + 1.6, w - 2.0), Math.min(pw + 3.4, w - .3), D - .75, D, 1.0, '#8a6a46');
+      /* the number by the door */
+      const dx = x0 + 1.6; O.text(dx, ext === 'F' ? 21.23 : 23.57, z0 + 2.4, String(num), { size: .3, col: '#fff', bg: '#34383e', face: 'y', n: [0, ext === 'F' ? 1 : -1] }); };
+    /* floor slabs, with the stairwell openings cut out */
+    const sub = (rs, h) => { const out = []; rs.forEach(r => { if (h[1] <= r[0] || h[0] >= r[1] || h[3] <= r[2] || h[2] >= r[3]) { out.push(r); return; }
+      if (h[0] > r[0]) out.push([r[0], h[0], r[2], r[3]]); if (h[1] < r[1]) out.push([h[1], r[1], r[2], r[3]]); const a = Math.max(r[0], h[0]), b = Math.min(r[1], h[1]); if (h[2] > r[2]) out.push([a, b, r[2], h[2]]); if (h[3] < r[3]) out.push([a, b, h[3], r[3]]); }); return out; };
+    const LA = [.8, 6.4, 24.6, 26.2], LB = [.8, 6.4, 28.0, 29.6], mir = r => [W - r[1], W - r[0], r[2], r[3]];
+    [1, 2].forEach(n => { let rs = [[0, W, Y0, Y1]]; const holes = n === 1 ? [LA, mir(LA)] : [LB, mir(LB)]; holes.forEach(h => { rs = sub(rs, h); }); rs.forEach(r => box(r[0], r[1], r[2], r[3], FLR[n] - FT, FLR[n], CEIL, { top: WOOD })); });
+    box(-.2, W + .2, Y0 - .2, Y1 + .2, .02, F1, '#cfc9be', { top: WOOD });
+    box(-.3, W + .3, Y0 - .3, Y1 + .3, CT, CT + .25, CEIL, { top: '#6a6d72' });
+    /* the stairs */
+    [0, 1].forEach(east => { const MX = x => east ? W - x : x, N = 14;
+      [[LA, F1, F2, 1], [LB, F2, F3, -1]].forEach(([R, za, zb, dir]) => { const xs = dir > 0 ? R[0] : R[1], xe = dir > 0 ? R[1] : R[0];
+        for (let i = 0; i < N; i++) { const m0 = MX(xs + (xe - xs) * i / N), m1 = MX(xs + (xe - xs) * (i + 1) / N), z = za + (zb - za) * (i + 1) / N; box(Math.min(m0, m1), Math.max(m0, m1), R[2], R[3], z - .14, z, '#c9b79a', { top: '#d8cbb2' }); }
+        [R[2], R[3]].forEach(yy => O.face([[MX(xs), yy, za], [MX(xe), yy, zb], [MX(xe), yy, zb + 1.0], [MX(xs), yy, za + 1.0]], '#3a3c42')); });
+      /* rails round the openings */
+      const rr = r => east ? mir(r) : r; solid([1], rr([2.2, 6.4, 26.5, 26.7])); solid([2], rr([2.2, 6.4, 27.4, 27.6])); solid([2], rr([2.2, 6.4, 29.9, 30.1])); });
+    /* the outer walls, floor by floor */
+    for (let n = 0; n < 3; n++) { const z0 = FLR[n], z1 = zTop(n), g = z0 + .9, h = z0 + 2.4, ls = [n];
+      /* front */
+      const fo = []; FU.forEach(([a, b], i) => { if (n === 0 && (i === 3 || i === 4)) return; const bay = bayOf(i);
+        if (b - a < 9) fo.push(win(a + 2, a + 6, g, h)); else { fo.push(bay && n > 0 ? door(a + 2.4, a + 5.0, z0, z0 + 2.4) : win(a + 1, a + 4.6, g, h)); fo.push(win(a + 7.4, a + 10.2, g, h)); } });
+      if (n === 0) { fo.push(win(31.6, 39.4, g - .2, h + .3)); fo.push(win(44.6, 52.4, g - .2, h + .3)); fo.push(door(40.4, 43.6, z0, z0 + 2.6)); } 
+      wall('x', Y0, Y0 + .4, 0, W, z0, z1, fo.map(o => o.g === 0 && n > 0 ? Object.assign({}, o, { g: 1 }) : o), SID, ls);   // (the balcony doors are glass: a rail outside, you do not walk out)
+      /* the board-and-batten and brick bays, as a skin over the front */
+      BAY.forEach(b => { const FUb = FU[b.u], a = FUb[0], ops = []; ops.push(n > 0 ? win(a + 2.4, a + 5.0, z0, z0 + 2.4) : win(a + 1, a + 4.6, g, h)); ops.push(win(a + 7.4, a + 10.2, g, h));
+        wall('x', Y0 - 1.2, Y0, b.x0, b.x1, z0, n < 2 ? z1 : z1 - .1, ops.filter(o => o.a > b.x0 && o.b < b.x1), n < 2 ? b.col : BRD, null, 1);
+        if (n > 0) { const bx0 = a + 1.8, bx1 = a + 5.6; box(bx0, bx1, Y0 - 2.6, Y0 - 1.2, z0 - .3, z0 - .12, '#d8d4cc', { top: '#b8b2a6' }); box(bx0, bx1, Y0 - 2.6, Y0 - 2.5, z0, z0 + 1.0, RAIL, { noTop: 0 }); box(bx0, bx0 + .08, Y0 - 2.6, Y0 - 1.2, z0, z0 + 1.0, RAIL); box(bx1 - .08, bx1, Y0 - 2.6, Y0 - 1.2, z0, z0 + 1.0, RAIL); for (let q = 1; q < 5; q++) box(bx0 + q * (bx1 - bx0) / 5, bx0 + q * (bx1 - bx0) / 5 + .05, Y0 - 2.6, Y0 - 2.55, z0, z0 + 1.0, RAIL, { noTop: 1 }); } });
+      if (n > 0) wall('x', Y0 - 1.2, Y0, 35.6, 48.4, z0, n < 2 ? z1 : z1 - .1, [win(38.2, 41, g, h), win(43, 46.6, g, h)], SID, null, 1);
+      /* back */
+      const bo = []; BU.forEach(([a, b], k) => { bo.push(win(a + 1, a + 4.6, g, h)); bo.push(win(a + 7.4, a + 10.2, g, h)); });
+      bo.push(win(2.6, 5.6, g, h)); bo.push(win(W - 5.6, W - 2.6, g, h)); if (n === 0) { bo.pop(); bo.pop(); bo.push(door(3.4, 6.0, z0, z0 + 2.5)); bo.push(door(W - 6.0, W - 3.4, z0, z0 + 2.5)); }
+      wall('x', Y1 - .4, Y1, 0, W, z0, z1, bo, SID, ls);
+      /* the ends */
+      [[0, 0], [W - .4, 1]].forEach(([fx]) => wall('y', fx, fx + .4, Y0, Y1, z0, z1, [win(12.4, 16.4, g, h), win(21.4, 23.4, g, h), win(26.4, 29.4, g, h)], SID, ls));
+      /* the corridor walls, with a door to every flat */
+      const co = []; FU.forEach(([a], i) => { if (n === 0 && (i === 3 || i === 4)) return; co.push(door(a + 1.0, a + 2.2, z0, z0 + 2.3)); }); if (n === 0) co.push(door(31.4, 52.6, z0, z0 + 2.6));
+      wall('x', 20.8, 21.2, .4, W - .4, z0, z1, co, PART, ls);
+      const bco = BU.map(([a]) => door(a + 1.0, a + 2.2, z0, z0 + 2.3)); bco.push(door(.6, 2.4, z0, z0 + 2.3)); bco.push(door(W - 2.4, W - .6, z0, z0 + 2.3));
+      wall('x', 23.6, 24.0, .4, W - .4, z0, z1, bco, PART, ls);
+      /* the walls between flats */
+      FU.slice(1).forEach(([a], i) => { if (n === 0 && (i === 3)) return; box(a - .15, a + .15, 10.4, 20.8, z0, z1, PART, { noTop: 1 }); solid(ls, [a - .15, a + .15, 10.4, 20.8]); });
+      [8.4, 19.6, 30.8, 42, 53.2, 64.4, 75.6].forEach(a => { box(a - .15, a + .15, 24.0, 33.6, z0, z1, PART, { noTop: 1 }); solid(ls, [a - .15, a + .15, 24.0, 33.6]); });
+      /* the flats */
+      FU.forEach(([a, b], i) => { if (n === 0 && (i === 3 || i === 4)) return; unit(n, i, a, b, 10.4, 20.8, 'F', (n + 1) * 100 + i + 1); });
+      BU.forEach(([a, b], k) => unit(n, k + 3, a, b, 24.0, 33.6, 'B', (n + 1) * 100 + 9 + k));
+      /* the well's own door numbers */
+      if (n === 0) { /* the lobby and leasing office */
+        box(33.4, 37.8, 13.2, 14.4, F1, F1 + 1.05, '#8a6a46', { top: '#d8d4cc' }); solid([0], [33.4, 37.8, 13.2, 14.4]); box(33.9, 34.7, 14.9, 15.7, F1, F1 + .5, '#3a3c42'); O.text(31.0, 15, 3.2, 'LEASING OFFICE', { size: .42, col: '#fff', bg: '#1e4a8a', face: 'x', n: [1, 0] });
+        box(31.0, 31.3, 11, 13, F1 + .9, F1 + 2.2, '#2e5a8a', { top: '#2e5a8a' }); O.text(31.3, 12, F1 + 1.55, 'WELCOME HOME', { size: .26, col: '#fff', face: 'x', n: [1, 0] });
+        [[46.2, 12.2], [49.4, 12.2]].forEach(([x, y]) => { box(x, x + 2.4, y, y + 1.0, F1, F1 + .5, '#7a6a8a'); box(x, x + 2.4, y + .8, y + 1.0, F1, F1 + .95, '#7a6a8a'); solid([0], [x, x + 2.4, y, y + 1.0]); });
+        box(44, 51, 20.2, 20.8, F1 + .9, F1 + 1.9, '#8a8e94'); O.text(47.5, 20.19, F1 + 2.15, 'MAIL', { size: .26, col: '#fff', face: 'y', n: [0, -1] });
+        [[32.2, 19.2], [52.2, 12.0], [52.2, 19.4]].forEach(([x, y]) => { O.cyl(x, y, .3, F1, F1 + .5, '#a06a46', { n: 6 }); O.ball(x, y, F1 + .95, .5, '#3f7a36', { n: 6, L: 3 }); solid([0], [x - .35, x + .35, y - .35, y + .35]); });
+      } }
+    /* the roof: a low gable along the block, a cross gable over each bay and the entrance, the ends boarded */
+    { const e = .9, ym = (Y0 + Y1) / 2, rise = 3.9, zr = CT + rise, s = rise / (ym - (Y0 - e));
+      O.face([[-e, Y0 - e, CT], [W + e, Y0 - e, CT], [W + e, ym, zr], [-e, ym, zr]], ROOF); O.face([[W + e, Y1 + e, CT], [-e, Y1 + e, CT], [-e, ym, zr], [W + e, ym, zr]], ROOF);
+      O.face([[0, Y0 - e, CT - .05], [0, Y1 + e, CT - .05], [0, ym, zr]], SID, { n: [-1, 0] }); O.face([[W, Y1 + e, CT - .05], [W, Y0 - e, CT - .05], [W, ym, zr]], SID, { n: [1, 0] });
+      box(-e, W + e, Y0 - e - .08, Y0 - e, CT - .35, CT, TRIM, { noTop: 1 }); box(-e, W + e, Y1 + e, Y1 + e + .08, CT - .35, CT, TRIM, { noTop: 1 });
+      const gable = (xa, xb, yf, col) => { const o = .35, xm = (xa + xb) / 2, z0 = CT + s * (yf - (Y0 - e)), Hg = (xb - xa) / 2 * .55 + .2, yv = (Y0 - e) + (z0 + Hg - CT) / s;
+        O.face([[xa - o, yf, z0], [xm, yf, z0 + Hg], [xm, yv, z0 + Hg]], ROOF); O.face([[xb + o, yf, z0], [xm, yf, z0 + Hg], [xm, yv, z0 + Hg]], ROOF);
+        O.face([[xa - o, yf, z0 - .02], [xb + o, yf, z0 - .02], [xm, yf, z0 + Hg]], col, { n: [0, -1] }); box(xa - o, xb + o, yf - .06, yf, z0 - .3, z0, TRIM, { noTop: 1 }); return [z0, Hg]; };
+      BAY.forEach(b => { gable(b.x0, b.x1, Y0 - 1.2, SID); });
+      /* the entrance: a white gable over the doors, a metal awning, and the name */
+      { const [z0, Hg] = gable(35.6, 48.4, Y0 - 1.2, SID);
+        box(36, 48, Y0 - 4.2, Y0 - 1.2, F1 + 3.0, F1 + 3.15, '#8e949a'); [36.5, 47.5].forEach(x => box(x - .1, x + .1, Y0 - 4.1, Y0 - 3.9, F1, F1 + 3.0, TRIM));
+        if (cfg.portal) { [[36.2, 38.4], [45.6, 47.8]].forEach(([a, b]) => box(a, b, Y0 - 1.9, Y0, F1, F2 - FT, STN)); box(36.2, 47.8, Y0 - 1.9, Y0, F1 + 2.9, F2 - FT, STN); }
+        O.text(42, Y0 - 1.22, z0 + 1.3, cfg.n1, { size: .7, col: '#fff', bg: '#1e4a8a', face: 'y', n: [0, -1] }); O.text(42, Y0 - 1.22, z0 + .5, cfg.n2, { size: .42, col: '#1e4a8a', bg: '#f3f1ea', face: 'y', n: [0, -1] });
+        for (let i = 0; i < 3; i++) box(38.2 - i * .4, 45.8 + i * .4, 5.8 + i * .9, Y0 - 1.2, .02, F1 * (i + 1) / 3 + .02, '#d8d2c6', { top: '#d8d2c6' }); } }
+    /* the grounds */
+    const F = (pts, col, o) => O.face(pts, col, o), rect = (x0, x1, y0, y1, z, col) => F([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], col);
+    rect(0, 100, 1.6, 64, .05, '#6a9a4a'); rect(0, 100, 0, 1.6, .06, '#c8c4bc'); rect(0, 86, 5.0, 6.6, .07, '#d6d0c4'); rect(40.4, 43.6, 1.6, 5.0, .07, '#d6d0c4'); rect(40.4, 43.6, 6.6, 7.0, .07, '#d6d0c4');
+    rect(86, 98, 1.6, 40, .07, '#55555a'); rect(2, 98, 38, 62, .07, '#55555a'); rect(0, 86, 34.9, 38, .07, '#cfcbc2');
+    for (let x = 4; x <= 98; x += 2.7) rect(x - .05, x + .05, 40, 45, .08, '#e8e8e4'), rect(x - .05, x + .05, 55, 60, .08, '#e8e8e4');
+    rect(86, 98, 1.6, 2.0, .08, '#e8e8e4');
+    const CARC = ['#c8322a', '#2a4a8a', '#d8d8dc', '#2a2c30', '#8a8e94', '#4a7a5a', '#e0c24a', '#5a3a2a'];
+    [[6, 41.6], [11.4, 41.6], [22, 41.6], [30.2, 41.6], [46, 41.6], [59, 41.6], [65, 41.6], [12, 56.4], [27, 56.4], [43, 56.4], [70, 56.4]].forEach(([x, y], i) => { const c = CARC[i % 8]; box(x - .9, x + .9, y - 2.1, y + 2.1, .25, .95, c); box(x - .8, x + .8, y - 1.1, y + 1.0, .95, 1.5, '#2a3036'); [[-.95, -1.3], [.95, -1.3], [-.95, 1.3], [.95, 1.3]].forEach(([dx, dy]) => box(x + dx - .08, x + dx + .08, y + dy - .35, y + dy + .35, 0, .6, '#1c1c1e', { noTop: 1 })); });
+    if (cfg.pool) { rect(9, 75, 1.8, 8.6, .06, '#d6cfc0'); rect(13, 36, 3.2, 7.6, .07, '#2aa8d8'); rect(48, 71, 3.2, 7.6, .07, '#2aa8d8'); rect(36, 48, 3.2, 7.6, .07, '#d6cfc0');
+      [[18, 2.6], [30, 2.6], [53, 2.6], [66, 2.6]].forEach(([x, y]) => { box(x - .05, x + .05, y - .05, y + .05, 0, 2.2, '#bbb'); O.cyl(x, y, 1.5, 2.1, 2.4, '#1aa0b8', { n: 8 }); [-1.2, 1.2].forEach(d => box(x + d - .4, x + d + .4, y + .6, y + 2.2, 0, .35, '#6a4a30')); }); }
+    else for (let x = 6; x <= 90; x += 14) sbTree(O, x, 3.4, 6.4, '#4a8a3e');
+    sbTree(O, 3, 50, 7, '#3f7a36'); sbTree(O, 97, 62, 7, '#3f7a36'); sbTree(O, 60, 36.5, 6, '#4a8a3e');
+    for (let x = 2; x < 84; x += 4.2) if (!(x > 33 && x < 51)) box(x, x + 1.4, Y0 - 1.1, Y0 - .1, 0, .7, '#3f7a36');
+    /* the signs: a monument at the drive, and the little blue boards on the lawn */
+    box(79, 87, 2.6, 3.2, 0, 1.1, STN); box(79.4, 86.6, 2.8, 3.0, 1.1, 3.0, '#1e4a8a'); O.text(83, 2.78, 2.45, cfg.n1, { size: .5, col: '#fff', face: 'y', n: [0, -1] }); O.text(83, 2.78, 1.7, cfg.n2 + ' · NOW LEASING', { size: .26, col: '#cfe4f4', face: 'y', n: [0, -1] });
+    [cfg.signs[0], cfg.signs[1], cfg.signs[2]].forEach(([x, t]) => { box(x - .05, x + .05, 3.2, 3.35, 0, .8, '#555'); box(x - .9, x + .9, 3.0, 3.2, .8, 1.9, '#1aa0b8'); O.text(x, 2.98, 1.35, t, { size: .26, col: '#fff', face: 'y', n: [0, -1] }); });
+    const pl = placeDesign(O, 100, 64, cfg.P, cfg.nr);
+    /* where you can walk: its walls, floors and stairs */
+    const o = pl.L(0, 0), ex = pl.L(1, 0), ey = pl.L(0, 1), EX = [ex[0] - o[0], ex[1] - o[1]], EY = [ey[0] - o[0], ey[1] - o[1]];
+    const loc = (x, y) => { const dx = x - o[0], dy = y - o[1]; return [dx * EX[0] + dy * EX[1], dx * EY[0] + dy * EY[1]]; };
+    const near = (x, y) => Math.abs(x - pl.x) < 70 && Math.abs(y - pl.y) < 50;
+    const _B = window.EHB, _Z = window.EHZ, _CAR = window.EHCAR;
+    const lvl = wz => wz < 3.2 ? 0 : wz < 6.5 ? 1 : 2;
+    window.EHB = (x, y, wz) => { if (near(x, y)) { const [u, v] = loc(x, y); if (u > -1 && u < W + 1 && v > Y0 - .8 && v < Y1 + 1) for (const r of C[lvl(wz)]) if (u > r[0] - .3 && u < r[1] + .3 && v > r[2] - .3 && v < r[3] + .3) return true; } return _B ? _B(x, y, wz) : false; };
+    window.EHZ = (x, y, wz) => { let z = _Z ? _Z(x, y, wz) : 0; if (!near(x, y)) return z; const [u, v] = loc(x, y);
+      if (v > 5.6 && v < Y0 && u > 37.6 && u < 46.4) z = Math.max(z, F1 * Math.min(1, (v - 5.8) / 3.6));   /* the entrance steps */
+      if (u < 0 || u > W || v < Y0 || v > Y1) return z;
+      for (let e = 0; e < 2; e++) { const q = e ? W - u : u;
+        if (q < 8.4 && v > 24.0) {
+          if (q > LA[0] && q < LA[1] && v > LA[2] && v < LA[3]) return Math.max(z, wz < F2 + 1.5 ? Math.max(F1, Math.min(F2, F1 + (F2 - F1) * (q - LA[0]) / (LA[1] - LA[0]))) : F3);
+          if (q > LB[0] && q < LB[1] && v > LB[2] && v < LB[3]) return Math.max(z, wz < 3.0 ? F1 : Math.max(F2, Math.min(F3, F2 + (F3 - F2) * (LB[1] - q) / (LB[1] - LB[0])))); } }
+      return Math.max(z, wz < 3.0 ? F1 : wz < 6.2 ? F2 : F3); };
+    window.EHCAR = (x, y) => { if (near(x, y)) { const [u, v] = loc(x, y); if (u > -1.5 && u < W + 1.5 && v > Y0 - 2.8 && v < Y1 + 1.5) return true; } return _CAR ? _CAR(x, y) : false; };
+    (window.__APTS = window.__APTS || []).push({ pl, faces: O.F.length, C });
+    };
+    make({ P: [1840, 368], nr: [0, -1], n1: 'HARBOR COVE', n2: 'APARTMENT HOMES', pal: { SID: '#f3f1ea', BRK: '#a46a4c', BRD: '#6d6159', ROOF: '#4b4e54' }, rail: '#2a2c30', bays: [{ u: 1, x0: 9.0, x1: 19.0 }, { u: 5, x0: 53.8, x1: 63.8, stone: 1 }], signs: [[22, 'NOW LEASING'], [58, 'RESORT-STYLE LIVING'], [72, 'TOUR TODAY']] });
+    make({ P: [1840, 352], nr: [0, 1], n1: 'RIVERSIDE POINTE', n2: 'APARTMENT HOMES', pal: { SID: '#d8c8a4', BRK: '#f4f2ec', BRD: '#f4f2ec', ROOF: '#5a4638' }, rail: '#ffffff', portal: 1, pool: 1, bays: [{ u: 1, x0: 9.0, x1: 19.0 }, { u: 6, x0: 65.0, x1: 75.0 }], signs: [[8, 'NOW LEASING'], [76, 'POOL & FITNESS'], [90, 'TOUR TODAY']] });
+  } catch (err) { console.log('apt: ' + (err && err.message)); }
+})();
+
+/* ── MID-RISE APARTMENTS (WATERMARK and ARBOR LOFTS): modern flat-roofed blocks. WATERMARK: a seven-storey brick-and-glass apartment tower at the far west end of Water St. Lobby, corridors on every floor, a stairwell at each end climbing all seven floors, and furnished flats. ── */
+(function () {
+  'use strict';
+  try {
+    if (typeof placeDesign !== 'function' || typeof Obj === 'undefined' || typeof sbTree !== 'function') return;
+    const make = cfg => {
+    const W = cfg.W, Y0 = 10, Y1 = 34, NF = cfg.NF, FT = .3, H = f => .4 + 3.4 * f, F1 = H(0), CT = H(NF - 1) + 3.1;
+    const BRICK = cfg.pal.body, DARK = cfg.pal.dark, CONC = cfg.pal.top, ACC = cfg.pal.acc, GL = '#8fb4cc', WOOD = '#b99a6c', CEIL = '#f6f4ee', PART = '#ece7dc', GGL = '#a8d0e0';
+    const O = new Obj(), C = Array.from({ length: NF }, () => []);
+    const box = (a, b, c, d, z0, z1, col, o) => O.box(a, b, c, d, z0, z1, col, o);
+    const solid = (ls, r) => ls.forEach(i => C[i].push(r));
+    const zTop = f => f < NF - 1 ? H(f + 1) - FT : CT;
+    const wall = (ax, f0, f1, a, b, z0, z1, ops, col, ls, noGlass) => {
+      const B = (u0, u1, q0, q1, o) => ax === 'x' ? box(u0, u1, f0, f1, q0, q1, col, o) : box(f0, f1, u0, u1, q0, q1, col, o);
+      const sorted = ops.slice().sort((p, q) => p.a - q.a); let cur = a;
+      sorted.forEach(op => { if (op.a > cur) B(cur, op.a, z0, z1, { noTop: 1 }); if (op.z0 > z0 + .01) B(op.a, op.b, z0, op.z0, { noTop: 1 }); if (op.z1 < z1 - .01) B(op.a, op.b, op.z1, z1, { noTop: 1 });
+        if (op.g && !noGlass) { const m = (f0 + f1) / 2; O.face(ax === 'x' ? [[op.a, m, op.z0], [op.b, m, op.z0], [op.b, m, op.z1], [op.a, m, op.z1]] : [[m, op.a, op.z0], [m, op.b, op.z0], [m, op.b, op.z1], [m, op.a, op.z1]], GL, { a: .28 }); }
+        cur = op.b; });
+      if (cur < b) B(cur, b, z0, z1, { noTop: 1 });
+      if (ls) { let c = a; const segs = []; sorted.filter(op => !op.g).forEach(op => { if (op.a > c) segs.push([c, op.a]); c = op.b; }); if (c < b) segs.push([c, b]); segs.forEach(([u0, u1]) => solid(ls, ax === 'x' ? [u0, u1, f0, f1] : [f0, f1, u0, u1])); } };
+    const win = (a, b, z0, z1) => ({ a, b, z0, z1, g: 1 }), door = (a, b, z0, z1) => ({ a, b, z0, z1, g: 0 });
+    const nU = Math.round((W - 16.8) / 11.2), BU = Array.from({ length: nU }, (_, k) => [8.4 + 11.2 * k, 19.6 + 11.2 * k]), FU = [[.4, 8.4]].concat(BU, [[W - 8.4, W - .4]]);
+    const LI0 = nU / 2, LI1 = LI0 + 1, isLob = i => i === LI0 || i === LI1, LX0 = FU[LI0][0], LX1 = FU[LI1][1], CX = (LX0 + LX1) / 2;
+    const SOFA = ['#5a6e86', '#8a5a4a', '#6a7a5a', '#7a6a8a', '#4a6a6a', '#9a8060'], BEDC = ['#e8e2d6', '#d6dde6', '#e6d6d6', '#d6e6d8'];
+    const unit = (f, ix, x0, x1, ya, yb, ext, num) => {
+      const w = x1 - x0, D = yb - ya, z0 = H(f), z1 = zTop(f), pw = w * .58, ys = v => ext === 'F' ? ya + v : yb - v;
+      const R = (u0, u1, v0, v1) => { const a = ys(v0), b = ys(v1); return [x0 + u0, x0 + u1, Math.min(a, b), Math.max(a, b)]; };
+      const bx = (u0, u1, v0, v1, h, col, o) => { const r = R(u0, u1, v0, v1); box(r[0], r[1], r[2], r[3], z0, z0 + h, col, o); solid([f], r); };
+      [[0, D - 2.7], [D - 1.3, D]].forEach(([v0, v1]) => { const r = R(pw - .12, pw + .12, v0, v1); box(r[0], r[1], r[2], r[3], z0, z1, PART, { noTop: 1 }); solid([f], r); });
+      bx(pw * .2, pw * .74, 3.5, 4.6, .8, SOFA[(ix + f) % 6]); bx(2.5, Math.max(3.2, pw - .3), D - 1.15, D, .95, '#d8d4cc', { top: '#5a5a5e' });
+      const bu = Math.min(pw + 1.0, w - 2.8); bx(bu, bu + 2.0, .3, 2.0, .6, BEDC[(ix + f) % 4], { top: '#cfd8e4' });
+      O.text(x0 + 1.6, ext === 'F' ? 21.23 : 23.57, z0 + 2.4, String(num), { size: .3, col: '#fff', bg: '#34383e', face: 'y', n: [0, ext === 'F' ? 1 : -1] }); };
+    const sub = (rs, h) => { const out = []; rs.forEach(r => { if (h[1] <= r[0] || h[0] >= r[1] || h[3] <= r[2] || h[2] >= r[3]) { out.push(r); return; }
+      if (h[0] > r[0]) out.push([r[0], h[0], r[2], r[3]]); if (h[1] < r[1]) out.push([h[1], r[1], r[2], r[3]]); const a = Math.max(r[0], h[0]), b = Math.min(r[1], h[1]); if (h[2] > r[2]) out.push([a, b, r[2], h[2]]); if (h[3] < r[3]) out.push([a, b, h[3], r[3]]); }); return out; };
+    const LA = [.8, 6.4, 24.6, 26.2], LB = [.8, 6.4, 28.0, 29.6], mir = r => [W - r[1], W - r[0], r[2], r[3]];
+    for (let f = 1; f < NF; f++) { let rs = [[0, W, Y0, Y1]]; const h = f % 2 ? LA : LB; [h, mir(h)].forEach(q => { rs = sub(rs, q); }); rs.forEach(r => box(r[0], r[1], r[2], r[3], H(f) - FT, H(f), CEIL, { top: WOOD })); }
+    box(-.2, W + .2, Y0 - .2, Y1 + .2, .02, F1, '#cfc9be', { top: WOOD });
+    /* the stairs: flight j climbs from floor j to j+1, up the west lane when j is even and back down the east lane when j is odd */
+    [0, 1].forEach(east => { const MX = x => east ? W - x : x, N = 10;
+      for (let j = 0; j < NF - 1; j++) { const R = j % 2 ? LB : LA, dir = j % 2 ? -1 : 1, xs = dir > 0 ? R[0] : R[1], xe = dir > 0 ? R[1] : R[0], za = H(j), zb = H(j + 1);
+        for (let i = 0; i < N; i++) { const m0 = MX(xs + (xe - xs) * i / N), m1 = MX(xs + (xe - xs) * (i + 1) / N), z = za + (zb - za) * (i + 1) / N; box(Math.min(m0, m1), Math.max(m0, m1), R[2], R[3], z - .14, z, '#c9b79a', { top: '#d8cbb2' }); }
+        [R[2], R[3]].forEach(yy => O.face([[MX(xs), yy, za], [MX(xe), yy, zb], [MX(xe), yy, zb + 1.0], [MX(xs), yy, za + 1.0]], '#3a3c42')); }
+      const rr = r => east ? mir(r) : r; for (let f = 1; f < NF; f++) { const h = f % 2 ? LA : LB; solid([f], rr([2.2, 6.4, h[2] - .1 + (f % 2 ? 2.3 : -1.1), h[2] + .1 + (f % 2 ? 2.3 : -1.1)])); if (f % 2 === 0) solid([f], rr([2.2, 6.4, 29.9, 30.1])); } });
+    /* the walls, floor by floor */
+    for (let f = 0; f < NF; f++) { const z0 = H(f), z1 = zTop(f), g = z0 + .25, h = z0 + 2.8, ls = [f], body = f === NF - 1 ? CONC : BRICK;
+      const fo = []; FU.forEach(([a, b], i) => { if (f === 0 && isLob(i)) return; if (b - a < 9) fo.push(win(a + 2, a + 6, g, h)); else { fo.push(f > 0 ? win(a + 1.2, a + 5.4, z0, z0 + 2.6) : win(a + 1.2, a + 5.4, g, h)); fo.push(win(a + 7.6, a + 10.4, g, h)); } });
+      if (f === 0) { fo.push(win(LX0 + .6, CX - 2.0, g - .1, h + .2)); fo.push(win(CX + 2.0, LX1 - .6, g - .1, h + .2)); fo.push(door(CX - 1.6, CX + 1.6, z0, z0 + 2.7)); }
+      wall('x', Y0, Y0 + .4, 0, W, z0, z1, fo.map(o => o), body, ls);
+      /* the dark metal bands between the windows and the glass balconies */
+      FU.forEach(([a, b], i) => { if (f === 0 || b - a < 9) return; box(a + 5.4, a + 7.6, Y0 - .1, Y0, z0, z1, DARK, { noTop: 1 });
+        const bx0 = a + 1.0, bx1 = a + 5.6; box(bx0, bx1, Y0 - 1.7, Y0 - .1, z0 - .3, z0 - .1, CONC, { top: '#b8b2a6' }); O.face([[bx0, Y0 - 1.7, z0], [bx1, Y0 - 1.7, z0], [bx1, Y0 - 1.7, z0 + 1.1], [bx0, Y0 - 1.7, z0 + 1.1]], GGL, { a: .4 }); O.face([[bx0, Y0 - 1.7, z0], [bx0, Y0 - .1, z0], [bx0, Y0 - .1, z0 + 1.1], [bx0, Y0 - 1.7, z0 + 1.1]], GGL, { a: .4 }); O.face([[bx1, Y0 - 1.7, z0], [bx1, Y0 - .1, z0], [bx1, Y0 - .1, z0 + 1.1], [bx1, Y0 - 1.7, z0 + 1.1]], GGL, { a: .4 }); });
+      const bo = []; BU.forEach(([a]) => { bo.push(win(a + 1, a + 4.6, g, h)); bo.push(win(a + 7.4, a + 10.2, g, h)); }); bo.push(win(2.6, 5.6, g, h)); bo.push(win(W - 5.6, W - 2.6, g, h)); if (f === 0) { bo.pop(); bo.pop(); bo.push(door(3.4, 6.0, z0, z0 + 2.5)); bo.push(door(W - 6.0, W - 3.4, z0, z0 + 2.5)); }
+      wall('x', Y1 - .4, Y1, 0, W, z0, z1, bo, body, ls);
+      [0, W - .4].forEach(fx => wall('y', fx, fx + .4, Y0, Y1, z0, z1, [win(12.4, 16.4, g, h), win(21.4, 23.4, g, h), win(26.4, 29.4, g, h)], BRICK, ls));
+      const co = []; FU.forEach(([a], i) => { if (f === 0 && isLob(i)) return; co.push(door(a + 1.0, a + 2.2, z0, z0 + 2.3)); }); if (f === 0) co.push(door(LX0 + .8, LX1 - .8, z0, z0 + 2.6));
+      wall('x', 20.8, 21.2, .4, W - .4, z0, z1, co, PART, ls);
+      const bco = BU.map(([a]) => door(a + 1.0, a + 2.2, z0, z0 + 2.3)); bco.push(door(.6, 2.4, z0, z0 + 2.3)); bco.push(door(W - 2.4, W - .6, z0, z0 + 2.3));
+      wall('x', 23.6, 24.0, .4, W - .4, z0, z1, bco, PART, ls);
+      FU.slice(1).forEach(([a], i) => { if (f === 0 && i === LI0) return; box(a - .15, a + .15, 10.4, 20.8, z0, z1, PART, { noTop: 1 }); solid(ls, [a - .15, a + .15, 10.4, 20.8]); });
+      BU.map(b => b[0]).concat([BU[nU - 1][1]]).forEach(a => { box(a - .15, a + .15, 24.0, 33.6, z0, z1, PART, { noTop: 1 }); solid(ls, [a - .15, a + .15, 24.0, 33.6]); });
+      FU.forEach(([a, b], i) => { if (f === 0 && isLob(i)) return; unit(f, i, a, b, 10.4, 20.8, 'F', (f + 1) * 100 + i + 1); });
+      BU.forEach(([a, b], k) => unit(f, k + 3, a, b, 24.0, 33.6, 'B', (f + 1) * 100 + FU.length + 1 + k));
+      if (f === 0) { box(LX0 + 2.6, LX0 + 7.2, 13.6, 14.8, F1, F1 + 1.05, '#4a4a50', { top: '#d8d4cc' }); solid([0], [LX0 + 2.6, LX0 + 7.2, 13.6, 14.8]); O.text(LX0 + .4, 15, 3.2, 'RESIDENT LOUNGE & LEASING', { size: .36, col: '#fff', bg: '#34383e', face: 'x', n: [1, 0] });
+        [[CX + 2.7, 12.2], [CX + 5.9, 12.2]].forEach(([x, y]) => { box(x, x + 2.4, y, y + 1.0, F1, F1 + .5, '#6a7a8a'); box(x, x + 2.4, y + .8, y + 1.0, F1, F1 + .95, '#6a7a8a'); solid([0], [x, x + 2.4, y, y + 1.0]); });
+        box(CX + 4, CX + 9, 20.2, 20.8, F1 + .9, F1 + 1.9, '#8a8e94'); O.text(CX + 6.5, 20.19, F1 + 2.15, 'MAIL', { size: .26, col: '#fff', face: 'y', n: [0, -1] }); } }
+    /* flat roof with a deep overhang, parapet, plant room; the name on the white top band */
+    box(-1.0, W + 1.0, Y0 - 1.8, Y1 + 1.0, CT, CT + .45, CONC); box(-1.0, W + 1.0, Y0 - 1.8, Y0 - 1.6, CT + .45, CT + 1.0, CONC); box(W * .16, W * .16 + 12, 18, 28, CT + .45, CT + 3.0, '#8a8e94'); if (cfg.roofUnits) for (let i = 0; i < 9; i++) box(W * .45 + (i % 3) * 7, W * .45 + (i % 3) * 7 + 3.2, 14 + Math.floor(i / 3) * 6, 17 + Math.floor(i / 3) * 6, CT + .45, CT + 1.9, '#b4b8bc', { top: '#9a9ea4' });
+    O.text(CX, Y0 - .02, CT - .9, cfg.n1, { size: .9, col: cfg.pal.name, face: 'y', n: [0, -1] });
+    box(CX - 5.2, CX + 5.2, Y0 - 3.4, Y0 - .4, F1 + 3.2, F1 + 3.45, DARK); [CX - 4.8, CX + 4.8].forEach(x => box(x - .15, x + .15, Y0 - 3.3, Y0 - 3.0, F1, F1 + 3.2, DARK)); box(CX - 7.4, CX - 5.6, Y0 - 1.6, Y0, F1, F1 + 5.4, ACC); box(CX + 5.6, CX + 7.4, Y0 - 1.6, Y0, F1, F1 + 5.4, ACC);
+    for (let i = 0; i < 3; i++) box(CX - 3.2 - i * .4, CX + 3.2 + i * .4, 5.6 + i * .8, Y0 - .4, .02, F1 * (i + 1) / 3 + .02, '#d8d2c6', { top: '#d8d2c6' });
+    /* grounds */
+    const rect = (x0, x1, y0, y1, z, col) => O.face([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], col);
+    const LW = cfg.lw, DX = W + 8;
+    rect(0, LW, 1.6, 64, .05, '#6a9a4a'); rect(0, LW, 0, 1.6, .06, '#c8c4bc'); rect(0, W + 4, 5.0, 6.6, .07, '#d6d0c4'); rect(CX - 1.6, CX + 1.6, 1.6, 5.0, .07, '#d6d0c4'); rect(CX - 1.6, CX + 1.6, 6.6, 7.0, .07, '#d6d0c4');
+    rect(DX, LW - 6, 1.6, 40, .07, '#55555a'); rect(2, LW - 2, 38, 62, .07, '#55555a'); rect(0, W + 4, 34.9, 38, .07, '#cfcbc2'); for (let x = 4; x <= LW - 2; x += 2.7) { rect(x - .05, x + .05, 40, 45, .08, '#e8e8e4'); rect(x - .05, x + .05, 55, 60, .08, '#e8e8e4'); }
+    const CARC = ['#c8322a', '#2a4a8a', '#d8d8dc', '#2a2c30', '#8a8e94', '#4a7a5a', '#e0c24a', '#5a3a2a'];
+    [[6, 41.6], [12, 41.6], [24, 41.6], [33, 41.6], [47, 41.6], [60, 41.6], [10, 56.4], [26, 56.4], [44, 56.4], [66, 56.4]].forEach(([x, y], i) => { const c = CARC[i % 8]; box(x - .9, x + .9, y - 2.1, y + 2.1, .25, .95, c); box(x - .8, x + .8, y - 1.1, y + 1.0, .95, 1.5, '#2a3036'); });
+    if (cfg.pool) { rect(W * .12, W * .88, 1.8, 8.6, .06, '#d6cfc0'); rect(W * .16, CX - 6, 3.2, 7.6, .07, '#2aa8d8'); rect(CX + 6, W * .84, 3.2, 7.6, .07, '#2aa8d8'); [[W * .22, 2.6], [W * .36, 2.6], [CX + 9, 2.6], [W * .76, 2.6]].forEach(([x, y]) => { box(x - .05, x + .05, y - .05, y + .05, 0, 2.2, '#bbb'); O.cyl(x, y, 1.5, 2.1, 2.4, '#e8e4dc', { n: 8 }); [-1.2, 1.2].forEach(d => box(x + d - .4, x + d + .4, y + .6, y + 2.2, 0, .35, '#6a4a30')); }); [W * .06, W * .94].forEach(x => sbTree(O, x, 3.6, 6.4, '#4a8a3e')); }
+    else [6, 20, 44, 58].forEach(x => sbTree(O, x, 3.6, 6.4, '#4a8a3e'));
+    sbTree(O, 3, 50, 7, '#3f7a36'); sbTree(O, LW - 4, 60, 7, '#3f7a36');
+    [[W * .1], [W * .5], [W * .9]].forEach(([x]) => { O.cyl(x, 4.2, .1, 0, 4.2, '#2a2c30', { n: 5 }); box(x - .5, x + .5, 3.9, 4.5, 4.2, 4.4, '#e8e4c8'); });
+    for (let i = 0; i < 5; i++) { box(W + 1 + i * .9, W + 1.06 + i * .9, 30, 31.6, 0, .9, '#8a8e94', { noTop: 1 }); } box(W + .9, W + 5.4, 31.5, 31.6, .85, .95, '#8a8e94');
+    for (let x = 2; x < W; x += 4.2) if (!(x > CX - 9 && x < CX + 9)) box(x, x + 1.4, Y0 - 1.1, Y0 - .1, 0, .6, '#3f7a36');
+    { const mx = W + 8; box(mx - 3, mx + 3, 2.6, 3.2, 0, 1.0, '#928f89'); box(mx - 2.6, mx + 2.6, 2.8, 3.0, 1.0, 2.6, cfg.pal.sign); O.text(mx, 2.78, 2.1, cfg.n1, { size: .5, col: '#fff', face: 'y', n: [0, -1] }); O.text(mx, 2.78, 1.45, cfg.n2, { size: .2, col: '#e8f0ec', face: 'y', n: [0, -1] }); }
+    const pl = placeDesign(O, cfg.lw, 64, cfg.P, cfg.nr);
+    const o = pl.L(0, 0), ex = pl.L(1, 0), ey = pl.L(0, 1), EX = [ex[0] - o[0], ex[1] - o[1]], EY = [ey[0] - o[0], ey[1] - o[1]];
+    const loc = (x, y) => { const dx = x - o[0], dy = y - o[1]; return [dx * EX[0] + dy * EX[1], dx * EY[0] + dy * EY[1]]; };
+    const near = (x, y) => Math.abs(x - pl.x) < 70 && Math.abs(y - pl.y) < 50;
+    const _B = window.EHB, _Z = window.EHZ, _CAR = window.EHCAR;
+    const flr = wz => Math.max(0, Math.min(NF - 1, Math.floor((wz - F1 + 1.0) / 3.4)));
+    window.EHB = (x, y, wz) => { if (near(x, y)) { const [u, v] = loc(x, y); if (u > -1 && u < W + 1 && v > Y0 - .8 && v < Y1 + 1) for (const r of C[flr(wz)]) if (u > r[0] - .3 && u < r[1] + .3 && v > r[2] - .3 && v < r[3] + .3) return true; } return _B ? _B(x, y, wz) : false; };
+    window.EHZ = (x, y, wz) => { let z = _Z ? _Z(x, y, wz) : 0; if (!near(x, y)) return z; const [u, v] = loc(x, y);
+      if (v > 5.4 && v < Y0 && u > CX - 4.4 && u < CX + 4.4) z = Math.max(z, F1 * Math.min(1, (v - 5.6) / 3.6));
+      if (u < 0 || u > W || v < Y0 || v > Y1) return z;
+      for (let e = 0; e < 2; e++) { const q = e ? W - u : u;
+        if (q < 8.4 && v > 24.0) {
+          if (q > LA[0] && q < LA[1] && v > LA[2] && v < LA[3]) for (let j = 0; j < NF - 1; j += 2) if (wz >= H(j) - .3 && wz <= H(j + 1) + .3) return Math.max(z, H(j) + 3.4 * Math.max(0, Math.min(1, (q - LA[0]) / (LA[1] - LA[0]))));
+          if (q > LB[0] && q < LB[1] && v > LB[2] && v < LB[3]) for (let j = 1; j < NF - 1; j += 2) if (wz >= H(j) - .3 && wz <= H(j + 1) + .3) return Math.max(z, H(j) + 3.4 * Math.max(0, Math.min(1, (LB[1] - q) / (LB[1] - LB[0])))); } }
+      return Math.max(z, H(flr(wz))); };
+    window.EHCAR = (x, y) => { if (near(x, y)) { const [u, v] = loc(x, y); if (u > -2.5 && u < W + 2.5 && v > Y0 - 3.8 && v < Y1 + 2) return true; } return _CAR ? _CAR(x, y) : false; };
+    (window.__APTS = window.__APTS || []).push({ pl, faces: O.F.length, C, tower: 1 });
+    };
+    make({ W: 61.6, NF: 7, lw: 96, P: [1738, 368], nr: [0, -1], n1: 'WATERMARK', n2: 'LUXURY APARTMENTS · NOW LEASING', pal: { body: '#a35f3f', dark: '#3b4047', top: '#d6d2ca', acc: '#a35f3f', name: '#2a5a3a', sign: '#2a5a3a' } });
+    make({ W: 84, NF: 5, lw: 110, P: [1730, 352], nr: [0, 1], n1: 'ARBOR LOFTS', n2: 'APARTMENT HOMES · NOW LEASING', pool: 1, roofUnits: 1, pal: { body: '#e4e1da', dark: '#454a52', top: '#cfcbc4', acc: '#8a5a44', name: '#3a4a5a', sign: '#3a4a5a' } });
+  } catch (err) { console.log('apt: tower ' + (err && err.message)); }
 })();
 
 /*FARMEND*/
