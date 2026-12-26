@@ -5715,7 +5715,7 @@ CITY.R.push({ P: [[R40.x0, 480], [1215, 480]], h: CITY.AH, sw: CITY.AS, n: 'Rout
 CITY.X.push({ x: 1200, y: 480, hx: 4, hy: CITY.AH + CITY.AS, n: 'Route 40 & the beltway ramps', ramp: 1, teeS: 1 }, { x: 1400, y: 480, hx: 4, hy: CITY.AH, n: 'Route 40 & the beltway ramps', ramp: 1, tee: 1 });   // the ramps come in from one side only
 /* ── FEDERATION PARKWAY (Greater Riverton's link to Lakeport): off the beltway's east side across from Riverside Dr (Exit 5B), south along the loop's outside, east across the open country, south again to Water St — with Meridian Ave and Federation Row crossing it ── */
 { const H = CITY.AH, S = CITY.AS, W = H + S, P = (pts, n, o) => CITY.R.push(Object.assign({ P: pts, h: H, sw: S, n, lim: 40, av: 1 }, o || {}));
-  P([[1440, -640], [1440, -30]], 'Federation Pkwy'); P([[1440, -130], [2400, -130]], 'Federation Pkwy'); P([[2300, -190], [2300, 360]], 'Federation Pkwy'); P([[2180, 360], [2589, 360]], 'Water St', { h: CITY.SH, sw: CITY.SS, lim: 25, av: 0 });
+  P([[1440, -640], [1440, -30]], 'Federation Pkwy'); P([[1440, -130], [2400, -130]], 'Federation Pkwy'); P([[2300, -190], [2300, 360]], 'Federation Pkwy'); P([[1860, 360], [2589, 360]], 'Water St', { h: CITY.SH, sw: CITY.SS, lim: 25, av: 0 });
   P([[1870, -190], [1870, -30]], 'Meridian Ave', { h: CITY.SH, sw: CITY.SS, lim: 25, av: 0 }); P([[2180, 60], [2420, 60]], 'Federation Row', { h: CITY.SH, sw: CITY.SS, lim: 25, av: 0 });
   CITY.X.push({ x: 1440, y: -130, hx: W, hy: W, n: 'Federation Pkwy & Federation Pkwy' }, { x: 2300, y: -130, hx: W, hy: W, n: 'Federation Pkwy & Federation Pkwy' }, { x: 2300, y: 360, hx: W, hy: CITY.SH + CITY.SS, n: 'Federation Pkwy & Water St' }, { x: 1870, y: -130, hx: CITY.SH + CITY.SS, hy: W, n: 'Meridian Ave & Federation Pkwy' }, { x: 2300, y: 60, hx: W, hy: CITY.SH + CITY.SS, n: 'Federation Pkwy & Federation Row' }); }
 /* ── MILLSIDE and the Center Ave Bridge (added): a second way over the Maple River, Center Ave carried on up to South St in Maple Valley; and east of Harbor Ave a new avenue, Mill Ave, with 1st, 2nd and 3rd St run on to meet it ── */
@@ -6583,7 +6583,8 @@ function laneGaps(G, Q, sQ, c) { let ah = 1e9, be = 1e9, al = null, bl = null; (
 /* the traffic far from you (over 500 m) is worked out every fourth frame, four frames' worth at a time: it still drives its rounds, at a quarter of the cost */
 const CSTEP = { n: 0 };
 const NOCARS = [];   // (an empty cell: one shared empty list, not a new one each time)
-function carsStep(dt) { const dt0 = dt, EYE = WALK.on && !WALK.inBus ? WALK : DRV; CSTEP.n++; const CT0 = performance.now(); const zoneSpeed = 6.7, BL = [DRV].concat(OTHERS).map(B => ({ x: B.x, y: B.y, v: Math.abs(B.v || 0), red: B.arm > .5 || B.warn === 'red', h: B.h, n: B !== DRV && B.nose, kerb: B === DRV && DRV.kerb && DRV.gear === 'P', me: B === DRV }));
+function carsStep(dt) { const dt0 = dt, EYE = WALK.on && !WALK.inBus ? WALK : DRV; CSTEP.n++; const CT0 = performance.now(); const zoneSpeed = 6.7, BL = [DRV].concat(OTHERS).map(B => ({ x: B.x, y: B.y, v: Math.abs(B.v || 0), red: B.arm > .5 || B.warn === 'red', h: B.h, n: B !== DRV && B.nose, kerb: B === DRV && DRV.kerb && DRV.gear === 'P', me: B === DRV }));   /* you, on foot: a car stops for a person in its lane, it doesn't drive through them */
+  if (WALK.on && !WALK.inBus && (WALK.z || 0) < 2.5) BL.push({ x: WALK.x, y: WALK.y, v: 0, red: false, h: 0, n: false, kerb: false, me: false });
   /* a bus that is already holding back for this car (it has the car just ahead of its nose, going its way): the car goes on, rather than both waiting for each other */
   const busWaits = (B, c) => { if (!B.n || Math.cos(c.h - B.h) <= .5) return false; const f = [Math.cos(B.h), Math.sin(B.h)], qx = c.x - Math.cos(c.h) * (c.ro - 2.3) - B.n[0], qy = c.y - Math.sin(c.h) * (c.ro - 2.3) - B.n[1], a = qx * f[0] + qy * f[1]; return a > -1 && a < 30 && Math.abs(qx * f[1] - qy * f[0]) < 2.4; };
   const XING = PPL.peds.filter(p => p.xing && p.mode === 'line');   /* people out on a crossing */
@@ -7014,7 +7015,7 @@ function drawMap() { const ctx = MAPX.c || C.getContext('2d'), w = C.clientWidth
   OTHERS.forEach(o => { if (o.kind !== 'peer') return; /* (no AI bus drivers on the map: only your friends) */ const p = M(o.x, o.y), g = [Math.cos(o.h), -Math.sin(o.h)]; ctx.fillStyle = o.col; ctx.beginPath(); ctx.moveTo(p[0] + g[0] * 7, p[1] + g[1] * 7); ctx.lineTo(p[0] - g[0] * 4 - g[1] * 3.5, p[1] - g[1] * 4 + g[0] * 3.5); ctx.lineTo(p[0] - g[0] * 4 + g[1] * 3.5, p[1] - g[1] * 4 - g[0] * 3.5); ctx.closePath(); ctx.fill(); });
   if (DRV.nav) { const N = DRV.nav; { const P = N.path; let lo = 0, hi = P.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m][2] < N.s - 5) lo = m; else hi = m; } const Q = []; for (let i = lo; i < P.length && P[i][2] <= N.end && Q.length < 400; i++) Q.push(P[i]); line(Q, '#a855f7', 3); } const p = M(N.tx, N.ty); ctx.fillStyle = '#a855f7'; ctx.beginPath(); ctx.arc(p[0], p[1], 5, 0, 6.283); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText('★', p[0], p[1] + .5); }   // the route ahead, the destination
   const b = M(DRV.x, DRV.y), f = [Math.cos(DRV.h), -Math.sin(DRV.h)]; if (BG || MAPX.ownArrow) { b[0] = b[1] = -1e5; } ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.moveTo(b[0] + f[0] * 8, b[1] + f[1] * 8); ctx.lineTo(b[0] - f[0] * 5 - f[1] * 4, b[1] - f[1] * 5 + f[0] * 4); ctx.lineTo(b[0] - f[0] * 5 + f[1] * 4, b[1] - f[1] * 5 - f[0] * 4); ctx.closePath(); ctx.fill();
-  ctx.restore(); cstTrip(ctx, x0, y0 - 28, W); ctx.fillStyle = '#e8eef4'; ctx.textAlign = 'left'; ctx.font = '700 9px system-ui'; (MAPX.ownTitle ? { fillText: t => { MAPX.title = t; } } : ctx).fillText((BUS.coach ? 'MAPLE LINES 7207 · ' : BUS.transit ? 'ROUTE 15 · ' : BUS.garbage ? 'SANITATION 12 · ' : BUS.police ? 'UNIT 12 · ' : BUS.party ? 'RIVERTON NIGHTS · ' : BUS.prison ? 'CORRECTIONS DOC 14 · ' : BUS.airport ? 'AIRPORT EXPRESS · ' : BUS.fire ? 'ENGINE 1 · ' : BUS.amb ? 'MEDIC 7 · ' : BUS.mail ? 'RIVERTON POST 207 · ' : BUS.school ? 'ROUTE 42 · ' : BUS.rmw ? ((BUS.rmd && BUS.rmd.name) || 'RMW').toUpperCase() + ' · ' : '') + ROADNAME(DRV.x, DRV.y, DRV.h), x0 + 5, y0 + 9); }
+  ctx.restore(); cstTrip(ctx, x0, y0 - 28, W); ctx.fillStyle = '#e8eef4'; ctx.textAlign = 'left'; ctx.font = '700 9px system-ui'; (MAPX.ownTitle ? { fillText: t => { MAPX.title = t; } } : ctx).fillText((BUS.coach ? 'MAPLE LINES 7207 · ' : BUS.transit ? 'ROUTE 15 · ' : BUS.garbage ? 'SANITATION 12 · ' : BUS.police ? 'UNIT 12 · ' : BUS.party ? 'RIVERTON NIGHTS · ' : BUS.prison ? 'CORRECTIONS DOC 14 · ' : BUS.airport ? 'AIRPORT EXPRESS · ' : BUS.fire ? 'ENGINE 1 · ' : BUS.amb ? 'MEDIC 7 · ' : BUS.mail ? 'RIVERTON POST 207 · ' : BUS.school ? 'ROUTE 42 · ' : '') + ROADNAME(DRV.x, DRV.y, DRV.h), x0 + 5, y0 + 9); }
 /* ════════ moving about ════════ */
 function focus(i) { sel = i; const it = CAT[i], m = Math.max(it.w, it.d); vp.s = Math.max(.4, Math.min(60, 230 / m, 300 / (it.top + m * .4))); const cx = it.ox + it.w / 2, cy = it.oy + it.d / 2, k = K0 * vp.s; vp.x = (cx - cy) * k; vp.y = -(cx + cy) * k * .5 + it.top * .42 * k; renderList(); }
 function overview() { if (driving || WALK.on) return; sel = -1; vp.s = 2.2; const cx = rowY / 2 + 10, cy = rowY / 2 - 10; const k = K0 * vp.s; vp.x = (cx - cy) * k; vp.y = -(cx + cy) * k * .5 + 60; renderList(); }
@@ -10288,7 +10289,7 @@ const nbrDoor = () => [NHP2.x - 3.0, NHP2.y + 6], nbrCarDoor = N => [N.x - 2, N.
 function nbrWalk(N, T, dt) { const dx = T[0] - N.px, dy = T[1] - N.py, d = Math.hypot(dx, dy); if (d < .15) return true; const s = Math.min(d, 1.3 * dt); N.px += dx / d * s; N.py += dy / d * s; N.pf = Math.atan2(dy, dx); return false; }
 function nbrDrive(N, dt) { const P = N.path; if (N.i >= P.length) return true; const T = P[N.i], dx = T[0] - N.x, dy = T[1] - N.y, d = Math.hypot(dx, dy); if (d < 1.2) { N.i++; return false; }
   const ux = dx / d, uy = dy / d, nxt = P[N.i + 1], turn = nxt ? Math.abs(Math.atan2(nxt[1] - T[1], nxt[0] - T[0]) - Math.atan2(dy, dx)) % (2 * Math.PI) : 0, sharp = Math.min(turn, 2 * Math.PI - turn) > .5;
-  const rev = N.dir === 'out' && N.i <= 1; let want = rev ? Math.min(3, Math.sqrt(2 * 1.5 * d)) : Math.min(11, N.i >= P.length - 1 ? Math.sqrt(2 * 1.5 * d) : sharp ? 4 + d * .35 : 11), fx = N.x + ux * (N.fo - .5), fy = N.y + uy * (N.fo - .5); if (!rev) want = Math.min(want, citySignalWant(fx, fy, ux, uy));   // backing out of the drive slowly; then slowing for the corners, the lights, the end
+  const rev = N.dir === 'out' && N.i <= 1; let want = rev ? Math.min(3, Math.sqrt(2 * 1.5 * d)) : Math.min(N.vmax || 11, N.i >= P.length - 1 ? Math.sqrt(2 * 1.5 * d) : sharp ? 4 + d * .35 : (N.vmax || 11)), fx = N.x + ux * (N.fo - .5), fy = N.y + uy * (N.fo - .5); if (!rev) want = Math.min(want, citySignalWant(fx, fy, ux, uy));   // backing out of the drive slowly; then slowing for the corners, the lights, the end
   [DRV].concat(NBRS.filter(o => o !== N && o.st === 'driving'), CARS.filter(o => Math.abs(o.x - N.x) < 20 && Math.abs(o.y - N.y) < 20)).forEach(o => { const rx = o.x - N.x, ry = o.y - N.y, ahead = rx * ux + ry * uy, lat = Math.abs(-rx * uy + ry * ux); if (ahead > 0 && ahead < 14 && lat < 2.2) want = Math.min(want, Math.max(0, (ahead - 7) * .8)); });   // and for anyone in front
   N.v += Math.max(-4 * dt, Math.min(2 * dt, want - N.v)); const s = Math.min(d, Math.max(0, N.v) * dt); N.spin = (N.spin || 0) + s * (rev ? -1 : 1) / .36; N.x += ux * s; N.y += uy * s; const hw = Math.atan2(uy, ux) + (rev ? Math.PI : 0), dh = Math.atan2(Math.sin(hw - N.h), Math.cos(hw - N.h)); const dhs = Math.max(-2 * dt, Math.min(2 * dt, dh)); N.h += dhs; N.stS = s > .002 ? Math.max(-35, Math.min(35, Math.atan(2.9 * dhs / s) * (rev ? -1 : 1) * 180 / Math.PI)) : N.stS || 0; return false; }   /* the wheels rolling and steering with it */
 function nbrStep(dt) { NBRS.forEach(N => { if (N.talkT > 0) { N.talkT -= dt; return; } N.t -= dt;
@@ -13706,7 +13707,7 @@ MIASHOPS.forEach(S => cstO(S.key, S.mk).doors.forEach(d => doorAdd(d, miaT(S.u +
 MIAHOTELS.forEach(([n, u, f]) => doorAdd({ k: 'hotel', n, fl: f }, miaT(u, -546 + 31.6), miaT(u, -546 + 29.4)));
 /* the traffic: cars all over Miami's streets and the core's, and along Route 22 to Sandpiper Bay, each going where it likes */
 const MIACARS = [];   /* Miami's traffic: made the first time you come near (its lanes need the whole map of the roads) */
-function miaMakeCars() { if (MIACARS.length) return; RT22.paths = mrFleet(1100, 42, ['sedan', 'suv', 'hatch', 'taxi', 'pickup', 'van', 'sedan', 'suv'], CARCOL.concat(['#f2f2ee', '#ff4fa0', '#3ae8e0', '#1a1a1e', '#ffd23a', '#e83a3a', '#c8ccd0', '#4affa0', '#2a6ad8', '#ff7a3a', '#b06aff']), MIACARS); }   // out over every street of Miami and the core, and Route 22 to Sandpiper Bay
+function miaMakeCars() { if (MIACARS.length) return; RT22.paths = mrFleet(560, 42, ['sedan', 'suv', 'hatch', 'taxi', 'pickup', 'van', 'sedan', 'suv'], CARCOL.concat(['#f2f2ee', '#ff4fa0', '#3ae8e0', '#1a1a1e', '#ffd23a', '#e83a3a', '#c8ccd0', '#4affa0', '#2a6ad8', '#ff7a3a', '#b06aff']), MIACARS); }   // out over every street of Miami and the core, and Route 22 to Sandpiper Bay
 /* Miami's roads for the GPS (the traffic's loops are not on its map): Route 22 / Collins Ave from the end of Sandpiper Bay's Ocean Drive right through the city, and the avenues and streets that cross it */
 const MIAGPS = [[cstT(-1300, -500), miaT(1700, -500)], [miaT(1700, -500), miaT(-1700, -500)], ...MIAAVE.map(([n, u]) => [miaT(u, -92), miaT(u, -508)]), ...MIASTR.concat([['Calle Ocho', -100]]).map(([n, v]) => [miaT(-1700, v), miaT(1700, v)])];
 CSTDESTS.push(['🌴 Miami · Collins Ave', ...miaT(0, -500)], ...MIAHOTELS.map(([n, u]) => ['🏨 ' + n + ' · Miami', ...miaT(u, -500)]));
@@ -35236,9 +35237,9 @@ ${d.sz && d.sz.length > 1 ? `<small>Size</small><div class="row">${d.sz.map(s =>
     const mkLine = (id, nm, o, d, len, segs, stops) => { const L = { id, nm, o, d, len, segs, S: [], trains: [] };
       L.at = (s, lat) => [o[0] + d[0] * s - d[1] * (lat || 0), o[1] + d[1] * s + d[0] * (lat || 0)];
       L.v = (k, s) => { let v = segs[0][1][k]; for (let i = 0; i < segs.length - 1; i++) v += (segs[i + 1][1][k] - segs[i][1][k]) * sm((s - (segs[i][0] - 8)) / 16); return v; };
-      stops.forEach(([n, s]) => { const tr = /change/i.test(n); L.S.push({ n: n.replace(/ \(change\)/, ''), s, tr, dd: { 1: L.at(s, L.v('p', s)), '-1': L.at(s, -L.v('p', s)) } }); L.S.forEach(S => { S.door = S.dd[1]; }); });
+      stops.forEach(([n, s]) => { const tr = /change/i.test(n); L.S.push({ n: n.replace(/ \(change\)/, ''), s, tr, dd: { 1: L.at(s, -L.v('p', s)), '-1': L.at(s, L.v('p', s)) } }); L.S.forEach(S => { S.door = S.dd[1]; }); });
       const e = L.S.length - 1, T0 = { s: L.S[0].s, dir: 1, v: 0, a: 0, si: 0, at: 0, dw: 4 }, T1 = { s: L.S[e].s, dir: -1, v: 0, a: 0, si: e, at: e, dw: 9 };
-      [T0, T1].forEach(T => { T.lat = T.dir * L.v('a', T.s); L.trains.push(T); }); SC.lines.push(L); return L; };
+      [T0, T1].forEach(T => { T.lat = -T.dir * L.v('a', T.s); L.trains.push(T); }); SC.lines.push(L); return L; };
     mkLine(0, 'Line 1 · Lake Blvd', [2600, 480], [1, 0], 540, [[540, ROAD]], [['Lakeshore Ave', 25], ['Pine Ave', 199], ['Cedar Ave', 379], ['Bay Ave (change)', 521]]);
     mkLine(1, 'Line 2 · Bay Ave', [3140, 60], [0, 1], 640, [[300, OWN], [640, ROAD]], [['The Gallery', 70], ['Water St', 280], ['Lakeport Center (change)', 445], ['Park St', 560], ['Hill St', 640]]);
     mkLine(2, 'Line 3 · Helix Quarter', [2615, 60], [1, 0], 505, [[505, OWN]], [['Heron Central', 40], ['Helix Plaza', 170], ['Market Row', 300], ['Heron Park', 470]]);
@@ -35297,7 +35298,7 @@ ${d.sz && d.sz.length > 1 ? `<small>Size</small><div class="row">${d.sz.map(s =>
       const other = L.trains.find(o => o !== T && o.dir === T.dir && (o.s - T.s) * T.dir > 0 && (o.s - T.s) * T.dir < 36); if (other) w = Math.min(w, Math.max(0, ((other.s - T.s) * T.dir - 20) * .4));
       return w; };
     function step(dt) { SC.lines.forEach(L => L.trains.forEach(T => { const v0 = T.v;
-      const nd = nextDir(L, T), flip = T.dw > 0 && T.dw < 4.5 && nd !== T.dir, tgt0 = (flip ? nd : T.dir) * L.v('a', T.s); T.lat += Math.max(-5 * dt, Math.min(5 * dt, tgt0 - T.lat));
+      const nd = nextDir(L, T), flip = T.dw > 0 && T.dw < 4.5 && nd !== T.dir, tgt0 = -(flip ? nd : T.dir) * L.v('a', T.s); T.lat += Math.max(-5 * dt, Math.min(5 * dt, tgt0 - T.lat));
       if (T.dw > 0) { T.dw -= dt; T.v = 0; T.a = 0; if (T.dw <= 0) { T.dir = nextDir(L, T); T.si += T.dir; T.at = null; } return; }
       const tgt = L.S[T.si].s, d = (tgt - T.s) * T.dir, lim = SC.limit(L, T), want = Math.min(SC.vmax, Math.sqrt(2 * SC.dec * Math.max(0, d - .3)), lim);
       T.v = T.v < want ? Math.min(want, T.v + SC.acc * dt) : Math.max(want, T.v - (lim < 1e8 ? 4.2 : 2.2) * dt); T.lim = lim < 1e8 ? lim : null; T.s += T.v * dt * T.dir; T.a = dt > 0 ? (T.v - v0) / dt : 0; if (d < .4 && T.v < .3) { T.s = tgt; T.v = 0; T.dw = SC.dwell; T.at = T.si; } }));
@@ -38153,11 +38154,66 @@ window.OL = { on: false, pz: -1 };
         [[5, 9.2, 7.2], [12.4, 9.2, 7.2]].forEach(([x0, y, y1]) => box(x0, x0 + 4.5, 7.4, 9.2, .05, .8, '#3d7a3a')); box(20.4, 27.4, 8.4, 9.6, .05, .8, '#3d7a3a'); box(19.6, 20.2, 6.4, 8.4, .05, .6, '#c04a4a'); box(7, 11, 5.4, 6.4, .05, .35, '#e8a838'); box(21, 24, 5.4, 6.4, .05, .35, '#d86a8a');
         O.cyl(30.2, 1.1, .08, 0, 3.2, '#2a2a2e', { n: 8 }); O.glowDot(30.2, 1.1, 3.35, .35, '#ffe6b0'); box(42.5, 43.2, 1.2, 1.8, .9, 1.5, '#5a5e64'); box(42.8, 42.9, 1.2, 1.8, 0, .9, '#5a5e64');
         sbTree(O, 2.2, 5, 9, '#4a8a3e'); sbTree(O, 40, 5.5, 8, '#4a8a3e'); sbTree(O, 25, 4.0, 6.2, '#4a8a3e'); sbTree(O, 3, 34, 9, '#3f7a36'); sbTree(O, 40, 35, 8.5, '#3f7a36'); sbTree(O, 30, 38, 7, '#3f7a36'); } });
+    /* ── SEVEN MORE, NEXT TO THOSE: the same seven designs, new colours, further up the road — lived in. No signs: each has a family (RESIDENTS): they sleep, go to work, drive home, have their evenings in. ── */
+    const RES = window.RESIDENTS = [];
+    {
+      const PALV = [{ wall: '#a8583f', roof: '#2f3036', trim: '#f4f1ea', door: '#2a3a52' }, { wall: '#e4dccb', roof: '#4a4f58', trim: '#faf8f2', door: '#6a2a2a' }, { wall: '#6f7a86', roof: '#3c3f45', trim: '#e8e6df', door: '#b07a42' }, null, { wall: '#d8d4c8', roof: '#3a3d42', trim: '#1d1f22', door: '#2f4f3a' }, { wall: '#d6c3a0', roof: '#5a4538', trim: '#f1e8d6', door: '#4a2f22' }, { wall: '#7d5a48', roof: '#2e2c2a', trim: '#e6dcc6', door: '#27402f' }];
+      const FAM = [
+        { fam: 'Okafor', first: 'Ngozi', job: 'an ER nurse', leave: 6.0, back: 19.3, kind: 'hatch', carCol: '#b9c3cc', col: '#2a7a6a', k: 3, say: 'Twelve-hour shift again. The kettle is the only thing keeping me upright.' },
+        { fam: 'Brandt', first: 'Tom', job: 'an accountant', leave: 7.4, back: 17.6, kind: 'sedan', carCol: '#2a3a52', col: '#5a6a8a', k: 2, say: 'Tax season is a long road. At least the commute is a short one.' },
+        { fam: 'Delgado', first: 'Marisol', job: 'a school teacher', leave: 6.9, back: 16.4, kind: 'suv', carCol: '#8a2a2a', col: '#c8643a', k: 1, say: 'Thirty-one fourth-graders and a hamster. Wish me luck.' },
+        { fam: 'Nakamura', first: 'Ken', job: 'an electrician', leave: 6.3, back: 16.8, kind: 'pickup', carCol: '#e8e4d8', col: '#3a5a8a', k: 2, say: 'Somebody has to keep the lights on out here.' },
+        { fam: 'Whitfield', first: 'Claire', job: 'an architect', leave: 8.2, back: 18.0, kind: 'sedan', carCol: '#3a3d42', col: '#8a5a7a', k: 1, say: 'I drew half this street in my head before it was built.' },
+        { fam: 'Haddad', first: 'Samir', job: 'a pharmacist', leave: 8.6, back: 18.4, kind: 'suv', carCol: '#c8c4bc', col: '#4a8a5a', k: 3, say: 'Take two and call me in the morning — I get paid either way.' },
+        { fam: 'Larsen', first: 'Eva', job: 'a software engineer', leave: 9.2, back: 17.2, kind: 'hatch', carCol: '#2a8a8a', col: '#d8a838', k: 0, say: 'Working from the office twice a week. The other days, the couch.' }];
+      const DV = [{ park: [35, 4.4], rev: [35, 2.0], fwd: [], mouth: [35, -1] }, { park: [35, 4.4], rev: [35, 2.0], fwd: [], mouth: [35, -1] }, { park: [35, 4.4], rev: [35, 2.0], fwd: [], mouth: [35, -1] }, { park: [8.2, 6], rev: [8.2, 3], fwd: [], mouth: [8.2, -1] },
+        { park: [35, 3.6], rev: [35, 1.8], fwd: [], mouth: [35, -1] }, { park: [27, 4.6], rev: [26.4, 3.4], fwd: [[21, 1.8], [16, 1.3]], mouth: [16, -1] }, { park: [34.5, 8.5], rev: [34.5, 7], fwd: [[32, 4.8], [28.5, 2.4]], mouth: [27, -1] }];
+      const base = homes.slice();
+      base.forEach((h, k) => homes.push(Object.assign({}, h, { y: h.y + 328, occ: FAM[k], dv: DV[k], pal: PALV[k] ? Object.assign({}, h.pal, PALV[k]) : h.pal })));
+      const YE = 357.7, YW = 362.3;   /* Water St's two lanes: east along the south half (right-hand traffic), west along the north */
+      window.mkRes = function (h, i, pl) {
+        const F = h.occ, L = pl.L, W = a => L(a[0], a[1]), D = h.dv, park = W(D.park), rev = W(D.rev), mouth = W(D.mouth), fwd = D.fwd.map(W), door = L(16, 9.4), step = L(16, 6.6);
+        const mx = mouth[0], my = mouth[1], north = my > 360, xEnd = 2760 + (i % 7) * 22;
+        const toStreet = north ? [[mx, 364.2], [mx + 4, YE + 3.6], [mx + 12, YE], [mx + 26, YE], [xEnd, YE]] : [[mx + 1.5, 355.6], [mx + 8, YE], [mx + 20, YE], [xEnd, YE]];
+        const fromStreet = north ? [[xEnd, YW], [mx + 26, YW], [mx + 10, YW], [mx + 3, 365.2]] : [[xEnd, YW], [mx + 26, YW], [mx + 14, YW - .3], [mx + 7, 358.6], [mx + 1.2, 355.4]];
+        const out = [park].concat(fwd.length ? [rev].concat(fwd) : [], [mouth], toStreet);
+        const back = fromStreet.concat([mouth], fwd.slice().reverse(), fwd.length ? [rev] : [], [park]);
+        const m = VEH[F.kind](F.carCol), R = Object.assign({ i, st: 'home', t: 0, did: -1, ev: -1, trip: 'work', door, step, park, out, back, vmax: 13, hideAtWork: true, name: F.first, O: m.O, fo: m.fo, x: park[0], y: park[1], h: Math.atan2(park[1] - mouth[1], park[0] - mouth[0]), v: 0, path: null, ni: 0, px: door[0], py: door[1], pf: 0, spin: 0, stS: 0, sayT: 0 }, F);
+        R.i = 0; R.path = null; R.n = RES.length; RES.push(R); return R;
+      };
+    }
+    const RPO = new Map(), resPerson = R => { const k = R.fam; if (!RPO.has(k)) { const O = new Obj(); sbPerson(O, 0, 0, R.col, 0, R.k); RPO.set(k, O); } return RPO.get(k); };
+    const rWalk = (R, dt) => { const T = R.wp[R.wi]; if (!T) return true; if (nbrWalk(R, T, dt)) R.wi++; return R.wi >= R.wp.length; };
+    const carDoor = R => [R.x - 1.0, R.y + 1.5];
+    function resStep(dt) {
+      const h = pplHour(), gd = gameDate(), day = gd.getDate(), dow = gd.getDay(), wk = dow > 0 && dow < 6, E = WALK.on && !WALK.inBus ? WALK : DRV;
+      RES.forEach(R => {
+        R.t -= dt; R.sayT -= dt;
+        if (R.st === 'home') {
+          if (R.did !== day && wk && h >= R.leave && h < R.leave + 3.5) { R.did = day; R.trip = 'work'; R.st = 'toCar'; }
+          else if (R.did !== day && !wk && h >= 10.5 + R.n * .3 && h < 14) { R.did = day; R.trip = 'errand'; R.st = 'toCar'; }
+          else if (R.ev !== day && h >= 19.4 + R.n * .15 && h < 21 && R.n % 2 === 0) { R.ev = day; R.trip = 'errand'; R.st = 'toCar'; }
+          if (R.st === 'toCar') { R.px = R.door[0]; R.py = R.door[1]; R.wp = [R.step, carDoor(R)]; R.wi = 0; }
+        } else if (R.st === 'toCar') { if (rWalk(R, dt)) { R.st = 'driving'; R.path = R.out; R.ni = 0; R.v = 0; R.dir = 'out'; R.px = 1e9; } }
+        else if (R.st === 'driving') { R.i = R.ni; if (nbrDrive(Object.assign(R, { i: R.ni }), dt)) { R.ni = R.i; R.v = 0; if (R.dir === 'out') { R.st = 'work'; R.t = R.trip === 'work' ? 0 : 60 + Math.random() * 90; } else { R.st = 'toDoor'; const c = carDoor(R); R.px = c[0]; R.py = c[1]; R.wp = [R.step, R.door]; R.wi = 0; } } else R.ni = R.i; }
+        else if (R.st === 'work') { if (R.trip === 'work' ? (h >= R.back || h < 4) : R.t <= 0) { R.st = 'driving'; R.path = R.back; R.ni = 0; R.dir = 'back'; R.x = R.back[0][0]; R.y = R.back[0][1]; R.h = Math.atan2(R.back[1][1] - R.y, R.back[1][0] - R.x); R.v = 12; } }
+        else if (R.st === 'toDoor') { if (rWalk(R, dt)) { R.st = 'home'; R.px = 1e9; } }
+        /* a hello, if you walk up to someone out on the drive */
+        if ((R.st === 'toCar' || R.st === 'toDoor') && R.sayT <= 0 && Math.hypot(E.x - R.px, E.y - R.py) < 5) { R.sayT = 90; try { say(`${R.first} ${R.fam}, ${R.job}: “${R.say}”`); } catch (e) { } }
+      });
+    }
+    const _nbrStep0 = window.nbrStep; window.nbrStep = function (dt) { _nbrStep0(dt); try { resStep(dt); } catch (e) { if (!window.__resErr) { window.__resErr = 1; console.error('[residents]', e); } } };
+    const _nbrThings0 = window.nbrThings; window.nbrThings = function () { const a = _nbrThings0(), out = [], [ex, ey] = PPL.eye; try { RES.forEach(R => { if (Math.hypot(R.x - ex, R.y - ey) > 500 && Math.hypot(R.park[0] - ex, R.park[1] - ey) > 500) return; if (!(R.st === 'work' && R.hideAtWork)) out.push([vFull(R.O, R.st === 'driving' ? R.stS : 0, R.spin), R.x, R.y, R.h, 0]);
+        if (R.st === 'toCar' || R.st === 'toDoor') { const d = Math.hypot(R.px - R.door[0], R.py - R.door[1]), z = Math.max(0, .5 - Math.max(0, d - 1.0) * .45); out.push([resPerson(R), R.px, R.py, R.pf || 0, z]); } }); } catch (e) { } return a.concat(out); };
+    /* ── WATER ST, LAKEPORT: the street runs west now, and the fourteen stand along it — the seven for sale on the north side, the seven that are lived in facing them across the road ── */
+    { const layout = list => { let x = 1912; list.forEach(h => { const w = h.w || 44; h.px = x + w / 2; x += w + 2; }); };
+      layout(homes.filter(h => !h.occ)); const SO = homes.filter(h => h.occ); layout(SO.slice(3).concat(SO.slice(0, 3))); }
     homes.forEach((h, i) => {
-      const id = 4700 + i, P = [RX, h.y], nr = [-1, 0], pl = placeDesign(h.ranch ? window.RANCHDESIGN() : HERONDESIGN(0, i, { pal: h.pal, noGround: 1, noRoof: 1, noPortico: 1, noGarden: 1, ext: h.ext, meta: h.meta, atticHole: h.hole }), h.w || 44, h.d || 42, P, nr), L = pl.L;
-      EHREG(pl, h.sol); const porch = L.apply(null, h.porchL || [16, 5.5]), num = 3000 + i * 2, addr = `${num} River Road, Lakeport`;
-      HOMES4S.push({ id, b: { num, street: 'River Road', addr, walk: porch, porch, h: Math.atan2(nr[1], nr[0]) + Math.PI, x: porch[0], y: porch[1] }, addr, price: h.price, sign: porch, pk: { s: porch, p: porch }, town: true, spec: `${h.name} · River Estates · ${h.spec}` });
-      const O = new Obj(); O.box(-.04, .04, -.04, .04, 0, 1.3, '#5a5e64'); O.box(-.06, .06, -.55, .55, .75, 1.35, '#f2f2ee', { top: '#d8d8d4' }); O.text(.08, 0, 1.12, 'FOR SALE', { size: .13, col: '#c8322a', face: 'x', n: [1, 0] }); O.text(.08, 0, .9, 'RIVER ESTATES', { size: .085, col: '#2a3a5a', face: 'x', n: [1, 0] });
+      const id = 4700 + i, P = h.occ ? [h.px, 352] : [h.px, 368], nr = h.occ ? [0, 1] : [0, -1], pl = placeDesign(h.ranch ? window.RANCHDESIGN() : HERONDESIGN(0, i, { pal: h.pal, noGround: 1, noRoof: 1, noPortico: 1, noGarden: 1, ext: h.ext, meta: h.meta, atticHole: h.hole }), h.w || 44, h.d || 42, P, nr), L = pl.L;
+      EHREG(pl, h.sol); const porch = L.apply(null, h.porchL || [16, 5.5]), num = h.occ ? 100 + 2 * (i % 7) : 101 + 2 * i, addr = `${num} Water St, Lakeport`;
+      if (h.occ) { window.mkRes(h, i, pl); return; }
+      HOMES4S.push({ id, b: { num, street: 'Water St', addr, walk: porch, porch, h: Math.atan2(nr[1], nr[0]) + Math.PI, x: porch[0], y: porch[1] }, addr, price: h.price, sign: porch, pk: { s: porch, p: porch }, town: true, spec: `${h.name} · Water St · ${h.spec}` });
+      const O = new Obj(); O.box(-.04, .04, -.04, .04, 0, 1.3, '#5a5e64'); O.box(-.06, .06, -.55, .55, .75, 1.35, '#f2f2ee', { top: '#d8d8d4' }); O.text(.08, 0, 1.12, 'FOR SALE', { size: .13, col: '#c8322a', face: 'x', n: [1, 0] }); O.text(.08, 0, .9, 'WATER ST', { size: .085, col: '#2a3a5a', face: 'x', n: [1, 0] });
       try { const Q = new Obj(); sbPlaceRot(Q, O, Math.atan2(nr[1], nr[0]), 0, 0); const sp = L.apply(null, h.signL || [11, 2.4]); PLACES.push({ O: Q, x: sp[0], y: sp[1], z: 0, r: 5, view: () => !(typeof LIFE !== 'undefined' && LIFE.homes && LIFE.homes.includes(id)) }); } catch (e) { }
       try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['🏡 For sale · ' + addr, porch[0], porch[1]]); } catch (e) { }
     });
