@@ -37877,6 +37877,21 @@ window.OL = { on: false, pz: -1 };
       const offG = ig - tr, onG = ig + tr;           /* ground ends: the off-ramp stops before the road in the direction of travel; the on-ramp starts after it */
       const offM = offG - tr * n, onM = onG + tr * n;
       finishRamp(mkRamp(sd, offM, offG), sd, offM, true); finishRamp(mkRamp(sd, onM, onG), sd, onM, false); }); });
+  /* ── SHORE DRIVE'S INTERCHANGE: four ground-level ramps off and on the loop where Shore Drive crosses it (the crossing itself is the overpass, below) ── */
+  try { const YC = 1120, JW = 4366.3, JE = 4736.3; let ic = -1;
+    for (let i = 0; i < N; i++) { const a = A[i], b = A[(i + 1) % N]; if (a.y <= YC && b.y > YC && Math.abs(a.x - 4551) < 120) { ic = i; break; } }
+    if (ic >= 0) { const nM = Math.round(330 / SP), nR = Math.round(110 / SP), bz = (p, t) => { const u = 1 - t; return [u * u * u * p[0][0] + 3 * u * u * t * p[1][0] + 3 * u * t * t * p[2][0] + t * t * t * p[3][0], u * u * u * p[0][1] + 3 * u * u * t * p[1][1] + 3 * u * t * t * p[2][1] + t * t * t * p[3][1]]; };
+      const mkS = (sd, iM, st, J, TE) => { const pts = [], cz = (x, y) => cstHZ(x, y);
+        for (let k = 0; k <= nR; k++) { const ix = iM + st * k, u = k * SP, lat = sd * (RLAT0 + (RLAT1 - RLAT0) * sm(u / 110)), xy = ringXY(ix, lat); pts.push({ x: xy[0], y: xy[1], z: A[((ix % N) + N) % N].z - .05, zc: cz(xy[0], xy[1]), zt: cz(xy[0], xy[1]), ix, hw: 1.9 + (RHW - 1.9) * sm(u / 100) }); }
+        const S = [pts[pts.length - 1].x, pts[pts.length - 1].y], a = A[(((iM + st * nR) % N) + N) % N], TS = [a.tx * st, a.ty * st], L1 = 95, L2 = 85, P = [S, [S[0] + TS[0] * L1, S[1] + TS[1] * L1], [J[0] - TE[0] * L2, J[1] - TE[1] * L2], J];
+        const len = Math.hypot(J[0] - S[0], J[1] - S[1]) * 1.25, n = Math.max(8, Math.round(len / 12));
+        for (let k = 1; k <= n; k++) { const t = k / n, q = bz(P, t), f = sm(t); pts.push({ x: q[0], y: q[1], z: .3 - .18 * f, zc: 0, zt: 0, ix: iM, hw: RHW }); }
+        return pts; };
+      const J1 = [JW + 8, YC + 7.6], J2 = [JW + 8, YC - 7.6], J3 = [JE - 8, YC - 7.6], J4 = [JE - 8, YC + 7.6];
+      /* west of the loop (traffic going south, sd +1): off-ramp from the north to Shore Drive, on-ramp from Shore Drive to the south; east of it (going north, sd -1) the other way round */
+      finishRamp(mkS(1, ic + nM, -1, J1, [0, -1]), 1, ic + nM, true); finishRamp(mkS(1, ic - nM, 1, J2, [0, 1]), 1, ic - nM, false);
+      finishRamp(mkS(-1, ic - nM, 1, J3, [0, 1]), -1, ic - nM, true); finishRamp(mkS(-1, ic + nM, -1, J4, [0, -1]), -1, ic + nM, false);
+      window.SHOREX = { ic, JW, JE, YC }; } } catch (e) { try { console.error('[shorex ramps]', e); } catch (_) { } }
   window.OLRAMPS = RAMPS;
   /* Westland: no building stands in the viaduct's way — the ones already built come down, and any laid later (the country is built as you reach it) are never put up */
   const hits = p => { if (!p.O || p.ol || p.x > -290 || (p.z || 0) > 6) return false; const r = p.r || 0; if (r < 6 || r > 60) return false; const q = qry(p.x, p.y, HW + 4 + r * .6); return !!q; };
@@ -38825,6 +38840,62 @@ window.OL = { on: false, pz: -1 };
         O.text(W + .03, (Y0 + Y1) / 2, CT - 1.0, 'FEDERATION COURT', { size: .7, col: '#5a2e22', face: 'x', n: [1, 0] });
         box(W - 14, W - 2, 14, 30, CT + .45, CT + 2.6, '#6a5a4a'); } });
   } catch (err) { console.log('apt: corner ' + (err && err.message)); }
+})();
+
+/* ── SHORE DRIVE OUT TO THE OUTER LOOP: the road carries on east from the turning pad, up on to an overpass that crosses the loop, and down the far side to a new turning pad; the four ramps (built with the loop) leave and join it at the two foot-of-the-bridge junctions. ── */
+(function () {
+  'use strict';
+  try {
+    if (typeof PLACES === 'undefined' || typeof flatRect !== 'function' || !window.SHOREX || typeof Obj === 'undefined') return;
+    const { JW, JE, YC } = window.SHOREX, XC = (JW + JE) / 2, HW = 7.6, SW = 3.5, E = HW + SW, H = 7.0, XA = 4150, XB = JE + 60, sm = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+    const zd = x => { const d = Math.abs(x - XC); return d <= 40 ? H : d >= 185 ? 0 : H * sm((185 - d) / 145); };
+    window.SHOREZ = zd;
+    const inFoot = (x, y) => x >= JW && x <= JE && Math.abs(y - YC) < E + .6;
+    /* the ground road: from the old pad to the first junction, and from the far junction on to its pad */
+    [[XA, JW], [JE, XB]].forEach(([a, b]) => { flatRect(a, b, YC - HW, YC + HW, '#45474c', .05); flatRect(a, b, YC - E, YC - HW, '#c8c4bc', .06); flatRect(a, b, YC + HW, YC + E, '#c8c4bc', .06); for (let x = a + 6; x < b - 6; x += 9) flatRect(x, x + 4, YC - .15, YC + .15, '#e8c830', .055); });
+    flatRect(XB, XB + 14, YC - 14, YC + 14, '#45474c', .05);
+    [[JW, 1], [JE, -1]].forEach(([jx, sd]) => { flatRect(jx + sd * 2, jx + sd * 20, YC - 15, YC + 15, '#45474c', .052); });   /* the aprons where the ramps meet the road */
+    /* the deck: 10 m at a time, in chunks of 50 m */
+    const asph = '#46464b', conc = '#c8c4bc', concD = '#a8a49c', walk = '#cfcbc2', ye = '#f2c230', wh = '#f2f2ee';
+    for (let x0 = JW; x0 < JE - .01; x0 += 50) { const x1 = Math.min(JE, x0 + 50), ox = (x0 + x1) / 2, O = new Obj();
+      for (let x = x0; x < x1 - .01; x += 5) { const xa = x, xb = Math.min(x1, x + 5), z0 = zd(xa), z1 = zd(xb), lx = v => v - ox, Q = (ya, yb, col, dz, o) => O.face([[lx(xa), ya - YC, z0 + dz], [lx(xb), ya - YC, z1 + dz], [lx(xb), yb - YC, z1 + dz], [lx(xa), yb - YC, z0 + dz]], col, Object.assign({ bias: .1 }, o || {}));
+        const hi = Math.min(z0, z1) > .5, dm = Math.abs((xa + xb) / 2 - XC);
+        Q(YC - HW, YC + HW, asph, 0); Q(YC - .1, YC + .1, ye, .02, { bias: .2 }); Q(YC - HW + .25, YC - HW + .4, wh, .02, { bias: .2 }); Q(YC + HW - .4, YC + HW - .25, wh, .02, { bias: .2 });
+        [-1, 1].forEach(sd => { const ya = sd > 0 ? YC + HW : YC - E, yb = sd > 0 ? YC + E : YC - HW; Q(ya, yb, walk, .14, { bias: .12 });
+          if (hi) { const ye2 = YC + sd * E, yp = YC + sd * (E + .45);   /* parapet: a wall .45 thick, a metre high; its fascia goes down to the girder (over the span) or to the ground (on the fill) */
+            const bot0 = dm < 62 ? z0 - 1.5 : 0, bot1 = dm < 62 ? z1 - 1.5 : 0;
+            O.face([[lx(xa), ye2 - YC, z0 + .14], [lx(xb), ye2 - YC, z1 + .14], [lx(xb), ye2 - YC, z1 + 1.1], [lx(xa), ye2 - YC, z0 + 1.1]], concD);
+            O.face([[lx(xa), yp - YC, z0 + 1.1], [lx(xb), yp - YC, z1 + 1.1], [lx(xb), yp - YC, bot1], [lx(xa), yp - YC, bot0]], conc);
+            O.face([[lx(xa), ye2 - YC, z0 + 1.1], [lx(xb), ye2 - YC, z1 + 1.1], [lx(xb), yp - YC, z1 + 1.1], [lx(xa), yp - YC, z0 + 1.1]], conc, { bias: .1 }); }
+          });
+        if (hi && dm < 62) { Q(YC - E - .45, YC + E + .45, concD, -1.5, { bias: .05 }); } }
+      O.cache = 0; PLACES.push({ O, x: ox, y: YC, z: 0, r: 40, ol: 1 }); }
+    /* the abutment walls at each end of the open span, and the piers under it */
+    { const O = new Obj(), cx = XC; [-1, 1].forEach(sd => { const xw = cx + sd * 62, zt = zd(xw) - 1.5;
+        O.face([[xw - cx, -E - .45, 0], [xw - cx, E + .45, 0], [xw - cx, E + .45, zt], [xw - cx, -E - .45, zt]], concD, { bias: .1 });
+        [-5.5, 5.5].forEach(yy => { const rb = (x0, x1, y0, y1, z0, z1, col) => O.box(x0, x1, y0, y1, z0, z1, col);   /* the span's piers: two columns a side, a cap under the deck */
+          [cx + sd * 34 - cx].forEach(u => { rb(u - .8, u + .8, yy - .8, yy + .8, 0, H - 1.5, conc); }); });
+        O.box(sd * 34 - 1.2, sd * 34 + 1.2, -E - .2, E + .2, H - 2.6, H - 1.5, concD); });
+      PLACES.push({ O, x: cx, y: YC, z: 0, r: 80, ol: 1 }); }
+    /* lamps down the ground stretches and along the deck */
+    { const O = new Obj(), c = [XC, YC]; for (let x = XA + 20; x < XB - 10; x += 38) { const y = YC + (Math.round(x / 38) % 2 ? E - .6 : -E + .6), z = zd(x), ox = x - c[0], oy = y - c[1]; O.cyl(ox, oy, .09, z, z + 5.2, '#2a2c30', { n: 6 }); O.box(ox - .35, ox + .35, oy - .12, oy + .12, z + 5.2, z + 5.35, '#2a2c30'); O.glowDot && O.glowDot(ox, oy, z + 5.1, .22, '#ffe8b0'); }
+      PLACES.push({ O, x: c[0], y: c[1], z: 0, r: 260 }); }
+    /* the signs on the approaches */
+    [[JW - 70, 1, 'W'], [JE + 70, -1, 'E']].forEach(([x, sd]) => { const O = new Obj(); [3.2, -3.2].forEach(yo => O.box(-.12, .12, yo - .12, yo + .12, 0, 4.8, '#6a6e74')); const n = [-sd, 0];
+      O.box(-.1 * sd, .1 * sd, -5, 5, 3.6, 7.0, '#1f6a3a'); O.text(-.12 * sd - (sd > 0 ? 0 : -.02), 0, 5.9, 'RIVERTON OUTER LOOP', { size: .62, col: '#f2f2ee', face: 'x', n }); O.text(-.12 * sd, 0, 4.7, sd > 0 ? 'NORTH ◀  ·  SOUTH ▶   ·  1/4 MI' : 'EXIT · ON-RAMPS AHEAD', { size: .42, col: '#f2f2ee', face: 'x', n });
+      PLACES.push({ O, x, y: YC + (sd > 0 ? -E - 2 : E + 2), z: 0, r: 12 }); });
+    /* the overpass: the deck carries the car; on it the loop is not under you. ON the deck means you came up the ramp of it, not that you are under it on the loop. */
+    const DK = { on: false };
+    const _oz = window.OLZ; window.OLZ = function (x, y, c) { if (c || !inFoot(x, y)) { if (!c && typeof DRV !== 'undefined' && x === DRV.x && y === DRV.y) DK.on = false; return _oz ? _oz.apply(this, arguments) : null; }
+      const me = typeof DRV !== 'undefined' && x === DRV.x && y === DRV.y, r = zd(x); if (!me) return r >= 1.2 ? null : (_oz ? _oz.apply(this, arguments) : null);
+      if (r < 1.2) { DK.on = true; if (window.OL) { OL.on = false; OL.pz = 0; } return r; } if (DK.on) { if (window.OL) { OL.on = false; OL.pz = 0; } return r; } return _oz ? _oz.apply(this, arguments) : null; };
+    const _ow = window.OLWALK; window.OLWALK = function (x, y, wz) { if (inFoot(x, y)) { const r = zd(x) + .14; if (Math.abs(r - wz) <= 1.4 || (r < 1.4 && wz < 1.6)) return r; } return _ow ? _ow.apply(this, arguments) : 0; };
+    const _ba = blockedAt; blockedAt = function (x, y) { const r = _ba.apply(this, arguments); if (r) return r; if (DK.on && x > JW && x < JE && zd(x) > 1.2 && Math.abs(y - YC) > E - .1) return '🚧 Barrier — the overpass has walls on both sides.'; return null; };
+    const _eb = window.EHB; window.EHB = (x, y, wz) => { if (x > JW && x < JE && zd(x) > 1.2 && wz > zd(x) - 1.2 && Math.abs(y - YC) > E + .1 && Math.abs(y - YC) < E + .9) return true; return _eb ? _eb(x, y, wz) : false; };
+    { const _lim = limitAt; limitAt = (x, y, h) => inFoot(x, y) || (x > XA && x < XB && Math.abs(y - YC) < E + 1) ? 35 : _lim(x, y, h); }
+    try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['🛣 Outer Loop interchange · Shore Drive', JW - 40, YC]); } catch (e) { }
+    G3.pv = (G3.pv || 0) + 1; console.log('shorex: interchange up');
+  } catch (err) { console.log('shorex: ' + (err && err.message)); }
 })();
 
 /*FARMEND*/
