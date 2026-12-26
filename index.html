@@ -7304,6 +7304,8 @@ const CAM_VMAX = 80 * Math.PI / 180, CAM_KICK = 7 * Math.PI / 180;   // widest v
 const camEase = (k, dt) => 1 - Math.exp(-k * dt);
 /* vehicles behind you: rather than sit in one's roof, the chase camera rises until it looks over it */
 const VTOP = new Map();
+/* a tall vehicle hides the road ahead: raise the camera so the line over its roof lands on the road ~15 m past the nose (school bus ~7 m up) */
+function camNeed(S, d, L) { const T = TYPES[S.type], top = T ? (T.TOPZ || (T.car ? 2 : 3.2)) : 2, a = d + L / 2; return Math.min(9, top * (a + 15) / 15); }
 function camOver(tx, ty, tz, cx, cy, cz) { let need = cz; const dx = cx - tx, dy = cy - ty, D = Math.hypot(dx, dy) || 1;
   for (const v of parkedNow().concat(OTHERS, CARS)) { if (Math.abs(v.x - cx) > 14 || Math.abs(v.y - cy) > 14) continue; const T = TYPES[v.type], c = Math.cos(v.h), s = Math.sin(v.h);
     const x0 = T ? T.X0 - T.PIV.x : -2.4, x1 = T ? T.XF - T.PIV.x : 2.4, hw = (T ? T.W : 2) / 2 + .3; let top = T ? VTOP.get(v.type) : 1.8;
@@ -7321,7 +7323,7 @@ function fpvTP() { const S = DRV, now = performance.now() / 1000, dt = Math.min(
   if (FPV.cy == null || Math.abs(Math.atan2(Math.sin(want - FPV.cy), Math.cos(want - FPV.cy))) > 2.6) FPV.cy = want; else FPV.cy += Math.atan2(Math.sin(want - FPV.cy), Math.cos(want - FPV.cy)) * camEase(foot ? 8 : 2.6 + av * .09, dt);
   const yaw = FPV.cy + (foot ? 0 : FPV.look);   // mouse look goes on after the follow smoothing, so it is instant
   const rtx = foot ? WALK.x : S.x, rty = foot ? WALK.y : S.y; if (!FPV.tq || foot || Math.hypot(FPV.tq[0] - rtx, FPV.tq[1] - rty) > 40) FPV.tq = [rtx, rty]; else { const k = 1 - Math.exp(-dt * 10); FPV.tq[0] += (rtx - FPV.tq[0]) * k; FPV.tq[1] += (rty - FPV.tq[1]) * k; const lx = FPV.tq[0] - rtx, ly = FPV.tq[1] - rty, l = Math.hypot(lx, ly); if (l > .9) { FPV.tq[0] = rtx + lx * .9 / l; FPV.tq[1] = rty + ly * .9 / l; } }   /* the camera trails the vehicle by a little as she pulls away and catches up as she slows — never more than 0.9 m, whatever the speed, so it never falls behind */
-  const Q = S.sus || { h: 0 }, tx = FPV.tq[0], ty = FPV.tq[1], tz = foot ? WALK.z || 0 : deckZ(S.x, S.y, S.h) + cstHZ(S.x, S.y) + (Q.h || 0) * .6, L = foot ? 0 : BUS.L, sp = Math.min(.35, av / 45), zl = FPV.zl, dF = Math.max(6.5, Math.min(24, L * .8 + 4.2)), dC = L / 2 + 2.6, hF = 2.3 + L * .13, hC = 1.8 + L * .1, tw = !foot && TRL.on ? TRLDEF[TRL.on.k].La + 4 : 0, d = foot ? 3.4 : (zl === 0 ? dC : zl === 1 ? (dC + dF) / 2 : dF) * (1 + sp * (zl === 0 ? .4 : zl === 1 ? .7 : 1)) + tw, h = foot ? 1.95 * charEye() / 1.58 : (zl === 0 ? hC : zl === 1 ? (hC + hF) / 2 : hF) * (1 - sp * .35) + tw * .3, lz = foot ? 1.45 * charEye() / 1.58 : 1.1 + L * .05;
+  const Q = S.sus || { h: 0 }, tx = FPV.tq[0], ty = FPV.tq[1], tz = foot ? WALK.z || 0 : deckZ(S.x, S.y, S.h) + cstHZ(S.x, S.y) + (Q.h || 0) * .6, L = foot ? 0 : BUS.L, sp = Math.min(.35, av / 45), zl = FPV.zl, dF = Math.max(6.5, Math.min(24, L * .8 + 4.2)), dC = L / 2 + 2.6, hF = 2.3 + L * .13, hC = 1.8 + L * .1, tw = !foot && TRL.on ? TRLDEF[TRL.on.k].La + 4 : 0, d = foot ? 3.4 : (zl === 0 ? dC : zl === 1 ? (dC + dF) / 2 : dF) * (1 + sp * (zl === 0 ? .4 : zl === 1 ? .7 : 1)) + tw, h = foot ? 1.95 * charEye() / 1.58 : Math.max((zl === 0 ? hC : zl === 1 ? (hC + hF) / 2 : hF) * (1 - sp * .35) + tw * .3, camNeed(S, d, L)), lz = foot ? 1.45 * charEye() / 1.58 : 1.1 + L * .05;
   let cx = tx - Math.cos(yaw) * d, cy = ty - Math.sin(yaw) * d, cz = vdCeil(tz, Math.max(tz + h, (pgZ(cx, cy) ?? cstHZ(cx, cy)) + 1.4)); const D3 = Math.hypot(cx - tx, cy - ty, cz - tz - lz) || 1, sw = foot ? .25 : .5, ox = -Math.sin(yaw) * sw, oy = Math.cos(yaw) * sw;
   const clear = k => { const t = camClear(tx + ox * k, ty + oy * k, tz + lz, cx + ox * k, cy + oy * k, cz); return Math.max(.12, t - (t < 1 ? .45 / D3 : 0)); };
   const hard = clear(0), soft = Math.min(hard, clear(1), clear(-1));   // the middle ray stops her at once; the side rays ease her in before a corner gets there
@@ -36367,6 +36369,96 @@ window.CF_TRACKS = [
   st.textContent = '#hud,#whud{display:none !important}#tbtns button:not(.big){display:none !important}';   /* the stick does the moving; only the E button stays (doors, seats, buying) */
   document.head.appendChild(st);
 } catch (e) { try { console.error('[phonehud]', e); } catch (e2) { } } })();
+
+/* ── PHONES ONLY: the car's controls, back, made for thumbs. A steering wheel you turn with a finger (bottom right), a tiny P-R-N-D gear lever beside it, a small row of round buttons (engine, exit, horn, signals, hazards, lights), a tiny jukebox for the radio, and a slim dash (speed, limit, gear, fuel) along the top. The stick on the left still does gas and brake. Nothing here exists on a laptop or a tablet. ── */
+(function () { try {
+  if (!window.__PHONE) return;
+  const $ = id => document.getElementById(id), M = document.querySelector('main'); if (!M) return;
+  const css = document.createElement('style'); css.id = 'phonedrive';
+  css.textContent = [
+    '#dash{padding:4px 10px !important;gap:8px !important;top:30px !important;bottom:auto !important;height:auto !important;flex-wrap:nowrap !important;border-radius:14px}#dash #d-slot{display:none !important}',
+    '#dash .drt,#dash .dxt,#dash .dst,#dash .dnx{display:none !important}',
+    '#dash .den{display:block !important}#dash .den small{display:none}#dash .dbar{width:46px !important;height:6px}',
+    '#dash .dsp b{font-size:26px !important}#dash .dgr{font-size:12px !important;gap:4px !important}',
+    '#pdv{position:absolute;inset:0;z-index:7;pointer-events:none;display:none;-webkit-user-select:none;user-select:none;touch-action:none}',
+    'body.pdrive #pdv{display:block}body.pdrive #tbtns{bottom:auto !important;top:62px !important;right:12px !important}',
+    '#pdv *{-webkit-tap-highlight-color:transparent;touch-action:none}',
+    '#pwheel{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:max(58px,calc(env(safe-area-inset-bottom) + 50px));width:min(31vh,122px);height:min(31vh,122px);pointer-events:auto;border-radius:50%}',
+    '#pwheel svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 8px rgba(0,0,0,.55));will-change:transform}',
+    '#pgear{position:absolute;pointer-events:auto;width:34px;height:96px;border-radius:17px;background:rgba(10,14,20,.62);border:1px solid rgba(255,255,255,.28)}',
+    '#pgear b{position:absolute;left:3px;width:28px;text-align:center;font:700 9px system-ui;color:#8896a2;line-height:1}#pgear b.on{color:#f7b500}',
+    '#pgear i{position:absolute;left:5px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9aa6b0 55%,#4a545e);box-shadow:0 2px 5px rgba(0,0,0,.6);transition:top .12s}',
+    '#pgear u{position:absolute;left:16px;top:10px;bottom:10px;width:2px;background:rgba(255,255,255,.18);text-decoration:none}',
+    '#pbtns{position:absolute;pointer-events:none;display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;width:143px}',
+    '#pbtns button,#pjuke{pointer-events:auto;width:30px;height:30px;border-radius:50%;padding:0;background:rgba(10,14,20,.62);color:#eef3f7;border:1.5px solid rgba(255,255,255,.3);font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center}',
+    '#pbtns button.on{border-color:#f7b500;color:#f7b500}#pjuke{position:absolute;width:26px;height:26px;font-size:12px}',
+    '#pradio{position:absolute;pointer-events:auto;display:none;width:min(210px,52vw);max-height:56vh;overflow:auto;padding:8px;border-radius:12px;background:rgba(10,14,20,.9);color:#eef3f7;border:1px solid rgba(255,255,255,.18);font:12px system-ui}',
+    '#pradio.open{display:block}#pradio .now{font-size:11px;color:#c8d4de;margin-bottom:6px;line-height:1.35}#pradio .r{display:flex;gap:5px;margin-bottom:6px}',
+    '#pradio button{flex:1;min-height:26px;border-radius:8px;background:rgba(255,255,255,.1);color:#eef3f7;border:1px solid rgba(255,255,255,.2);font-size:12px;padding:2px 6px}#pradio .st{display:block;width:100%;text-align:left;margin-bottom:4px}'
+  ].join('');
+  document.head.appendChild(css);
+  const root = document.createElement('div'); root.id = 'pdv'; M.appendChild(root);
+
+  /* the wheel: turn it with a finger; it springs back when you let go */
+  const W = { v: 0, a: 0, id: null, a0: 0, base: 0 }, MAXA = 150;
+  const wheel = document.createElement('div'); wheel.id = 'pwheel';
+  wheel.innerHTML = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#1d2126" stroke-width="9"/><circle cx="50" cy="50" r="45" fill="none" stroke="#3b434b" stroke-width="5"/><path d="M50 50 L8 58 M50 50 L92 58 M50 50 L50 92" stroke="#2a3036" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="50" r="12" fill="#2a3036" stroke="#555e68" stroke-width="2"/><rect x="46.5" y="3" width="7" height="13" rx="2" fill="#f7b500"/><text x="50" y="54" text-anchor="middle" font-size="9" font-family="system-ui" font-weight="700" fill="#aab4be">RMW</text></svg>';
+  root.appendChild(wheel); const wsvg = wheel.firstChild;
+  const ang = e => { const r = wheel.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; };
+  wheel.addEventListener('pointerdown', e => { if (W.id != null) return; W.id = e.pointerId; try { wheel.setPointerCapture(e.pointerId); } catch (x) { } W.a0 = ang(e); W.base = W.a; e.preventDefault(); e.stopPropagation(); });
+  wheel.addEventListener('pointermove', e => { if (e.pointerId !== W.id) return; let d = ang(e) - W.a0; while (d > 180) d -= 360; while (d < -180) d += 360; W.a = Math.max(-MAXA, Math.min(MAXA, W.base + d)); e.preventDefault(); e.stopPropagation(); });
+  const wup = e => { if (e.pointerId !== W.id) return; W.id = null; e.stopPropagation(); };
+  wheel.addEventListener('pointerup', wup); wheel.addEventListener('pointercancel', wup);
+
+  /* the gear lever: P at the top, then R, N, D; drag it or tap a slot */
+  const G = ['P', 'R', 'N', 'D'], gear = document.createElement('div'); gear.id = 'pgear';
+  gear.innerHTML = '<u></u>' + G.map((g, i) => '<b data-g="' + g + '" style="top:' + (7 + i * 22) + 'px"></b>').join('') + '<i></i>';
+  root.appendChild(gear); const knob = gear.querySelector('i');
+  const slotY = i => 5 + i * 22;
+  const pickG = e => { const r = gear.getBoundingClientRect(), i = Math.max(0, Math.min(3, Math.round((e.clientY - r.top - 17) / 22))); try { if (typeof setGear === 'function' && DRV.gear !== G[i]) { if ((G[i] === 'D' || G[i] === 'R') && !DRV.eng && typeof startEngine === 'function') startEngine(); setGear(G[i]); } } catch (x) { } };
+  let gdrag = null; gear.addEventListener('pointerdown', e => { gdrag = e.pointerId; try { gear.setPointerCapture(e.pointerId); } catch (x) { } pickG(e); e.preventDefault(); e.stopPropagation(); });
+  gear.addEventListener('pointermove', e => { if (e.pointerId === gdrag) { pickG(e); e.preventDefault(); e.stopPropagation(); } });
+  const gup = e => { if (e.pointerId === gdrag) gdrag = null; }; gear.addEventListener('pointerup', gup); gear.addEventListener('pointercancel', gup);
+
+  /* the round buttons: they press the game's own buttons */
+  const bar = document.createElement('div'); bar.id = 'pbtns'; root.appendChild(bar);
+  const press = id => () => { const b = $(id); if (b) b.click(); };
+  const ADD = (t, title, fn, id) => { const b = document.createElement('button'); b.textContent = t; b.title = title; if (id) b.dataset.k = id; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try { fn(); } catch (x) { } }); bar.appendChild(b); return b; };
+  ADD('🔑', 'Engine', press('bign')); ADD('🚶', 'Get out', () => { if (typeof getOut === 'function' && driving) getOut(); }); ADD('📯', 'Horn', () => { if (typeof blowHorn === 'function') blowHorn(); });
+  ADD('◀', 'Left signal', press('btl'), 'btl'); ADD('▶', 'Right signal', press('btr'), 'btr'); ADD('⚠', 'Hazards', press('bhaz'), 'bhaz'); ADD('💡', 'Lights', press('bhead'), 'bhead'); ADD('🅿', 'Park', () => { try { if (Math.abs(DRV.v) < .4) setGear('P'); } catch (x) { } });
+
+  /* the tiny jukebox */
+  const juke = document.createElement('button'); juke.id = 'pjuke'; juke.textContent = '🎵'; juke.title = 'Radio'; root.appendChild(juke);
+  const radio = document.createElement('div'); radio.id = 'pradio'; root.appendChild(radio);
+  const click = id => { const b = $(id); if (b) b.click(); };
+  const fill = () => { const now = ($('rxnow') ? $('rxnow').textContent : '').replace(/\s+/g, ' ').trim() || 'Radio off';
+    radio.innerHTML = '<div class="now"></div><div class="r"><button data-c="rxprev">◀</button><button data-c="rxoff">⏻</button><button data-c="rxnext">▶</button><button data-c="rxdn">–</button><button data-c="rxup">+</button></div><div class="ls"></div>';
+    radio.querySelector('.now').textContent = now; const ls = radio.querySelector('.ls');
+    [...(($('rxbtns') || { children: [] }).children)].forEach((b, i) => { const x = document.createElement('button'); x.className = 'st'; x.textContent = (b.textContent || '').trim() || ('Station ' + (i + 1)); x.dataset.i = i; ls.appendChild(x); }); };
+  juke.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); radio.classList.toggle('open'); if (radio.classList.contains('open')) fill(); });
+  radio.addEventListener('pointerdown', e => { e.stopPropagation(); });
+  radio.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) click(b.dataset.c); else if (b.dataset.i != null) { const t = $('rxbtns'); if (t && t.children[+b.dataset.i]) t.children[+b.dataset.i].click(); } setTimeout(() => { if (radio.classList.contains('open')) { const n = ($('rxnow') ? $('rxnow').textContent : '').replace(/\s+/g, ' ').trim() || 'Radio off'; const q = radio.querySelector('.now'); if (q) q.textContent = n; } }, 150); });
+
+  /* putting it all in step with the game, every frame */
+  let lastShow = false;
+  const layout = () => { const wr = wheel.getBoundingClientRect(), mr = M.getBoundingClientRect(), wl = wr.left - mr.left, wt = wr.top - mr.top, ww = wr.width;
+    gear.style.left = (wl - 44) + 'px'; gear.style.top = (wt + ww - 96) + 'px';
+    bar.style.left = (wl + ww - 143) + 'px'; bar.style.top = (wt - 5 - 65) + 'px';
+    juke.style.left = (wl - 44 - 32) + 'px'; juke.style.top = (wt + ww - 26) + 'px';
+    radio.style.left = Math.max(6, wl - 44 - 34 - 160) + 'px'; radio.style.top = Math.max(50, wt + ww - 28 - 6 - 200) + 'px'; };
+  const frame = () => { requestAnimationFrame(frame);
+    const show = typeof driving !== 'undefined' && !!driving && !(WALK && WALK.on) && !(typeof PILOT !== 'undefined' && PILOT.on) && !window.jlaPaused;
+    if (show !== lastShow) { lastShow = show; document.body.classList.toggle('pdrive', show); if (show) layout(); else radio.classList.remove('open'); }
+    if (!show) { W.a = 0; W.v = 0; return; }
+    if (W.id == null && Math.abs(W.a) > .3) W.a *= .8; else if (W.id == null) W.a = 0;   /* springs back to the centre */
+    W.v = Math.abs(W.a) < 4 ? 0 : Math.sign(W.a) * Math.min(1, (Math.abs(W.a) - 4) / (MAXA - 4) * 1.25);
+    wsvg.style.transform = 'rotate(' + W.a + 'deg)';
+    const gi = Math.max(0, G.indexOf(DRV.gear)); knob.style.top = slotY(gi) + 'px'; gear.querySelectorAll('b').forEach((b, i) => { b.textContent = G[i]; b.className = i === gi ? 'on' : ''; b.style.left = '2px'; b.style.width = '10px'; });
+    bar.querySelectorAll('button[data-k]').forEach(b => { const o = $(b.dataset.k); b.classList.toggle('on', !!(o && (o.classList.contains('on') || o.classList.contains('act') || o.getAttribute('aria-pressed') === 'true'))); });
+  }; requestAnimationFrame(frame); addEventListener('resize', () => { if (lastShow) layout(); }); addEventListener('orientationchange', () => setTimeout(() => { if (lastShow) layout(); }, 300));
+  /* the wheel into the game: after the stick has had its say, the wheel (if it is turned) steers */
+  const ts0 = window.touchStep; if (typeof ts0 === 'function') window.touchStep = function (dt) { ts0.apply(this, arguments); try { if (driving && !WALK.on) { if (W.v) { DRV.joyX = W.v; W.had = 1; } else if (W.had) { W.had = 0; if (TOUCH.id == null) DRV.joyX = 0; } } } catch (e) { } };
+} catch (e) { try { console.error('[phonedrive]', e); } catch (e2) { } } })();
 
 /* SAVE TRANSFER: Export save / Import save in the pause menu. Saves live in the browser, tied to the web address; this moves them to another address. */
 (function () {
