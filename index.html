@@ -37868,6 +37868,7 @@ window.OL = { on: false, pz: -1 };
     for (let k = 0; k <= n; k++) { const ix = iMerge + st * k, u = k * SP, lat = sd * (RLAT0 + (RLAT1 - RLAT0) * sm(u / 110)), xy = ringXY(ix, lat), zr = A[((ix % N) + N) % N].z, zg = g0 + RSL * (n - k) * SP, z = Math.max(Math.min(zr - .05, zg), cstHZ(xy[0], xy[1]) + .3); pts.push({ x: xy[0], y: xy[1], z, zc: cstHZ(xy[0], xy[1]), zt: cstHZ(xy[0], xy[1]), ix, hw: 1.9 + (RHW - 1.9) * sm(u / 100) }); }
     return pts; };
   const finishRamp = (pts, sd, iMerge, trav) => { for (let k = 0; k < pts.length; k++) { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1; pts[k].tx = (b.x - a.x) / l; pts[k].ty = (b.y - a.y) / l; pts[k].nx = -pts[k].ty; pts[k].ny = pts[k].tx; }
+    for (let k = 0; k < Math.min(pts.length, 10); k++) { const q = pts[k], a = A[((q.ix % N) + N) % N]; if (Math.abs((q.x - a.x) * a.nx + (q.y - a.y) * a.ny) - q.hw < HW + .7) q.mg = 1; }   /* still on the loop's own lanes: no side walls there */
     const R = { A: pts, sd, trav }, ri = RAMPS.length; RAMPS.push(R); pts.forEach((q, k) => { const key = ck(Math.floor(q.x / CELL), Math.floor(q.y / CELL)); (rGR.get(key) || rGR.set(key, []).get(key)).push([ri, k]); });
     for (let k = 0; k < Math.min(pts.length, 8); k++) { const a = A[((pts[k].ix % N) + N) % N]; (a.gap = a.gap || {})[sd] = true; }
     const trp = trav ? pts.slice() : pts.slice().reverse(); R.P = makePath(trp.map(q => [q.x, q.y])); };
@@ -37892,6 +37893,44 @@ window.OL = { on: false, pz: -1 };
       finishRamp(mkS(1, ic + nM, -1, J1, [0, -1]), 1, ic + nM, true); finishRamp(mkS(1, ic - nM, 1, J2, [0, 1]), 1, ic - nM, false);
       finishRamp(mkS(-1, ic - nM, 1, J3, [0, 1]), -1, ic - nM, true); finishRamp(mkS(-1, ic + nM, -1, J4, [0, -1]), -1, ic + nM, false);
       window.SHOREX = { ic, JW, JE, YC }; } } catch (e) { try { console.error('[shorex ramps]', e); } catch (_) { } }
+  /* ── ROUTE 33 ACCESS: where the Outer Loop crosses high over Route 33 south of Riverton, four ramps — each one turns right, as ramps do: the loop's two outer sides come down on to Route 33's outer lanes, and Route 33's outer lanes climb up on to the loop ── */
+  try { if (typeof cstNear === 'function' && typeof cstAt === 'function') {
+    const i33 = near(2986, -2779), a33 = A[i33], sc = cstNear(a33.x, a33.y).s, nM3 = Math.round(520 / SP), nR3 = nM3 - 4, L33 = 175, LAT33 = 12.5;
+    const bz3 = (p, t) => { const u = 1 - t; return [u * u * u * p[0][0] + 3 * u * u * t * p[1][0] + 3 * u * t * t * p[2][0] + t * t * t * p[3][0], u * u * u * p[0][1] + 3 * u * u * t * p[1][1] + 3 * u * t * t * p[2][1] + t * t * t * p[3][1]]; };
+    const mk33 = (sd, iM, st, lat, sE, tdir) => { const pts = []; const Jq = cstAt(sE, lat), J = [Jq[0], Jq[1]], tl = Math.hypot(Jq[2], Jq[3]) || 1, TE = [Jq[2] / tl * tdir, Jq[3] / tl * tdir];
+      for (let k = 0; k <= nR3; k++) { const ix = iM + st * k, u = k * SP, la = sd * (RLAT0 + (RLAT1 - RLAT0) * sm(u / 110)), xy = ringXY(ix, la); pts.push({ x: xy[0], y: xy[1], zr: A[((ix % N) + N) % N].z - .05, z: 0, zc: cstHZ(xy[0], xy[1]), zt: cstHZ(xy[0], xy[1]), ix, hw: 1.9 + (RHW - 1.9) * sm(u / 100) }); }
+      const last = pts[pts.length - 1], S = [last.x, last.y], a = A[(((iM + st * nR3) % N) + N) % N], TS = [a.tx * st, a.ty * st], P = [S, [S[0] + TS[0] * 95, S[1] + TS[1] * 95], [J[0] - TE[0] * 95, J[1] - TE[1] * 95], J], len = Math.hypot(J[0] - S[0], J[1] - S[1]) * 1.3, n = Math.max(10, Math.round(len / 12));
+      for (let k = 1; k <= n; k++) { const q = bz3(P, k / n); pts.push({ x: q[0], y: q[1], zr: 1e9, z: 0, zc: 0, zt: 0, ix: iM, hw: RHW }); }
+      let tot = 0; const cum = [0]; for (let k = 1; k < pts.length; k++) { tot += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y); cum.push(tot); }
+      let zp = 1e9; pts.forEach((q, k) => { let z = Math.max(.3, Math.min(q.zr, .3 + RSL * (tot - cum[k]))); z = Math.min(z, zp); zp = z; q.z = z; });
+      return pts; };
+    /* travelling south on Route 33 is +s, on its west side (lat +); the loop's south side (sd -1) carries eastbound, its north side (sd +1) westbound */
+    finishRamp(mk33(-1, i33 - nM3, 1, LAT33, sc + L33, 1), -1, i33 - nM3, true);       /* loop eastbound → Route 33 southbound */
+    finishRamp(mk33(-1, i33 + nM3, -1, -LAT33, sc + L33, 1), -1, i33 + nM3, false);    /* Route 33 northbound → loop eastbound */
+    finishRamp(mk33(1, i33 + nM3, -1, -LAT33, sc - L33, -1), 1, i33 + nM3, true);      /* loop westbound → Route 33 northbound */
+    finishRamp(mk33(1, i33 - nM3, 1, LAT33, sc - L33, -1), 1, i33 - nM3, false);       /* Route 33 southbound → loop westbound */
+    window.R33X = { i33, sc }; } } catch (e) { try { console.error('[r33 ramps]', e); } catch (_) { } }
+  /* ── NEW WILLOW EXPRESSWAY ACCESS: where the loop passes over the expressway south of Riverton (loop 9.5 m up, expressway at ground), four ramps in the same pattern as Route 33's ── */
+  try { if (typeof EXW !== 'undefined' && EXW && EXW.C) {
+    const C = EXW.C, cum = [0]; for (let k = 1; k < C.length; k++) cum.push(cum[k - 1] + Math.hypot(C[k][0] - C[k - 1][0], C[k][1] - C[k - 1][1]));
+    let ic = -1, bd = 1e9; for (let i = 0; i < N; i++) { const a = A[i]; if (a.z < 3) continue; const q = EXW.near(a.x, a.y); if (q.d < bd) { bd = q.d; ic = i; } }
+    if (ic >= 0 && bd < 40) {
+      const aC = A[ic], sc = EXW.near(aC.x, aC.y).s;
+      const rq = (s, lat) => { s = Math.max(1, Math.min(cum[cum.length - 2] - 1, s)); let k = 0; while (k < C.length - 2 && cum[k + 1] < s) k++; const L = cum[k + 1] - cum[k] || 1, t = (s - cum[k]) / L, tx = (C[k + 1][0] - C[k][0]) / L, ty = (C[k + 1][1] - C[k][1]) / L;
+        return [C[k][0] + (C[k + 1][0] - C[k][0]) * t + ty * lat, C[k][1] + (C[k + 1][1] - C[k][1]) * t - tx * lat, tx, ty]; };
+      const nMe = Math.round(320 / SP), nRe = nMe - 3, Le = 175, LATe = 16.5, X0 = rq(sc, 0), dX = [X0[2], X0[3]];
+      const bze = (p, t) => { const u = 1 - t; return [u * u * u * p[0][0] + 3 * u * u * t * p[1][0] + 3 * u * t * t * p[2][0] + t * t * t * p[3][0], u * u * u * p[0][1] + 3 * u * u * t * p[1][1] + 3 * u * t * t * p[2][1] + t * t * t * p[3][1]]; };
+      const mke = (sd, iM, st, lat, sE, tdir) => { const pts = []; const Jq = rq(sE, lat), J = [Jq[0], Jq[1]], TE = [Jq[2] * tdir, Jq[3] * tdir];
+        for (let k = 0; k <= nRe; k++) { const ix = iM + st * k, u = k * SP, la = sd * (RLAT0 + (RLAT1 - RLAT0) * sm(u / 110)), xy = ringXY(ix, la); pts.push({ x: xy[0], y: xy[1], zr: A[((ix % N) + N) % N].z - .05, z: 0, zc: cstHZ(xy[0], xy[1]), zt: cstHZ(xy[0], xy[1]), ix, hw: 1.9 + (RHW - 1.9) * sm(u / 100) }); }
+        const last = pts[pts.length - 1], S = [last.x, last.y], a = A[(((iM + st * nRe) % N) + N) % N], TS = [a.tx * st, a.ty * st], P = [S, [S[0] + TS[0] * 80, S[1] + TS[1] * 80], [J[0] - TE[0] * 80, J[1] - TE[1] * 80], J], len = Math.hypot(J[0] - S[0], J[1] - S[1]) * 1.3, n = Math.max(10, Math.round(len / 12));
+        for (let k = 1; k <= n; k++) { const q = bze(P, k / n); pts.push({ x: q[0], y: q[1], zr: 1e9, z: 0, zc: 0, zt: 0, ix: iM, hw: RHW }); }
+        let tot = 0; const cm = [0]; for (let k = 1; k < pts.length; k++) { tot += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y); cm.push(tot); }
+        let zp = 1e9; pts.forEach((q, k) => { let z = Math.max(.3, Math.min(q.zr, .3 + RSL * (tot - cm[k]))); z = Math.min(z, zp); zp = z; q.z = z; });
+        return pts; };
+      [-1, 1].forEach(sd => { const tr = sd < 0 ? 1 : -1, iOff = ic - tr * nMe, pO = ringXY(ic, sd * RLAT1), g = ((pO[0] - X0[0]) * dX[0] + (pO[1] - X0[1]) * dX[1]) >= 0 ? 1 : -1;
+        finishRamp(mke(sd, iOff, tr, g * LATe, sc + g * Le, g), sd, iOff, true);               /* loop → expressway, away from the crossing */
+        finishRamp(mke(sd, ic + tr * nMe, -tr, -g * LATe, sc + g * Le, g), sd, ic + tr * nMe, false); });   /* expressway → loop */
+      window.EXWX = { ic, sc }; } } } catch (e) { try { console.error('[exw ramps]', e); } catch (_) { } }
   window.OLRAMPS = RAMPS;
   /* Westland: no building stands in the viaduct's way — the ones already built come down, and any laid later (the country is built as you reach it) are never put up */
   const hits = p => { if (!p.O || p.ol || p.x > -290 || (p.z || 0) > 6) return false; const r = p.r || 0; if (r < 6 || r > 60) return false; const q = qry(p.x, p.y, HW + 4 + r * .6); return !!q; };
@@ -37928,7 +37967,7 @@ window.OL = { on: false, pz: -1 };
       for (let i = i0; i < Math.min(i0 + 2, Q.length - 1); i++) { const band = (l0, l1, dz, col) => O.face([L(pt(i, 0, l0, dz)), L(pt(i, 1, l0, dz)), L(pt(i, 1, l1, dz)), L(pt(i, 0, l1, dz))], col);
         const wall = (lat, z0, z1, col, bot) => { const p0 = pt(i, 0, lat, 0), p1 = pt(i, 1, lat, 0); if (bot && Math.min(p0[2], p1[2]) - Math.min(cstHZ(p0[0], p0[1]), cstHZ(p1[0], p1[1])) > 2.2) return; const b0 = bot ? Math.min(p0[2] - 1.2, Math.min(cstHZ(p0[0], p0[1]), cstHZ(p1[0], p1[1])) - .6) : p0[2] + z0, b1 = bot ? b0 : p1[2] + z0; O.face([L([p0[0], p0[1], b0]), L([p1[0], p1[1], b1]), L([p1[0], p1[1], p1[2] + z1]), L([p0[0], p0[1], p0[2] + z1])], col); };
         band([-1, 0], [1, 0], 0, asph); band([-1, .47], [-1, .63], .02, ye); band([1, -.63], [1, -.47], .02, wh);
-        [1, -1].forEach(sd => { band([sd, 0], [sd, sd * .4], .9, conc); wall([sd, 0], 0, .9, concD); wall([sd, sd * .4], 0, .9, concD); wall([sd, sd * .4], 0, 0, stone, true); band([sd, 0], [sd, sd * .4], -1.2, concD); if (Q[i].z - Q[i].zt > 1) wall([sd, sd * .4], -1.2, 0, conc); });
+        if (!(Q[i].mg && Q[i + 1].mg)) [1, -1].forEach(sd => { band([sd, 0], [sd, sd * .4], .9, conc); wall([sd, 0], 0, .9, concD); wall([sd, sd * .4], 0, .9, concD); wall([sd, sd * .4], 0, 0, stone, true); band([sd, 0], [sd, sd * .4], -1.2, concD); if (Q[i].z - Q[i].zt > 1) wall([sd, sd * .4], -1.2, 0, conc); });
         if (Q[i].z - Q[i].zt > 1) band([-1, -.4], [1, .4], -1.2, concD); }
       if (m.z - m.zc > 2.2) { const g = cstHZ(m.x, m.y), c = [[-.9, -1.2], [.9, -1.2], [.9, 1.2], [-.9, 1.2]].map(([u, v]) => [m.x + m.tx * u + m.nx * v - ox, m.y + m.ty * u + m.ny * v - oy]);
         for (let k = 0; k < 4; k++) { const p = c[k], q = c[(k + 1) % 4]; O.face([[p[0], p[1], g - .3], [q[0], q[1], g - .3], [q[0], q[1], m.z - 1.2], [p[0], p[1], m.z - 1.2]], conc); } O.face(c.map(q => [q[0], q[1], m.z - 1.2]), conc); }
@@ -38863,19 +38902,19 @@ window.OL = { on: false, pz: -1 };
         Q(YC - HW, YC + HW, asph, 0); Q(YC - .1, YC + .1, ye, .02, { bias: .2 }); Q(YC - HW + .25, YC - HW + .4, wh, .02, { bias: .2 }); Q(YC + HW - .4, YC + HW - .25, wh, .02, { bias: .2 });
         [-1, 1].forEach(sd => { const ya = sd > 0 ? YC + HW : YC - E, yb = sd > 0 ? YC + E : YC - HW; Q(ya, yb, walk, .14, { bias: .12 });
           if (hi) { const ye2 = YC + sd * E, yp = YC + sd * (E + .45);   /* parapet: a wall .45 thick, a metre high; its fascia goes down to the girder (over the span) or to the ground (on the fill) */
-            const bot0 = dm < 62 ? z0 - 1.5 : 0, bot1 = dm < 62 ? z1 - 1.5 : 0;
+            const bot0 = dm < 44 ? z0 - 1.5 : 0, bot1 = dm < 44 ? z1 - 1.5 : 0;
             O.face([[lx(xa), ye2 - YC, z0 + .14], [lx(xb), ye2 - YC, z1 + .14], [lx(xb), ye2 - YC, z1 + 1.1], [lx(xa), ye2 - YC, z0 + 1.1]], concD);
             O.face([[lx(xa), yp - YC, z0 + 1.1], [lx(xb), yp - YC, z1 + 1.1], [lx(xb), yp - YC, bot1], [lx(xa), yp - YC, bot0]], conc);
             O.face([[lx(xa), ye2 - YC, z0 + 1.1], [lx(xb), ye2 - YC, z1 + 1.1], [lx(xb), yp - YC, z1 + 1.1], [lx(xa), yp - YC, z0 + 1.1]], conc, { bias: .1 }); }
           });
-        if (hi && dm < 62) { Q(YC - E - .45, YC + E + .45, concD, -1.5, { bias: .05 }); } }
+        if (hi && dm < 44) { Q(YC - E - .45, YC + E + .45, concD, -1.5, { bias: .05 }); } }
       O.cache = 0; PLACES.push({ O, x: ox, y: YC, z: 0, r: 40, ol: 1 }); }
     /* the abutment walls at each end of the open span, and the piers under it */
-    { const O = new Obj(), cx = XC; [-1, 1].forEach(sd => { const xw = cx + sd * 62, zt = zd(xw) - 1.5;
+    { const O = new Obj(), cx = XC; [-1, 1].forEach(sd => { const xw = cx + sd * 44, zt = zd(xw) - 1.5;
         O.face([[xw - cx, -E - .45, 0], [xw - cx, E + .45, 0], [xw - cx, E + .45, zt], [xw - cx, -E - .45, zt]], concD, { bias: .1 });
         [-5.5, 5.5].forEach(yy => { const rb = (x0, x1, y0, y1, z0, z1, col) => O.box(x0, x1, y0, y1, z0, z1, col);   /* the span's piers: two columns a side, a cap under the deck */
-          [cx + sd * 34 - cx].forEach(u => { rb(u - .8, u + .8, yy - .8, yy + .8, 0, H - 1.5, conc); }); });
-        O.box(sd * 34 - 1.2, sd * 34 + 1.2, -E - .2, E + .2, H - 2.6, H - 1.5, concD); });
+          [cx + sd * 38 - cx].forEach(u => { rb(u - .8, u + .8, yy - .8, yy + .8, 0, H - 1.5, conc); }); });
+        O.box(sd * 38 - 1.2, sd * 38 + 1.2, -E - .2, E + .2, H - 2.6, H - 1.5, concD); });
       PLACES.push({ O, x: cx, y: YC, z: 0, r: 80, ol: 1 }); }
     /* lamps down the ground stretches and along the deck */
     { const O = new Obj(), c = [XC, YC]; for (let x = XA + 20; x < XB - 10; x += 38) { const y = YC + (Math.round(x / 38) % 2 ? E - .6 : -E + .6), z = zd(x), ox = x - c[0], oy = y - c[1]; O.cyl(ox, oy, .09, z, z + 5.2, '#2a2c30', { n: 6 }); O.box(ox - .35, ox + .35, oy - .12, oy + .12, z + 5.2, z + 5.35, '#2a2c30'); O.glowDot && O.glowDot(ox, oy, z + 5.1, .22, '#ffe8b0'); }
