@@ -6750,7 +6750,7 @@ function driveStep(dt) { const S = DRV, K = TRAIN.player || PILOT.on ? {} : S.ke
   if (S.burn && !crab && !tank) S.h += (S.steer / 38) * 2.0 * dt * S.burnK;
   if (S.yawV) { S.h += S.yawV * dt; S.yawV *= Math.max(0, 1 - dt * 2.2); if (Math.abs(S.yawV) < .03) S.yawV = 0; } if (S.slideT > 0) { S.slideT -= dt; S.v *= Math.max(0, 1 - dt * (S.yawV ? .7 : .35)); }   /* knocked round by a wall: she spins on, scrubbing speed */   /* the back end steps out and she swings round on the spot */
   const g = fwd(), cw = crab ? [Math.cos(S.h + S.steer * Math.PI / 180), Math.sin(S.h + S.steer * Math.PI / 180)] : f, nrx = rx + cw[0] * mv, nry = ry + cw[1] * mv; const px = S.x, py = S.y; S.x = nrx + g[0] * (BUS.PIV.x - BUS.AXR); S.y = nry + g[1] * (BUS.PIV.x - BUS.AXR); S.odo += Math.abs(mv);
-  { const blk = blockedAt(S.x, S.y); if (blk) { if (!(window.SPEEDWALL && window.SPEEDWALL(S, px, py))) { S.x = px; S.y = py; S.v = 0; if (!S.saidBlk) say(blk); S.saidBlk = true; } } else S.saidBlk = false; }   // the river: only the bridges cross it
+  { const blk = blockedAt(S.x, S.y); if (blk) { if (!(window.SPEEDWALL && window.SPEEDWALL(S, px, py, dt))) { S.x = px; S.y = py; S.v = 0; if (!S.saidBlk) say(blk); S.saidBlk = true; } } else S.saidBlk = false; }   // the river: only the bridges cross it
   { const o = wallHit(S, px, py, ph0); if (o) { const k = Math.abs(S.v); S.x = px; S.y = py; S.h = ph0; S.v = -S.v * .12; if (S.sus) { S.sus.vh -= Math.min(.3, k * .05); S.sus.vp += Math.sign(nv || 1) * Math.min(.8, k * .14); } if (k > .4) SNDX.thump(Math.min(2, .4 + k / 3)); if (k > 2 && (S.tSim - (S.wallT || -9)) > 3) { S.wallT = S.tSim; S.viol++; say(`💥 Crunch — you hit ${o} at ${Math.round(k * MPH)} mph. Mind the corners: an accident is a violation.`); } else if (k > .4 && (S.tSim - (S.wallT || -9)) > 3) { S.wallT = S.tSim; say(`⚠ You bumped ${o}.`); } } }   // buildings, walls, trees, parked cars: solid now
   { const c = carHit(S, px, py, ph0); if (c) { const k = Math.abs(S.v), f = fwd(), rel = Math.hypot(S.v * f[0] - c.v * Math.cos(c.h), S.v * f[1] - c.v * Math.sin(c.h)), B = obb(S), cc = carObb(c), wx = (B.c[0] + cc.c[0]) / 2, wy = (B.c[1] + cc.c[1]) / 2;
       S.x = px; S.y = py; S.h = ph0; S.v = -S.v * .1; if (S.sus) { S.sus.vh -= Math.min(.3, k * .05); S.sus.vp += Math.sign(nv || 1) * Math.min(.8, k * .14); } if (rel > .5) SNDX.thump(Math.min(2, .5 + rel / 3)); carStruck(c, wx, wy, rel * 3.6);
@@ -38907,7 +38907,7 @@ window.OL = { on: false, pz: -1 };
       if (Math.abs(u) <= A) return { t: Math.abs(v) - R, th: 0, nx: 0, ny: v >= 0 ? 1 : -1, u, v, back: v < 0 };
       const sx = u > 0 ? 1 : -1, du = u - sx * A, r = Math.hypot(du, v) || 1e-6, psi = Math.atan2(v * sx, du * sx), p = (PI / 2 - psi) / PI;
       return { t: r - R, th: bankA(Math.max(0, Math.min(1, p))), nx: du / r, ny: v / r, u, v, back: false }; };
-    const zs = (x, y) => { if (Math.abs(x - CX) > A + R + H + 20 || Math.abs(y - CY) > R + H + 20) return null; const q = loc(x, y); if (q.t < -H - 14 || q.t > H + .1) return null; return q.t <= -H ? 0 : (q.t + H) * Math.tan(q.th); };
+    const zs = (x, y) => { if (Math.abs(x - CX) > A + R + H + 20 || Math.abs(y - CY) > R + H + 20) return null; const q = loc(x, y); if (q.t < -H - 14 || q.t > H + 5) return null; return q.t <= -H ? 0 : (Math.min(q.t, H) + H) * Math.tan(q.th); };   /* (past the rim the ground stays at rim height, so a wheel against the wall never reads a 17 m drop) */
     window.SPEEDZ = zs;
     const inGate = q => q.back && Math.abs(q.u) < GW - .3;
     const inWall = (x, y) => { if (Math.abs(x - CX) > A + R + H + SD + 40 || Math.abs(y - CY) > R + H + SD + 40) return false; const q = loc(x, y); return q.t < H + 3 || (inGate(q) && q.t < H + SD * .55); };
@@ -39033,17 +39033,25 @@ window.OL = { on: false, pz: -1 };
     try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['🏁 Heron Speedway · drag strip', CX + DU0, CY]); } catch (e) { }
     /* the wall: you do not stop dead — you scrape along it, it knocks the nose round, and hard enough she spins out, shedding speed with smoke and rubber */
     const wr = a => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };
-    window.SPEEDWALL = (S, px, py) => { if (!solid(S.x, S.y)) return false; const q = loc(S.x, S.y); let nx = q.nx, ny = q.ny;
+    window.SPEEDWALL = (S, px, py, dt) => { if (!solid(S.x, S.y)) return false; dt = Math.min(.1, dt || .03); const q = loc(S.x, S.y); let nx = q.nx, ny = q.ny;
       if (q.back && Math.abs(q.u) < GW + 10 && q.t > H - 1 && Math.abs(q.u) > GW - 3) { nx = q.u > 0 ? 1 : -1; ny = 0; }    /* (the tunnel's sides) */
-      const hx = Math.cos(S.h), hy = Math.sin(S.h), vx = hx * S.v, vy = hy * S.v, vn = vx * nx + vy * ny, tx = -ny, ty = nx, vt = vx * tx + vy * ty; S.x = px; S.y = py;
-      if (vn > .3 && (S.tSim - (S.wallHitT || -9)) > .25) { S.wallHitT = S.tSim;
-        const fwd = S.v >= 0, tgt = Math.atan2(vt >= 0 ? ty : -ty, vt >= 0 ? tx : -tx) + (fwd ? 0 : PI), d = wr(tgt - S.h), big = vn > 14;
-        S.h += d * .3; S.yawV = (Math.sign(d) || 1) * Math.min(4.2, vn * .16 + Math.abs(d) * .9) * (big ? 1.35 : 1);
-        S.v = (fwd ? 1 : -1) * Math.hypot(vt, vn * .12) * (big ? .62 : .86); S.slideT = Math.max(S.slideT || 0, .8 + Math.min(2.4, vn / 7));
-        if (S.sus) { S.sus.vr += Math.sign(d || 1) * Math.min(.5, vn * .04); S.sus.vp += Math.min(.8, vn * .06); S.sus.vh -= Math.min(.3, vn * .03); }
-        try { if (typeof SNDX !== 'undefined') SNDX.thump(Math.min(2, .5 + vn / 6)); } catch (e) { }
-        if (vn > 7 && (S.tSim - (S.wallSay || -9)) > 3) { S.wallSay = S.tSim; if (typeof say === 'function') say('💥 Wall! ' + Math.round(vn * (typeof MPH !== 'undefined' ? MPH : 2.237)) + ' mph into the concrete' + (big ? ' — she is spinning!' : '.')); }
-      } else { S.v *= .992; if (vn > 0) { const d = wr(Math.atan2(vt >= 0 ? ty : -ty, vt >= 0 ? tx : -tx) + (S.v >= 0 ? 0 : PI) - S.h); S.h += d * .12; } S.slideT = Math.max(S.slideT || 0, .35); }    /* (leaning on it: she scrapes along and straightens up) */
+      const hx = Math.cos(S.h), hy = Math.sin(S.h), vx = hx * S.v, vy = hy * S.v, vn = vx * nx + vy * ny, tx = -ny, ty = nx, vt = vx * tx + vy * ty, fw = S.v >= 0 ? 1 : -1;
+      /* slide: keep the part of the move that runs along the wall, drop only the part that goes into it */
+      const dx = S.x - px, dy = S.y - py, dn = dx * nx + dy * ny; let X = S.x - dn * nx, Y = S.y - dn * ny;
+      if (solid(X, Y)) { X = X - nx * .35; Y = Y - ny * .35; if (solid(X, Y)) { X = px; Y = py; } }
+      S.x = X; S.y = Y;
+      const tg = Math.atan2(vt >= 0 ? ty : -ty, vt >= 0 ? tx : -tx) + (fw > 0 ? 0 : PI), d = wr(tg - S.h);
+      if (vn > .3) {
+        if (vn > 4 && (S.tSim - (S.wallHitT || -9)) > .35) { S.wallHitT = S.tSim; const big = vn > 12;
+          S.yawV = (Math.sign(d) || 1) * Math.min(3.6, vn * .12 + Math.abs(d) * .7) * (big ? 1.35 : 1);
+          S.slideT = Math.max(S.slideT || 0, .9 + Math.min(2.4, vn / 7));
+          if (S.sus) { S.sus.vr += Math.sign(d || 1) * Math.min(.5, vn * .04); S.sus.vp += Math.min(.8, vn * .06); S.sus.vh -= Math.min(.3, vn * .03); }
+          try { if (typeof SNDX !== 'undefined') SNDX.thump(Math.min(2, .5 + vn / 6)); } catch (e) { }
+          if (typeof say === 'function' && (S.tSim - (S.wallSay || -9)) > 3) { S.wallSay = S.tSim; say('💥 Wall! ' + Math.round(vn * (typeof MPH !== 'undefined' ? MPH : 2.237)) + ' mph' + (big ? ' — she is spinning!' : ' — scraping along it.')); } }
+        S.v = fw * Math.hypot(vt, vn * .1) * (1 - Math.min(.5, vn * .02));          /* the head-on part is lost, the glancing part is kept */
+      }
+      S.h += d * Math.min(1, dt * (S.yawV ? 2 : 7));                       /* the wall turns her nose along itself */
+      S.v *= Math.max(0, 1 - dt * .7); S.slideT = Math.max(S.slideT || 0, .35);        /* rubbing the concrete: speed bleeds off, smoke and rubber */
       return true; };
     /* the stadium's own boxes (stands, wall, tower) used to be generic solids that stopped the car dead; the wall now slides and spins her instead (SPEEDWALL), so they drop out of the building hit-test */
     try { const hs0 = hitSet; hitSet = function (S) { const h = hs0(S); return h.length ? h.filter(p => !p.rt) : h; }; } catch (e) { }
