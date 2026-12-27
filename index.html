@@ -297,10 +297,12 @@ body.org-pad #org-pad{display:block}
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
   var q = new URLSearchParams(location.search);
   var by = LS.get('jla.mp.id'); if (!by) { by = 'u' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); LS.set('jla.mp.id', by); }
+  /* one id per browser TAB (kept across reloads of that tab): two tabs of the same browser used to throw each other out of the room again and again, so both flickered */
+  try { var tabId = sessionStorage.getItem('jla.mp.tab'); if (!tabId) { tabId = Math.random().toString(36).slice(2, 6); sessionStorage.setItem('jla.mp.tab', tabId); } by = by + '.' + tabId; } catch (e) { }
   var roomName = (q.get('room') || 'main').slice(0, 24);
   var base = (location.protocol === 'file:' || !location.host || !/(^|\.)onrender\.com$|^localhost(:\d+)?$|^127\./.test(location.host)) ? 'wss://joblifeauto-mp.dariimaxwell.workers.dev' : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
 
-  var name = null, ws = null, tries = 0, me = null, peers = [], onPeers = null, lastPres = null, names = {};
+  var name = null, ws = null, tries = 0, me = null, peers = [], onPeers = null, lastPres = null, names = {}, dropT = null, lastMsg = 0;
   var cleanName = function (s) { return String(s || '').replace(/[<>&"'`]/g, '').trim().slice(0, 20); };
 
   var emit = function (joined, left) { if (onPeers) { try { onPeers({ peers: peers.slice(), joined: joined || [], left: left || [] }); } catch (e) { console.error(e); } } };
@@ -313,10 +315,13 @@ body.org-pad #org-pad{display:block}
     s.onopen = function () { tries = 0; s.send(JSON.stringify({ t: 'hello', by: by, name: name, room: roomName })); };
     s.onmessage = function (ev) {
       var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      lastMsg = Date.now();
       if (m.t === 'welcome') {
         me = mk({ peer: m.id, by: by, name: name, presence: lastPres }, true);
         var others = (m.peers || []).map(function (p) { return mk(p); });
-        peers = [me].concat(others); emit(others, []);
+        if (dropT) { clearTimeout(dropT); dropT = null; }
+        var was = peers.filter(function (p) { return !p.sameTab; }), wasBy = {}, nowBy = {}; was.forEach(function (p) { wasBy[p.by] = 1; }); others.forEach(function (p) { nowBy[p.by] = 1; });
+        peers = [me].concat(others); emit(others.filter(function (p) { return !wasBy[p.by]; }), was.filter(function (p) { return !nowBy[p.by]; }));
       } else if (m.t === 'join') {
         if (peers.some(function (p) { return p.peer === m.peer.peer; })) return;
         var np = mk(m.peer); peers.push(np); emit([np], []);
@@ -328,15 +333,20 @@ body.org-pad #org-pad{display:block}
       } else if (m.t === 'full') { console.warn('The room is full (8 players).'); }
     };
     s.onclose = function () {
-      if (ws === s) { ws = null; if (peers.length) { peers = []; me = null; emit([], []); } }   // quietly: the game forgets who was here
-      tries++; ST(connect, Math.min(10000, 800 * Math.pow(1.6, tries)));
+      if (ws === s) { ws = null; if (peers.length && !dropT) dropT = ST(function () { dropT = null; if (!(ws && ws.readyState === 1) && peers.length) { peers = []; me = null; emit([], []); } }, 8000); }   // a short drop: everyone stays on screen where they were for 8 s while we come back
+      tries++; ST(connect, tries < 4 ? 250 * tries : Math.min(8000, 700 * Math.pow(1.5, tries)));
     };
     s.onerror = function () { try { s.close(); } catch (e) { } };
   }
 
   var room = {
     onPeers: function (fn) { onPeers = fn; if (peers.length) emit(peers.filter(function (p) { return !p.sameTab; }), []); return function () { onPeers = null; }; },   // the game may start listening after the room has already welcomed us: tell it who is here
-    presence: function (p) { lastPres = p; if (me) me.presence = p; if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'pres', p: p })); return Promise.resolve(); }
+    presence: function (p) { lastPres = p; if (me) me.presence = p;
+      if (ws && ws.readyState === 1 && ws.bufferedAmount < 60000) {   /* (a backed-up line: skip this one — the next, a tenth of a second on, is fresher anyway) */
+        var j = JSON.stringify({ t: 'pres', p: p });
+        if (j.length > 24000) { var c = Object.assign({}, p); ['dz', 'tl', 'tq', 'e', 'am', 'fr'].forEach(function (k) { delete c[k]; }); if (c.b) { c.b = Object.assign({}, c.b); ['tl', 'tq', 'e', 'am', 'fr', 'g'].forEach(function (k) { delete c.b[k]; }); } c.hm = (c.hm || []).slice(0, 10); j = JSON.stringify({ t: 'pres', p: c }); if (j.length > 28000) { c.ag = null; j = JSON.stringify({ t: 'pres', p: c }); } }   /* the server drops a line over 32 KB and the connection with it: that was the flicker */
+        if (j.length < 31000) try { ws.send(j); } catch (e) { } }
+      return Promise.resolve(); }
   };
   var user = {
     profiles: function (ids) { var o = {}; (ids || []).forEach(function (i) { o[i] = { name: names[i] || 'Someone' }; }); return Promise.resolve(o); },
@@ -7556,7 +7566,7 @@ function drawFPV(tt, cam) { let _pm = performance.now(); const _m = n => { const
   for (const it of ground) { cx.beginPath(); it.Q.forEach((q, i) => { const [x, y] = P(q); i ? cx.lineTo(x, y) : cx.moveTo(x, y); }); cx.closePath(); cx.globalAlpha = it.f.a == null ? 1 : it.f.a; cx.fillStyle = night && it.f.glow ? it.f.glow : hx(it.f.col, it.f.n ? .85 : 1); cx.fill(); } cx.globalAlpha = 1;
   _m('ground');
   // everything standing, within reach and in front of you
-  const L = g3 ? g3List() : [], seen = (x, y, r) => { const dx = x - E.x, dy = y - E.y, d = Math.hypot(dx, dy); if (d > (g3 ? 420 : 230) + r) return false; return d < r + 4 || (dx * B.f[0] + dy * B.f[1]) / d > Math.cos((cam ? cam.fov : FPV.fov) * .75) - r / Math.max(d, 1); };
+  const L = g3 ? g3List() : [], seen = (x, y, r, RR) => { const dx = x - E.x, dy = y - E.y, d = Math.hypot(dx, dy); if (d > (RR || (g3 ? 420 : 230)) + r) return false; return d < r + 4 || (dx * B.f[0] + dy * B.f[1]) / d > Math.cos((cam ? cam.fov : FPV.fov) * .75) - r / Math.max(d, 1); };
   const _pt0 = performance.now(); PLACES.forEach(p => { if (g3 && g3Static(p)) return; if (p.fview ? !p.fview() : p.view && !p.view()) return; if (p.party && p.O.L) sbLights(p.O, { party: 1 }, tt); if (seen(p.x, p.y, p.r)) { const z = p.z || 0; fpvAdd(L, p.O, q => [q[0] + p.x, q[1] + p.y, q[2] + z], 0, E, B); } }); window.profAdd && profAdd('fpvPlaces', performance.now() - _pt0);
   _m('places');
   if (seen(RXRP.x, RXRP.y, 30)) { const A = rxrAnim(tt, TRAIN.gates, TRAIN.active); fpvAdd(L, A, q => [q[0] - RXR.rx + RXRP.x, q[1] - RXR.ty + RXRP.y, q[2]], 0, E, B); }
@@ -7596,7 +7606,8 @@ function drawFPV(tt, cam) { let _pm = performance.now(); const _m = n => { const
   CARTS.forEach(ct => { if (!ct.held && Math.abs(ct.x - E.x) < 110 && Math.abs(ct.y - E.y) < 110 && seen(ct.x, ct.y, 1)) {   /* a cart past 110 m is a dot: left out */ const ca = Math.cos(ct.h), sa = Math.sin(ct.h); fpvAdd(L, cartObj(ct.full), q => [ct.x + q[0] * ca - q[1] * sa, ct.y + q[0] * sa + q[1] * ca, q[2]], ct.h, E, B); } });
   if (BUS.garbage && DRV.gt.t < 0) { const n = nearCart(DRV); if (n && n.d < 25) fpvAdd(L, CARTRING, q => [n.ct.x + q[0], n.ct.y + q[1], q[2]], 0, E, B); }
   _m('party_fire_amb_carts');
-  OTHERS.forEach(o => { if (!seen(o.x, o.y, o.type === 'AB' ? 15 : 9)) return; const T = TYPES[o.type], ca = Math.cos(o.h), sa = Math.sin(o.h), M = (window.JLA_RIDE_BM || busModelOf)({ type: o.type, wheels: false, door: o.door, arm: o.arm, cross: o.cross, kids: o.aboard, driver: o.drvIn !== false, rear: o.rear, cot: o.cot || 0, lit: night }, o, E); sbLights(M, { warn: o.hazard ? 'off' : o.warn, head: o.head || night, brake: o.brk, hazard: o.hazard, turn: o.turn, strobe: night || o.aboard > 0, pol: o.pol, party: o.party }, tt);
+  OTHERS.forEach(o => { if (!seen(o.x, o.y, o.type === 'AB' ? 15 : 9, o.kind === 'peer' ? 1100 : 0)) return;   /* a friend is drawn from much further than the town's traffic */
+   const T = TYPES[o.type], ca = Math.cos(o.h), sa = Math.sin(o.h), M = (window.JLA_RIDE_BM || busModelOf)({ type: o.type, wheels: false, door: o.door, arm: o.arm, cross: o.cross, kids: o.aboard, driver: o.drvIn !== false, rear: o.rear, cot: o.cot || 0, lit: night }, o, E); sbLights(M, { warn: o.hazard ? 'off' : o.warn, head: o.head || night, brake: o.brk, hazard: o.hazard, turn: o.turn, strobe: night || o.aboard > 0, pol: o.pol, party: o.party }, tt);
     fpvAdd(L, M, q => { const x = q[0] - T.PIV.x, y = q[1] - T.PIV.y; return [o.x + x * ca - y * sa, o.y + x * sa + y * ca, q[2]]; }, o.h, E, B, (window.JLA_RIDE_OPT ? JLA_RIDE_OPT(o, E) : { car: 1 }));   /* their wheels turn and steer: spin and steering come from the speed, heading and steering they send */ { const wt = q => { const x = q[0] - T.PIV.x, y = q[1] - T.PIV.y; return [o.x + x * ca - y * sa, o.y + x * sa + y * ca, q[2]]; }; [0, 1].forEach(sd => { try { fpvAdd(L, busWheels(sd, o.stS || 0, o.spin || 0, false, T), wt, o.h, E, B, { car: 1 }); } catch (e) { } }); } if (o.type === 'GT') fpvAdd(L, gtArm(o), armTo(o, o.h), o.h, E, B); if (o.type === 'MV' && o.mp) fpvAdd(L, mvHand(o), armTo(o, o.h, 'MV'), o.h, E, B); });
   _m('others');
   const S = DRV, inside = !cam && (!WALK.on || WALK.inBus) && !TRAIN.player && !E.tp, M = busModelOf({ mh: 1, camp: S.eng !== 2 && Math.abs(S.v) < .3, type: S.type, door: S.door, arm: BUS.works || BUS.tow ? S.tool : S.arm, cross: S.cross, kids: S.aboard, driver: false, rear: BUS.tow ? S.lift : S.rear, cot: BUS.amb || BUS.fire ? S.cot : 0, lit: night, wheels: false, liner: inside, win: BUS.rmw ? 1 : 0, dd: BUS.rmw ? null : S.dd }, DRV);
@@ -7968,14 +7979,14 @@ const g3Far = E => (MTK && MT.on && mtOnLand(E.x, E.y, 0) ? 420 : 550) + Math.mi
 const g3Tall = p => { if (p._tl !== undefined) return p._tl; let t = 0; try { const F = p.O.F; for (let i = 0; i < F.length; i++) { const P = F[i].P; for (let j = 0; j < P.length; j++) if (P[j][2] > t) t = P[j][2]; } } catch (e) { t = 99; } return p._tl = t + (p.z || 0) >= 22; };
 function g3Chunks(E) { if (PLACES.length !== G3.plen || G3.pver !== (G3.pv || 0)) { G3.plen = PLACES.length; G3.pver = G3.pv || 0; const cells = new Map();
     for (const p of PLACES) { if (!g3Static(p)) continue; const k = Math.floor(p.x / G3CELL) + ',' + Math.floor(p.y / G3CELL); let c = cells.get(k); if (!c) cells.set(k, c = []); c.push(p); }
-    G3.cells = cells; if (G3.pend) G3.pend.clear(); G3.chunks.forEach((ch, k) => { const now = cells.get(k) || [], same = now.length === ch.ps.length && now.every((p, i) => p === ch.ps[i]); if (!now.length) { G3.S.remove(ch.grp); g3Free(ch.grp); G3.chunks.delete(k); } else if (!same) ch.stale = 1; }); }
-  const cx = Math.floor(E.x / G3CELL), cy = Math.floor(E.y / G3CELL), far = g3Far(E), R = Math.ceil(far / G3CELL), want = [];   /* the higher you are the further you see: from the mountain, the whole city */ for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const k = (cx + i) + ',' + (cy + j); if (!G3.cells || !G3.cells.has(k)) continue; const d = Math.hypot((cx + i + .5) * G3CELL - E.x, (cy + j + .5) * G3CELL - E.y), ch = G3.chunks.get(k), tg = d < 260 ? 0 : d < 550 ? 1 : d < 1300 ? 2 : 3, lo = ch && Math.min(Math.abs(d - 260), Math.abs(d - 550), Math.abs(d - 1300)) < 40 ? ch.lod : tg; if (!ch || ch.stale || ch.lod !== lo) want.push([i * i + j * j + (ch ? 6 : 0), k, lo]); }   /* (a block in full within 220 m; plainer to 500 m; plainer still beyond — with 40 m either side of each line before it changes back) */
+    G3.cells = cells; G3.rtc = new Set(); cells.forEach((ps, k) => { if (ps.some(p => p.rt)) G3.rtc.add(k); }); if (G3.pend) G3.pend.clear(); G3.chunks.forEach((ch, k) => { const now = cells.get(k) || [], same = now.length === ch.ps.length && now.every((p, i) => p === ch.ps[i]); if (!now.length) { G3.S.remove(ch.grp); g3Free(ch.grp); G3.chunks.delete(k); } else if (!same) ch.stale = 1; }); }
+  const cx = Math.floor(E.x / G3CELL), cy = Math.floor(E.y / G3CELL), far = g3Far(E), R = Math.ceil(far / G3CELL), want = [];   /* the higher you are the further you see: from the mountain, the whole city */ for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const k = (cx + i) + ',' + (cy + j); if (!G3.cells || !G3.cells.has(k)) continue; if (window.RACEON && !(G3.rtc && G3.rtc.has(k))) continue; const d = Math.hypot((cx + i + .5) * G3CELL - E.x, (cy + j + .5) * G3CELL - E.y), ch = G3.chunks.get(k), tg = d < 260 ? 0 : d < 550 ? 1 : d < 1300 ? 2 : 3, lo = ch && Math.min(Math.abs(d - 260), Math.abs(d - 550), Math.abs(d - 1300)) < 40 ? ch.lod : tg; if (!ch || ch.stale || ch.lod !== lo) want.push([i * i + j * j + (ch ? 6 : 0), k, lo]); }   /* (a block in full within 220 m; plainer to 500 m; plainer still beyond — with 40 m either side of each line before it changes back) */
   want.sort((a, b) => a[0] - b[0]); const pend = G3.pend || (G3.pend = new Map()), until = performance.now() + 5;   /* about 5 ms a frame on new ground, nearest first; a big block is built over several frames instead of all at once */
   if (pend.size) { const w = new Set(want.map(q => q[1])); pend.forEach((_, k) => { if (!w.has(k)) pend.delete(k); }); }
   for (const [, k, lo] of want) { if (performance.now() > until) break; const ps = G3.cells.get(k); let S = pend.get(k); if (!S || S.ps !== ps || S.lo !== lo) { S = g3BuildStart((lo === 3 ? ps.filter(g3Tall) : ps).map(p => [p.O, q => [q[0] + p.x, q[1] + p.y, q[2] + (p.z || 0)]]), false, null, false, [0, .012, .05, .05][lo]); S.tb = []; S.ps = ps; S.lo = lo; pend.set(k, S); }
     const _b0 = performance.now(), _ok = g3BuildStep(S, until), _bd = performance.now() - _b0; if (_bd > 30) window.slowChunk = [k, lo, ps.length, Math.round(_bd), _ok]; if (!_ok) break; pend.delete(k); const grp = S.grp, lamps = []; if (lo < 3) ps.forEach(p => p.O.G.forEach(g => { if (g.r >= .2) lamps.push([g.x + p.x, g.y + p.y, g.z + (p.z || 0)]); })); grp.userData.chunk = 1; const old = G3.chunks.get(k); if (old) { G3.S.remove(old.grp); g3Free(old.grp); } G3.S.add(grp); G3.chunks.set(k, { grp, ps, lamps, lod: lo }); G3.chDirty = 1; }   // (the old copy of a block kept up until its new one is ready)
   if (G3.chDirty || G3.frame % 4 === 0 || G3.lastNight !== night) { G3.chDirty = 0; G3.lastNight = night;   /* (the upkeep of every block: every 4th frame, at once for a new block or when night falls) */
-  G3.chunks.forEach((ch, k) => { const [a, b] = k.split(',').map(Number), d = Math.hypot((a + .5) * G3CELL - E.x, (b + .5) * G3CELL - E.y); if (Math.max(Math.abs(a - cx), Math.abs(b - cy)) > R + 1) { G3.S.remove(ch.grp); g3Free(ch.grp); G3.chunks.delete(k); } else ch.grp.children.forEach(m => { const u = m.g3; if (!u) return; if (u.k === 'glow') { const G = m.geometry; if (G.userData.night !== night) { G.setAttribute('color', night ? G.userData.cn : G.userData.cd); G.userData.night = night; } m.material = night ? G3.M.glowN : G3.M.glass; } else if (u.glowR) m.scale.setScalar(u.glowR * (night ? 9 : 2.4)); else if (u.text) m.visible = Math.hypot(u.pos[0] - E.x, u.pos[1] - E.y) < 260 + (u.tr || 0); }); }); } }
+  G3.chunks.forEach((ch, k) => { const [a, b] = k.split(',').map(Number), d = Math.hypot((a + .5) * G3CELL - E.x, (b + .5) * G3CELL - E.y); ch.grp.visible = !window.RACEON || !!(G3.rtc && G3.rtc.has(k)); if (Math.max(Math.abs(a - cx), Math.abs(b - cy)) > R + 1) { G3.S.remove(ch.grp); g3Free(ch.grp); G3.chunks.delete(k); } else ch.grp.children.forEach(m => { const u = m.g3; if (!u) return; if (u.k === 'glow') { const G = m.geometry; if (G.userData.night !== night) { G.setAttribute('color', night ? G.userData.cn : G.userData.cd); G.userData.night = night; } m.material = night ? G3.M.glowN : G3.M.glass; } else if (u.glowR) m.scale.setScalar(u.glowR * (night ? 9 : 2.4)); else if (u.text) m.visible = Math.hypot(u.pos[0] - E.x, u.pos[1] - E.y) < 260 + (u.tr || 0); }); }); } }
 /* the light: the sun where the clock puts it (or high in the south-east when the day is held), warm when low, a faint moon by night; the sky light; the fog; the sheen of wet roads */
 /* where the sun is (or, below the horizon, the moon): from your clock in Live, high in the south-east when the day is held */
 function g3SunDir() { const L = LIGHT, d = gameDate(); let alt, H; if (L.mode === 'live') { alt = L.alt != null ? L.alt : 40; H = ((d.getHours() + d.getMinutes() / 60) - 12) * 15 * Math.PI / 180; } else { alt = L.mode === 'night' ? -30 : 50; H = -.7; }
@@ -8433,8 +8444,8 @@ function grassFrame(E, cam) {
   } catch (e) { G3.gr = false; try { st && st.mesh && (st.mesh.visible = false); G3.M.ground.userData.u.uDbg.value.set(0, 0, 0); G3.M.ground.userData.u.uTrA.value.w = 0; } catch (e2) { } console.warn('grass off:', e && e.message); } }
 
 function g3Frame(L, E, cam, w, hh) { const R = G3.R;
-  G3.plane.position.set(E.x, E.y, .09); G3.plane.material.map.offset.set((E.x / 16) % 1, (E.y / 16) % 1); g3Light(E); g3SkyStep(E); if (G3.iso) { G3.S.fog.near = 1e6; G3.S.fog.far = 2e6; }   /* from above, the fog is laid over the picture instead */ { const ext = G3.iso ? Math.min(260, Math.max(95, G3.isoR)) : 95, sc = G3.sun.shadow.camera; if (sc.right !== ext) { Object.assign(sc, { left: -ext, right: ext, top: ext, bottom: -ext }); sc.updateProjectionMatrix(); } } g3Ground(); g3Chunks(E); mtFrame(E); cltFrame(E); g3CarLights(E);
-  if (!G3.iso) { G3.E = E; G3.tpl.forEach(E2 => E2.forEach(T => { if (T) T.used = 0; })); } for (const [O, M, opt] of L) { if (opt && opt.pre) opt.pre(); g3Place(O, M, opt); }   /* (a car sharing its design's body: its own lamps lit just before it is placed) */
+  G3.plane.position.set(E.x, E.y, .09); G3.plane.material.map.offset.set((E.x / 16) % 1, (E.y / 16) % 1); g3Light(E); g3SkyStep(E); if (G3.iso) { G3.S.fog.near = 1e6; G3.S.fog.far = 2e6; }   /* from above, the fog is laid over the picture instead */ { const ext = G3.iso ? Math.min(260, Math.max(95, G3.isoR)) : 95, sc = G3.sun.shadow.camera; if (sc.right !== ext) { Object.assign(sc, { left: -ext, right: ext, top: ext, bottom: -ext }); sc.updateProjectionMatrix(); } } g3Ground(); g3Chunks(E); if (window.RACEON || G3.rtOn) { G3.rtOn = !!window.RACEON; G3.S.children.forEach(c => { if (c.isMesh && c.userData && 'dyn' in c.userData) c.visible = !G3.rtOn; }); } if (!window.RACEON) { mtFrame(E); cltFrame(E); } g3CarLights(E);
+  if (!G3.iso) { G3.E = E; G3.tpl.forEach(E2 => E2.forEach(T => { if (T) T.used = 0; })); } for (const [O, M, opt] of L) { if (window.RACEON && window.RTIN && !window.RTIN(M)) continue; if (opt && opt.pre) opt.pre(); g3Place(O, M, opt); }   /* (a car sharing its design's body: its own lamps lit just before it is placed) */
   G3.tpl.forEach((E2, O) => { E2.forEach((T, k) => { if (!T) return; for (let i = T.used; i < T.insts.length; i++) T.insts[i].visible = false;
     if (G3.frame - T.last > 90) { g3Drop(T); E2[k] = null; } }); if (E2.every(t => !t)) G3.tpl.delete(O); });
   grassFrame(E, cam);
@@ -8543,12 +8554,13 @@ function netFrame(dt) { const R = NET.room, on = driving || WALK.on, S = DRV, no
     if (typeof pr.ck === 'number' && Math.abs(CITY.t - pr.ck) > .3) CITY.t = pr.ck; if (Array.isArray(pr.tr) && pr.tr.length === 6) { const TP = ['away', 'in', 'yard', 'ready', 'out']; if (Math.abs(TRAIN.x - pr.tr[1]) > 2) TRAIN.x = +pr.tr[1]; TRAIN.t = +pr.tr[0]; TRAIN.v = +pr.tr[2]; TRAIN.dir = pr.tr[3] < 0 ? -1 : 1; TRAIN.ph = TP[pr.tr[4]] || 'away'; TRAIN.tm = +pr.tr[5]; } } }
   // your friends' buses: where they last said, carried on at their speed, eased in
   const seen = new Set(); peers.forEach(p => { const b = p.presence && p.presence.b; if (p.sameTab || p.kind !== 'viewer' || !p.presence.dr || !b || typeof b.x !== 'number' || !netTyp(p, b)) return; seen.add(p.peer); let o = NET.rem.get(p.peer);
-    if (!o) { o = { kind: 'peer', peer: p.peer, x: b.x, y: b.y, h: b.h, col: colOf(p.peer) }; NET.rem.set(p.peer, o); OTHERS.push(o); }
+    if (o) o.ls = now;
+    if (!o) { o = { kind: 'peer', peer: p.peer, ls: now, x: b.x, y: b.y, h: b.h, col: colOf(p.peer) }; NET.rem.set(p.peer, o); OTHERS.push(o); }
     if (o.b !== b) { o.b = b; o.at = now; o.tx = b.x; o.ty = b.y; o.th = b.h; }
     const k = Math.min(.5, (now - o.at) / 1000), tx = o.tx + Math.cos(o.th) * b.v * k, ty = o.ty + Math.sin(o.th) * b.v * k, e = Math.min(1, dt * 10), dh = Math.atan2(Math.sin(o.th - o.h), Math.cos(o.th - o.h));
     if (Math.hypot(tx - o.x, ty - o.y) > 30) { o.x = tx; o.y = ty; o.h = o.th; } else { o.x += (tx - o.x) * e; o.y += (ty - o.y) * e; o.h += dh * e; }
     Object.assign(o, { drvIn: !Array.isArray(p.presence.w), cu: p.presence.cu || null, name: nmOf(p), type: netTyp(p, b), v: b.v || 0, steer: b.st || 0, st: typeof b.st === 'number' ? b.st : null, door: b.d || 0, arm: b.a || 0, cross: b.c || 0, warn: WARN[b.w] || 'off', head: !!(b.f & 1), brk: !!(b.f & 2), hazard: !!(b.f & 4), pol: !!(b.f & 8), party: !!(b.f & 16), cot: Math.max(0, Math.min(7, b.ct | 0)), frp: Array.isArray(b.fr) && b.fr.length === 10 && b.fr.every(n => typeof n === 'number') ? b.fr : null, amp: Array.isArray(b.am) && b.am.length === 8 && b.am.every(n => typeof n === 'number') ? b.am : null, turn: b.tn || 0, aboard: Math.max(0, Math.min(99, b.k | 0)), rear: b.r || 0, h2: typeof b.h2 === 'number' ? o.h + b.h2 : o.h, gt: Array.isArray(b.g) && b.g.length === 5 && b.g.every(n => typeof n === 'number') ? b.g : null, esc: Array.isArray(b.e) && b.e.length <= 12 && b.e.every(q => Array.isArray(q) && q.length === 4 && q.every(n => typeof n === 'number')) ? b.e : null, mp: Array.isArray(b.m) && b.m.length === 4 && b.m.every(n => typeof n === 'number') ? b.m : null, guest: p.guest, tl: trlNetOk(b.tl), tq: trlNetOk(b.tq) }); });
-  for (const [k, o] of NET.rem) if (!seen.has(k)) { NET.rem.delete(k); OTHERS.splice(OTHERS.indexOf(o), 1); }
+  for (const [k, o] of NET.rem) if (!seen.has(k) && now - (o.ls || 0) > 4000) { NET.rem.delete(k); OTHERS.splice(OTHERS.indexOf(o), 1); }   /* a friend whose line is mid-hiccup stays where they were for 4 s instead of blinking out */
   // two of you starting from the same bay: the later one takes one of the parked buses' bays, then a spot at the kerb on West St
   if (on && S.odo < 1 && S.gear === 'P' && OTHERS.some(o => o.kind === 'peer' && Math.hypot(o.x - S.x, o.y - S.y) < 4 && o.peer < NET.me)) { const spots = [3, 4, 5, 6, 7, 0, 2].map(i => DEPOTP.bay(i).concat(0)).concat([0, 1, 2, 3].map(k => [2.1, 190 + 16 * k, Math.PI / 2]));
     const p = spots.find(q => !OTHERS.some(o => Math.hypot(o.x - q[0], o.y - q[1]) < 6)); if (p) { S.x = p[0]; S.y = p[1]; S.h = p[2]; } }
@@ -16793,8 +16805,8 @@ function netWalkModel(look, pose, ph) { const key = JSON.stringify(look) + pose 
 function socialThings(out) { const now = performance.now(), dt = Math.min(.1, (now - (socialThings.t || now)) / 1000); socialThings.t = now; const seen = new Set();
   (NET.room ? NET.peers : []).forEach(p => { const pr = p.presence, w = pr && pr.w; if (p.sameTab || p.kind !== 'viewer' || !Array.isArray(w) || w.length < 5 || !w.slice(0, 4).every(n => typeof n === 'number' && isFinite(n))) return; seen.add(p.peer);
     let o = NETW.get(p.peer); if (!o) { o = { x: w[0], y: w[1], z: w[2], f: w[3], ph: 0 }; NETW.set(p.peer, o); } const k = Math.min(1, dt * 8); if (Math.hypot(w[0] - o.x, w[1] - o.y) > 20) { o.x = w[0]; o.y = w[1]; } else { o.x += (w[0] - o.x) * k; o.y += (w[1] - o.y) * k; } o.z = w[2]; o.f = w[3]; if (w[4]) o.ph = (o.ph + dt / .7 * 4 * 1.4) % 8;
-    const lk = lookSafe(pr.lk) || {}; out.push([netWalkModel(lk, w[4] ? 'walk' : 'stand', w[4] ? Math.floor(o.ph) % 8 : 0), o.x, o.y, o.f, o.z]); });
-  for (const k of NETW.keys()) if (!seen.has(k)) NETW.delete(k); }
+    const lk = lookSafe(pr.lk) || {}; o.last = [netWalkModel(lk, w[4] ? 'walk' : 'stand', w[4] ? Math.floor(o.ph) % 8 : 0), o.x, o.y, o.f, o.z]; o.ls = now; out.push(o.last); });
+  for (const [k, o] of NETW) if (!seen.has(k)) { if (o.last && now - (o.ls || 0) < 4000) out.push(o.last); else NETW.delete(k); } }
 /* ── talking to the room: Enter (or 💬), type, Enter to send; everyone here sees it ── */
 function chatSend(t) { t = esc(t).trim().slice(0, 140); if (!t) return; if (!NET.room) { say('💬 No one else is here yet — share the page with your friends to play together.'); return; } LIFE.chat.seq++; LIFE.chat.last = t; say(`💬 You: ${t}`); }
 function chatIn() { (NET.room ? NET.peers : []).forEach(p => { const c = p.presence && p.presence.ch; if (p.sameTab || !Array.isArray(c) || typeof c[0] !== 'number' || typeof c[1] !== 'string') return; const was = LIFE.chat.seen[p.peer]; LIFE.chat.seen[p.peer] = c[0]; if (was == null || c[0] <= was) return; say(`💬 ${esc(nmOf(p))}: ${esc(c[1]).slice(0, 140)}`); }); }
@@ -37374,77 +37386,6 @@ window.EHL = [];
   } catch (e) { try { console.error('[ugfix]', e); } catch (_) { } }
 })();
 
-/* ── HERON SPEEDWAY: an oval track where the Aurelia neighbourhood used to be (centre 1750, 790). Painted asphalt you can drive on with any car — a banked-looking nothing, just a flat
-   oval: 220 m straights, 95 m turns, 28 m wide, with an apron, curbs, a checkered start line, a staggered grid, a pit road with stalls on the infield, two small stands, a gantry, and
-   night lights: 26 tall light poles round the outside (each one a cluster of glows the town's night lights pick up). No walls, no lap timer, no opponents (yet). ── */
-(function () {
-  'use strict';
-  try {
-    if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof flatFace !== 'function' || typeof flatRect !== 'function') return;
-    const CX = 1750, CY = 790, L = 220, R = 95, W = 28, H = W / 2, PI = Math.PI;
-    const FY = CY + R;                       /* the front straight's centre line (y) — the grid and the stands are here */
-    /* ── the centre line, with the way inward at every point ── */
-    const S = [];
-    for (let i = 0; i <= 22; i++) S.push({ x: CX - L / 2 + L * i / 22, y: FY, nx: 0, ny: -1 });
-    for (let k = 1; k <= 64; k++) { const th = PI / 2 - PI * k / 64, c = Math.cos(th), s = Math.sin(th); S.push({ x: CX + L / 2 + R * c, y: CY + R * s, nx: -c, ny: -s }); }
-    for (let i = 1; i <= 22; i++) S.push({ x: CX + L / 2 - L * i / 22, y: CY - R, nx: 0, ny: 1 });
-    for (let k = 1; k <= 64; k++) { const th = -PI / 2 - PI * k / 64, c = Math.cos(th), s = Math.sin(th); S.push({ x: CX - L / 2 + R * c, y: CY + R * s, nx: -c, ny: -s }); }
-    const at = (p, d) => [p.x + p.nx * d, p.y + p.ny * d];     /* d > 0 is toward the infield */
-    const band = (d0, d1, col, z, from, to, every) => { for (let i = from || 0; i < (to || S.length - 1); i += every || 1) { const a = S[i], b = S[i + 1], A0 = at(a, d0), B0 = at(b, d0), B1 = at(b, d1), A1 = at(a, d1); flatFace([[A0[0], A0[1], z], [B0[0], B0[1], z], [B1[0], B1[1], z], [A1[0], A1[1], z]], col); } };
-    /* ── the surface ── */
-    band(-H - 4.5, H + 7, '#6b6e74', .1);                               /* outer shoulder and inner apron, one wide grey band */
-    band(H, H + 6, '#454850', .103);                                    /* the racing apron, inside */
-    band(-H, H, '#2e3035', .106);                                       /* the racing surface */
-    band(-2.5, 2.5, '#292b30', .108);                                   /* the worn groove */
-    band(-H + .35, -H + .75, '#f2f2ee', .112); band(H - .75, H - .35, '#f2f2ee', .112);      /* edge lines */
-    for (let i = 22; i < 22 + 64; i++) if (i % 2 == 0) band(H + 6, H + 7.4, '#d83a2e', .112, i, i + 1); else band(H + 6, H + 7.4, '#f2f2ee', .112, i, i + 1);   /* curbs, right-hand turn */
-    for (let i = 22 + 64 + 22; i < S.length - 1; i++) if (i % 2 == 0) band(H + 6, H + 7.4, '#d83a2e', .112, i, i + 1); else band(H + 6, H + 7.4, '#f2f2ee', .112, i, i + 1);   /* curbs, left-hand turn */
-    /* ── the start / finish line: two columns of checks across the front straight, at the stands ── */
-    for (let r = 0; r < 14; r++) for (let c = 0; c < 2; c++) flatRect(CX + c * 1.4 - 1.4, CX + c * 1.4, FY - H + r * 2, FY - H + r * 2 + 2, (r + c) % 2 ? '#f2f2ee' : '#15171a', .118);
-    /* ── the grid: twelve staggered slots behind the line (cars go +x), two across ── */
-    for (let i = 0; i < 12; i++) { const col = i % 2, x0 = CX - 8 - Math.floor(i / 2) * 11 - col * 5.5, yc = FY + (col ? 5.2 : -5.2), y0 = yc - 1.6, y1 = yc + 1.6, x1 = x0 - 5.6;
-      flatRect(x1, x0, y0 - .08, y0 + .08, '#f2f2ee', .116); flatRect(x1, x0, y1 - .08, y1 + .08, '#f2f2ee', .116); flatRect(x0 - .08, x0 + .08, y0, y1, '#f2f2ee', .116); }
-    /* ── pit road on the infield, parallel to the front straight, with a connector at each end ── */
-    const PL0 = FY - 34.5, PL1 = FY - 25.5;
-    flatRect(CX - 96, CX + 96, PL0, PL1, '#3a3c41', .104); flatRect(CX - 96, CX + 96, PL0 - 7, PL0, '#4a4d54', .103);
-    flatFace([[CX - 132, FY - H - 6, .104], [CX - 112, FY - H - 6, .104], [CX - 96, PL1, .104], [CX - 96, PL0, .104]], '#3a3c41');
-    flatFace([[CX + 132, FY - H - 6, .104], [CX + 112, FY - H - 6, .104], [CX + 96, PL1, .104], [CX + 96, PL0, .104]], '#3a3c41');
-    flatRect(CX - 96, CX + 96, PL1 - .3, PL1 - .1, '#f2f2ee', .112); flatRect(CX - 96, CX + 96, PL0 + .1, PL0 + .3, '#e8c830', .112);
-    for (let x = CX - 96; x <= CX + 96; x += 12) flatRect(x - .08, x + .08, PL0 - 7, PL0, '#f2f2ee', .112);       /* sixteen pit stalls */
-    /* ── the gantry over the start line ── */
-    const place = (cx, cy, r, f) => { const O = new Obj(); f(O); PLACES.push({ O, x: cx, y: cy, r }); return O; };
-    place(CX, FY, 40, O => {
-      [-H - 1.2, H + 1.2].forEach(y => { O.box(-.5, .5, y - .5, y + .5, 0, 9, '#c9ccd2'); O.glowDot(0, y, 9.3, .35, '#fff6d8'); });
-      O.box(-.6, .6, -H - 1.7, H + 1.7, 8.2, 9.6, '#1d2a3a'); for (let y = -H; y <= H; y += 3.5) { O.glowDot(.7, y, 8.5, .3, '#ffd870'); O.glowDot(-.7, y, 8.5, .3, '#ffd870'); }
-      O.text(.62, 0, 8.45, 'HERON SPEEDWAY', { size: .8, col: '#ffffff', face: 'x', n: [1, 0], bg: '#8a1e1e' }); O.text(-.62, 0, 8.45, 'START · FINISH', { size: .8, col: '#ffffff', face: 'x', n: [-1, 0], bg: '#8a1e1e' }); });
-    /* ── two small stands behind the front straight, a roof over each ── */
-    const stand = (cx) => place(cx, FY + H + 12, 30, O => {
-      const rows = 8, len = 15, f0 = -5.5;                     /* local y = 0 is 12 m behind the track's edge; the front of the stand is at −5.5, the track is toward −y */
-      for (let i = 0; i < rows; i++) { const yy = f0 + i * .95, hh = .5 + i * .5; O.box(-len, len, yy, yy + .95, 0, hh, '#8d9097');
-        for (let k = 0; k < 5; k++) O.box(-len + 1 + k * 5.8, -len + 1 + k * 5.8 + 5.2, yy + .22, yy + .7, hh, hh + .3, (i + k) % 2 ? '#c8322a' : '#2a4a8a'); }
-      O.box(-len, len, f0 + rows * .95, f0 + rows * .95 + .3, 0, 6.8, '#575b63');
-      [-len, -len / 2, 0, len / 2, len].forEach(x => O.cyl(x, f0 - .6, .14, 0, 6, '#c9ccd2', { n: 6 }));
-      O.box(-len - .6, len + .6, f0 - .7, f0 + 8.2, 6, 6.35, '#e8eaee');
-      O.box(-len, len, f0 - .45, f0 - .2, 0, 1.0, '#2a2c30');
-      for (let x = -12; x <= 12; x += 8) O.glowDot(x, f0 + 3, 5.8, .32, '#fff6d8');
-      O.text(0, f0 - .72, 5.2, 'HERON SPEEDWAY', { size: .62, col: '#ffffff', face: 'y', n: [0, -1], bg: '#1d3a52' }); });
-    stand(CX - 40); stand(CX + 40);
-    /* ── night lights: tall poles round the outside, four groups so they cull by distance ── */
-    const poles = [];
-    for (let i = 0; i < S.length - 1; i += 1) { const p = S[i]; const straight = (i <= 22) || (i >= 22 + 64 && i < 22 + 64 + 22 + 1); if ((straight ? (i % 3 === 0) : (i % 8 === 0)) && !(p.y === FY && Math.abs(p.x - CX) > 22 && Math.abs(p.x - CX) < 58)) { const q = at(p, -H - 3.5); poles.push([q[0], q[1], p.nx, p.ny]); } }
-    const groups = [[], [], [], []]; poles.forEach(q => groups[(q[0] < CX ? 0 : 1) + (q[1] < CY ? 0 : 2)].push(q));
-    groups.forEach(g => { if (!g.length) return; const cx = g.reduce((a, q) => a + q[0], 0) / g.length, cy = g.reduce((a, q) => a + q[1], 0) / g.length;
-      place(cx, cy, 190, O => { g.forEach(([px, py, nx, ny]) => { const x = px - cx, y = py - cy;
-        O.cyl(x, y, .2, 0, 19, '#9a9ea6', { n: 6 }); O.box(x - 1.7, x + 1.7, y - 1.7, y + 1.7, 19, 19.5, '#2a2c30');
-        [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1], [0, 0]].forEach(([a, b]) => O.glowDot(x + a, y + b, 19.9, .8, '#fff2d0')); }); }); });
-    /* ── the pit road's own lights (a few lower lamps) ── */
-    place(CX, PL0, 120, O => { for (let x = -88; x <= 88; x += 22) { O.cyl(x, -9, .12, 0, 7, '#9a9ea6', { n: 6 }); O.box(x - .9, x + .9, -9.4, -8.6, 7, 7.25, '#2a2c30'); O.glowDot(x, -9, 7.4, .55, '#fff2d0'); } });
-    try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['🏁 Heron Speedway · start/finish', CX, FY + H + 6], ['🏁 Heron Speedway · pit road', CX, PL0 - 2]); } catch (e) { }
-    window.SPEEDWAY = { cx: CX, cy: CY, front: FY, len: L, r: R, w: W };
-    try { G3.pv = (G3.pv || 0) + 1; } catch (e) { }
-  } catch (e) { try { console.error('[speedway]', e); } catch (_) { } }
-})();
-
 /* ── LAKEPORT UV: the university, on the Pine–Cedar block between Park St and Hill St (where the garage and three apartment buildings stood). A real building you walk into: three floors,
    a staircase you climb step by step, a lift you ride, a great hall, a library, a café, sixteen rooms upstairs — no fading, no teleports. Classes are taken at the teacher's desk (E):
    a short lesson, a three-question quiz, a little cash for passing, and a diploma from the Registrar after eight courses. AI students and professors fill the rooms. ── */
@@ -37869,6 +37810,7 @@ window.OL = { on: false, pz: -1 };
     return pts; };
   const finishRamp = (pts, sd, iMerge, trav) => { for (let k = 0; k < pts.length; k++) { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1; pts[k].tx = (b.x - a.x) / l; pts[k].ty = (b.y - a.y) / l; pts[k].nx = -pts[k].ty; pts[k].ny = pts[k].tx; }
     for (let k = 0; k < Math.min(pts.length, 10); k++) { const q = pts[k], a = A[((q.ix % N) + N) % N]; if (Math.abs((q.x - a.x) * a.nx + (q.y - a.y) * a.ny) - q.hw < HW + .7) q.mg = 1; }   /* still on the loop's own lanes: no side walls there */
+    { let d = 0; for (let k = pts.length - 1; k > 0 && d < 55; k--) { if (pts[k].z < .8 && pts[k].zc < .8) pts[k].mg = 1; else break; d += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y); } }   /* the foot where it meets the road: it opens into the lanes, no walls running along beside them */
     const R = { A: pts, sd, trav }, ri = RAMPS.length; RAMPS.push(R); pts.forEach((q, k) => { const key = ck(Math.floor(q.x / CELL), Math.floor(q.y / CELL)); (rGR.get(key) || rGR.set(key, []).get(key)).push([ri, k]); });
     for (let k = 0; k < Math.min(pts.length, 8); k++) { const a = A[((pts[k].ix % N) + N) % N]; (a.gap = a.gap || {})[sd] = true; }
     const trp = trav ? pts.slice() : pts.slice().reverse(); R.P = makePath(trp.map(q => [q.x, q.y])); };
@@ -38936,6 +38878,138 @@ window.OL = { on: false, pz: -1 };
     G3.pv = (G3.pv || 0) + 1; console.log('shorex: interchange up');
   } catch (err) { console.log('shorex: ' + (err && err.message)); }
 })();
+
+/* ── HERON SPEEDWAY, rebuilt: a big banked oval south of the old site (centre 1760, 1060). 380 m straights, 165 m turns banked up to 24° (the outer edge 18 m above the inner), 40 m wide, a concrete wall, giant grandstands right round that shut out the town, one tunnel gate under the back straight, pit road, grid, gantry, night lights and a lap timer. While you are inside the wall only the speedway is drawn (window.RACEON): the rest of the city is switched off until you drive out. ── */
+(function () {
+  'use strict';
+  try {
+    if (typeof PLACES === 'undefined' || typeof Obj === 'undefined' || typeof flatRect !== 'function') return;
+    const CX = 1760, CY = 1060, A = 180, R = 165, H = 20, SD = 58, GW = 15, PI = Math.PI, TMAX = 24 * PI / 180, FY = CY + R;
+    const FR = 7.0, RISE = 30, WALLH = 1.4;     /* the first seat is FR above the outer edge; the seats rise RISE more over SD */
+    const sm = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+    const bankA = p => TMAX * sm(p / .22) * sm((1 - p) / .22);
+    /* where a point is: t = metres out from the centre line (negative toward the infield), the bank angle there, the way out */
+    const loc = (x, y) => { const u = x - CX, v = y - CY;
+      if (Math.abs(u) <= A) return { t: Math.abs(v) - R, th: 0, nx: 0, ny: v >= 0 ? 1 : -1, u, v, back: v < 0 };
+      const sx = u > 0 ? 1 : -1, du = u - sx * A, r = Math.hypot(du, v) || 1e-6, psi = Math.atan2(v * sx, du * sx), p = (PI / 2 - psi) / PI;
+      return { t: r - R, th: bankA(Math.max(0, Math.min(1, p))), nx: du / r, ny: v / r, u, v, back: false }; };
+    const zs = (x, y) => { if (Math.abs(x - CX) > A + R + H + 20 || Math.abs(y - CY) > R + H + 20) return null; const q = loc(x, y); if (q.t < -H - 14 || q.t > H + .1) return null; return q.t <= -H ? 0 : (q.t + H) * Math.tan(q.th); };
+    window.SPEEDZ = zs;
+    const inGate = q => q.back && Math.abs(q.u) < GW - .3;
+    const inWall = (x, y) => { if (Math.abs(x - CX) > A + R + H + SD + 40 || Math.abs(y - CY) > R + H + SD + 40) return false; const q = loc(x, y); return q.t < H + 3 || (inGate(q) && q.t < H + SD * .55); };
+    const inRegion = (x, y) => { if (Math.abs(x - CX) > A + R + H + SD + 90 || Math.abs(y - CY) > R + H + SD + 90) return false; return loc(x, y).t < H + SD + 60; };
+    /* ── the centre line, every few metres: position, way out, bank ── */
+    const C = [];
+    const add = (x, y, nx, ny, p) => C.push({ x, y, nx, ny, th: p < 0 ? 0 : bankA(p), turn: p >= 0, u: x - CX, v: y - CY });
+    for (let i = 0; i <= 19; i++) add(CX - A + 2 * A * i / 19, CY + R, 0, 1, -1);
+    for (let k = 1; k <= 60; k++) { const psi = PI / 2 - PI * k / 60; add(CX + A + R * Math.cos(psi), CY + R * Math.sin(psi), Math.cos(psi), Math.sin(psi), k / 60); }
+    for (let i = 1; i <= 19; i++) add(CX + A - 2 * A * i / 19, CY - R, 0, -1, -1);
+    for (let k = 1; k < 60; k++) { const psi = PI / 2 - PI * k / 60; add(CX - A - R * Math.cos(psi), CY - R * Math.sin(psi), -Math.cos(psi), -Math.sin(psi), k / 60); }
+    C.push(Object.assign({}, C[0]));
+    const N = C.length - 1, tn = th => Math.tan(th);
+    const zE = c => 2 * H * tn(c.th);
+    const P2 = (c, t) => [c.x + c.nx * t, c.y + c.ny * t];
+    /* ── the places: 6 segments each, so the town's chunking can cull and keep the speedway apart ── */
+    const grp = [];
+    for (let i = 0; i < N; i += 6) grp.push([i, Math.min(N, i + 6)]);
+    const asph = '#2e3035', apron = '#4b4e56', concC = '#c9ccd2', concD = '#a4a7ae', grass = '#2f7a3a';
+    const seatCols = ['#c8322a', '#2a4a8a', '#e8eaee', '#d89a1c'];
+    grp.forEach(([i0, i1]) => {
+      const m = C[Math.floor((i0 + i1) / 2)], ox = m.x, oy = m.y, O = new Obj(), L = (p, z) => [p[0] - ox, p[1] - oy, z];
+      for (let i = i0; i < i1; i++) { const a = C[i], b = C[i + 1];
+        const Q = (t0, t1, col, dz, o) => O.face([L(P2(a, t0), (t0 <= -H ? 0 : (t0 + H) * tn(a.th)) + dz), L(P2(b, t0), (t0 <= -H ? 0 : (t0 + H) * tn(b.th)) + dz), L(P2(b, t1), (t1 <= -H ? 0 : (t1 + H) * tn(b.th)) + dz), L(P2(a, t1), (t1 <= -H ? 0 : (t1 + H) * tn(a.th)) + dz)], col, Object.assign({ bias: .1 }, o || {}));
+        const gate = a.v < 0 && !a.turn && Math.abs(a.u) < GW + 12 && Math.abs((a.u + b.u) / 2) < GW;
+        Q(-H - 14, -H, apron, .12);                                       /* the apron */
+        Q(-H, H, asph, .16);                                              /* the racing surface */
+        Q(-5, 5, '#292b30', .165, { bias: .15 });                         /* the groove */
+        Q(-H + .3, -H + .7, '#f2f2ee', .17, { bias: .2 }); Q(H - .7, H - .3, '#f2f2ee', .17, { bias: .2 });
+        Q(-H - 1.6, -H, i % 2 ? '#d83a2e' : '#f2f2ee', .17, { bias: .2 });   /* inside curb */
+        if (!gate) { const W0 = zE(a), W1 = zE(b), t = H;         /* the outer wall */
+          O.face([L(P2(a, t), W0 + .15), L(P2(b, t), W1 + .15), L(P2(b, t), W1 + WALLH), L(P2(a, t), W0 + WALLH)], concC, { bias: .1 });
+          O.face([L(P2(a, t), W0 + WALLH), L(P2(b, t), W1 + WALLH), L(P2(b, t + .5), W1 + WALLH), L(P2(a, t + .5), W0 + WALLH)], concD, { bias: .1 });
+          O.face([L(P2(a, t), W0 + .5), L(P2(b, t), W1 + .5), L(P2(b, t), W1 + .85), L(P2(a, t), W0 + .85)], i % 6 < 3 ? '#d83a2e' : '#f2f2ee', { bias: .2 }); }
+        /* the grandstand: front wall, the seats in bands, the crown and the big back wall */
+        const t0 = H + .5, t1 = H + SD, ze0 = zE(a), ze1 = zE(b), zf0 = ze0 + FR, zf1 = ze1 + FR, zt0 = zf0 + RISE, zt1 = zf1 + RISE, lo0 = gate ? 5.5 : 0, lo1 = lo0;
+        O.face([L(P2(a, t0), lo0), L(P2(b, t0), lo1), L(P2(b, t0), zf1), L(P2(a, t0), zf0)], '#8d9097', { bias: .1 });          /* front wall (with the tunnel mouth under it at the gate) */
+        const K = 9; for (let k = 0; k < K; k++) { const f0 = k / K, f1 = (k + 1) / K, tt0 = t0 + (t1 - t0) * f0, tt1 = t0 + (t1 - t0) * f1;
+          const col = k % 2 ? '#7d8087' : seatCols[(Math.floor(i / 3) + (k >> 1)) % 4];
+          O.face([L(P2(a, tt0), zf0 + RISE * f0), L(P2(b, tt0), zf1 + RISE * f0), L(P2(b, tt1), zf1 + RISE * f1), L(P2(a, tt1), zf0 + RISE * f1)], col, { bias: .1 }); }
+        O.face([L(P2(a, t1), lo0), L(P2(b, t1), lo1), L(P2(b, t1), zt1), L(P2(a, t1), zt0)], i % 12 < 6 ? '#9a9ca3' : '#8c8e95', { bias: .1 });     /* the back wall */
+        O.face([L(P2(a, t1), zt0 - 3.2), L(P2(b, t1), zt1 - 3.2), L(P2(b, t1 + .05), zt1 - 1.2), L(P2(a, t1 + .05), zt0 - 1.2)], '#a82a24', { bias: .2 });   /* the red band under the crown */
+        O.face([L(P2(a, t1 - 3), zt0), L(P2(b, t1 - 3), zt1), L(P2(b, t1 + .6), zt1 + 1.2), L(P2(a, t1 + .6), zt0 + 1.2)], '#575b63', { bias: .1 });          /* the crown */
+      }
+      PLACES.push({ O, x: ox, y: oy, z: 0, r: 70, rt: 1 });
+    });
+    /* the gate tunnel and the approach road, as a place of its own (the back straight is at y = CY − R; out is −y) */
+    { const yo = CY - R - H, gx = CX, O = new Obj(), len = SD + .5, y0 = yo + 0.5, y1 = yo - len;
+      [-1, 1].forEach(sg => { const x = sg * GW; O.face([[x, y0 - yo, 0], [x, y1 - yo, 0], [x, y1 - yo, 5.5], [x, y0 - yo, 5.5]], concD, { bias: .1 }); });
+      O.face([[-GW, y0 - yo, 5.5], [GW, y0 - yo, 5.5], [GW, y1 - yo, 5.5], [-GW, y1 - yo, 5.5]], '#6a6d74', { bias: .1 });
+      for (let k = 0; k < 6; k++) O.glowDot(0, y0 - yo - 4 - k * 10, 5.2, .45, '#fff2d0');
+      PLACES.push({ O, x: gx, y: yo - len / 2, z: 0, r: 40, rt: 1 }); }
+    /* the road from the gate out to the town: 170 m of asphalt, lamps, and the signs (faces of the place, not the town's ground, which is off while you are inside) */
+    { const yA = CY - R - H - SD, yB = yA - 170, yT = yA + SD, O = new Obj(), oy = yA - 90, rc = (x0, x1, y0, y1, col, z) => O.face([[x0 - CX, y0 - oy, z], [x1 - CX, y0 - oy, z], [x1 - CX, y1 - oy, z], [x0 - CX, y1 - oy, z]], col, { bias: .1 });
+      rc(CX - GW, CX + GW, yB, yT, '#3a3c41', .17); for (let y = yB + 4; y < yT - 6; y += 10) rc(CX - .15, CX + .15, y, y + 4.5, '#e8c830', .175);
+      rc(CX - GW - 2, CX - GW, yB, yA, '#c8c4bc', .175); rc(CX + GW, CX + GW + 2, yB, yA, '#c8c4bc', .175);
+      for (let y = yB + 10; y < yA - 10; y += 34) [-1, 1].forEach(sg => { O.cyl(sg * (GW + 3), y - oy, .14, 0, 7, '#9a9ea6', { n: 6 }); O.box(sg * (GW + 3) - .7, sg * (GW + 3) + .7, y - oy - .3, y - oy + .3, 7, 7.2, '#2a2c30'); O.glowDot(sg * (GW + 3), y - oy, 7.3, .5, '#fff2d0'); });
+      const sy = yA - 20 - oy;
+      O.text(0, sy, 6.8, 'HERON SPEEDWAY', { size: 1.4, col: '#ffffff', face: 'y', n: [0, -1], bg: '#8a1e1e' }); O.text(0, sy, 5.0, 'ENTER · TRACK ONLY WHILE INSIDE', { size: .6, col: '#ffffff', face: 'y', n: [0, -1], bg: '#1d3a52' });
+      O.box(-GW - 2, -GW, sy - .5, sy + .5, 0, 8.6, '#575b63'); O.box(GW, GW + 2, sy - .5, sy + .5, 0, 8.6, '#575b63'); O.box(-GW - 2, GW + 2, sy - .5, sy + .5, 6.2, 8.6, '#8a1e1e');
+      PLACES.push({ O, x: CX, y: oy, z: 0, r: 100, rt: 1 }); }
+    /* ── start / finish, grid, pits: flat faces of two places of their own (z .17–.19) ── */
+    const flat = (O, cx, cy) => ({ rect: (x0, x1, y0, y1, col, z) => O.face([[x0 - cx, y0 - cy, z], [x1 - cx, y0 - cy, z], [x1 - cx, y1 - cy, z], [x0 - cx, y1 - cy, z]], col, { bias: .15 }), quad: (pts, col, z) => O.face(pts.map(p => [p[0] - cx, p[1] - cy, z]), col, { bias: .1 }) });
+    { const O = new Obj(), f = flat(O, CX, FY);
+      for (let r = 0; r < 20; r++) for (let c = 0; c < 2; c++) f.rect(CX + c * 1.4 - 1.4, CX + c * 1.4, FY - H + r * 2, FY - H + r * 2 + 2, (r + c) % 2 ? '#f2f2ee' : '#15171a', .19);
+      for (let i = 0; i < 16; i++) { const col = i % 2, x0 = CX - 10 - Math.floor(i / 2) * 12 - col * 6, yc = FY + (col ? 7 : -7), y0 = yc - 1.7, y1 = yc + 1.7, x1 = x0 - 5.8;
+        f.rect(x1, x0, y0 - .08, y0 + .08, '#f2f2ee', .185); f.rect(x1, x0, y1 - .08, y1 + .08, '#f2f2ee', .185); f.rect(x0 - .08, x0 + .08, y0, y1, '#f2f2ee', .185); }
+      PLACES.push({ O, x: CX, y: FY, z: 0, r: 130, rt: 1 }); }
+    const PL1 = FY - H - 17, PL0 = PL1 - 9, PA = 150;
+    { const O = new Obj(), f = flat(O, CX, PL0);
+      f.rect(CX - PA, CX + PA, PL0, PL1, '#3a3c41', .17); f.rect(CX - PA, CX + PA, PL0 - 7, PL0, '#4a4d54', .165);
+      f.quad([[CX - PA - 36, FY - H - 1], [CX - PA - 16, FY - H - 1], [CX - PA, PL1], [CX - PA, PL0]], '#3a3c41', .17); f.quad([[CX + PA + 36, FY - H - 1], [CX + PA + 16, FY - H - 1], [CX + PA, PL1], [CX + PA, PL0]], '#3a3c41', .17);
+      f.rect(CX - PA, CX + PA, PL1 - .3, PL1 - .1, '#f2f2ee', .18); f.rect(CX - PA, CX + PA, PL0 + .1, PL0 + .3, '#e8c830', .18);
+      for (let x = CX - PA; x <= CX + PA; x += 12) f.rect(x - .08, x + .08, PL0 - 7, PL0, '#f2f2ee', .18);
+      PLACES.push({ O, x: CX, y: PL0, z: 0, r: 200, rt: 1 }); }
+    const place = (cx, cy, r, f) => { const O = new Obj(); f(O); PLACES.push({ O, x: cx, y: cy, r, rt: 1 }); return O; };
+    place(CX, FY, 40, O => {   /* the gantry over the start line */
+      [-H - 1.5, H + 1.5].forEach(y => { O.box(-.5, .5, y - .5, y + .5, 0, 10, '#c9ccd2'); O.glowDot(0, y, 10.3, .4, '#fff6d8'); });
+      O.box(-.6, .6, -H - 2, H + 2, 9.2, 10.8, '#1d2a3a'); for (let y = -H; y <= H; y += 3.5) { O.glowDot(.7, y, 9.5, .3, '#ffd870'); O.glowDot(-.7, y, 9.5, .3, '#ffd870'); }
+      O.text(.62, 0, 9.5, 'HERON SPEEDWAY', { size: .55, col: '#ffffff', face: 'x', n: [1, 0], bg: '#8a1e1e' }); O.text(-.62, 0, 9.5, 'START · FINISH', { size: .55, col: '#ffffff', face: 'x', n: [-1, 0], bg: '#8a1e1e' }); });
+    place(CX, PL0, 140, O => { for (let x = -PA + 10; x <= PA - 10; x += 24) { O.cyl(x, -9, .12, 0, 7, '#9a9ea6', { n: 6 }); O.box(x - .9, x + .9, -9.4, -8.6, 7, 7.25, '#2a2c30'); O.glowDot(x, -9, 7.4, .55, '#fff2d0'); } });
+    /* the infield's grass: down on the ground, and while you are inside also out as far as the stands (the town's own ground is off then) */
+    { const O = new Obj(); const ig = R - H - 14, g = (x0, x1, y0, y1) => O.face([[x0, y0, .14], [x1, y0, .14], [x1, y1, .14], [x0, y1, .14]], grass, { bias: .05 });
+      g(-A, A, -ig, ig);
+      [-1, 1].forEach(sx => { for (let k = 0; k < 16; k++) { const a0 = -PI / 2 + PI * k / 16, a1 = -PI / 2 + PI * (k + 1) / 16; O.face([[sx * A, 0, .14], [sx * (A + ig * Math.cos(a0)), ig * Math.sin(a0), .14], [sx * (A + ig * Math.cos(a1)), ig * Math.sin(a1), .14]], grass, { bias: .05 }); } });
+      PLACES.push({ O, x: CX, y: CY, z: 0, r: 260, rt: 1 }); }
+    /* everything outside the wall, while you are in: one big dark-green floor (drawn only then) */
+    { const O = new Obj(), RR = 1100; for (let k = 0; k < 24; k++) { const a0 = 2 * PI * k / 24, a1 = 2 * PI * (k + 1) / 24; O.face([[0, 0, .04], [RR * Math.cos(a0), RR * Math.sin(a0), .04], [RR * Math.cos(a1), RR * Math.sin(a1), .04]], '#34693a', { bias: .02 }); }
+      PLACES.push({ O, x: CX, y: CY, z: 0, r: RR, rt: 1, view: () => !!window.RACEON, fview: () => !!window.RACEON }); }
+    /* ── night lights: towers on the crown, every ~60 m, in four groups ── */
+    { const G = [[], [], [], []]; for (let i = 0; i < N; i += 7) { const a = C[i], t = H + SD - 2, z = zE(a) + FR + RISE + 1.2, q = P2(a, t); G[(q[0] < CX ? 0 : 1) + (q[1] < CY ? 0 : 2)].push([q[0], q[1], z, a]); }
+      G.forEach(g => { if (!g.length) return; const cx = g.reduce((s, q) => s + q[0], 0) / g.length, cy = g.reduce((s, q) => s + q[1], 0) / g.length;
+        place(cx, cy, 400, O => g.forEach(([px, py, z, a]) => { const x = px - cx, y = py - cy; O.cyl(x, y, .35, z, z + 9, '#9a9ea6', { n: 6 }); O.box(x - 2.2, x + 2.2, y - 2.2, y + 2.2, z + 9, z + 9.7, '#2a2c30'); [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4], [0, 0]].forEach(([u, v]) => O.glowDot(x + u, y + v, z + 10.2, 1, '#fff2d0')); })); }); }
+    /* the big name on the back of the main grandstand (front straight, facing the town) */
+    place(CX, CY + R + H + SD, 120, O => { O.text(0, .7, FR + RISE - 8, 'HERON SPEEDWAY', { size: 9, col: '#ffffff', face: 'y', n: [0, 1], bg: '#a82a24' }); O.text(0, .7, FR + RISE - 20, 'THE BIG BANKED OVAL · 1.8 KM', { size: 3.2, col: '#ffffff', face: 'y', n: [0, 1], bg: '#1d3a52' }); });
+    /* ── the switch: inside the wall only the speedway is drawn ── */
+    window.RACEON = false; window.RTIN = M => { try { const o = M([0, 0, 0]); return inRegion(o[0], o[1]); } catch (e) { return true; } };
+    const RT = { lastIn: false, lap: null, n: 0, best: 1e9, pu: null };
+    setInterval(() => { try { const on = (typeof driving !== 'undefined' && driving) || WALK.on, p = on ? (WALK.on && !WALK.inBus ? [WALK.x, WALK.y] : [DRV.x, DRV.y]) : null, inn = !!p && inWall(p[0], p[1]);
+        if (inn !== !!window.RACEON) { window.RACEON = inn; try { G3.chDirty = 1; G3.pv = (G3.pv || 0); } catch (e) { } if (typeof say === 'function') say(inn ? '🏁 Heron Speedway — you are inside: just the track now.' : '🏙 Back in town.'); }
+        /* the lap timer: driving +x over the line on the front straight */
+        if (driving && !WALK.on) { const u = DRV.x - CX, onT = Math.abs(DRV.y - FY) < H && Math.abs(u) < 60; if (onT) { if (RT.pu != null && RT.pu < 0 && u >= 0 && Math.cos(DRV.h) > 0) { const now = performance.now(); if (RT.lap != null) { const lt = (now - RT.lap) / 1000; if (lt > 20) { RT.n++; const best = lt < RT.best; if (best) RT.best = lt; const f = s => Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60).toFixed(2); if (typeof say === 'function') say('🏁 Lap ' + RT.n + ' · ' + f(lt) + (best ? ' · best lap!' : ' · best ' + f(RT.best))); } } RT.lap = now; } RT.pu = u; } else RT.pu = null; } else RT.pu = null;
+      } catch (e) { } }, 150);
+    /* the car and the walker ride the bank; the wall and the stands stop you */
+    const _oz = window.OLZ; window.OLZ = function (x, y, c) { const q = zs(x, y); if (q != null) return q; return _oz ? _oz.apply(this, arguments) : null; };
+    const _ow = window.OLWALK; window.OLWALK = function (x, y, wz) { const q = zs(x, y); if (q != null) { const r = q + .14; if (Math.abs(r - wz) <= 1.6 || (r < 1.6 && wz < 1.8)) return r; } return _ow ? _ow.apply(this, arguments) : 0; };
+    const solid = (x, y) => { if (Math.abs(x - CX) > A + R + H + SD + 6 || Math.abs(y - CY) > R + H + SD + 6) return false; const q = loc(x, y); if (q.t < H + .15 || q.t > H + SD) return false; return !(inGate(q) && q.t >= H - 1); };
+    const _ba = blockedAt; blockedAt = function (x, y) { const r = _ba.apply(this, arguments); if (r) return r; return solid(x, y) ? '🚧 Wall — the grandstand is right there. The gate is under the back straight.' : null; };
+    const _eb = window.EHB; window.EHB = (x, y, wz) => solid(x, y) || (_eb ? _eb(x, y, wz) : false);
+    { const _lim = limitAt; limitAt = (x, y, h) => { if (inRegion(x, y) && loc(x, y).t < H + 4) return 200; return _lim(x, y, h); }; }
+    try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['🏁 Heron Speedway · gate', CX, CY - R - H - SD - 90], ['🏁 Heron Speedway · start/finish', CX, FY], ['🏁 Heron Speedway · pit road', CX, PL0 - 2]); } catch (e) { }
+    window.SPEEDWAY = { cx: CX, cy: CY, front: FY, len: 2 * A, r: R, w: 2 * H };
+    try { G3.pv = (G3.pv || 0) + 1; } catch (e) { }
+  } catch (e) { try { console.error('[speedway]', e); } catch (_) { } }
+})();
+
 
 /*FARMEND*/
 </script>
