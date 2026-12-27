@@ -39072,7 +39072,7 @@ window.OL = { on: false, pz: -1 };
       S.v *= Math.max(0, 1 - dt * .7); S.slideT = Math.max(S.slideT || 0, .35);        /* rubbing the concrete: speed bleeds off, smoke and rubber */
       return true; };
     /* the stadium's own boxes (stands, wall, tower) used to be generic solids that stopped the car dead; the wall now slides and spins her instead (SPEEDWALL), so they drop out of the building hit-test */
-    try { const hs0 = hitSet; hitSet = function (S) { const h = hs0(S); return h.length ? h.filter(p => !p.rt) : h; }; } catch (e) { }
+    try { const hs0 = hitSet; hitSet = function (S) { const h = hs0(S); return h.length ? h.filter(p => !p.rt && !p.ts) : h; }; } catch (e) { }
     /* ── the switch: inside the wall only the speedway is drawn ── */
     window.RACEON = false; window.RTIN = M => { try { const o = M([0, 0, 0]); return inRegion(o[0], o[1]); } catch (e) { return true; } };
     const RT = { lastIn: false, lap: null, n: 0, best: 1e9, pu: null };
@@ -39135,7 +39135,7 @@ window.OL = { on: false, pz: -1 };
 /* ── OTHER PLAYERS' ENGINES: hear your friends' cars. Up to four of the nearest, each its own little engine (an electric car a soft whine instead), pitch following their speed with gear shifts, louder and brighter as they come close, panned to the side they are on. ── */
 ;(function () {
   try {
-    const NV = 4, MAXD = 150, V = []; let A = null, bus = null, T0 = 0;
+    const NV = 6, MAXD = 190, V = []; let A = null, bus = null, T0 = 0;
     const mkVoice = () => { const a = SND.ctx, g = a.createGain(), lp = a.createBiquadFilter(), pn = a.createStereoPanner ? a.createStereoPanner() : null, o1 = a.createOscillator(), o2 = a.createOscillator(), o3 = a.createOscillator(), m = a.createGain(), w = a.createGain();
       o1.type = 'sawtooth'; o2.type = 'square'; o3.type = 'sine'; lp.type = 'lowpass'; lp.Q.value = .8; g.gain.value = 0; m.gain.value = .5; w.gain.value = 0;
       o1.connect(lp); o2.connect(m); m.connect(lp); o3.connect(w); w.connect(g); lp.connect(g); if (pn) { g.connect(pn); pn.connect(bus); } else g.connect(bus); o1.start(); o2.start(); o3.start();
@@ -39146,7 +39146,8 @@ window.OL = { on: false, pz: -1 };
       try {
         if (window.jlaPaused || !init() || A.state === 'suspended') return;
         const lx = driving ? DRV.x : WALK.x, ly = driving ? DRV.y : WALK.y, lh = driving ? DRV.h : (typeof FPV !== 'undefined' && FPV.look != null ? FPV.look : 0), rx = Math.sin(lh), ry = -Math.cos(lh), t = A.currentTime;
-        const near = []; (typeof OTHERS !== 'undefined' ? OTHERS : []).forEach(o => { if (o.kind !== 'peer' || o.drvIn === false) return; const d = Math.hypot(o.x - lx, o.y - ly); if (d < MAXD) near.push([d, o]); }); near.sort((a, b) => a[0] - b[0]);
+        const near = []; (typeof OTHERS !== 'undefined' ? OTHERS : []).forEach(o => { if (o.kind !== 'peer' || o.drvIn === false) return; const d = Math.hypot(o.x - lx, o.y - ly); if (d < MAXD) near.push([d, o]); });
+        if (window.HERONRACERS) window.HERONRACERS.cars.forEach((c, i) => { const d = Math.hypot(c.x - lx, c.y - ly); if (d < MAXD) near.push([d * .9, { peer: 'race' + i, x: c.x, y: c.y, v: c.v * 1.25, type: String(c.kind || '').replace(/^rm/, 'RM'), race: 1 }]); });   /* (the Heron Speedway racers: a little louder and higher-revving than the road) */ near.sort((a, b) => a[0] - b[0]);
         const use = near.slice(0, NV), keep = new Set(use.map(u => u[1].peer));
         V.forEach(v => { if (v.peer && !keep.has(v.peer)) { v.peer = null; v.g.gain.setTargetAtTime(0, t, .15); } });
         use.forEach(([d, o]) => { let v = V.find(q => q.peer === o.peer); if (!v) { v = V.find(q => !q.peer); if (!v) return; v.peer = o.peer; }
@@ -39159,6 +39160,148 @@ window.OL = { on: false, pz: -1 };
       } catch (e) { }
     }, 90);
   } catch (e) { console.warn('other engines', e); }
+})();
+
+/* ── TOP SPEED RING: a five-mile banked oval out in the open country east of the Outer Loop, for flat-out runs. Two 2.45 km straights, two banked turns of 500 m radius, six 5 m lanes, a concrete wall round the outside and no stands or town. SPEEDWAY PKWY runs out to it from the loop's east side, straight to a gate in the wall on the front straight. ── */
+(function () {
+  'use strict';
+  try {
+    if (typeof PLACES === 'undefined' || typeof Obj === 'undefined') return;
+    const CX = 6900, CY = -574, A = 1225, R = 500, H = 15, PI = Math.PI, TMAX = 14 * PI / 180, WALLH = 1.1, GX = CX - A + 600, RY = -35, RX0 = 4810, RX1 = GX + 420, RW = 8, FY = CY + R;
+    const sm = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t), bankA = p => TMAX * sm(p / .2) * sm((1 - p) / .2), tn = Math.tan;
+    const loc = (x, y) => { const u = x - CX, v = y - CY;
+      if (Math.abs(u) <= A) return { t: Math.abs(v) - R, th: 0, nx: 0, ny: v >= 0 ? 1 : -1, u, v, front: v >= 0 };
+      const sx = u > 0 ? 1 : -1, du = u - sx * A, r = Math.hypot(du, v) || 1e-6, psi = Math.atan2(v * sx, du * sx), p = (PI / 2 - psi) / PI;
+      return { t: r - R, th: bankA(Math.max(0, Math.min(1, p))), nx: du / r, ny: v / r, u, v, front: false }; };
+    const inBox = (x, y, m) => Math.abs(x - CX) <= A + R + H + m && Math.abs(y - CY) <= R + H + m;
+    const zs = (x, y) => { if (inBox(x, y, 6)) { const q = loc(x, y); if (q.t >= -H - 14 && q.t <= H + 5) return q.t <= -H ? 0 : (Math.min(q.t, H) + H) * tn(q.th); }
+      if (x >= RX0 - 1 && x <= RX0 + 22 && Math.abs(y - RY) < RW + 2) return .3 * (1 - Math.max(0, (x - RX0) / 20));      /* (the loop's deck is 30 cm up: the road eases down off it) */
+      return null; };
+    window.TSRZ = zs;
+    const gap = q => q.front && Math.abs(q.u + (CX - GX)) < 45;      /* the gate in the wall */
+    const solid = (x, y) => { if (!inBox(x, y, 8)) return false; const q = loc(x, y); if (q.t < H + .15 || q.t > H + 4) return false; return !gap(q); };
+    const inTrack = (x, y) => inBox(x, y, 2) && loc(x, y).t < H + 1 && loc(x, y).t > -H - 14;
+    /* ── the centre line ── */
+    const C = [], add = (x, y, nx, ny, p) => C.push({ x, y, nx, ny, th: p < 0 ? 0 : bankA(p), u: x - CX, v: y - CY, turn: p >= 0 });
+    const NS = 40, NT = 36;
+    for (let i = 0; i <= NS; i++) add(CX - A + 2 * A * i / NS, CY + R, 0, 1, -1);
+    for (let k = 1; k <= NT; k++) { const psi = PI / 2 - PI * k / NT; add(CX + A + R * Math.cos(psi), CY + R * Math.sin(psi), Math.cos(psi), Math.sin(psi), k / NT); }
+    for (let i = 1; i <= NS; i++) add(CX + A - 2 * A * i / NS, CY - R, 0, -1, -1);
+    for (let k = 1; k < NT; k++) { const psi = PI / 2 - PI * k / NT; add(CX - A - R * Math.cos(psi), CY - R * Math.sin(psi), -Math.cos(psi), -Math.sin(psi), k / NT); }
+    C.push(Object.assign({}, C[0]));
+    const N = C.length - 1, P2 = (c, t) => [c.x + c.nx * t, c.y + c.ny * t], zT = (c, t) => t <= -H ? 0 : (Math.min(t, H) + H) * tn(c.th);
+    const asph = '#303338', apron = '#4a4d54', conc = '#c9ccd2', concD = '#a4a7ae', white = '#f2f2ee';
+    const pl = (cx, cy, r, fn) => { const O = new Obj(); fn(O); PLACES.push({ O, x: cx, y: cy, r, ts: 1 }); };
+    /* the track: three segments to a place */
+    for (let i0 = 0; i0 < N; i0 += 3) { const i1 = Math.min(N, i0 + 3), m = C[Math.floor((i0 + i1) / 2)], ox = m.x, oy = m.y;
+      let rr = 20; for (let i = i0; i <= i1; i++) rr = Math.max(rr, Math.hypot(C[i].x - ox, C[i].y - oy) + H + 14);
+      pl(ox, oy, rr, O => { const L = (p, z) => [p[0] - ox, p[1] - oy, z];
+        for (let i = i0; i < i1; i++) { const a = C[i], b = C[i + 1], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, ql = loc(mx, my);
+          const Q = (t0, t1, col, dz, o) => O.face([L(P2(a, t0), zT(a, t0) + dz), L(P2(b, t0), zT(b, t0) + dz), L(P2(b, t1), zT(b, t1) + dz), L(P2(a, t1), zT(a, t1) + dz)], col, Object.assign({ bias: .1 }, o || {}));
+          const q1 = (t0, t1, s0, s1, col, dz, o) => { const pa = (s, t) => { const c = { x: a.x + (b.x - a.x) * s, y: a.y + (b.y - a.y) * s, nx: a.nx + (b.nx - a.nx) * s, ny: a.ny + (b.ny - a.ny) * s, th: a.th + (b.th - a.th) * s }; return L(P2(c, t), zT(c, t) + dz); }; O.face([pa(s0, t0), pa(s1, t0), pa(s1, t1), pa(s0, t1)], col, Object.assign({ bias: .2 }, o || {})); };
+          Q(-H - 12, -H, apron, .03, { bias: .05 }); Q(-H, H, asph, .04, { bias: .1 });
+          Q(-H + .3, -H + .65, white, .05, { bias: .2 }); Q(H - .65, H - .3, white, .05, { bias: .2 });
+          Q(-H - 1.4, -H, i % 2 ? '#d83a2e' : white, .05, { bias: .2 });
+          [-10, -5, 0, 5, 10].forEach(t => { q1(t - .12, t + .12, .08, .4, white, .05); q1(t - .12, t + .12, .58, .9, white, .05); });
+          if (!gap(ql)) { const W0 = zT(a, H), W1 = zT(b, H);
+            O.face([L(P2(a, H), W0 + .05), L(P2(b, H), W1 + .05), L(P2(b, H), W1 + WALLH), L(P2(a, H), W0 + WALLH)], conc, { bias: .1 });
+            O.face([L(P2(a, H), W0 + WALLH), L(P2(b, H), W1 + WALLH), L(P2(b, H + .5), W1 + WALLH), L(P2(a, H + .5), W0 + WALLH)], concD, { bias: .1 });
+            O.face([L(P2(a, H), W0 + .45), L(P2(b, H), W1 + .45), L(P2(b, H), W1 + .8), L(P2(a, H), W0 + .8)], i % 4 < 2 ? '#d83a2e' : white, { bias: .2 });
+          } else Q(H, H + 20, asph, .04, { bias: .1 }); } }); }
+    /* the start/finish line, the gantry and the mile boards */
+    pl(CX, FY, 60, O => { for (let r = 0; r < 2; r++) for (let k = 0; k < 10; k++) O.face([[r * 2 - 2, -H + k * 3, .06], [r * 2, -H + k * 3, .06], [r * 2, -H + k * 3 + 3, .06], [r * 2 - 2, -H + k * 3 + 3, .06]].map(p => [p[0], p[1] + 0, p[2]]), (r + k) % 2 ? '#101012' : white, { bias: .3 });
+      [-1, 1].forEach(sg => O.box(-.7, .7, sg * (H + 3) - .5, sg * (H + 3) + .5, 0, 9, '#575b63')); O.box(-.8, .8, -H - 3.5, H + 3.5, 8.2, 10.2, '#1d2a3a');
+      O.text(.82, 0, 9.0, 'TOP SPEED RING · 5 MILES', { size: .6, col: '#ffffff', face: 'x', n: [1, 0], bg: '#8a1e1e' }); O.text(-.82, 0, 9.0, 'START · FINISH · NO LIMIT', { size: .6, col: '#ffffff', face: 'x', n: [-1, 0], bg: '#8a1e1e' }); });
+    { let cum = 0, nxt = 804.67, k = 1; for (let i = 0; i < N; i++) { const a = C[i], b = C[i + 1]; cum += Math.hypot(b.x - a.x, b.y - a.y);
+        if (cum >= nxt) { const t = a.turn ? null : true; if (t) { const mi = (k * .5).toFixed(1), sg = a.ny, ox = a.x, oy = a.y + sg * (H + .02); pl(ox, oy, 20, O => O.text(0, -sg * .06, 0.5, 'MILE ' + mi, { size: .5, col: '#ffffff', face: 'y', n: [0, -sg], bg: '#1d3a52' })); } k++; nxt = k * 804.67; } } }
+    /* SPEEDWAY PKWY: from the loop's east edge to the gate */
+    for (let x = RX0; x < RX1; x += 120) { const x1 = Math.min(RX1, x + 120), mx = (x + x1) / 2;
+      pl(mx, RY, 75, O => { const L = (px, py, z) => [px - mx, py - RY, z], zr = px => px < RX0 + 22 ? .3 * (1 - Math.max(0, (px - RX0) / 20)) + .04 : .04;
+        O.face([L(x, RY - RW, zr(x)), L(x1, RY - RW, zr(x1)), L(x1, RY + RW, zr(x1)), L(x, RY + RW, zr(x))], asph, { bias: .1 });
+        for (let k = 0; k < 4; k++) { const d0 = x + k * 30, d1 = d0 + 15; if (d1 <= x1) O.face([L(d0, RY - .12, zr(d0) + .01), L(d1, RY - .12, zr(d1) + .01), L(d1, RY + .12, zr(d1) + .01), L(d0, RY + .12, zr(d0) + .01)], '#e8c030', { bias: .2 }); }
+        [-1, 1].forEach(sg => O.face([L(x, RY + sg * (RW - .3), zr(x) + .01), L(x1, RY + sg * (RW - .3), zr(x1) + .01), L(x1, RY + sg * (RW - .6), zr(x1) + .01), L(x, RY + sg * (RW - .6), zr(x) + .01)], white, { bias: .2 }));
+        for (let lx = x + 20; lx < x1; lx += 90) { O.cyl(lx - mx, RW + 2, .12, 0, 8, '#9a9ea6', { n: 6 }); O.box(lx - mx - 1, lx - mx + 1, RW + 1.7, RW + 2.3, 8, 8.25, '#2a2c30'); O.glowDot(lx - mx, RW + 2, 8.2, .5, '#fff2d0'); } }); }
+    pl(4880, RY - 14, 30, O => { [-1, 1].forEach(sg => O.box(-6 - .3 + sg * 5.6, -6 + .3 + sg * 5.6, -.3, .3, 0, 6, '#575b63')); O.box(-12, 0, -.4, .4, 4.4, 6.6, '#0e5a2a');
+      O.text(.05, 0, 5.7, 'TOP SPEED RING', { size: 1.0, col: '#ffffff', face: 'x', n: [1, 0], bg: '#0e5a2a' }); O.text(-12.05, 0, 5.7, 'TOP SPEED RING', { size: 1.0, col: '#ffffff', face: 'x', n: [-1, 0], bg: '#0e5a2a' }); O.text(.05, 0, 4.9, '5 MILES · NO SPEED LIMIT', { size: .5, col: '#ffe070', face: 'x', n: [1, 0], bg: '#0e5a2a' }); });
+    /* hooks: the bank carries the car, the wall slides her */
+    const _oz = window.OLZ; window.OLZ = function (x, y, c) { const q = zs(x, y); if (q != null) return q; return _oz ? _oz.apply(this, arguments) : null; };
+    const _ow = window.OLWALK; window.OLWALK = function (x, y, wz) { const q = zs(x, y); if (q != null) { const r = q + .14; if (Math.abs(r - wz) <= 1.6 || (r < 1.6 && wz < 1.8)) return r; } return _ow ? _ow.apply(this, arguments) : 0; };
+    const _ba = blockedAt; blockedAt = function (x, y) { const r = _ba.apply(this, arguments); if (r) return r; return solid(x, y) ? '🚧 Wall — the gate is on the front straight.' : null; };
+    const _eb = window.EHB; window.EHB = (x, y, wz) => solid(x, y) || (_eb ? _eb(x, y, wz) : false);
+    { const _lim = limitAt; limitAt = (x, y, h) => { if (inTrack(x, y)) return 450; if (Math.abs(y - RY) < RW + 3 && x > RX0 && x < RX1) return 60; return _lim(x, y, h); }; }
+    const wr = a => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };
+    const _sw = window.SPEEDWALL; window.SPEEDWALL = (S, px, py, dt) => { if (!solid(S.x, S.y)) return _sw ? _sw(S, px, py, dt) : false; dt = Math.min(.1, dt || .03); const q = loc(S.x, S.y), nx = q.nx, ny = q.ny;
+      const hx = Math.cos(S.h), hy = Math.sin(S.h), vx = hx * S.v, vy = hy * S.v, vn = vx * nx + vy * ny, tx = -ny, ty = nx, vt = vx * tx + vy * ty, fw = S.v >= 0 ? 1 : -1;
+      const dx = S.x - px, dy = S.y - py, dn = dx * nx + dy * ny; let X = S.x - dn * nx, Y = S.y - dn * ny; if (solid(X, Y)) { X -= nx * .35; Y -= ny * .35; if (solid(X, Y)) { X = px; Y = py; } } S.x = X; S.y = Y;
+      const tg = Math.atan2(vt >= 0 ? ty : -ty, vt >= 0 ? tx : -tx) + (fw > 0 ? 0 : PI), d = wr(tg - S.h);
+      if (vn > .3) { if (vn > 4 && (S.tSim - (S.wallHitT || -9)) > .35) { S.wallHitT = S.tSim; const big = vn > 12; S.yawV = (Math.sign(d) || 1) * Math.min(3.6, vn * .12 + Math.abs(d) * .7) * (big ? 1.35 : 1); S.slideT = Math.max(S.slideT || 0, .9 + Math.min(2.4, vn / 7));
+          if (S.sus) { S.sus.vr += Math.sign(d || 1) * Math.min(.5, vn * .04); S.sus.vp += Math.min(.8, vn * .06); S.sus.vh -= Math.min(.3, vn * .03); } try { SNDX.thump(Math.min(2, .5 + vn / 6)); } catch (e) { }
+          if (typeof say === 'function' && (S.tSim - (S.wallSay || -9)) > 3) { S.wallSay = S.tSim; say('💥 Wall! ' + Math.round(vn * (typeof MPH !== 'undefined' ? MPH : 2.237)) + ' mph' + (big ? ' — she is spinning!' : ' — scraping along it.')); } }
+        S.v = fw * Math.hypot(vt, vn * .1) * (1 - Math.min(.5, vn * .02)); }
+      S.h += d * Math.min(1, dt * (S.yawV ? 2 : 7)); S.v *= Math.max(0, 1 - dt * .7); S.slideT = Math.max(S.slideT || 0, .35); return true; };
+    try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['🏁 Top Speed Ring · 5 mile oval (off the Outer Loop, east)', GX, RY], ['🛣 Speedway Pkwy · Outer Loop east', RX0 + 30, RY], ['🏁 Top Speed Ring · start/finish', CX, FY]); } catch (e) { }
+    /* the speed trap: every pass of the line at the middle of a straight is timed, and the best kept */
+    const TR = { pu: null, pv: null, best: 0, peak: 0 };
+    setInterval(() => { try { if (!(typeof driving !== 'undefined' && driving) || WALK.on) { TR.pu = null; return; } const x = DRV.x, y = DRV.y; if (!inTrack(x, y)) { TR.pu = null; TR.peak = 0; return; }
+        const mph = Math.abs(DRV.v) * (typeof MPH !== 'undefined' ? MPH : 2.237); TR.peak = Math.max(TR.peak, mph); const q = loc(x, y);
+        if (Math.abs(q.u) < A && q.t < H) { if (TR.pu != null && TR.pu * q.u <= 0 && TR.pv === q.front) { if (mph > 40 && typeof say === 'function') { const b = mph > TR.best; if (b) TR.best = mph; say('📡 Speed trap · ' + Math.round(mph) + ' mph' + (b ? ' · new best!' : ' · best ' + Math.round(TR.best) + ' mph')); } } TR.pu = q.u; TR.pv = q.front; } else { TR.pu = null; } } catch (e) { } }, 60);
+    window.TOPSPEED = { cx: CX, cy: CY, gate: [GX, RY], len: 2 * (2 * A) + 2 * PI * R };
+    try { G3.pv = (G3.pv || 0) + 1; } catch (e) { }
+  } catch (e) { try { console.error('[top speed ring]', e); } catch (_) { } }
+})();
+
+/* ── HERON SPEEDWAY RACERS: AI drivers in your own RMW designs (nothing else) round the banked oval. They take a racing line, brake for the turns, pass each other and go round you. Worked out on your machine only: your friends see their own. ── */
+(function () {
+  'use strict';
+  try {
+    if (typeof CARS === 'undefined' || typeof makeCar !== 'function' || typeof rmVeh !== 'function' || !window.SPEEDWAY) return;
+    const CX = 1760, CY = 1060, A = 180, R = 165, H = 20, PI = Math.PI, L2 = 2 * A, LT = PI * R, LTOT = 2 * L2 + 2 * LT, NR = 6, GAP = 45;
+    const wrap = s => ((s % LTOT) + LTOT) % LTOT;
+    /* the track as the racers see it: s along the centre line, t out from it (+ toward the wall) */
+    const pos = (s, t) => { s = wrap(s);
+      if (s < L2) return { x: CX - A + s, y: CY + R + t, h: 0, k: 1 };
+      if (s < L2 + LT) { const ph = (s - L2) / R, ps = PI / 2 - ph, r = R + t; return { x: CX + A + r * Math.cos(ps), y: CY + r * Math.sin(ps), h: Math.atan2(-Math.cos(ps), Math.sin(ps)), k: R / r }; }
+      if (s < 2 * L2 + LT) { const q = s - L2 - LT; return { x: CX + A - q, y: CY - R - t, h: PI, k: 1 }; }
+      const ph = (s - 2 * L2 - LT) / R, ps = PI / 2 - ph, r = R + t; return { x: CX - A - r * Math.cos(ps), y: CY - r * Math.sin(ps), h: Math.atan2(Math.cos(ps), -Math.sin(ps)), k: R / r }; };
+    const sOf = (x, y) => { const u = x - CX, v = y - CY;
+      if (Math.abs(u) <= A) return v >= 0 ? { s: u + A, t: v - R } : { s: L2 + LT + (A - u), t: -v - R };
+      const sx = u > 0 ? 1 : -1, du = u - sx * A, r = Math.hypot(du, v), ps = Math.atan2(v * sx, du * sx), ph = PI / 2 - ps;
+      return sx > 0 ? { s: L2 + ph * R, t: r - R } : { s: 2 * L2 + LT + ph * R, t: r - R }; };
+    const turnAhead = s => { s = wrap(s); const T = [L2, 2 * L2 + LT], inT = [[L2, L2 + LT], [2 * L2 + LT, LTOT]]; for (const [a, b] of inT) if (s >= a && s < b) return 0; let d = 1e9; for (const a of T) d = Math.min(d, wrap(a - s)); return d; };
+    const rl = () => { try { return ((typeof RM !== 'undefined' && RM.models) || []).filter(m => m && m.D && m.D.id).map(m => m.D); } catch (e) { return []; } };
+    const racers = []; let spawned = false, away = 0, tPrev = performance.now(), lap0 = 0;
+    const kindOf = D => { const k = 'rm' + D.id; if (!VEH[k]) { try { rmType(D); } catch (e) { } let cache = null; VEH[k] = () => cache || (cache = rmVeh(D)); } return k; };
+    const spawn = () => { let ds = rl(); if (!ds.length && typeof RMDEMO !== 'undefined') ds = [RMDEMO]; if (!ds.length) return false;
+      const dummy = makePath([[CX, CY + R], [CX + 10, CY + R]], false), base = [-9, 9, -3, 3, -12, 12, 0];
+      for (let i = 0; i < NR; i++) { const D = ds[i % ds.length], k = kindOf(D), c = makeCar(k, D.col || '#cc2222', dummy, 0, 1, 0); c.ghost = 1; c.race = 1; c.shm = 1; c.vf = 1; c.rmName = D.name;
+        Object.assign(c, { rs: 120 - i * 17, rt: [-8, 8, -3, 3, -12, 12][i % 6], rtT: 0, rb: [-8, 8, -3, 3, -12, 12][i % 6], rv: 28, rvc: 40 + (i * 7 % 6), rvm: 58 + (i * 5 % 8), lapN: 0, lapS: 120 - i * 17 }); c.v = 28; CARS.push(c); racers.push(c); place(c); } spawned = true; return true; };
+    const place = c => { const af = c.af != null ? c.af : c.fo * .62, ar = c.ar != null ? c.ar : -c.ro * .62, P = pos(c.rs, c.rt), F = pos(c.rs + af * P.k, c.rt), B = pos(c.rs + ar * P.k, c.rt), h = Math.atan2(F.y - B.y, F.x - B.x); c.h = h; c.x = B.x - Math.cos(h) * ar; c.y = B.y - Math.sin(h) * ar; c.s = 0; };
+    const clear = () => { racers.forEach(c => { const i = CARS.indexOf(c); if (i >= 0) CARS.splice(i, 1); }); racers.length = 0; spawned = false; };
+    const frame = () => { try {
+        const now = performance.now(), dt = Math.min(.05, (now - tPrev) / 1000); tPrev = now; if (!dt || window.jlaPaused) return;
+        const E = WALK.on && !WALK.inBus ? WALK : DRV, d = Math.hypot(E.x - CX, E.y - CY);
+        if (d > 3000) { if (spawned && (away += dt) > 20) clear(); return; } away = 0;
+        if (!spawned) { if (d > 1100 || !spawn()) return; }
+        const me = (typeof driving !== 'undefined' && driving && !WALK.on) ? sOf(DRV.x, DRV.y) : null, meOn = me && Math.abs(me.t) < H + 4 && Math.abs(DRV.y - CY) < R + H + 6 && Math.abs(DRV.x - CX) < A + R + H + 6;
+        racers.forEach(c => {
+          /* what is ahead: another racer or you, in about this lane */
+          let gap = 1e9, ahead = null; const look = (s2, t2, v2, len2) => { const ds = wrap(s2 - c.rs); if (ds > 0 && ds < 120 && Math.abs(t2 - c.rt) < 3.4) { const g = ds - (c.fo + len2 * .5); if (g < gap) { gap = g; ahead = { v: v2 }; } } };
+          racers.forEach(o => { if (o !== c) look(o.rs, o.rt, o.v, o.len || 4.6); }); if (meOn) look(me.s, me.t, Math.abs(DRV.v), BUS.L || 4.6);
+          /* the line: base lane, or out/in round the car ahead if the side is free */
+          const free = t2 => { for (const o of racers) if (o !== c) { const ds = Math.abs(((o.rs - c.rs + LTOT / 2) % LTOT + LTOT) % LTOT - LTOT / 2); if (ds < 28 && Math.abs(o.rt - t2) < 3.6) return false; } if (meOn) { const ds = Math.abs(((me.s - c.rs + LTOT / 2) % LTOT + LTOT) % LTOT - LTOT / 2); if (ds < 28 && Math.abs(me.t - t2) < 3.6) return false; } return true; };
+          if (ahead && gap < 40 + c.rv * .5) { if (!c.pass || now > c.passT) { const o1 = Math.max(-H + 3, Math.min(H - 3, c.rt + 5.5)), o2 = Math.max(-H + 3, Math.min(H - 3, c.rt - 5.5)), first = c.rt > 0 ? o2 : o1, second = c.rt > 0 ? o1 : o2; c.pass = 1; c.passT = now + 4000; c.rtT = free(first) ? first : free(second) ? second : c.rt; } } else if (c.pass && now > c.passT) { c.pass = 0; c.rtT = c.rb; }
+          const dtT = c.rtT - c.rt; c.rt += Math.max(-2.6 * dt, Math.min(2.6 * dt, dtT));
+          /* the speed: flat out on the straights, down for the turns (braking early enough), and held off the car in front */
+          const dT = turnAhead(c.rs), inTurn = dT === 0, vt = inTurn ? c.rvc : Math.min(c.rvm, Math.sqrt(c.rvc * c.rvc + 2 * 13 * Math.max(0, dT - 8)));
+          let want = vt; if (ahead && gap < 40 + c.rv * .5) want = Math.min(want, ahead.v + Math.max(-12, (gap - 8) * .6));
+          if (c.rv < want) c.rv = Math.min(want, c.rv + 9.5 * dt); else c.rv = Math.max(want, c.rv - 15 * dt);
+          const P = pos(c.rs, c.rt); c.rs = wrap(c.rs + c.rv * P.k * dt); c.v = c.rv; c.brk = c.rv > want + .5;
+          const q = c.rs - c.lapS; if (q < -LTOT / 2) { c.lapN++; c.lapS = c.rs; if (c.lapN > lap0 && Math.hypot(E.x - CX, E.y - CY) < 700) { lap0 = c.lapN; try { say('🏁 ' + (c.rmName || 'A racer') + ' leads lap ' + (c.lapN + 1)); } catch (e) { } } } else if (q > 20) c.lapS = c.rs;
+          const af = c.af != null ? c.af : c.fo * .62, ar = c.ar != null ? c.ar : -c.ro * .62, F = pos(c.rs + af * P.k, c.rt), B = pos(c.rs + ar * P.k, c.rt), h = Math.atan2(F.y - B.y, F.x - B.x); c.h = h; c.x = B.x - Math.cos(h) * ar; c.y = B.y - Math.sin(h) * ar; c.len = c.len || (c.fo + c.ro); });
+      } catch (e) { } };
+    const prev = window.JLA_FX; window.JLA_FX = function (E) { frame(); return prev ? prev.apply(this, arguments) : undefined; };
+    window.HERONRACERS = { cars: racers, clear };
+  } catch (e) { try { console.error('[racers]', e); } catch (_) { } }
 })();
 
 /*FARMEND*/
