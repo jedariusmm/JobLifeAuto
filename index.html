@@ -19169,7 +19169,7 @@ const FB = (() => {
   function things(out) { const [ex, ey] = PPL.eye; if (Math.hypot(ex - SX, ey - SY) > 520) return; const d0 = Math.hypot(ex - SX, ey - SY);
     P.forEach(p => { const x = SX + p.u, y = SY + p.v, d = Math.hypot(x - ex, y - ey), m = fbModel(p.team, p.pose, p.pose === 'walk' || p.pose === 'carry' ? Math.floor(p.ph) % 8 : 0, d < 45); if (m) out.push([m, x, y, p.f, 0]); });
     if (ball.mode !== 'held') out.push([BALL, SX + ball.u, SY + ball.v, ball.f || 0, ball.z]); out.push([board(), SX + 76, SY, -K / 2, 9]);
-    if (d0 < 200) for (let i = 0, nn = 0; i < seats.length && nn < 140; i++) { const q = seats[i], d = Math.hypot(q[0] - ex, q[1] - ey); if (d > 100) continue; nn++; out.push([pplModel(q[4], G.cheer > 0 && i % 2 ? 'hail' : 'sit', 0, d < 55 ? '' : 'L'), q[0], q[1], q[3], q[2] - .1]); } }
+    if (d0 < 200) for (let i = 0, nn = 0, cap = window.RACEON ? 520 : 140, rg = window.RACEON ? 170 : 100; i < seats.length && nn < cap; i++) { const q = seats[i], d = Math.hypot(q[0] - ex, q[1] - ey); if (d > rg) continue; nn++; out.push([pplModel(q[4], G.cheer > 0 && i % 2 ? 'hail' : 'sit', 0, d < 55 ? '' : 'L'), q[0], q[1], q[3], q[2] - .1]); } }
   const pt0 = pplThings; pplThings = function () { const out = pt0(); try { things(out); } catch (e) { } return out; };
   let last = performance.now(); setInterval(() => { const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now; if (document.hidden || !PPL.eye || Math.hypot(PPL.eye[0] - SX, PPL.eye[1] - SY) > 900) return; try { step(dt); if (FBM.size < POSES.length * 6) { const now2 = performance.now(); if (now2 - FBB.t > 12) { FBB.t = now2; FBB.n = 0; } } } catch (e) { console.error('stadium', e); } }, 50);
   formation(); return { G, P, ball, step, seats, T };
@@ -39072,12 +39072,12 @@ window.OL = { on: false, pz: -1 };
       S.v *= Math.max(0, 1 - dt * .7); S.slideT = Math.max(S.slideT || 0, .35);        /* rubbing the concrete: speed bleeds off, smoke and rubber */
       return true; };
     /* the stadium's own boxes (stands, wall, tower) used to be generic solids that stopped the car dead; the wall now slides and spins her instead (SPEEDWALL), so they drop out of the building hit-test */
-    try { const hs0 = hitSet; hitSet = function (S) { const h = hs0(S); return h.length ? h.filter(p => !p.rt && !p.ts) : h; }; } catch (e) { }
+    try { const hs0 = hitSet; hitSet = function (S) { const h = hs0(S); return h.length ? h.filter(p => p.rt !== 1 && !p.ts) : h; }; } catch (e) { }
     /* ── the switch: inside the wall only the speedway is drawn ── */
-    window.RACEON = false; window.RTIN = M => { try { const o = M([0, 0, 0]); return inRegion(o[0], o[1]); } catch (e) { return true; } };
+    window.RACEON = false; window.RTIN = M => { try { const o = M([0, 0, 0]); return inRegion(o[0], o[1]) || !!(window.STADRG && window.STADRG(o[0], o[1])); } catch (e) { return true; } };
     const RT = { lastIn: false, lap: null, n: 0, best: 1e9, pu: null };
-    setInterval(() => { try { const on = (typeof driving !== 'undefined' && driving) || WALK.on, p = on ? (WALK.on && !WALK.inBus ? [WALK.x, WALK.y] : [DRV.x, DRV.y]) : null, inn = !!p && inWall(p[0], p[1]);
-        if (inn !== !!window.RACEON) { window.RACEON = inn; try { G3.chDirty = 1; G3.pv = (G3.pv || 0); } catch (e) { } if (typeof say === 'function') say(inn ? '🏁 Heron Speedway — you are inside: just the track now.' : '🏙 Back in town.'); }
+    setInterval(() => { try { const on = (typeof driving !== 'undefined' && driving) || WALK.on, p = on ? (WALK.on && !WALK.inBus ? [WALK.x, WALK.y] : [DRV.x, DRV.y]) : null, inn = !!p && (inWall(p[0], p[1]) || (window.STADIN && window.STADIN(p[0], p[1])));
+        if (inn !== !!window.RACEON) { window.RACEON = inn; try { G3.chDirty = 1; G3.pv = (G3.pv || 0); } catch (e) { } if (typeof say === 'function') say(inn ? (p && window.STADIN && window.STADIN(p[0], p[1]) ? '🏈 Westland Stadium — you are inside: just the stadium now.' : '🏁 Heron Speedway — you are inside: just the track now.') : '🏙 Back in town.'); }
         /* the lap timer: driving +x over the line on the front straight */
         if (driving && !WALK.on) { const u = DRV.x - CX, onT = Math.abs(DRV.y - FY) < H && Math.abs(u) < 60; if (onT) { if (RT.pu != null && RT.pu < 0 && u >= 0 && Math.cos(DRV.h) > 0) { const now = performance.now(); if (RT.lap != null) { const lt = (now - RT.lap) / 1000; if (lt > 20) { RT.n++; const best = lt < RT.best; if (best) RT.best = lt; const f = s => Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60).toFixed(2); if (typeof say === 'function') say('🏁 Lap ' + RT.n + ' · ' + f(lt) + (best ? ' · best lap!' : ' · best ' + f(RT.best))); } } RT.lap = now; } RT.pu = u; } else RT.pu = null; } else RT.pu = null;
       } catch (e) { } }, 150);
@@ -39302,6 +39302,20 @@ window.OL = { on: false, pz: -1 };
     const prev = window.JLA_FX; window.JLA_FX = function (E) { frame(); return prev ? prev.apply(this, arguments) : undefined; };
     window.HERONRACERS = { cars: racers, clear };
   } catch (e) { try { console.error('[racers]', e); } catch (_) { } }
+})();
+
+/* ── WESTLAND STADIUM, TIGHT MODE: step inside the bowl and, like the speedway, only the stadium is drawn (the town beyond is switched off) until you walk out. ── */
+(function () {
+  'use strict';
+  try {
+    if (typeof PLACES === 'undefined') return;
+    const SX = -560, SY = -860, IX = 108, IY = 84;
+    let n = 0; PLACES.forEach(p => { if (p && !p.rt && !p.ts && isFinite(p.x) && Math.hypot((p.x - SX) / 136, (p.y - SY) / 100) < 1.12) { p.rt = 2; n++; } });
+    window.STADIN = (x, y) => Math.hypot((x - SX) / 136, (y - SY) / 100) < 1.07;      /* (inside the oval shell, gates and all) */
+    window.STADRG = (x, y) => Math.hypot((x - SX) / 136, (y - SY) / 100) < 1.35;
+    window.STADTAG = n;
+    try { G3.pv = (G3.pv || 0) + 1; } catch (e) { }
+  } catch (e) { try { console.error('[stadium tight]', e); } catch (_) { } }
 })();
 
 /*FARMEND*/
