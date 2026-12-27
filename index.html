@@ -33580,6 +33580,7 @@ window.JD_INTRO_B64 = window.__BIG[1];
 /* FM 103.9 JD SPEAKS — JD's tracks (loudness-matched mono AAC 32k, base64), in play order */
 window.JD_TRACKS = [
 { n: 'Fresh Start', b: window.__BIG[17] },
+{ n: 'Game Day', b: window.__BIG[16] },
 { n: '103.9 (JD Speaks) — JD', b: window.__BIG[2] },{ n: 'Track 2', b: window.__BIG[3] },
 { n: 'JD & Nia — the talk', b: window.__BIG[4] },
 { n: 'Track 3', b: window.__BIG[5] },
@@ -33592,8 +33593,7 @@ window.JD_TRACKS = [
 { n: 'ES Bongololo — Kouba', b: window.__BIG[12] },
 { n: 'ES Inawe — ProdByCamz', b: window.__BIG[13] },
 { n: 'ES Thula Thula (Instrumental) — Tusabe', b: window.__BIG[14] },
-{ n: 'ES Loosen — Aanysa', b: window.__BIG[15] },
-{ n: 'Game Day', b: window.__BIG[16] }];
+{ n: 'ES Loosen — Aanysa', b: window.__BIG[15] }];
 
 /* ── FM 103.9 · JD SPEAKS ──
    A hip-hop station that plays a beat, loops your own beat file if you load one (🎵), and drops in your recorded voice (🎙): record in the radio panel, your clips are kept in this browser
@@ -37926,6 +37926,8 @@ window.OL = { on: false, pz: -1 };
   const hits = p => { if (!p.O || p.ol || p.x > -290 || (p.z || 0) > 6) return false; const r = p.r || 0; if (r < 6 || r > 60) return false; const q = qry(p.x, p.y, HW + 4 + r * .6); return !!q; };
   for (let i = PLACES.length - 1; i >= 0; i--) if (hits(PLACES[i])) PLACES.splice(i, 1);
   { const _push = PLACES.push; PLACES.push = function (...a) { return _push.apply(this, a.filter(p => !hits(p))); }; }
+  /* the Top Speed Ring's parkway joins the loop at ground level on its east side: no parapet, wall or curb along the edge where it comes in (about 120 m of it) */
+  try { const ji = near(4790, -35), js = A[ji].nx > 0 ? 1 : -1; for (let k = -3; k <= 3; k++) { const a = A[(ji + k + N) % N]; (a.gap = a.gap || {})[js] = true; } window.OLTSGAP = { i: ji, sd: js }; } catch (e) { }
   /* the structure: 40 m at a time */
   const stone = '#9a968c', conc = '#c8c4bc', concD = '#8d8a82', asph = '#3e3e43', wh = '#f2f2ee', ye = '#f2c230';
   for (let i0 = 0; i0 < N; i0 += 2) { const a1 = A[(i0 + 1) % N], ox = a1.x, oy = a1.y, O = new Obj();
