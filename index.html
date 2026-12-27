@@ -2852,7 +2852,12 @@ function rmBody(D, show) { const H = rmSh(D); D = Object.assign({}, D, { col: rm
     if (H.grille !== 'none') { const n = 4, h0 = .14, dh = (gz - .02 - h0) / n, yA = W / 2 - gw * .85, yB = W / 2 + gw * .85; for (let i = 0; i < n; i++) { const hm = h0 + dh * (i + .5), x = endX(hm, W / 2, true) + .015, z = zb + hm;   // the grille shutters: open slats (edge-on) at low speed, shut flat across the grille at speed
       mv([[x - .07, yA, z], [x - .07, yB, z], [x, yB, z], [x, yA, z]], [[x, yA, z - dh / 2], [x, yB, z - dh / 2], [x, yB, z + dh / 2], [x, yA, z + dh / 2]], '#2a2c30'); } } }
   if (H.wing === 'ducktail') { B.face([[xT - .02, .25, zb + deck + .09], [xT - .02, W - .25, zb + deck + .09], [xT + .38, W - .25, zb + deck + .005], [xT + .38, .25, zb + deck + .005]], D.col, { bias: .6 }); B.face([[xT - .02, .25, zb + deck - .02], [xT - .02, W - .25, zb + deck - .02], [xT - .02, W - .25, zb + deck + .09], [xT - .02, .25, zb + deck + .09]], D.col, { n: [-1, 0], bias: .6 }); }
-  if (H.under !== 'none') { const f = sbLamp(B, 'head', [[.35, -.14, .03], [len - .35, -.14, .03], [len - .35, W + .14, .03], [.35, W + .14, .03]], null, LAMP['ug' + H.under][0]); f.lamp = 'ug' + H.under; }   // the underglow, lit with the headlamps
+  if (H.under !== 'none') {   /* the underglow: LED strips under the sills throw a soft pool of light on the road that is brightest at the car's edge and fades out in four bands, the corners rounded — and by day there is next to nothing to see */
+    const cx0 = len / 2, cy0 = W / 2, hx0 = (len - .8) / 2, hy0 = (W + .1) / 2;
+    const ds = [-.35, .12, .55, 1.0, 1.6], al = [.6, .36, .19, .07];
+    const loop = d => { const hx = hx0 + d, hy = hy0 + d, rc = Math.max(.25, Math.min(hx, hy) * .5), P = [], seg = 6; for (let q = 0; q < 4; q++) { const ccx = [hx - rc, -(hx - rc), -(hx - rc), hx - rc][q], ccy = [hy - rc, hy - rc, -(hy - rc), -(hy - rc)][q]; for (let k = 0; k <= seg; k++) { const a = (q * 90 + k * 90 / seg) * Math.PI / 180; P.push([cx0 + ccx + Math.cos(a) * rc, cy0 + ccy + Math.sin(a) * rc]); } } return P; };
+    const L0 = ds.map(loop), ug = 'ug' + H.under;
+    for (let b = 0; b < 4; b++) { const A0 = L0[b], B0 = L0[b + 1]; for (let k = 0; k < A0.length; k++) { const k2 = (k + 1) % A0.length, f = sbLamp(B, 'head', [[A0[k][0], A0[k][1], .03], [A0[k2][0], A0[k2][1], .03], [B0[k2][0], B0[k2][1], .03], [B0[k][0], B0[k][1], .03]], null, LAMP[ug][0]); f.lamp = ug; f.a = al[b]; f.bias = .5 + b * .05; } } }
   /* the extras outside: the mirrors, the kit, the bonnet, the exhaust, the brakes, the gear, the bed, the truck's body, the roadster's top, the graphics */
   const hAtF = x => { let lo = 0, hi = top; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (xf(m) + hx >= x) lo = m; else hi = m; } return lo; }, hAtR = x => { let lo = 0, hi = top; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (xr(m) + hx <= x) lo = m; else hi = m; } return lo; };
   const oyAt = z => ringAt(Math.max(0, Math.min(top - .01, z))).oy, trk = H.track + (H.kit === 'wide' ? .05 : 0), AX = [xFa, xRa], xNose = endX(Math.max(.05, nose - .05), W / 2, true);
@@ -6705,6 +6710,9 @@ function driveStep(dt) { const S = DRV, K = TRAIN.player || PILOT.on ? {} : S.ke
   S.accB = 0; if (S.auto) { const o = rmAutoStep(S, dt, thr); thr = o.thr; if (o.brk) brk = 1; } else if (S.acc) { const A = rmAhead(S); let vt = S.acc; if (A) vt = Math.min(vt, A.v + (A.d - (6 + S.v * 1.4)) * .35); if (S.v < vt - .3) thr = 1; if (S.v > vt + .4) S.accB = Math.min(4, (S.v - vt) * 1.2); }   // its speed, down for the car ahead
   if (rmHas('aeb') && S.v > 3 && S.gear === 'D') { const A = rmAhead(S); if (A && A.v < S.v - 1 && A.d < (S.v - A.v) * 1.1 + 1.5) { thr = 0; S.accB = Math.max(S.accB, 8); if (S.tSim - (S.aebSaid || -9) > 3) { S.aebSaid = S.tSim; say('🛑 Auto emergency braking!'); } } }   // too close, closing fast: she brakes herself
   if (S.park) thr = brk = 0; S.thr = thr; S.brk = brk;
+  /* a burnout: gas and brake together in Drive or Reverse, going slowly — the car holds, the tyres light up */
+  { const cr = BUS.rmw || BUS.car; S.burn = !!(cr && thr && brk && S.eng === 2 && (S.gear === 'D' || S.gear === 'R') && Math.abs(S.v) < 8 && S.door < .05 && !S.park && !S.auto && !S.acc); S.burnK = Math.max(0, Math.min(1, (S.burnK || 0) + (S.burn ? dt * 3 : -dt * 2.2)));
+    if (S.burn && !S.saidBurn) { S.saidBurn = true; say('🔥 Burnout — gas and brake together. Steer to do doughnuts.'); } if (!S.burn && S.burnK <= 0) S.saidBurn = S.saidBurn && S.tSim - (S.burnT || 0) < 600; if (S.burn) S.burnT = S.tSim; }
   /* the pedals: pressed in over a moment, not slammed — the power and the brakes come on smoothly, and let go at once */
   S.thrP = Math.max(0, Math.min(1, (S.thrP || 0) + (thr ? dt * 2.6 : -dt * 6))); S.brkP = Math.max(0, Math.min(1, (S.brkP || 0) + (brk ? dt * 4 : -dt * 8)));
   const mu = (BUS.rmw || BUS.car ? .95 : .74) * (1 - .22 * WX.wet) * snowGrip();   // what the tyres can hold: dry, wet, snow
@@ -6724,7 +6732,7 @@ function driveStep(dt) { const S = DRV, K = TRAIN.player || PILOT.on ? {} : S.ke
   if (BUS.rmw) { const ev = BUS.fuel === 'electric'; if (S.eng === 2 && !S.tripOn) S.trip = { d: 0, t: 0, e: ev ? S.soc : S.fuel }; S.tripOn = S.eng === 2; if (S.trip && S.tripOn) { S.trip.d += Math.abs(S.v) * dt; S.trip.t += dt; } }   /* the trip on the dash: from when you start her up */
   S.aeroK = BUS.aa ? (S.aeroK || 0) + ((Math.abs(S.v) > 22 ? 1 : 0) - (S.aeroK || 0)) * Math.min(1, dt * 1.5) : 0;   /* active aero: past about 50 mph the wing rises and the shutters close */
   if (a > 0) a *= .35 + .65 * S.thrP; else if (a < 0 && S.gear === 'R') a *= .35 + .65 * S.thrP; { const tr = mu * 9.81 * (BUS.drv === 'awd' ? .95 : .6); S.wsp = thr && a > tr && Math.abs(S.v) < 12; if (a > tr) a = tr; }   /* more than the driven wheels can put down: they spin, and she gets only what they grip */
-  const roll = S.v ? -Math.sign(S.v) * (.12 + (BUS.KWM ? BUS.AERO * (1 - .1 * S.aeroK) * (1 + .08 * S.bedK) * (1 + .04 * S.winK) : .0006) * S.v * S.v) : 0, bd = brk ? Math.min((BUS.BRAKE || 6.2) * (.3 + .7 * S.brkP) * (1 - .28 * WX.wet) * snowGrip(), mu * 9.81) : S.gear === 'P' ? 9 : 0;   /* (the ABS: never more than the tyres can hold, so she stops straight) */ const grade = cstGrade(S.x, S.y, S.h); let nv = S.v + (Math.min(a, snowAccMax()) + roll - 9.81 * grade) * dt; if (S.accB) nv = Math.max(0, nv - S.accB * dt); if (bd) nv = Math.abs(nv) <= bd * dt ? 0 : nv - Math.sign(nv) * bd * dt; if (S.gear === 'D' && nv < 0 && !thr) nv = Math.max(nv, 0);
+  const roll = S.v ? -Math.sign(S.v) * (.12 + (BUS.KWM ? BUS.AERO * (1 - .1 * S.aeroK) * (1 + .08 * S.bedK) * (1 + .04 * S.winK) : .0006) * S.v * S.v) : 0, bd = brk && !S.burn ? Math.min((BUS.BRAKE || 6.2) * (.3 + .7 * S.brkP) * (1 - .28 * WX.wet) * snowGrip(), mu * 9.81) : S.gear === 'P' ? 9 : 0;   /* (the ABS: never more than the tyres can hold, so she stops straight) */ const grade = cstGrade(S.x, S.y, S.h); let nv = S.v + (Math.min(a, snowAccMax()) + roll - 9.81 * grade) * dt; if (S.burn) nv = Math.max(-1.2, Math.min(nv, 1.6)); if (S.accB) nv = Math.max(0, nv - S.accB * dt); if (bd) nv = Math.abs(nv) <= bd * dt ? 0 : nv - Math.sign(nv) * bd * dt; if (S.gear === 'D' && nv < 0 && !thr) nv = Math.max(nv, 0);
   const MS = (BUS.MASS || MASS) + (BUS.garbage ? S.gt.kg : 0), pw = BUS.rmw ? MS * Math.max(0, a) * Math.abs(S.v) / .9 + BUS.HOTEL - (brk && S.v ? Math.min(150000, MS * bd * .6 * Math.abs(S.v)) : 0) : MS * Math.max(0, a) * Math.abs(S.v) / .9 + MS * 9.81 * .009 * Math.abs(S.v) + MS * 9.81 * grade * S.v + .5 * 1.2 * .7 * (BUS.CDA || 7.5) * Math.abs(S.v) ** 3 + (BUS.HOTEL || 3500) + (S.seatClim ? 300 : 0) - (brk && S.v ? Math.min(150000, MS * bd * .6 * Math.abs(S.v)) : 0); S.kw = pw / 1000; const vr = 31.3, RK = BUS.rmw && BUS.RNGM ? BUS.RNGCAP / BUS.RNGM * vr / (MS * (.12 + BUS.AERO * vr * vr) * vr / .9 + BUS.HOTEL) : 0;   /* a car of your own goes as far as her rating says: what her motor does (pulling her through the air, up the hills, up to speed) is what the tank or the pack pays for, scaled so that a steady 70 mph on the flat lasts exactly the rated range — slower, further; harder, less */ if (BUS.fuel === 'diesel') { const ekw = Math.max(0, pw / 1000 / .38); S.kw = Math.max(0, pw / 1000); S.load = Math.min(1, ekw / 300); S.evm = !!(BUS.hyb && S.eng === 2 && Math.abs(S.v) < 8.5 && !(thr && S.v < 1.5 && S.load > .9)); if (S.eng === 2 && !S.evm) S.fuel = Math.max(0, S.fuel - (RK ? RK * Math.max(BUS.HOTEL, pw) * dt : (.55 + .074 * ekw * .38) * dt / 3600)); if (S.charging) S.fuel = Math.min(BUS.TANK || TANK, S.fuel + 25 * dt / 60); }
   else S.soc = Math.max(0, Math.min(BUS.PACK || PACK, S.soc - (RK ? RK * pw * dt : pw * dt / 3.6e6) + (S.charging ? (S.chKW ? Math.max(BUS.KW || 60, S.chKW * Math.min(1, Math.max(.12, (1 - S.soc / (BUS.PACK || PACK)) / .2))) : (BUS.KW || 60)) * dt / 3600 : 0)));
   if (S.eng === 2 && (BUS.fuel === 'diesel' ? S.fuel <= 0 : S.soc <= 0)) { S.eng = 0; S.saidEng = true; say(BUS.fuel === 'diesel' ? '⛽ Out of fuel — the engine coughs and dies. Coast her to the side: she needs a fill-up.' : '🔋 The battery is empty — she powers down. Coast her to the side: she needs a charge.'); renderHud(); }   /* run dry and she stops */
@@ -6733,10 +6741,12 @@ function driveStep(dt) { const S = DRV, K = TRAIN.player || PILOT.on ? {} : S.ke
   const qd = BUS.rmw && BUS.drv === 'tv', crab = qd && S.crab, tank = qd && S.tank && !crab; if (tank) { nv = 0; S.h += S.steer / 38 * 1.2 * dt; }   /* the quad motors: in a tank turn she spins on the spot as you steer; in a crab walk she goes the way the wheels point, her nose still ahead */
   const av = Math.abs(S.v), rk = BUS.rws ? (av < 12 ? 1.3 : av > 25 ? .85 : 1.3 - (av - 12) / 13 * .45) : 1;   /* rear-wheel steering: tighter in town, steadier at speed */
   /* the front tyres can only turn her as hard as they grip: ask for more at speed and she runs wide (understeer), the tyres squealing */
-  const ph0 = S.h, f = fwd(), rx = S.x - f[0] * (BUS.PIV.x - BUS.AXR), ry = S.y - f[1] * (BUS.PIV.x - BUS.AXR), mv = (S.v + nv) / 2 * dt; S.v = nv; let tS = Math.tan(S.steer * Math.PI / 180) * rk; { const wb = BUS.AXF - BUS.AXR, ay = S.v * S.v * tS / wb, aym = mu * 9.81 * 1.05; S.slip = 0; if (Math.abs(ay) > aym && Math.abs(S.v) > 3) { S.slip = 1 - aym / Math.abs(ay); tS *= aym / Math.abs(ay); } if ((S.slip > .06 || (S.spin && S.thrP > .5)) && (S.sqT = (S.sqT || 0) - dt) <= 0) { S.sqT = .14; sndNoise(SND.ext, .2, 'bandpass', S.wsp ? 1300 : 1900, 7, Math.min(.09, .03 + (S.slip || .3) * .12)); } }
+  const ph0 = S.h, f = fwd(), rx = S.x - f[0] * (BUS.PIV.x - BUS.AXR), ry = S.y - f[1] * (BUS.PIV.x - BUS.AXR), mv = (S.v + nv) / 2 * dt; S.v = nv; let tS = Math.tan(S.steer * Math.PI / 180) * rk; { const wb = BUS.AXF - BUS.AXR, ay = S.v * S.v * tS / wb, aym = mu * 9.81 * 1.05; S.slip = 0; if (Math.abs(ay) > aym && Math.abs(S.v) > 3) { S.slip = 1 - aym / Math.abs(ay); tS *= aym / Math.abs(ay); } if ((S.slip > .06 || S.burn || (S.spin && S.thrP > .5)) && (S.sqT = (S.sqT || 0) - dt) <= 0) { S.sqT = S.burn ? .1 : .14; sndNoise(SND.ext, .2, 'bandpass', S.wsp || S.burn ? 1300 : 1900, 7, Math.min(S.burn ? .13 : .09, .03 + (S.slip || .3) * .12 + (S.burn ? .08 : 0))); } }
   if (!crab && !tank) S.h += mv / (BUS.AXF - BUS.AXR) * tS;
+  if (S.burn && !crab && !tank) S.h += (S.steer / 38) * 2.0 * dt * S.burnK;
+  if (S.yawV) { S.h += S.yawV * dt; S.yawV *= Math.max(0, 1 - dt * 2.2); if (Math.abs(S.yawV) < .03) S.yawV = 0; } if (S.slideT > 0) { S.slideT -= dt; S.v *= Math.max(0, 1 - dt * (S.yawV ? .7 : .35)); }   /* knocked round by a wall: she spins on, scrubbing speed */   /* the back end steps out and she swings round on the spot */
   const g = fwd(), cw = crab ? [Math.cos(S.h + S.steer * Math.PI / 180), Math.sin(S.h + S.steer * Math.PI / 180)] : f, nrx = rx + cw[0] * mv, nry = ry + cw[1] * mv; const px = S.x, py = S.y; S.x = nrx + g[0] * (BUS.PIV.x - BUS.AXR); S.y = nry + g[1] * (BUS.PIV.x - BUS.AXR); S.odo += Math.abs(mv);
-  { const blk = blockedAt(S.x, S.y); if (blk) { S.x = px; S.y = py; S.v = 0; if (!S.saidBlk) say(blk); S.saidBlk = true; } else S.saidBlk = false; }   // the river: only the bridges cross it
+  { const blk = blockedAt(S.x, S.y); if (blk) { if (!(window.SPEEDWALL && window.SPEEDWALL(S, px, py))) { S.x = px; S.y = py; S.v = 0; if (!S.saidBlk) say(blk); S.saidBlk = true; } } else S.saidBlk = false; }   // the river: only the bridges cross it
   { const o = wallHit(S, px, py, ph0); if (o) { const k = Math.abs(S.v); S.x = px; S.y = py; S.h = ph0; S.v = -S.v * .12; if (S.sus) { S.sus.vh -= Math.min(.3, k * .05); S.sus.vp += Math.sign(nv || 1) * Math.min(.8, k * .14); } if (k > .4) SNDX.thump(Math.min(2, .4 + k / 3)); if (k > 2 && (S.tSim - (S.wallT || -9)) > 3) { S.wallT = S.tSim; S.viol++; say(`💥 Crunch — you hit ${o} at ${Math.round(k * MPH)} mph. Mind the corners: an accident is a violation.`); } else if (k > .4 && (S.tSim - (S.wallT || -9)) > 3) { S.wallT = S.tSim; say(`⚠ You bumped ${o}.`); } } }   // buildings, walls, trees, parked cars: solid now
   { const c = carHit(S, px, py, ph0); if (c) { const k = Math.abs(S.v), f = fwd(), rel = Math.hypot(S.v * f[0] - c.v * Math.cos(c.h), S.v * f[1] - c.v * Math.sin(c.h)), B = obb(S), cc = carObb(c), wx = (B.c[0] + cc.c[0]) / 2, wy = (B.c[1] + cc.c[1]) / 2;
       S.x = px; S.y = py; S.h = ph0; S.v = -S.v * .1; if (S.sus) { S.sus.vh -= Math.min(.3, k * .05); S.sus.vp += Math.sign(nv || 1) * Math.min(.8, k * .14); } if (rel > .5) SNDX.thump(Math.min(2, .5 + rel / 3)); carStruck(c, wx, wy, rel * 3.6);
@@ -6834,7 +6844,7 @@ function drawLab(tt, vr) { const w = C.clientWidth, hh = C.clientHeight; ctx.fil
   items.forEach(it => { const r = Math.hypot(it.w, it.d) / 2 + .6, p = scr(it.ox + it.w / 2 + r * .7, it.oy + it.d / 2 + r * .7, 0); ctx.font = `600 ${Math.max(10, Math.min(14, 12 * vp.s / 6))}px system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = night ? '#ffd24a' : '#3a2a20'; ctx.fillText(it.name, p.x, p.y + 10); }); }
 /* the wheels: every vehicle's turn as it rolls and its front wheels' steer — kept every frame, whichever view you are in (chase, first person or
    from above). Yours from your speed; everyone else's steer worked out from how fast they are turning for how far they go */
-function wheelStep(dtv) { const S = DRV; S.spin = (S.spin || 0) + S.v * dtv / .5;
+function wheelStep(dtv) { const S = DRV; S.spin = (S.spin || 0) + S.v * dtv / .5 + (S.burnK || 0) * 42 * dtv;
   const steer = (o, wb, r, sgn, own) => { const dh = o.hP == null ? 0 : Math.atan2(Math.sin(o.h - o.hP), Math.cos(o.h - o.hP)), ds = Math.abs(o.v || 0) * dtv; o.spin = (o.spin || 0) + (o.v || 0) * dtv / r;
     const want = own && o.st != null ? o.st : ds > .005 && Math.abs(dh) < .5 ? Math.max(-35, Math.min(35, Math.atan(wb * dh / ds * sgn(o)) * 180 / Math.PI)) : o.stS || 0; o.stS = (o.stS || 0) + (want - (o.stS || 0)) * Math.min(1, dtv * 8); o.hP = o.h; };
   OTHERS.forEach(o => { const T = TYPES[o.type] || BUS; steer(o, T.AXF - T.AXR, .5, q => Math.sign(q.v || 1), 1); });
@@ -8443,7 +8453,7 @@ function grassFrame(E, cam) {
     st.mesh.visible = st.ready;
   } catch (e) { G3.gr = false; try { st && st.mesh && (st.mesh.visible = false); G3.M.ground.userData.u.uDbg.value.set(0, 0, 0); G3.M.ground.userData.u.uTrA.value.w = 0; } catch (e2) { } console.warn('grass off:', e && e.message); } }
 
-function g3Frame(L, E, cam, w, hh) { const R = G3.R;
+function g3Frame(L, E, cam, w, hh) { const R = G3.R; if (window.JLA_FX) { try { window.JLA_FX(E); } catch (e) { } }
   G3.plane.position.set(E.x, E.y, .09); G3.plane.material.map.offset.set((E.x / 16) % 1, (E.y / 16) % 1); g3Light(E); g3SkyStep(E); if (G3.iso) { G3.S.fog.near = 1e6; G3.S.fog.far = 2e6; }   /* from above, the fog is laid over the picture instead */ { const ext = G3.iso ? Math.min(260, Math.max(95, G3.isoR)) : 95, sc = G3.sun.shadow.camera; if (sc.right !== ext) { Object.assign(sc, { left: -ext, right: ext, top: ext, bottom: -ext }); sc.updateProjectionMatrix(); } } g3Ground(); g3Chunks(E); if (window.RACEON || G3.rtOn) { G3.rtOn = !!window.RACEON; G3.S.children.forEach(c => { if (c.isMesh && c.userData && 'dyn' in c.userData) c.visible = !G3.rtOn; }); } if (!window.RACEON) { mtFrame(E); cltFrame(E); } g3CarLights(E);
   if (!G3.iso) { G3.E = E; G3.tpl.forEach(E2 => E2.forEach(T => { if (T) T.used = 0; })); } for (const [O, M, opt] of L) { if (window.RACEON && window.RTIN && !window.RTIN(M)) continue; if (opt && opt.pre) opt.pre(); g3Place(O, M, opt); }   /* (a car sharing its design's body: its own lamps lit just before it is placed) */
   G3.tpl.forEach((E2, O) => { E2.forEach((T, k) => { if (!T) return; for (let i = T.used; i < T.insts.length; i++) T.insts[i].visible = false;
@@ -38989,6 +38999,48 @@ window.OL = { on: false, pz: -1 };
         place(cx, cy, 400, O => g.forEach(([px, py, z, a]) => { const x = px - cx, y = py - cy; O.cyl(x, y, .35, z, z + 9, '#9a9ea6', { n: 6 }); O.box(x - 2.2, x + 2.2, y - 2.2, y + 2.2, z + 9, z + 9.7, '#2a2c30'); [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4], [0, 0]].forEach(([u, v]) => O.glowDot(x + u, y + v, z + 10.2, 1, '#fff2d0')); })); }); }
     /* the big name on the back of the main grandstand (front straight, facing the town) */
     place(CX, CY + R + H + SD, 120, O => { O.text(0, .7, FR + RISE - 8, 'HERON SPEEDWAY', { size: 9, col: '#ffffff', face: 'y', n: [0, 1], bg: '#a82a24' }); O.text(0, .7, FR + RISE - 20, 'THE BIG BANKED OVAL · 1.8 KM', { size: 3.2, col: '#ffffff', face: 'y', n: [0, 1], bg: '#1d3a52' }); });
+    /* ── the DRAG STRIP, down the middle of the infield: two 4.5 m lanes, a true quarter mile (402 m) from the staging line to the finish, 150 m of shut-down after, a service road beside it back to the start, a Christmas tree at the line and a timing tower at the end. Time slips (ET and trap speed) come up when you cross the finish. ── */
+    const DU0 = -250, DU1 = DU0 + 402.34, DEND = 292;
+    { const O = new Obj(), oy = CY, rc = (u0, u1, v0, v1, col, z) => O.face([[CX + u0 - CX, CY + v0 - oy, z], [CX + u1 - CX, CY + v0 - oy, z], [CX + u1 - CX, CY + v1 - oy, z], [CX + u0 - CX, CY + v1 - oy, z]], col, { bias: .12 });
+      rc(DU0 - 30, DEND, -5.4, 5.4, '#2a2c31', .17);                                                 /* the two lanes */
+      rc(DU0 - 30, DEND, -.12, .12, '#e8e8e2', .18); rc(DU0 - 30, DEND, -5.4, -5.2, '#f2f2ee', .18); rc(DU0 - 30, DEND, 5.2, 5.4, '#f2f2ee', .18);
+      for (let u = DU0; u < DEND - 8; u += 24) [-2.7, 2.7].forEach(v => rc(u, u + 3, v - .1, v + .1, '#d8d8d2', .178));   /* (dashes for the centre of each lane) */
+      rc(DU0 - 24, DU0 + 14, -5.4, 5.4, '#15161a', .185);                                            /* the rubber at the launch: dark, sticky */
+      [DU0, DU1, DU0 - 7, DU1 - 7].forEach((u, k) => rc(u, u + (k < 2 ? .6 : .35), -5.4, 5.4, k === 1 ? '#f2f2ee' : k === 0 ? '#e8c830' : '#c8322a', .19));   /* staging, finish, pre-stage lines */
+      for (let r = 0; r < 18; r++) for (let c = 0; c < 2; c++) rc(DU1 + c * .6, DU1 + c * .6 + .6, -5.4 + r * .6, -5.4 + r * .6 + .6, (r + c) % 2 ? '#f2f2ee' : '#15171a', .192);   /* checkers at the finish */
+      for (let u = DU0 + 100.58; u < DU1; u += 100.58) { rc(u, u + .3, -5.4, 5.4, '#9a9ea6', .182); }   /* 330 ft, 660 ft markers */
+      rc(DU0 - 30, DEND, 5.4, 8.4, '#3a3c41', .17); rc(DU0 - 30, DEND, 8.2, 8.4, '#f2f2ee', .18);       /* the shoulder / return lane on the north side */
+      rc(DU0 - 30, DU0 - 22, 5.4, 126, '#3a3c41', .17); rc(DEND - 8, DEND, -5.4, 5.4, '#3a3c41', .17);   /* the way in from pit road */
+      rc(DU0 - 30, DU0 - 22, 120, 128, '#3a3c41', .17);
+      /* the Christmas tree beside the staging line, the sign over the strip, the timing tower and the big clock at the end */
+      const tree = (u, v) => { O.box(u - .25, u + .25, v - .25, v + .25, 0, 4.2, '#2a2c30'); [[3.6, '#e8c830'], [3.1, '#e8c830'], [2.6, '#20d060'], [2.1, '#e8321a'], [1.6, '#20d060']].forEach(([z, col], k) => O.glowDot(u + .3, v, z, .22, col)); };
+      tree(DU0 + 1.5, -6.6); tree(DU0 + 1.5, 6.6);
+      [-1, 1].forEach(sg => { O.box(DU1 + 8 - .3, DU1 + 8 + .3, sg * 7.4 - .3, sg * 7.4 + .3, 0, 7, '#575b63'); });
+      O.box(DU1 + 8 - .4, DU1 + 8 + .4, -7.7, 7.7, 6.2, 7.2, '#8a1e1e'); O.text(DU1 + 8.45, 0, 6.6, 'FINISH · 1/4 MILE', { size: .75, col: '#ffffff', face: 'x', n: [1, 0], bg: '#8a1e1e' });
+      O.box(DU1 + 18, DU1 + 24, 11, 17, 0, 7, '#8d9097'); O.box(DU1 + 17.6, DU1 + 24.4, 10.6, 17.4, 7, 7.6, '#575b63'); O.text(DU1 + 17.95, 14, 4.6, 'ET · MPH', { size: .9, col: '#ffd24a', face: 'x', n: [-1, 0], bg: '#15171a' });
+      for (let u = DU0 - 20; u < DEND; u += 40) [-1, 1].forEach(sg => { O.cyl(u - 0, sg * 10.4 + (sg > 0 ? 0 : -3), .12, 0, 6, '#9a9ea6', { n: 6 }); O.glowDot(u, sg * 10.4 + (sg > 0 ? 0 : -3), 6.1, .45, '#fff2d0'); });
+      PLACES.push({ O, x: CX, y: CY, z: 0, r: 330, rt: 1 }); }
+    const DR = { t0: null, pu: null, best: 1e9 };
+    setInterval(() => { try { if (!(typeof driving !== 'undefined' && driving) || WALK.on || !window.RACEON) { DR.pu = null; DR.t0 = null; return; } const u = DRV.x - CX, v = DRV.y - CY;
+        if (Math.abs(v) > 8) { DR.pu = null; DR.t0 = null; return; }
+        if (DR.pu != null && Math.cos(DRV.h) > .3) { if (DR.pu < DU0 && u >= DU0) { DR.t0 = performance.now(); DR.v0 = DRV.v; }
+          if (DR.t0 != null && DR.pu < DU1 && u >= DU1) { const et = (performance.now() - DR.t0) / 1000, mph = Math.abs(DRV.v) * (typeof MPH !== 'undefined' ? MPH : 2.237), best = et < DR.best; if (best) DR.best = et; DR.t0 = null; if (typeof say === 'function') say('🏁 Drag strip · 1/4 mile · ET ' + et.toFixed(2) + ' s @ ' + mph.toFixed(0) + ' mph' + (best ? ' · your best!' : ' · best ' + DR.best.toFixed(2) + ' s')); } }
+        DR.pu = u; } catch (e) { } }, 40);
+    try { if (typeof CSTDESTS !== 'undefined') CSTDESTS.push(['🏁 Heron Speedway · drag strip', CX + DU0, CY]); } catch (e) { }
+    /* the wall: you do not stop dead — you scrape along it, it knocks the nose round, and hard enough she spins out, shedding speed with smoke and rubber */
+    const wr = a => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };
+    window.SPEEDWALL = (S, px, py) => { if (!solid(S.x, S.y)) return false; const q = loc(S.x, S.y); let nx = q.nx, ny = q.ny;
+      if (q.back && Math.abs(q.u) < GW + 10 && q.t > H - 1 && Math.abs(q.u) > GW - 3) { nx = q.u > 0 ? 1 : -1; ny = 0; }    /* (the tunnel's sides) */
+      const hx = Math.cos(S.h), hy = Math.sin(S.h), vx = hx * S.v, vy = hy * S.v, vn = vx * nx + vy * ny, tx = -ny, ty = nx, vt = vx * tx + vy * ty; S.x = px; S.y = py;
+      if (vn > .3 && (S.tSim - (S.wallHitT || -9)) > .25) { S.wallHitT = S.tSim;
+        const fwd = S.v >= 0, tgt = Math.atan2(vt >= 0 ? ty : -ty, vt >= 0 ? tx : -tx) + (fwd ? 0 : PI), d = wr(tgt - S.h), big = vn > 14;
+        S.h += d * .3; S.yawV = (Math.sign(d) || 1) * Math.min(4.2, vn * .16 + Math.abs(d) * .9) * (big ? 1.35 : 1);
+        S.v = (fwd ? 1 : -1) * Math.hypot(vt, vn * .12) * (big ? .62 : .86); S.slideT = Math.max(S.slideT || 0, .8 + Math.min(2.4, vn / 7));
+        if (S.sus) { S.sus.vr += Math.sign(d || 1) * Math.min(.5, vn * .04); S.sus.vp += Math.min(.8, vn * .06); S.sus.vh -= Math.min(.3, vn * .03); }
+        try { if (typeof SNDX !== 'undefined') SNDX.thump(Math.min(2, .5 + vn / 6)); } catch (e) { }
+        if (vn > 7 && (S.tSim - (S.wallSay || -9)) > 3) { S.wallSay = S.tSim; if (typeof say === 'function') say('💥 Wall! ' + Math.round(vn * (typeof MPH !== 'undefined' ? MPH : 2.237)) + ' mph into the concrete' + (big ? ' — she is spinning!' : '.')); }
+      } else { S.v *= .992; if (vn > 0) { const d = wr(Math.atan2(vt >= 0 ? ty : -ty, vt >= 0 ? tx : -tx) + (S.v >= 0 ? 0 : PI) - S.h); S.h += d * .12; } S.slideT = Math.max(S.slideT || 0, .35); }    /* (leaning on it: she scrapes along and straightens up) */
+      return true; };
     /* ── the switch: inside the wall only the speedway is drawn ── */
     window.RACEON = false; window.RTIN = M => { try { const o = M([0, 0, 0]); return inRegion(o[0], o[1]); } catch (e) { return true; } };
     const RT = { lastIn: false, lap: null, n: 0, best: 1e9, pu: null };
@@ -39010,6 +39062,43 @@ window.OL = { on: false, pz: -1 };
   } catch (e) { try { console.error('[speedway]', e); } catch (_) { } }
 })();
 
+
+
+/* ── TYRE SMOKE AND SKID MARKS: for the burnouts (gas and brake together). White smoke rolls off the rear tyres, dark rubber marks stay on the road. Drawn straight into the 3D scene. ── */
+(function () {
+  'use strict';
+  try {
+    if (typeof THREE === 'undefined' || typeof G3 === 'undefined' || typeof busW !== 'function') return;
+    const NP = 260, NM = 1600, P = [];
+    let pts = null, mk = null, mkN = 0, mkBase = null, prev = null, t0 = performance.now(), inited = false;
+    const init = () => { if (inited || !G3.S) return false; inited = true;
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NP * 3), 3)); g.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(NP), 1)); g.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(NP), 1));
+      const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uScale: { value: 600 }, uCol: { value: new THREE.Color(0xe8e8ea) } },
+        vertexShader: 'attribute float aSize; attribute float aAlpha; varying float vA; uniform float uScale; void main(){ vA = aAlpha; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = aSize * uScale / max(0.5, -mv.z); gl_Position = projectionMatrix * mv; }',
+        fragmentShader: 'varying float vA; uniform vec3 uCol; void main(){ vec2 c = gl_PointCoord - 0.5; float d = length(c) * 2.0; float a = smoothstep(1.0, 0.0, d); a = a * a * vA; if (a < 0.01) discard; gl_FragColor = vec4(uCol, a); }' });
+      pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 20; G3.S.add(pts);
+      const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NM * 4 * 3), 3)); const ix = new Uint32Array(NM * 6); for (let i = 0; i < NM; i++) { const b = i * 4; ix.set([b, b + 1, b + 2, b, b + 2, b + 3], i * 6); } mg.setIndex(new THREE.BufferAttribute(ix, 1)); mg.setDrawRange(0, 0);
+      mk = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: 0x0a0a0c, transparent: true, opacity: .62, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })); mk.frustumCulled = false; mk.renderOrder = 5; G3.S.add(mk); return true; };
+    const gz = (x, y, h) => { let z = 0; try { z = (deckZ(x, y, h) || 0) + cstHZ(x, y); } catch (e) { } try { z = Math.max(z, roadTop(x, y) || 0); } catch (e) { } try { if (window.SPEEDZ && window.SPEEDZ(x, y) != null) z += .17; } catch (e) { } return z + .045; };
+    const addMark = (a, b, h) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < .05 || l > 6) return; if (!mkBase || Math.hypot(a[0] - mkBase[0], a[1] - mkBase[1]) > 1500) { mkBase = [a[0], a[1]]; mkN = 0; }
+      const nx = -dy / l * .15, ny = dx / l * .15, pa = mk.geometry.attributes.position, i = (mkN % NM) * 12, B = mkBase, z1 = gz(a[0], a[1], h), z2 = gz(b[0], b[1], h);
+      pa.array.set([a[0] - nx - B[0], a[1] - ny - B[1], z1, a[0] + nx - B[0], a[1] + ny - B[1], z1, b[0] + nx - B[0], b[1] + ny - B[1], z2, b[0] - nx - B[0], b[1] - ny - B[1], z2], i); mkN++; pa.needsUpdate = true; mk.geometry.setDrawRange(0, Math.min(mkN, NM) * 6); };
+    window.JLA_FX = function (E) {
+      const now = performance.now(), dt = Math.min(.1, (now - t0) / 1000); t0 = now; if (!init() && !pts) return; const S = DRV, ox = G3.ox || 0, oy = G3.oy || 0;
+      if (dt > 0 && typeof driving !== 'undefined' && driving && !WALK.on && Math.max(S.burnK || 0, Math.min(1, S.slideT || 0)) > .15) {
+        const hw = BUS.W / 2, ws = [busW(BUS.AXR, .17), busW(BUS.AXR, BUS.W - .17), busW(BUS.AXF, .17), busW(BUS.AXF, BUS.W - .17)].slice(0, (S.burnK || 0) > .15 ? 2 : 4), k = Math.max(S.burnK || 0, Math.min(1, S.slideT || 0)), ch = Math.cos(S.h), sh = Math.sin(S.h);
+        ws.forEach((w, wi) => { for (let n = Math.round(dt * 70 * k + Math.random()); n > 0; n--) { if (P.length >= NP) P.shift(); P.push({ x: w[0] + (Math.random() - .5) * .3, y: w[1] + (Math.random() - .5) * .3, z: .12, vx: -ch * (1 + Math.random() * 1.6) + (Math.random() - .5) * 1.4 + Math.cos(S.h + 1.57) * S.steer * .02, vy: -sh * (1 + Math.random() * 1.6) + (Math.random() - .5) * 1.4, vz: .5 + Math.random() * .9, s: .5 + Math.random() * .4, t: 0, life: 1.8 + Math.random() * 1.4, a: .5 + Math.random() * .25 }); } });
+        if (k > .3 && mk) { if (prev) { ws.forEach((w, wi) => prev[wi] && addMark(prev[wi], w, S.h)); } prev = ws; } else prev = null;
+      } else prev = null;
+      if (!pts) return; const pa = pts.geometry.attributes.position, sa = pts.geometry.attributes.aSize, aa = pts.geometry.attributes.aAlpha;
+      for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.t += dt; if (p.t > p.life) { P.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 1 - dt * .9; p.vy *= 1 - dt * .9; p.vz *= 1 - dt * .35; }
+      for (let i = 0; i < NP; i++) { const p = P[i]; if (!p) { sa.array[i] = 0; aa.array[i] = 0; continue; } const f = p.t / p.life; pa.array[i * 3] = p.x - ox; pa.array[i * 3 + 1] = p.y - oy; pa.array[i * 3 + 2] = p.z; sa.array[i] = p.s + f * 3.4; aa.array[i] = p.a * (1 - f) * Math.min(1, p.t * 6); }
+      pa.needsUpdate = sa.needsUpdate = aa.needsUpdate = true;
+      try { const R = G3.R, sz = R.getDrawingBufferSize(new THREE.Vector2()); pts.material.uniforms.uScale.value = sz.y / (2 * Math.tan(G3.cam.fov * Math.PI / 360)); const nb = typeof night !== 'undefined' && night ? .38 : 1; pts.material.uniforms.uCol.value.setRGB(.91 * nb, .91 * nb, .92 * nb); } catch (e) { }
+      if (mk && mkBase) mk.position.set(mkBase[0] - ox, mkBase[1] - oy, 0);
+    };
+  } catch (e) { try { console.error('[tyrefx]', e); } catch (_) { } }
+})();
 
 /*FARMEND*/
 </script>
