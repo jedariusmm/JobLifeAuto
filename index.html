@@ -17839,7 +17839,8 @@ function r1DeckZ(x, y, h, c) { if (y < 600 || y > 12500) return 0; const N = r1N
   if (c) return c.r1 ? z : 0; if (typeof CV !== 'undefined' && CV.agents.length && !(x === DRV.x && y === DRV.y)) for (const A of CV.agents) if (Math.abs(A.x - x) < 12 && Math.abs(A.y - y) < 12) return z;   /* (the convoy's coaches ride the steel way, wherever you are) */
   const me = x === DRV.x && y === DRV.y, up = R1EL.pz > z - 2.5; if (me) R1EL.pz = up ? z : 0; return up ? z : 0; }
 /* where a pier can stand: clear of everything already on the ground there (the lab's buildings, the collection hall), and off the test track */
-function r1PierOK(x, y) { for (const p of PLACES) { if (!p.O || !p.O.B || !p.O.B.length || (p.cb && String(p.cb).startsWith('r1')) || Math.abs(p.x - x) > (p.r || 0) + 6 || Math.abs(p.y - y) > (p.r || 0) + 6) continue;
+function r1PierOK(x, y) { try { if (window.OLQ && window.OLQ(x, y, 27)) return false; } catch (e) { }   /* (never a column in the Outer Loop's lanes or on its ramps) */
+  for (const p of PLACES) { if (!p.O || !p.O.B || !p.O.B.length || (p.cb && String(p.cb).startsWith('r1')) || Math.abs(p.x - x) > (p.r || 0) + 6 || Math.abs(p.y - y) > (p.r || 0) + 6) continue;
     for (const b of p.O.B) if (b[4] + (p.z || 0) < 12 && x > p.x + b[0] - 1.2 && x < p.x + b[1] + 1.2 && y > p.y + b[2] - 1.2 && y < p.y + b[3] + 1.2) return false;
     for (const w of busWalls(p.O)) { if (w[4] + (p.z || 0) > 12) continue; const ax = p.x + w[0], ay = p.y + w[1], bx = p.x + w[2], by = p.y + w[3], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)); if (Math.hypot(x - ax - dx * t, y - ay - dy * t) < 1.5) return false; } } return true; }   /* (walls built of faces too: the wind tunnel's) */
 /* the deck's own structure between s0 and s1: parapets each side and down the middle, the slab's edge, the girders under it, the piers, the lights along it; the ramp's walls where it is low */
@@ -17855,7 +17856,7 @@ function r1Steel(s0, s1) { let O = null, ox = 0, oy = 0; const use = s => { cons
       else band(s, sB, E, E, -r1Z(s) - .1, -.45, '#a8a49a');   // the ramp's side walls down to the ground, where it is low
     }); flat(s, sB, P => -(P.out + 4), P => P.out + 4, -.45, '#7a8288'); }   // the slab's underside
   /* the piers: a steel portal every 40 m or so, moved or skipped where something stands below; and the lights along the parapets */
-  for (let s = Math.ceil(s0 / 40) * 40; s < s1; s += 40) { const z = r1Z(s); if (z < 3) continue; use(s); let sp = null; for (const d of [0, 8, -8, 16, -16]) { const P = r1Prof(s + d); if ([-(P.out - 1), -(P.e0 + 4), P.e0 + 4, P.out - 1].every(off => { const [x, y] = at(s + d, off, 0); return r1PierOK(x + ox, y + oy); })) { sp = s + d; break; } } if (sp == null) continue;
+  for (let s = Math.ceil(s0 / 40) * 40; s < s1; s += 40) { const z = r1Z(s); if (z < 3) continue; use(s); let sp = null; for (const d of [0, 8, -8, 16, -16, 24, -24]) { const P = r1Prof(s + d); if ([-(P.out - 1), -(P.e0 + 4), P.e0 + 4, P.out - 1].every(off => { const [x, y] = at(s + d, off, 0); return r1PierOK(x + ox, y + oy); })) { sp = s + d; break; } } if (sp == null) continue;
     const P = r1Prof(sp), zp = r1Z(sp) - 1.6; [-(P.out - 1), -(P.e0 + 4), P.e0 + 4, P.out - 1].forEach(off => { const [x, y] = at(sp, off, 0); O.cyl(x, y, .55, 0, zp - 1.1, ST, { n: 8 }); O.cyl(x, y, .9, 0, .6, '#9a968e', { n: 8 }); });
     const q = r1At(sp), h = q[2], c = Math.cos(h) * .7, sn = Math.sin(h) * .7, A = at(sp, -(P.out + 3.2), 0), B = at(sp, P.out + 3.2, 0); O.prism([[A[0] - c, A[1] - sn], [B[0] - c, B[1] - sn], [B[0] + c, B[1] + sn], [A[0] + c, A[1] + sn]], zp - 1.1, zp, ST); }   // (the cap beam across the top of the columns)
   for (let s = Math.ceil(s0 / 60) * 60; s < s1; s += 60) { const z = r1Z(s); if (z < .5) continue; use(s); const P = r1Prof(s); [1, -1].forEach(sd => { const [x, y] = at(s, sd * (P.out + 3.8), z + 1.1); O.cyl(x, y, .09, z + 1.1, z + 10, '#8a9096', { n: 5 }); const [x2, y2] = at(s, sd * (P.out + 2.6), z + 10); O.box(Math.min(x, x2) - .15, Math.max(x, x2) + .15, Math.min(y, y2) - .15, Math.max(y, y2) + .15, z + 9.9, z + 10.1, '#8a9096'); O.glowDot(x2, y2, z + 9.8, .3, '#ffe9b0'); }); } }
@@ -17929,7 +17930,7 @@ function r1Build(key) { const i = +key.slice(2), s0 = i * RT1.seg, s1 = Math.min
       pine = v => cstO('r1fp' + v, () => cstPine(9 + v * 3)), oak = (v, c) => cstO('r1fo' + v + c, () => cstOak(7 + v * 1.5, oakC[c]));
     const plant = (s, sd, d, hard) => { const P = r1Prof(s); if (P.t2o > .5) return; d = Math.max(d, 10); const q = r1At(s), x = q[0] + Math.sin(q[2]) * sd * (P.out + d), y = q[1] - Math.cos(q[2]) * sd * (P.out + d);   // never nearer the road than 10 m past its paved edge (the groves' jitter used to reach back over it)
       if (typeof atlOnRoad === 'function' && (atlOnRoad(x, y, 6) || (typeof atlCity === 'function' && atlCity(x, y)))) return;
-      if ((typeof nearRoad === 'function' && nearRoad(x, y, 8)) || (typeof dcIn === 'function' && dcIn(x, y, 30)) || (typeof cityRoadAt === 'function' && cityRoadAt(x, y)) || (typeof cltXHit === 'function' && cltXHit(x, y, 6))) return;   // nor on any other road that crosses or runs beside it
+      if ((typeof nearRoad === 'function' && nearRoad(x, y, 8)) || (typeof dcIn === 'function' && dcIn(x, y, 30)) || (typeof cityRoadAt === 'function' && cityRoadAt(x, y)) || (typeof cltXHit === 'function' && cltXHit(x, y, 6)) || (window.OLQ && window.OLQ(x, y, 31))) return;   // nor on any other road that crosses or runs beside it (the Outer Loop's lanes and ramps too)
       const r = rnd(), O = hard && r < .7 ? oak(Math.floor(rnd() * 4), Math.floor(rnd() * 4)) : r < .78 ? pine(Math.floor(rnd() * 6)) : oak(Math.floor(rnd() * 4), Math.floor(rnd() * 4));
       PLACES.push({ O, x, y, z: cstHZ(x, y), r: 5, cb: key }); };
     [1, -1].forEach(sd => {
@@ -28926,7 +28927,8 @@ window.jlaPause=pause;window.jlaResume=resume;
         }
         const path = makePath(pts, true); path.lim = L.lim; path.trip = 1; path.limAt = (x, y) => Math.max(7, Math.min(L.lim + 6, limitAt(x, y, 0) * .447)); L.path = path; L.stopsO = [];
         marks.forEach(([k, n]) => { let p = path[Math.min(k, path.length - 1)], q = path[Math.min(k + 2, path.length - 1)], r = path[Math.max(0, k - 2)]; let dx = q[0] - r[0], dy = q[1] - r[1]; const d = hyp(dx, dy) || 1; dx /= d; dy /= d;
-          const bk = atCross(p[0], p[1], dx, dy) ? 17 : 0; p = [p[0] - dx * bk, p[1] - dy * bk, p[2] - bk]; const rx = dy, ry = -dx, hw = roadHalf(p[0], p[1], dx, dy), lat = hw + 1.9, st = { s: p[2], x: p[0] + rx * (hw + .9), y: p[1] + ry * (hw + .9), rx, ry, wait: [], n, line: L };
+          const bk = atCross(p[0], p[1], dx, dy) ? 17 : 0; p = [p[0] - dx * bk, p[1] - dy * bk, p[2] - bk];
+          try { for (let sh = 0; sh < 25 && window.OLQ && window.OLQ(p[0], p[1], 32); sh++) p = [p[0] - dx * 6, p[1] - dy * 6, p[2] - 6]; } catch (e) { }   /* (a stop never stands in the Outer Loop's lanes: it moves back along the road until it is clear) */ const rx = dy, ry = -dx, hw = roadHalf(p[0], p[1], dx, dy), lat = hw + 1.9, st = { s: p[2], x: p[0] + rx * (hw + .9), y: p[1] + ry * (hw + .9), rx, ry, wait: [], n, line: L };
           L.stopsO.push(st);
           const hh = Math.atan2(-ry, -rx), O = shelterO(); try { const pl = { O: pplRot(O, hh), x: p[0] + rx * lat - dx * .9, y: p[1] + ry * lat - dy * .9, r: 4, rot: hh }; PLACES.push(pl); } catch (e) { } });
         const N = L.n; L.buses = [];
@@ -33577,8 +33579,7 @@ window.JD_INTRO_B64 = window.__BIG[1];
 
 /* FM 103.9 JD SPEAKS — JD's tracks (loudness-matched mono AAC 32k, base64), in play order */
 window.JD_TRACKS = [
-{ n: 'Fresh Start', b: window.__BIG[16] },
-{ n: 'New JD Track 2', b: window.__BIG[17] },
+{ n: 'Fresh Start', b: window.__BIG[17] },
 { n: '103.9 (JD Speaks) — JD', b: window.__BIG[2] },{ n: 'Track 2', b: window.__BIG[3] },
 { n: 'JD & Nia — the talk', b: window.__BIG[4] },
 { n: 'Track 3', b: window.__BIG[5] },
@@ -33591,7 +33592,8 @@ window.JD_TRACKS = [
 { n: 'ES Bongololo — Kouba', b: window.__BIG[12] },
 { n: 'ES Inawe — ProdByCamz', b: window.__BIG[13] },
 { n: 'ES Thula Thula (Instrumental) — Tusabe', b: window.__BIG[14] },
-{ n: 'ES Loosen — Aanysa', b: window.__BIG[15] }];
+{ n: 'ES Loosen — Aanysa', b: window.__BIG[15] },
+{ n: 'Game Day', b: window.__BIG[16] }];
 
 /* ── FM 103.9 · JD SPEAKS ──
    A hip-hop station that plays a beat, loops your own beat file if you load one (🎵), and drops in your recorded voice (🎙): record in the radio panel, your clips are kept in this browser
