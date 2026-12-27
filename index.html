@@ -39132,6 +39132,35 @@ window.OL = { on: false, pz: -1 };
   } catch (e) { try { console.error('[tyrefx]', e); } catch (_) { } }
 })();
 
+/* ── OTHER PLAYERS' ENGINES: hear your friends' cars. Up to four of the nearest, each its own little engine (an electric car a soft whine instead), pitch following their speed with gear shifts, louder and brighter as they come close, panned to the side they are on. ── */
+;(function () {
+  try {
+    const NV = 4, MAXD = 150, V = []; let A = null, bus = null, T0 = 0;
+    const mkVoice = () => { const a = SND.ctx, g = a.createGain(), lp = a.createBiquadFilter(), pn = a.createStereoPanner ? a.createStereoPanner() : null, o1 = a.createOscillator(), o2 = a.createOscillator(), o3 = a.createOscillator(), m = a.createGain(), w = a.createGain();
+      o1.type = 'sawtooth'; o2.type = 'square'; o3.type = 'sine'; lp.type = 'lowpass'; lp.Q.value = .8; g.gain.value = 0; m.gain.value = .5; w.gain.value = 0;
+      o1.connect(lp); o2.connect(m); m.connect(lp); o3.connect(w); w.connect(g); lp.connect(g); if (pn) { g.connect(pn); pn.connect(bus); } else g.connect(bus); o1.start(); o2.start(); o3.start();
+      return { g, lp, pn, o1, o2, o3, w, peer: null, ph: 0 }; };
+    const init = () => { if (A || !window.SND || !SND.ctx || !SND.master) return !!A; A = SND.ctx; bus = A.createGain(); bus.gain.value = .55; bus.connect(SND.master); for (let i = 0; i < NV; i++) V.push(mkVoice()); return true; };
+    const rpmHz = v => { const a = Math.abs(v), gs = [0, 6, 12, 19, 27, 37, 50], gr = 1; let k = 0; while (k < gs.length - 1 && a > gs[k + 1]) k++; const lo = gs[k], hi = gs[k + 1] || (lo + 20), f = Math.max(0, Math.min(1, (a - lo) / (hi - lo))); return 26 + k * 3 + f * (30 + (6 - k) * 2.5); };   /* the revs climb through each gear and drop back on the shift */
+    setInterval(() => {
+      try {
+        if (window.jlaPaused || !init() || A.state === 'suspended') return;
+        const lx = driving ? DRV.x : WALK.x, ly = driving ? DRV.y : WALK.y, lh = driving ? DRV.h : (typeof FPV !== 'undefined' && FPV.look != null ? FPV.look : 0), rx = Math.sin(lh), ry = -Math.cos(lh), t = A.currentTime;
+        const near = []; (typeof OTHERS !== 'undefined' ? OTHERS : []).forEach(o => { if (o.kind !== 'peer' || o.drvIn === false) return; const d = Math.hypot(o.x - lx, o.y - ly); if (d < MAXD) near.push([d, o]); }); near.sort((a, b) => a[0] - b[0]);
+        const use = near.slice(0, NV), keep = new Set(use.map(u => u[1].peer));
+        V.forEach(v => { if (v.peer && !keep.has(v.peer)) { v.peer = null; v.g.gain.setTargetAtTime(0, t, .15); } });
+        use.forEach(([d, o]) => { let v = V.find(q => q.peer === o.peer); if (!v) { v = V.find(q => !q.peer); if (!v) return; v.peer = o.peer; }
+          const ty = (typeof TYPES !== 'undefined' && TYPES[o.type]) || {}, ev = ty.fuel === 'electric' || ty.ev || ty.fuel === 'ev', sp = Math.abs(o.v || 0), hz = rpmHz(sp), fall = Math.pow(Math.max(0, 1 - d / MAXD), 2.2), big = ty.car ? 1 : 1.5;
+          const dir = d > 1 ? ((o.x - lx) * rx + (o.y - ly) * ry) / d : 0, load = Math.min(1, sp / 12);
+          const base = ev ? 0 : (sp < .4 ? .5 : .75 + .25 * load) * fall * .5; const whine = ev ? Math.min(1, sp / 8) * fall * .14 : 0;
+          const f0 = (ev ? 40 : hz) / big; v.o1.frequency.setTargetAtTime(f0, t, .08); v.o2.frequency.setTargetAtTime(f0 * .5, t, .08); v.o3.frequency.setTargetAtTime(ev ? 220 + sp * 34 : 100, t, .08);
+          v.lp.frequency.setTargetAtTime(260 + (ev ? 800 : 700 + 40 * hz) * (.35 + .65 * fall) + load * 400, t, .1);
+          v.g.gain.setTargetAtTime(base, t, .12); v.w.gain.setTargetAtTime(whine * 3, t, .12); if (v.pn) v.pn.pan.setTargetAtTime(Math.max(-.9, Math.min(.9, dir)), t, .1); });
+      } catch (e) { }
+    }, 90);
+  } catch (e) { console.warn('other engines', e); }
+})();
+
 /*FARMEND*/
 </script>
 </body></html>
