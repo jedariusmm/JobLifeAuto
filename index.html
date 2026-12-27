@@ -6731,8 +6731,8 @@ function driveStep(dt) { const S = DRV, K = TRAIN.player || PILOT.on ? {} : S.ke
   S.accB = 0; if (S.auto) { const o = rmAutoStep(S, dt, thr); thr = o.thr; if (o.brk) brk = 1; } else if (S.acc) { const A = rmAhead(S); let vt = S.acc; if (A) vt = Math.min(vt, A.v + (A.d - (6 + S.v * 1.4)) * .35); if (S.v < vt - .3) thr = 1; if (S.v > vt + .4) S.accB = Math.min(4, (S.v - vt) * 1.2); }   // its speed, down for the car ahead
   if (rmHas('aeb') && S.v > 3 && S.gear === 'D') { const A = rmAhead(S); if (A && A.v < S.v - 1 && A.d < (S.v - A.v) * 1.1 + 1.5) { thr = 0; S.accB = Math.max(S.accB, 8); if (S.tSim - (S.aebSaid || -9) > 3) { S.aebSaid = S.tSim; say('🛑 Auto emergency braking!'); } } }   // too close, closing fast: she brakes herself
   if (S.park) thr = brk = 0; S.thr = thr; S.brk = brk;
-  /* a burnout: gas and brake together in Drive or Reverse, going slowly — the car holds, the tyres light up */
-  { const cr = BUS.rmw || BUS.car; S.burn = !!(cr && thr && brk && S.eng === 2 && (S.gear === 'D' || S.gear === 'R') && Math.abs(S.v) < 8 && S.door < .05 && !S.park && !S.auto && !S.acc); S.burnK = Math.max(0, Math.min(1, (S.burnK || 0) + (S.burn ? dt * 3 : -dt * 2.2)));
+  /* a burnout: gas and brake together, in any gear, going slowly — the car holds, the tyres light up */
+  { const cr = BUS.rmw || BUS.car; S.burn = !!(thr && brk && S.eng === 2 && S.gear !== 'P' && Math.abs(S.v) < 14 && S.door < .05 && !S.park && !S.auto && !S.acc);   /* just gas and brake together: any gear, any vehicle, rolling or still */ S.burnK = Math.max(0, Math.min(1, (S.burnK || 0) + (S.burn ? dt * 3 : -dt * 2.2)));
     if (S.burn && !S.saidBurn) { S.saidBurn = true; say('🔥 Burnout — gas and brake together. Steer to do doughnuts.'); } if (!S.burn && S.burnK <= 0) S.saidBurn = S.saidBurn && S.tSim - (S.burnT || 0) < 600; if (S.burn) S.burnT = S.tSim; }
   /* the pedals: pressed in over a moment, not slammed — the power and the brakes come on smoothly, and let go at once */
   S.thrP = Math.max(0, Math.min(1, (S.thrP || 0) + (thr ? dt * 2.6 : -dt * 6))); S.brkP = Math.max(0, Math.min(1, (S.brkP || 0) + (brk ? dt * 4 : -dt * 8)));
