@@ -360,7 +360,11 @@ body.org-pad #org-pad{display:block}
   var given = cleanName(q.get('name')) || cleanName(LS.get('jla.mp.name'));
   if (given) ST(function () { start(given); }, 0);
   else { var t = SI(function () { if (document.getElementById('cover')) return; clearInterval(t); ST(function () { start(window.prompt('What name should your friends see when you drive?', 'Driver')); }, 400); }, 300); }
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && name) connect(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && name) { if (ws && ws.readyState === 1 && Date.now() - lastMsg > 6000 && peers.length > 1) { try { ws.close(); } catch (e) { } } connect(); } });
+  /* connection watchdog: with friends in the room presence arrives ~10 times a second, so 7 s of silence means a half-dead socket (phone sleep, Wi-Fi hop). Drop it and come straight back; also reconnect the moment the network returns. */
+  window.addEventListener('online', function () { tries = 0; if (ws && ws.readyState === 1 && Date.now() - lastMsg > 4000) { try { ws.close(); } catch (e) { } } else connect(); });
+  window.addEventListener('pageshow', function () { if (name) connect(); });
+  SI(function () { if (!name) return; if (!ws || ws.readyState > 1) { connect(); return; } if (ws.readyState === 1 && peers.length > 1 && lastMsg && Date.now() - lastMsg > 7000) { lastMsg = Date.now(); try { ws.close(); } catch (e) { } } }, 2000);
 })();
 
 </script>
@@ -39041,6 +39045,8 @@ window.OL = { on: false, pz: -1 };
         if (vn > 7 && (S.tSim - (S.wallSay || -9)) > 3) { S.wallSay = S.tSim; if (typeof say === 'function') say('💥 Wall! ' + Math.round(vn * (typeof MPH !== 'undefined' ? MPH : 2.237)) + ' mph into the concrete' + (big ? ' — she is spinning!' : '.')); }
       } else { S.v *= .992; if (vn > 0) { const d = wr(Math.atan2(vt >= 0 ? ty : -ty, vt >= 0 ? tx : -tx) + (S.v >= 0 ? 0 : PI) - S.h); S.h += d * .12; } S.slideT = Math.max(S.slideT || 0, .35); }    /* (leaning on it: she scrapes along and straightens up) */
       return true; };
+    /* the stadium's own boxes (stands, wall, tower) used to be generic solids that stopped the car dead; the wall now slides and spins her instead (SPEEDWALL), so they drop out of the building hit-test */
+    try { const hs0 = hitSet; hitSet = function (S) { const h = hs0(S); return h.length ? h.filter(p => !p.rt) : h; }; } catch (e) { }
     /* ── the switch: inside the wall only the speedway is drawn ── */
     window.RACEON = false; window.RTIN = M => { try { const o = M([0, 0, 0]); return inRegion(o[0], o[1]); } catch (e) { return true; } };
     const RT = { lastIn: false, lap: null, n: 0, best: 1e9, pu: null };
