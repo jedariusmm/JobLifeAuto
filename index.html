@@ -2912,7 +2912,23 @@ function rmBody(D, show) { const H = rmSh(D); D = Object.assign({}, D, { col: rm
   if (H.vents !== 'none' && S.side) [0, 1].forEach(s => { const sg = s ? 1 : -1, at = (x, h, d) => { const y = oyAt(h); return [x, s ? W - y + d : y - d, zb + h]; }, Qf = (x0, x1, h0, h1, col, d) => { const Q = [at(x0, h0, d), at(x1, h0, d), at(x1, h1, d), at(x0, h1, d)]; B.face(s ? Q.reverse() : Q, col, { n: [0, sg], bias: .45 }); };
     if (H.vents === 'fender' || H.vents === 'both') for (let i = 0; i < 3; i++) { const x0 = xFa - rW - .5 + i * .1; Qf(x0, x0 + .06, Math.max(.2, belt * .45), belt - .1, '#141416', .006); }   // the fender's slats
     if (H.vents === 'side' || H.vents === 'both') { const x0 = xRa + rW + .12, x1 = Math.min(xRa + rW + .6, xFa - rW - .6); Qf(x0 - .03, x1 + .03, .12, .38, dark, .004); Qf(x0, x1, .15, .35, '#141416', .006); } });   // the intake ahead of the back wheel
-  if (H.x_ornament && S.ws) { const x = xNose - .1, z = zb + hAtF(x); B.box(x - .03, x + .03, W / 2 - .02, W / 2 + .02, z, z + .05, chrome); B.face([[x - .06, W / 2, z + .05], [x + .04, W / 2, z + .05], [x + .1, W / 2, z + .14], [x - .02, W / 2, z + .17]], chrome, { n: [0, 1], bias: 1 }); B.face([[x - .02, W / 2 - .07, z + .12], [x + .04, W / 2, z + .1], [x - .02, W / 2 + .07, z + .12], [x - .08, W / 2, z + .15]], chrome, { bias: 1 }); }   // the figure on the nose, wings back
+  if (H.x_ornament && S.ws) {   /* the gold angel on the nose: a robed figure leaning into the wind, arms swept forward, wings swept back, a halo */
+    const x = xNose - .16, y = W / 2, z = zb + hAtF(x), g1 = '#d9a521', g2 = '#f3cf5a', g3 = '#a87a12', q = (a, b, c) => [x + a, y + b, z + c];
+    B.box(x - .05, x + .05, y - .035, y + .035, z, z + .018, g3);                                               /* the foot */
+    B.face([q(-.03, -.025, .018), q(.03, -.03, .018), q(.07, -.012, .15), q(.045, -.012, .17), q(.0, -.012, .1)], g1, { bias: 1 });          /* robe, left */
+    B.face([q(-.03, .025, .018), q(.03, .03, .018), q(.07, .012, .15), q(.045, .012, .17), q(.0, .012, .1)], g1, { bias: 1 });              /* robe, right */
+    B.face([q(-.03, -.025, .018), q(-.03, .025, .018), q(.0, .012, .1), q(.0, -.012, .1)], g3, { bias: 1 });                                    /* the back of the gown */
+    B.face([q(-.03, -.025, .018), q(-.2, -.04, .075), q(-.19, .04, .075), q(-.03, .025, .018)], g2, { bias: 1 });                               /* the robe streaming back */
+    B.face([q(.06, -.01, .14), q(.16, -.075, .205), q(.17, -.062, .2), q(.07, -.002, .155)], g1, { bias: 1 });                                   /* arms swept forward */
+    B.face([q(.06, .01, .14), q(.16, .075, .205), q(.17, .062, .2), q(.07, .002, .155)], g1, { bias: 1 });
+    B.ball(x + .085, y, z + .195, .024, g2);                                                                                                       /* the head */
+    [-1, 1].forEach(sd => {
+      B.face([q(.04, sd * .012, .15), q(-.1, sd * .17, .3), q(-.17, sd * .16, .26), q(-.01, sd * .014, .1)], g2, { bias: 1 });               /* the wing */
+      B.face([q(.02, sd * .012, .12), q(-.14, sd * .2, .2), q(-.2, sd * .17, .16), q(-.02, sd * .014, .085)], g1, { bias: 1 });
+      B.face([q(.0, sd * .012, .1), q(-.16, sd * .19, .12), q(-.2, sd * .15, .09), q(-.03, sd * .014, .07)], g3, { bias: 1 });
+    });
+    const hl = 9; for (let k = 0; k < hl; k++) { const a0 = k / hl * 6.2832, a1 = (k + .6) / hl * 6.2832, r0 = .045, r1 = .052; B.face([q(.085 + Math.cos(a0) * 0, Math.cos(a0) * r0, .24 + Math.sin(a0) * r0), q(.085, Math.cos(a1) * r0, .24 + Math.sin(a1) * r0), q(.085, Math.cos(a1) * r1, .24 + Math.sin(a1) * r1), q(.085, Math.cos(a0) * r1, .24 + Math.sin(a0) * r1)], g2, { bias: 1 }); }   /* the halo */
+  }   // the angel on the nose
   if (H.x_fogF) [[.22, .38], [W - .38, W - .22]].forEach(([y0, y1]) => rectAt(true, y0, y1, .06, .12, 'head', 'fog'));
   if (H.x_fogR) rectAt(false, W - .45, W - .3, .06, .11, 'tail');
   if (H.pin !== 'none' && S.side) [0, 1].forEach(s => { const g = ringAt(belt - .05); (H.pin === 'double' ? [belt - .05, belt - .085] : [belt - .05]).forEach(h => { const y = oyAt(h); for (let x = g.x0 + g.rR + .1; x < g.x1 - g.rF - .15; x += .5) { const x1 = Math.min(g.x1 - g.rF - .15, x + .5), yy = s ? W - y + .005 : y - .005, t0 = bAt(x) - belt, t1 = bAt(x1) - belt, Q = [[x, yy, zb + h + t0], [x1, yy, zb + h + t1], [x1, yy, zb + h + t1 + .012], [x, yy, zb + h + t0 + .012]]; B.face(s ? Q.reverse() : Q, D.col2, { n: [0, s ? 1 : -1], bias: .45 }); } }); });   // along the shoulder, in the accent colour
