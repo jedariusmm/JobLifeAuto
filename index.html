@@ -26222,7 +26222,7 @@ window.jlaPause=pause;window.jlaResume=resume;
     const walking = () => !!(WALK.on && !WALK.inBus);
     const hdg = () => { if (walking()) { const f = (typeof FPV !== 'undefined' && FPV.on && isFinite(FPV.look)) ? FPV.look : WALK.face; return isFinite(f) ? f : 0; } return isFinite(DRV.h) ? DRV.h : 0; };
     M.cx = () => walking() ? WALK.x : DRV.x; M.cy = () => walking() ? WALK.y : DRV.y;
-    const geom = () => { const hh = C.clientHeight, H = (window.__PHONE ? Math.min(128, hh * .24) : Math.min(198, hh * .33)), x0 = 12, y0 = hh - H - 12; return { hh, H, x0, y0, cx: x0 + H / 2, cy: y0 + H / 2, r: H / 2 }; };
+    const geom = () => { const hh = C.clientHeight, H = (window.__PHONE ? Math.min(128, hh * .24) : Math.min(198, hh * .33)), x0 = 12, y0 = window.__PHONE ? 44 : hh - H - 12; return { hh, H, x0, y0, cx: x0 + H / 2, cy: y0 + H / 2, r: H / 2 }; };
     const mk = (g, R) => { const sc = g.H / (2 * R), ox = M.cx(), oy = M.cy(), th = S.rot ? hdg() - Math.PI / 2 : 0, c = Math.cos(th), s = Math.sin(th);
       return { sc, th, R, to: (x, y) => { const dx = (x - ox) * sc, dy = -(y - oy) * sc; return [g.cx + dx * c - dy * s, g.cy + dx * s + dy * c]; },
         from: (px, py) => { const u = px - g.cx, v = py - g.cy, dx = u * c + v * s, dy = -u * s + v * c; return [ox + dx / sc, oy - dy / sc]; } }; };
@@ -36458,7 +36458,7 @@ window.CF_TRACKS = [
     '#dash .den{display:block !important}#dash .den small{display:none}#dash .dbar{width:46px !important;height:6px}',
     '#dash .dsp b{font-size:26px !important}#dash .dgr{font-size:12px !important;gap:4px !important}',
     '#pdv{position:absolute;inset:0;z-index:7;pointer-events:none;display:none;-webkit-user-select:none;user-select:none;touch-action:none}',
-    'body.pdrive #pdv{display:block}body.pdrive #tbtns{bottom:auto !important;top:62px !important;right:12px !important}',
+    'body.pdrive #pdv{display:block}',
     '#pdv *{-webkit-tap-highlight-color:transparent;touch-action:none}',
     '#pwheel{position:absolute;left:calc(max(12px,env(safe-area-inset-left)) + 168px);bottom:max(58px,calc(env(safe-area-inset-bottom) + 50px));width:min(31vh,122px);height:min(31vh,122px);pointer-events:auto;border-radius:50%}',
     '#pwheel svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 8px rgba(0,0,0,.55));will-change:transform}',
@@ -36482,7 +36482,29 @@ window.CF_TRACKS = [
     '#pgps .l button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;margin-bottom:4px;font-size:13px;padding:9px 10px;border-radius:9px;border:1px solid #2a3846;background:#141e27;color:#e8eef4}#pgps .l em{font-style:normal;color:#7fb8b2;white-space:nowrap}',
     '#pradio{position:absolute;pointer-events:auto;display:none;width:min(210px,52vw);max-height:56vh;overflow:auto;padding:8px;border-radius:12px;background:rgba(10,14,20,.9);color:#eef3f7;border:1px solid rgba(255,255,255,.18);font:12px system-ui}',
     '#pradio.open{display:block}#pradio .now{font-size:11px;color:#c8d4de;margin-bottom:6px;line-height:1.35}#pradio .r{display:flex;gap:5px;margin-bottom:6px}',
-    '#pradio button{flex:1;min-height:26px;border-radius:8px;background:rgba(255,255,255,.1);color:#eef3f7;border:1px solid rgba(255,255,255,.2);font-size:12px;padding:2px 6px}#pradio .st{display:block;width:100%;text-align:left;margin-bottom:4px}'
+    '#pradio button{flex:1;min-height:26px;border-radius:8px;background:rgba(255,255,255,.1);color:#eef3f7;border:1px solid rgba(255,255,255,.2);font-size:12px;padding:2px 6px}#pradio .st{display:block;width:100%;text-align:left;margin-bottom:4px}',
+    /* ── the clear-screen phone layout: wheel in the far corner, a dashboard of buttons along the bottom, little realistic pedals bottom right ── */
+    '#ca-c,#ca-p,#mmctl{display:none !important}',
+    '#dash .dlim,#dash .dgr{display:none !important}',
+    '#cashb{position:fixed !important;top:5px !important;right:max(8px,env(safe-area-inset-right)) !important;left:auto !important;bottom:auto !important;height:24px !important;min-height:0 !important;padding:0 8px !important;font-size:12px !important;border-radius:9px !important;z-index:30 !important;width:auto !important}',
+    '.pbagb{position:fixed !important;top:33px !important;right:max(8px,env(safe-area-inset-right)) !important;left:auto !important;bottom:auto !important;height:20px !important;min-height:0 !important;min-width:0 !important;width:auto !important;padding:0 6px !important;font-size:11px !important;border-radius:8px !important;z-index:30 !important}',
+    'body #tbtns{top:auto !important;left:auto !important;bottom:6px !important;right:calc(max(8px,env(safe-area-inset-right)) + 146px) !important;transform:scale(.5);transform-origin:bottom right}',
+    '#rbar{right:calc(max(8px,env(safe-area-inset-right)) + 104px) !important;bottom:10px !important;max-width:none !important;gap:4px !important;flex-wrap:nowrap !important}',
+    '#rbar button{height:26px !important;min-height:0 !important;padding:0 7px !important;font-size:12px !important;border-radius:9px !important;min-width:0 !important}',
+    '#chbtn{display:none !important}',
+    '#pwheel{left:max(6px,env(safe-area-inset-left)) !important;bottom:8px !important;width:min(27vh,104px) !important;height:min(27vh,104px) !important}',
+    '#pbtns{position:absolute !important;display:flex !important;flex-wrap:nowrap !important;align-items:center;gap:5px !important;width:auto !important;bottom:9px;padding:4px 8px;border-radius:20px;background:rgba(10,14,20,.5);border:1px solid rgba(255,255,255,.16)}',
+    '#pbtns button,#pbtns #pjuke{width:26px !important;height:26px !important;font-size:12px !important;flex:none}',
+    '#pbtns #pjuke{position:static !important}',
+    '#pbtns button.w{width:auto !important;padding:0 8px !important;height:26px !important;font:700 10px system-ui !important;border-radius:13px !important;white-space:nowrap}',
+    '#pbtns button.w.on{border-color:#2ad8a0 !important;color:#2ad8a0 !important}',
+    '#pradio{top:auto !important;bottom:52px}',
+    '#pgas,#pbrk{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;display:block !important;text-shadow:none !important;border-radius:0 !important;transition:transform .06s}',
+    '#pgas{right:max(8px,env(safe-area-inset-right)) !important;bottom:8px !important;width:34px !important;height:78px !important}',
+    '#pbrk{right:calc(max(8px,env(safe-area-inset-right)) + 42px) !important;bottom:8px !important;width:54px !important;height:44px !important}',
+    '#pgas::after,#pbrk::after{content:"";position:absolute;inset:-10px}',
+    '#pgas svg,#pbrk svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6));transform-origin:50% 100%;transition:transform .06s}',
+    '#pgas.on svg{transform:scaleY(.9) translateY(2px);filter:brightness(1.5)}#pbrk.on svg{transform:scale(.92);filter:brightness(1.5)}#pgas.on,#pbrk.on{filter:none !important;transform:none !important}'
   ].join('');
   document.head.appendChild(css);
   const root = document.createElement('div'); root.id = 'pdv'; M.appendChild(root);
@@ -36516,7 +36538,7 @@ window.CF_TRACKS = [
   ADD('◀', 'Left signal', press('btl'), 'btl'); ADD('▶', 'Right signal', press('btr'), 'btr'); ADD('⚠', 'Hazards', press('bhaz'), 'bhaz'); ADD('💡', 'Lights', press('bhead'), 'bhead'); ADD('🅿', 'Park', () => { try { if (Math.abs(DRV.v) < .4) setGear('P'); } catch (x) { } });
 
   /* the tiny jukebox */
-  const juke = document.createElement('button'); juke.id = 'pjuke'; juke.textContent = '🎵'; juke.title = 'Radio'; root.appendChild(juke);
+  const juke = document.createElement('button'); juke.id = 'pjuke'; juke.textContent = '🎵'; juke.title = 'Radio'; bar.appendChild(juke);
   const radio = document.createElement('div'); radio.id = 'pradio'; root.appendChild(radio);
   const click = id => { const b = $(id); if (b) b.click(); };
   const fill = () => { const now = ($('rxnow') ? $('rxnow').textContent : '').replace(/\s+/g, ' ').trim() || 'Radio off';
@@ -36529,14 +36551,14 @@ window.CF_TRACKS = [
 
   /* the pedals (right side): gas and brake, held with the thumb */
   const PD = { gas: false, brk: false, had: false };
-  const pedal = (id, label, key) => { const d = document.createElement('div'); d.id = id; d.textContent = label; root.appendChild(d); let pid = null;
+  const pedal = (id, label, key) => { const d = document.createElement('div'); d.id = id; d.innerHTML = label; root.appendChild(d); let pid = null;
     const dn = e => { if (pid != null) return; pid = e.pointerId; try { d.setPointerCapture(e.pointerId); } catch (x) { } PD[key] = true; d.classList.add('on'); e.preventDefault(); e.stopPropagation(); };
     const up = e => { if (e.pointerId !== pid) return; pid = null; PD[key] = false; d.classList.remove('on'); e.stopPropagation(); };
     d.addEventListener('pointerdown', dn); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up); d.addEventListener('lostpointercapture', up); return d; };
-  pedal('pgas', '▲ GAS', 'gas'); pedal('pbrk', '■ BRAKE', 'brk');
+  pedal('pgas', '<svg viewBox="0 0 40 90"><defs><linearGradient id="pgg" x1="0" x2="1"><stop offset="0" stop-color="#17191d"/><stop offset=".5" stop-color="#31353b"/><stop offset="1" stop-color="#15171a"/></linearGradient><linearGradient id="pgm" x1="0" x2="1"><stop offset="0" stop-color="#6b7077"/><stop offset=".5" stop-color="#d4d8dc"/><stop offset="1" stop-color="#5a5f66"/></linearGradient></defs><rect x="15" y="70" width="10" height="18" rx="2" fill="url(#pgm)"/><rect x="3" y="2" width="34" height="74" rx="7" fill="url(#pgg)" stroke="#6b7077" stroke-width="1.4"/><g stroke="#4a4f57" stroke-width="2.2"><line x1="7" x2="33" y1="11" y2="11"/><line x1="7" x2="33" y1="18" y2="18"/><line x1="7" x2="33" y1="25" y2="25"/><line x1="7" x2="33" y1="32" y2="32"/><line x1="7" x2="33" y1="39" y2="39"/><line x1="7" x2="33" y1="46" y2="46"/><line x1="7" x2="33" y1="53" y2="53"/><line x1="7" x2="33" y1="60" y2="60"/><line x1="7" x2="33" y1="67" y2="67"/></g><g stroke="#6d727a" stroke-width=".7"><line x1="7" x2="33" y1="10" y2="10"/><line x1="7" x2="33" y1="17" y2="17"/><line x1="7" x2="33" y1="24" y2="24"/><line x1="7" x2="33" y1="31" y2="31"/><line x1="7" x2="33" y1="38" y2="38"/><line x1="7" x2="33" y1="45" y2="45"/><line x1="7" x2="33" y1="52" y2="52"/><line x1="7" x2="33" y1="59" y2="59"/><line x1="7" x2="33" y1="66" y2="66"/></g><circle cx="20" cy="82" r="3.2" fill="#9aa0a7" stroke="#444" stroke-width=".8"/></svg>', 'gas'); pedal('pbrk', '<svg viewBox="0 0 60 48"><defs><linearGradient id="pbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34383e"/><stop offset="1" stop-color="#14161a"/></linearGradient><linearGradient id="pbm" x1="0" x2="1"><stop offset="0" stop-color="#6b7077"/><stop offset=".5" stop-color="#d9dde1"/><stop offset="1" stop-color="#5a5f66"/></linearGradient></defs><rect x="24" y="0" width="12" height="10" fill="url(#pbm)"/><rect x="3" y="8" width="54" height="38" rx="8" fill="url(#pbg)" stroke="#aeb4ba" stroke-width="2"/><g fill="#555a62"><rect x="10" y="15" width="5" height="5" rx="1.2"/><rect x="19" y="15" width="5" height="5" rx="1.2"/><rect x="28" y="15" width="5" height="5" rx="1.2"/><rect x="37" y="15" width="5" height="5" rx="1.2"/><rect x="46" y="15" width="5" height="5" rx="1.2"/><rect x="10" y="24" width="5" height="5" rx="1.2"/><rect x="19" y="24" width="5" height="5" rx="1.2"/><rect x="28" y="24" width="5" height="5" rx="1.2"/><rect x="37" y="24" width="5" height="5" rx="1.2"/><rect x="46" y="24" width="5" height="5" rx="1.2"/><rect x="10" y="33" width="5" height="5" rx="1.2"/><rect x="19" y="33" width="5" height="5" rx="1.2"/><rect x="28" y="33" width="5" height="5" rx="1.2"/><rect x="37" y="33" width="5" height="5" rx="1.2"/><rect x="46" y="33" width="5" height="5" rx="1.2"/></g></svg>', 'brk');
   /* self-driving and GPS, above the pedals */
-  const side = document.createElement('div'); side.id = 'pside'; root.appendChild(side);
-  const bAuto = document.createElement('button'), bGps = document.createElement('button'); bAuto.textContent = '🤖 Self-drive'; bGps.textContent = '🧭 GPS'; side.append(bGps, bAuto);
+  const side = bar;
+  const bAuto = document.createElement('button'), bGps = document.createElement('button'); bAuto.textContent = '🤖 Self-drive'; bGps.textContent = '🧭 GPS'; bAuto.className = bGps.className = 'w'; side.append(bGps, bAuto);
   bAuto.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try { if (typeof rmAP === 'function' && !rmAP()) { if (typeof say === 'function') say('🤖 This car has no self-driving. Fit Autopilot in the Car Lab.'); } else rmAutopilot(); } catch (x) { } });
   const gp = document.createElement('div'); gp.id = 'pgps'; gp.innerHTML = '<div class="h"><b>🧭 Where to?</b><button data-x="1">Close</button></div><input id="pgq" placeholder="Search: gas, hotel, rmw, airport…" autocomplete="off"><div class="c"></div><div class="l"></div>'; root.appendChild(gp);
   const gq = gp.querySelector('#pgq'), gch = gp.querySelector('.c'), gl = gp.querySelector('.l');
@@ -36556,10 +36578,9 @@ window.CF_TRACKS = [
   /* putting it all in step with the game, every frame */
   let lastShow = false;
   const layout = () => { const wr = wheel.getBoundingClientRect(), mr = M.getBoundingClientRect(), wl = wr.left - mr.left, wt = wr.top - mr.top, ww = wr.width;
-    gear.style.left = (wl + ww + 10) + 'px'; gear.style.top = (wt + ww - 96) + 'px';
-    bar.style.left = wl + 'px'; bar.style.top = (wt - 5 - 65) + 'px';
-    juke.style.left = (wl + ww + 10 + 36) + 'px'; juke.style.top = (wt + ww - 26) + 'px';
-    radio.style.left = (wl + ww + 10 + 36 + 32) + 'px'; radio.style.top = Math.max(50, wt + ww - 28 - 6 - 200) + 'px'; };
+    gear.style.left = (wl + ww + 8) + 'px'; gear.style.top = (wt + ww - 96) + 'px';
+    bar.style.left = (wl + ww + 8 + 34 + 10) + 'px'; bar.style.top = '';
+    radio.style.left = (wl + ww + 8 + 34 + 10) + 'px'; };
   const frame = () => { requestAnimationFrame(frame);
     const show = typeof driving !== 'undefined' && !!driving && !(WALK && WALK.on) && !(typeof PILOT !== 'undefined' && PILOT.on) && !window.jlaPaused;
     if (show !== lastShow) { lastShow = show; document.body.classList.toggle('pdrive', show); if (show) layout(); else radio.classList.remove('open'); }
@@ -36576,6 +36597,16 @@ window.CF_TRACKS = [
         if (PD.gas && Math.abs(S.v) < .3) { if (S.doorOpen) setDoor(false); if (S.gear === 'P' || S.gear === 'N') { if (!S.eng) startEngine(); setGear('D'); } }
         S.pedalT = PD.gas; S.pedalB = PD.brk; } else if (PD.had) { PD.had = false; S.pedalT = S.pedalB = false; } } } catch (e) { } };
   const ts0 = window.touchStep; if (typeof ts0 === 'function') window.touchStep = function (dt) { ts0.apply(this, arguments); try { if (driving && !WALK.on) { if (W.v) { DRV.joyX = W.v; W.had = 1; } else if (W.had) { W.had = 0; if (TOUCH.id == null) DRV.joyX = 0; } } } catch (e) { } };
+
+  /* the minimap lives in the pause menu on a phone: off while you play, on (top left) if you switch it on there */
+  try { const K = 'jla.phmap', want = () => { try { return localStorage.getItem(K) === '1'; } catch (e) { return false; } };
+    const apply = () => { try { if (window.MM && MM.S) { const h = !want(); if (MM.S.hide !== h) { MM.S.hide = h; if (window.MAPX) MAPX.dirty = true; } } } catch (e) { } };
+    setInterval(apply, 700); apply();
+    let tr = 0; const iv = setInterval(() => { const gap = document.querySelector('#pz .pz-gap'); if (!gap && ++tr < 120) return; clearInterval(iv); if (!gap || document.getElementById('pzmapb')) return;
+      const b = document.createElement('button'); b.id = 'pzmapb'; const lab = () => { b.innerHTML = '<span class="i">🗺</span>Minimap: ' + (want() ? 'on' : 'off'); }; lab();
+      b.onclick = () => { try { localStorage.setItem(K, want() ? '0' : '1'); } catch (e) { } apply(); lab(); }; gap.parentNode.insertBefore(b, gap); }, 500);
+    setInterval(() => { const g = [...document.querySelectorAll('button')].find(x => /^🎒/.test((x.textContent || '').trim())); if (g && !g.classList.contains('pbagb')) g.classList.add('pbagb'); }, 1500);
+  } catch (e) { }
 } catch (e) { try { console.error('[phonedrive]', e); } catch (e2) { } } })();
 
 /* SAVE TRANSFER: Export save / Import save in the pause menu. Saves live in the browser, tied to the web address; this moves them to another address. */
