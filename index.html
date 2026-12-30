@@ -12784,13 +12784,13 @@ function custRimWheels(side, steer, ph, T, C) { const R = T.WR || .5, wk = ['cu'
 const CUSTPAINT = [['Candy red', '#b0141e'], ['Midnight blue', '#16245a'], ['Electric blue', '#1e6ad8'], ['Emerald', '#0e6a3a'], ['Lime', '#7ac82a'], ['Sunburst orange', '#f2701e'], ['Peach', '#f28c5a'], ['Canary yellow', '#f2c81e'], ['Royal purple', '#5a2a8a'], ['Hot pink', '#e83a8a'], ['Gloss black', '#121214'], ['Pearl white', '#f2f0ea'], ['Gunmetal', '#4a4e54'], ['Champagne gold', '#c8a86a']];
 const CUSTRIM = [['Chrome', '#e8eaec'], ['Gloss black', '#16171a'], ['Gold', '#c8a040'], ['Bronze', '#8a6a3a'], ['Gunmetal', '#4a4e54'], ['White', '#f2f2ee'], ['Candy red', '#b0141e']];
 const CUSTTINT = [['light', 'Light'], ['dark', 'Dark'], ['limo', 'Limo']], CUSTCOST = { paint: 600, rim: 350, tint: 150, rimStyle: 1400, prof: 300, tyre: 250, liftCol: 150 }, CUSTRIMSTY = ['rrfine', 'rrangle', 'rrsilver', 'rrvent', 'rrdual', 'rrslot', 'rrdense', 'rrtwist', 'five', 'multi', 'mesh', 'dish', 'seven', 'mono', 'twin5', 'wire'];
-function custSet(k, v) { const t = DRV.type, C = CUSTOM[t] || (CUSTOM[t] = { v: 0 }); if ((C[k] || null) === (v || null)) return; if (v && !spend(k === 'liftH' ? RMLIFT[v].cost : CUSTCOST[k], `${window.EASTCUST_ON ? 'East Auto Repair' : 'Peach State Customs'} — ${k === 'paint' ? 'paint job' : k === 'rim' ? 'new rims' : k === 'rimStyle' ? 'new wheel design' : k === 'prof' ? 'new tyre profile' : k === 'liftH' ? 'custom lift kit' : k === 'liftCol' ? 'lift kit colour' : k === 'tyre' ? 'new tyre look' : /^(exh|turbo|sc|fan)$/.test(k) ? 'sound & performance mod' : 'window tint'}`)) return;
-  if (v) C[k] = v; else delete C[k]; C.v = (C.v || 0) + 1; custSave(); BUSCACHE.clear(); WHEELCACHE.clear(); if (!v) say(`🎨 ${window.EASTCUST_ON ? 'East Auto Repair' : 'Peach State Customs'}: back to the way she left the factory — no charge.`); custPanel(); }
+function custSet(k, v) { const t = DRV.type, C = CUSTOM[t] || (CUSTOM[t] = { v: 0 }); if ((C[k] || null) === (v || null)) return; if (v && !spend(k === 'liftH' ? RMLIFT[v].cost : CUSTCOST[k], `${window.EASTCUST_ON ? (window.SPEEDSHOP_ON ? 'Heron Pit Shop' : 'East Auto Repair') : 'Peach State Customs'} — ${k === 'paint' ? 'paint job' : k === 'rim' ? 'new rims' : k === 'rimStyle' ? 'new wheel design' : k === 'prof' ? 'new tyre profile' : k === 'liftH' ? 'custom lift kit' : k === 'liftCol' ? 'lift kit colour' : k === 'tyre' ? 'new tyre look' : /^(exh|turbo|sc|fan)$/.test(k) ? 'sound & performance mod' : 'window tint'}`)) return;
+  if (v) C[k] = v; else delete C[k]; C.v = (C.v || 0) + 1; custSave(); BUSCACHE.clear(); WHEELCACHE.clear(); if (!v) say(`🎨 ${window.EASTCUST_ON ? (window.SPEEDSHOP_ON ? 'Heron Pit Shop' : 'East Auto Repair') : 'Peach State Customs'}: back to the way she left the factory — no charge.`); custPanel(); }
 function custPanel() { let el = document.getElementById('atlcust'); if (!ATLSHOP.panel && !window.EASTCUST_ON) { if (el) el.hidden = true; return; }
   if (!el) { el = document.createElement('div'); el.id = 'atlcust'; Object.assign(el.style, { position: 'fixed', left: '12px', top: '120px', zIndex: 60, background: 'rgba(16,20,26,.94)', border: '1px solid #f28c5a', borderRadius: '12px', padding: '10px 12px', color: '#e8eef4', font: '13px/1.4 system-ui,sans-serif', maxWidth: '330px', maxHeight: '80vh', overflowY: 'auto' }); document.body.appendChild(el); }
   const C = CUSTOM[DRV.type] || {}, sw = (k, on, col, name, val) => `<button title="${name}" onclick="custSet('${k}', ${val === null ? 'null' : `'${val}'`})" style="margin:2px;width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid ${on ? '#ffd24a' : '#3a4a5a'};background:${col}"></button>`,
     tb = (on, txt, val) => `<button onclick="custSet('tint', ${val === null ? 'null' : `'${val}'`})" style="margin:2px;padding:3px 8px;border-radius:6px;cursor:pointer;border:1px solid ${on ? '#ffd24a' : '#3a4a5a'};background:${on ? '#3a3420' : '#1c2630'};color:#e8eef4">${txt}</button>`;
-  el.hidden = false; el.innerHTML = `<b style="color:#f28c5a">🎨 ${window.EASTCUST_ON ? 'East Auto Repair' : 'Peach State Customs'}</b> <span style="color:#9aa8b4">· wallet ${money(LIFE.cash)}</span>
+  el.hidden = false; el.innerHTML = `<b style="color:#f28c5a">🎨 ${window.EASTCUST_ON ? (window.SPEEDSHOP_ON ? 'Heron Pit Shop' : 'East Auto Repair') : 'Peach State Customs'}</b> <span style="color:#9aa8b4">· wallet ${money(LIFE.cash)}</span>
     <div style="margin-top:6px">Paint <small style="color:#9aa8b4">${money(CUSTCOST.paint)}</small><br>${sw('paint', !C.paint, 'repeating-linear-gradient(45deg,#888 0 4px,#555 4px 8px)', 'Factory paint', null)}${CUSTPAINT.map(([n, c]) => sw('paint', C.paint === c, c, n, c)).join('')}</div>
     <div style="margin-top:6px">Rims <small style="color:#9aa8b4">${money(CUSTCOST.rim)}</small><br>${sw('rim', !C.rim, 'repeating-linear-gradient(45deg,#888 0 4px,#555 4px 8px)', 'Factory rims', null)}${CUSTRIM.map(([n, c]) => sw('rim', C.rim === c, c, n, c)).join('')}</div>
     ${BUS.rmw && BUS.rmd ? `<div style="margin-top:6px">Wheel design <small style="color:#9aa8b4">${money(CUSTCOST.rimStyle)}</small> <small style="color:#9aa8b4">(your own RMW — customs only, no shape or part changes)</small><br><select onchange="custSet('rimStyle', this.value || null)" style="max-width:290px;background:#1c2630;color:#e8eef4;border:1px solid #3a4a5a;border-radius:6px;padding:3px"><option value="">Factory (as designed)</option>${Object.keys(RMOPT.rim).map(k => `<option value="${k}" ${C.rimStyle === k ? 'selected' : ''}>${RMOPT.rim[k].n}</option>`).join('')}</select></div>
@@ -33608,7 +33608,7 @@ window.HSL_DRONE={"A": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD
       if (typeof driving !== 'undefined' && driving && !WALK.on && Math.abs(DRV.v || 0) < .4) for (const s of SPOTS) { if (!s.built || Math.hypot(s.x - DRV.x, s.y - DRV.y) > 70) continue;
         const nr = s.nr, t = [-nr[1], nr[0]], dx = DRV.x - (s.P[0] - t[0] * W / 2), dy = DRV.y - (s.P[1] - t[1] * W / 2), lx = dx * t[0] + dy * t[1], ly = -(dx * nr[0] + dy * nr[1]);
         if (ly > -1.5 && ly < 10.5 && BAYX.some(([u, v]) => lx > u - .3 && lx < v + .3)) { on = true; break; } }
-      if (on !== !!window.EASTCUST_ON) { window.EASTCUST_ON = on; if (on) say('🔧 East Auto Repair: "Bay\'s open — paint, rims, tint, done while you wait."'); custPanel(); } } catch (e) { } }
+      on = on || !!window.SPEEDSHOP_ON; if (on !== !!window.EASTCUST_ON) { window.EASTCUST_ON = on; if (on) say(window.SPEEDSHOP_ON ? '🔧 Heron Pit Shop: "Pull in — paint, rims, tint, done while the crew watches."' : '🔧 East Auto Repair: "Bay\'s open — paint, rims, tint, done while you wait."'); custPanel(); } } catch (e) { } }
   setInterval(shopTick, 400);
   window.AUTOSHOPSX = { SPOTS, plan, near, unbuild };
 })();
@@ -33724,17 +33724,58 @@ window.JD_TRACKS = [
 })();
 
 window.JD_GAME_B64=window.__BIG[16];window.JD_GAME_DUR=247.78;
+/* ── HERON SPEEDWAY INFIELD: a pit crew in the pit stalls, a small custom shop on the infield, and the pit stalls as the place your called cars arrive ── */
+(function () {
+  if (typeof PLACES === 'undefined' || typeof Obj === 'undefined') return;
+  const CX = 1760, FY = 1225, H = 20, PL1 = FY - H - 17, PL0 = PL1 - 9, PA = 150, YS = PL0 - 3.5;     /* pit road y PL0..PL1; the stall strip is PL0-7..PL0 */
+  const SX = CX + 60, SY = 1150, SW = 18;                                                              /* the shop: centre x, back wall, half width */
+  /* the shop building and its apron (drawn only while you are inside the wall, like the rest of the speedway) */
+  { const O = new Obj(), rc = (x0, x1, y0, y1, col, z) => O.face([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], col, { bias: .15 });
+    O.box(-SW, SW, -12, 2, 0, 5.6, '#3a4048'); O.box(-SW - .4, SW + .4, -12.4, 2.4, 5.6, 6.2, '#8a1e1e');
+    [-9, 9].forEach(u => { O.face([[u - 6, 2.04, 0], [u + 6, 2.04, 0], [u + 6, 2.04, 4.2], [u - 6, 2.04, 4.2]], '#15171a', { n: [0, 1], bias: 4 }); for (let z = .5; z < 4.2; z += .45) O.face([[u - 5.6, 2.06, z], [u + 5.6, 2.06, z], [u + 5.6, 2.06, z + .08], [u - 5.6, 2.06, z + .08]], '#6a727d', { n: [0, 1], bias: 5 }); O.glowDot(u, 2.5, 4.6, .35, '#fff2d0'); });
+    O.text(0, 2.5, 5.0, 'HERON PIT SHOP', { size: .9, col: '#ffffff', face: 'y', n: [0, 1], bg: '#8a1e1e' }); O.text(0, 2.5, 4.55, 'PAINT · RIMS · TINT', { size: .38, col: '#ffd24a', face: 'y', n: [0, 1], bg: '#15171a' });
+    rc(-SW - 4, SW + 4, 2, 22.5, '#3a3c41', .17); [-9, 9].forEach(u => { rc(u - 4.2, u - 4, 2.5, 13, '#e8c830', .18); rc(u + 4, u + 4.2, 2.5, 13, '#e8c830', .18); rc(u - 4.2, u + 4.2, 12.8, 13, '#e8c830', .18); });
+    PLACES.push({ O, x: SX, y: SY, z: 0, r: 60, rt: 1 }); }
+  /* pit stalls: the nearest free one to you (for Call My Cars) */
+  window.SPEEDPIT = (p, x, y, taken, parked) => { const Tp = TYPES[p.type], L = Tp.L || 4.6, W = Tp.W || 1.9, cxo = ((Tp.X0 || 0) + (Tp.XF || L)) / 2 - Tp.PIV.x, cyo = W / 2 - Tp.PIV.y, cand = [];
+    for (let cxs = CX - PA + 6; cxs <= CX + PA - 6; cxs += 12) cand.push(cxs); cand.sort((a, b) => Math.hypot(a - x, YS - y) - Math.hypot(b - x, YS - y));
+    for (const mx of cand) { if (parked.some(q => q && q !== p && Math.hypot(q.x - mx, q.y - YS) < L + .5) || taken.some(q => Math.hypot(q.mx - mx, q.my - YS) < 5)) continue;
+      const h = 0; return { x: mx - Math.cos(h) * cxo + Math.sin(h) * cyo, y: YS - Math.sin(h) * cxo - Math.cos(h) * cyo, h, mx, my: YS, ux: 1, uy: 0 }; } return null; };
+  /* the pit crew: six in the stalls while you are inside; on a stop they run to the car, work, and go back */
+  const PC = { peds: [], st: 0, stop: 0, last: -99, busy: 0 }, me = () => (WALK.on && !WALK.inBus) ? [WALK.x, WALK.y] : [DRV.x, DRV.y], now = () => performance.now() / 1000;
+  const slot = k => [CX - 54 + k * 9, YS + (k % 2 ? 1.6 : -1.6)];
+  function crew() { if (!window.RACEON || typeof PPL === 'undefined') { PC.peds = []; return; } PC.peds = PC.peds.filter(p => PPL.peds.includes(p));
+    for (let k = PC.peds.length; k < 6 && !PC.busy; k++) { const [x, y] = slot(k), p = pplNew({ mode: 'script', x, y, pit: 1, k: 500 + k * 37 }); PC.peds.push(p); pplGo(p, [{ until: () => PC.busy || !window.RACEON, look: () => [x, y + 20], pose: 'stand' }]); } }
+  function service() { const S = DRV, car = [S.x, S.y], pts = [[1, 4], [-1, 4], [1, -4], [-1, -4], [0, 5], [0, -5]]; PC.busy = 1;
+    PC.peds.forEach((p, k) => { const c = Math.cos(S.h), s2 = Math.sin(S.h), q = pts[k % pts.length], tx = car[0] + c * q[0] * 1.6 - s2 * q[1] * .6 * (q[1] > 0 ? 1 : 1), ty = car[1] + s2 * q[0] * 1.6 + c * q[1] * .6;
+      pplGo(p, [{ go: [car[0] + (k % 2 ? 1.8 : -1.8) * Math.sin(S.h) * -1 + Math.cos(S.h) * (k - 2.5) * .9, car[1] + (k % 2 ? 1.8 : -1.8) * Math.cos(S.h) + Math.sin(S.h) * (k - 2.5) * .9] }, { wait: 5.2, pose: 'stand', look: () => car }, { go: slot(k) }, { fn: () => { PC.busy = 0; } }]); });
+    say('🏁 Pit crew: "Box, box — we have you!" Stay put.');
+    setTimeout(() => { try { if (typeof BUS !== 'undefined') { if (BUS.TANK) DRV.fuel = BUS.TANK; if (BUS.PACK || typeof PACK !== 'undefined') DRV.soc = BUS.PACK || PACK; } say('🏁 Pit crew: fuel and charge topped up, tyres checked. Go go go!'); } catch (e) { } PC.last = now(); }, 6500); }
+  setInterval(() => { try { crew();
+      const on = typeof driving !== 'undefined' && driving && !WALK.on, S = DRV, v = on ? Math.abs(S.v || 0) : 9;
+      const inShop = on && v < .4 && Math.abs(S.x - SX) < SW + 3 && S.y > SY + 1 && S.y < SY + 23; const wasShop = !!window.SPEEDSHOP_ON; window.SPEEDSHOP_ON = !!(window.RACEON && inShop);
+      if (window.SPEEDSHOP_ON && !wasShop) { window.EASTCUST_ON = true; say('🔧 Heron Pit Shop: "Pull in — paint, rims, tint, done while the crew watches."'); if (typeof custPanel === 'function') custPanel(); }
+      else if (!window.SPEEDSHOP_ON && wasShop) { window.EASTCUST_ON = false; if (typeof custPanel === 'function') custPanel(); }
+      const inPit = on && window.RACEON && v < .3 && Math.abs(S.x - CX) < PA && S.y > PL0 - 8 && S.y < PL1 + 1;
+      if (inPit) { PC.stop = PC.stop || now(); if (now() - PC.stop > 1.2 && now() - PC.last > 25 && !PC.busy && PC.peds.length) { PC.last = now() + 1; service(); } } else PC.stop = 0;
+    } catch (e) { console.error('pit', e); } }, 400);
+})();
+
+/* ── no pop-up notifications inside Heron Speedway (they are still kept in the phone's Alerts) ── */
+(function () { const st = document.createElement('style'); st.textContent = 'body.nopop #toasts,body.nopop .org-note-pop{display:none!important}'; document.head.appendChild(st);
+  setInterval(() => { try { const p = WALK.on && !WALK.inBus ? [WALK.x, WALK.y] : [DRV.x, DRV.y], inSt = !!(window.STADIN && window.STADIN(p[0], p[1])); document.body.classList.toggle('nopop', !!window.RACEON && !inSt && (driving || WALK.on)); } catch (e) { } }, 200); })();
+
 /* ── THE HOUSE LINEUP: half of every dealership's cars are RMW's own designs (rmw_house.js, exported from the Car Lab), the other half are whatever the players have made ── */
 (function () {
   const HOUSE = window.HOUSE = { models: [], t: 0, base: 14 };
   const lotCars = () => RMPARKED.filter(p => p.lot && p.m);
   HOUSE.share = () => { const L = lotCars(), H = L.filter(p => p.m.house).length; return (L.length - H) - H; };   /* players' cars minus house cars: when it is >= 0 the players' side is already half */
   function init() { const list = Array.isArray(window.RMW_HOUSE) ? window.RMW_HOUSE : []; if (HOUSE.models.length || !list.length) return;
-    list.forEach((d, i) => { try { const D = Object.assign({}, d, { id: 7000 + i }); rmType(D); HOUSE.models.push({ D, st: 'released', res: null, done: {}, cert: true, lot: 0, sold: 0, donated: 0, proto: null, house: 1, by: 'RMW' }); } catch (e) { console.error('house design', i, e); } }); }
+    list.forEach((d, i) => { try { if (d.style === 'bus' || d.style === 'rv') return; const D = Object.assign({}, d, { id: 7000 + i }); rmType(D); HOUSE.models.push({ D, st: 'released', res: null, done: {}, cert: true, lot: 0, sold: 0, donated: 0, proto: null, house: 1, by: 'RMW' }); } catch (e) { console.error('house design', i, e); } }); }
   function tick() { try { if (typeof RM === 'undefined' || !RM.models || typeof rmLotFree !== 'function') return; init(); if (!HOUSE.models.length) return;
     const L = lotCars(), H = L.filter(p => p.m.house).length, P = L.length - H; if (H >= Math.max(P, HOUSE.base)) return;
     const lots = RMLOTIDS.map(id => ({ id, f: rmLotFree(id), h: L.filter(p => p.lot === id && p.m.house).length })).filter(l => l.f.length); if (!lots.length) return;
-    const Lb = lots.reduce((a, b) => b.h < a.h ? b : a), m = HOUSE.models.reduce((a, b) => (RMPARKED.filter(p => p.lot && p.m === b).length < RMPARKED.filter(p => p.lot && p.m === a).length) ? b : a), [x, y, h] = Lb.f[0];
+    const Lb = lots.reduce((a, b) => b.h < a.h ? b : a), m = HOUSE.models.slice().sort(() => Math.random() - .5).reduce((a, b) => (RMPARKED.filter(p => p.lot && p.m === b).length < RMPARKED.filter(p => p.lot && p.m === a).length) ? b : a), [x, y, h] = Lb.f[0];
     RMPARKED.push({ x, y, h, type: 'RM' + m.D.id, m, lot: Lb.id }); } catch (e) { console.error('house stock', e); } }
   setInterval(tick, 2500);
   /* the Car Lab: a button that writes your designs out as the file the dealerships read */
@@ -38767,7 +38808,7 @@ window.OL = { on: false, pz: -1 };
       return out.sort((a, b) => a.d - b.d); };
     const allParked = () => PARKED.concat(MYPARKED, RMPARKED, SPARKED, LPARKED, TPARKED, GPARKED, MPARKED, HPARKED, FPARKED, PPARKED, OPARKED, WPARKED);
     /* a place at the kerb for this car near (x, y): free of walls, of parked cars, of traffic, of the cars already picked, and not under your feet */
-    const findSpot = (p, x, y, taken) => { const Tp = TYPES[p.type], L = Tp.L || 4.6, W = Tp.W || 1.9, cxo = ((Tp.X0 || 0) + (Tp.XF || L)) / 2 - Tp.PIV.x, cyo = W / 2 - Tp.PIV.y;
+    const findSpot0 = (p, x, y, taken) => { const Tp = TYPES[p.type], L = Tp.L || 4.6, W = Tp.W || 1.9, cxo = ((Tp.X0 || 0) + (Tp.XF || L)) / 2 - Tp.PIV.x, cyo = W / 2 - Tp.PIV.y;
       const mk = (mx, my, h) => ({ x: mx - Math.cos(h) * cxo + Math.sin(h) * cyo, y: my - Math.sin(h) * cxo - Math.cos(h) * cyo, h, mx, my });
       for (const R of [90, 220, 500]) { const lanes = lanesNear(x, y, R).slice(0, 16); if (!lanes.length) continue;
         for (const Ln of lanes) { const h = Math.atan2(Ln.uy, Ln.ux), r = [Ln.uy, -Ln.ux], off = .95 + W / 2;
@@ -38780,6 +38821,7 @@ window.OL = { on: false, pz: -1 };
       const f = (WALK.on && !WALK.inBus) ? (FPV.look || 0) : DRV.h;
       for (let k = 0; k < 12; k++) { const a = f + Math.PI / 2 + k * .5, mx = x + Math.cos(a) * (6 + 2 * k), my = y + Math.sin(a) * (6 + 2 * k); if (blockedAt(mx, my) || taken.some(q => Math.hypot(q.mx - mx, q.my - my) < L + 1.4)) continue; const S = mk(mx, my, f); S.ux = Math.cos(f); S.uy = Math.sin(f); return S; }
       return null; };
+    const findSpot = (p, x, y, taken) => { if (window.RACEON && window.SPEEDPIT) { const S = window.SPEEDPIT(p, x, y, taken, allParked()); if (S) return S; } return findSpot0(p, x, y, taken); };   /* inside Heron Speedway the cars are brought to the pit stalls */
     CC.findSpot = findSpot; CC.where = where;
     const status = p => { const j = CC.job.get(p); if (!j) return ''; return j.st === 'wait' ? '📞 On the way — ' + Math.max(0, Math.ceil(j.delay - (performance.now() - j.t0) / 1000)) + ' s' : j.st === 'run' ? '🚘 Pulling up now' : j.st === 'here' ? '✅ Here, waiting at the kerb' : ''; };
     const call = () => { const w = where(), list = [...CC.sel].map(byId).filter(p => p && !CC.job.has(p)); if (!list.length) { CC.msg = 'Tick the cars you want first.'; return; }
