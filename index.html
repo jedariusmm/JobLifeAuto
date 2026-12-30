@@ -7114,9 +7114,10 @@ function actKeys(type) { let K = ACT.D.get(type); if (K) return K; const C = CAR
    A seated figure is .38 m from sole to seat and 1.15 m from sole to eye; a low car (the sports car, the limo) squashes it a little (k) rather than letting it through the floor or the roof. */
 const SEATH = { AM: .45, FT: .45, VN: .46, SN: .46 }, WTOP = { LM: 1.72, FS: 1.15, NB: 1.54, NS: 1.9, NR: 1.9, SV: 1.95, PD: 2.08, SC: 1.95, CR: 1.95, RX: 2.25, ES: 2.25, LS: 2.25, AM: 2.12, FT: 2.75, VN: 2.46, SN: 2.46, TW: 2.5, BD: 3.1 };
 function seatFit() { const fl = BUS.FLOOR; if (BUS.SEATZ == null) return { z: fl + .07, k: 1, eye: BUS.TOPZ ? Math.min(fl + 1.24, BUS.TOPZ - .16) : fl + 1.24 };   /* the buses: as they were */
-  const rm = !!BUS.rmw, z0 = fl + (rm ? .12 : .01), st = fl + (rm ? Math.max(.32, (BUS.BELT != null ? BUS.BELT - fl : .6) - .38) : SEATH[BUS.type] != null ? SEATH[BUS.type] : BUS.car ? .36 : .45);
+  const rm = !!BUS.rmw, fl0 = rm && BUS.rmd ? Math.max(fl, .14 + (+BUS.rmd.ride || 0)) : fl,   /* (a lifted body's floor rides up with it: the figure sits on that, not on the ground-level floor) */
+    z0 = fl0 + (rm ? .12 : .01), st = fl0 + (rm ? Math.max(.32, (BUS.BELT != null ? BUS.BELT - fl0 : .6) - .38) : SEATH[BUS.type] != null ? SEATH[BUS.type] : BUS.car ? .36 : .45);
   const wt = rm ? (BUS.TOPZ != null ? BUS.TOPZ - .06 : 9) : (WTOP[BUS.type] != null ? WTOP[BUS.type] : 9), cl = (v, a, b) => Math.max(a, Math.min(b, v));
-  const k = cl(Math.min((st - z0) / .38, (wt - .1 - z0) / 1.15), .8, 1.05); return { z: z0, k, eye: z0 + 1.15 * k }; }
+  const k = cl(Math.min(cl((st - z0) / .38, .8, 1.05), (wt - .16 - z0) / 1.15), rm ? .3 : .8, 1.05); return { z: z0, k, eye: z0 + 1.15 * k }; }   /* (a low roof squashes the figure down to fit, to under a third of the height at the most) */
 const actSeatZ = () => seatFit().z;   // the sitting figure's feet-level
 const carZ = (x, y) => liftUp(drvLift(DRV))(x, y);
 const ptZ = (P, x, y) => P.s ? carZ(x, y) + P.z : cstHZ(x, y);
@@ -39716,6 +39717,7 @@ const NYE = window.NYE = { st: 'day', prev: null, showT0: null, showDur: 75, rea
     const frame = () => { try {
         const now = performance.now(), dt = Math.min(.05, (now - tPrev) / 1000); tPrev = now; if (!dt || window.jlaPaused) return;
         const E = WALK.on && !WALK.inBus ? WALK : DRV, d = Math.hypot(E.x - CX, E.y - CY);
+        if (window.RACEEVT && RACEEVT.hold()) { if (spawned) clear(); return; }
         if (d > 3000) { if (spawned && (away += dt) > 20) clear(); return; } away = 0;
         if (!spawned) { if (d > 1100 || !spawn()) return; }
         const me = (typeof driving !== 'undefined' && driving && !WALK.on) ? sOf(DRV.x, DRV.y) : null, meOn = me && Math.abs(me.t) < H + 4 && Math.abs(DRV.y - CY) < R + H + 6 && Math.abs(DRV.x - CX) < A + R + H + 6;
@@ -39739,6 +39741,105 @@ const NYE = window.NYE = { st: 'day', prev: null, showT0: null, showDur: 75, rea
     window.HERONRACERS = { cars: racers, clear };
   } catch (e) { try { console.error('[racers]', e); } catch (_) { } }
 })();
+/* ── THE HERON 200: a real race, on the clock. A new one every ten minutes, the same for everyone online: sign-up for 90 s, a grid and a 15 s countdown, 8 laps of the banked oval against 15 AI drivers (RMW designs only) and any friends who have entered, and prize money by finishing place. ── */
+(function () {
+  'use strict';
+  try {
+    if (typeof CARS === 'undefined' || typeof makeCar !== 'function' || typeof rmVeh !== 'function' || !window.SPEEDWAY) return;
+    const CX = 1760, CY = 1060, A = 180, R = 165, H = 20, PI = Math.PI, L2 = 2 * A, LT = PI * R, LTOT = 2 * L2 + 2 * LT, LAPS = 8, NAI = 15, SLINE = A, FEE = 500;
+    const CYC = 600000, T_GRID = 90000, T_GO = 105000, T_END = 540000, PRIZE = [30000, 15000, 9000, 6000, 4000, 3000, 2500, 2000, 1500, 1200, 1000, 800, 700, 600, 500, 400];
+    const NAMES = ['J. Calloway', 'M. Reyes', 'T. Okonkwo', 'D. Brandt', 'S. Lindqvist', 'R. Patel', 'C. Mbeki', 'A. Ferreira', 'K. Nakamura', 'B. Hollis', 'L. Moreau', 'E. Voss', 'H. Dahl', 'P. Quinn', 'G. Santos'];
+    const wrap = s => ((s % LTOT) + LTOT) % LTOT, dwrap = d => ((d + LTOT / 2) % LTOT + LTOT) % LTOT - LTOT / 2;
+    const pos = (s, t) => { s = wrap(s);
+      if (s < L2) return { x: CX - A + s, y: CY + R + t, h: 0, k: 1 };
+      if (s < L2 + LT) { const ph = (s - L2) / R, ps = PI / 2 - ph, r = R + t; return { x: CX + A + r * Math.cos(ps), y: CY + r * Math.sin(ps), h: Math.atan2(-Math.cos(ps), Math.sin(ps)), k: R / r }; }
+      if (s < 2 * L2 + LT) { const q = s - L2 - LT; return { x: CX + A - q, y: CY - R - t, h: PI, k: 1 }; }
+      const ph = (s - 2 * L2 - LT) / R, ps = PI / 2 - ph, r = R + t; return { x: CX - A - r * Math.cos(ps), y: CY - r * Math.sin(ps), h: Math.atan2(Math.cos(ps), -Math.sin(ps)), k: R / r }; };
+    const sOf = (x, y) => { const u = x - CX, v = y - CY;
+      if (Math.abs(u) <= A) return v >= 0 ? { s: u + A, t: v - R } : { s: L2 + LT + (A - u), t: -v - R };
+      const sx = u > 0 ? 1 : -1, du = u - sx * A, r = Math.hypot(du, v), ps = Math.atan2(v * sx, du * sx), ph = PI / 2 - ps;
+      return sx > 0 ? { s: L2 + ph * R, t: r - R } : { s: 2 * L2 + LT + ph * R, t: r - R }; };
+    const turnAhead = s => { s = wrap(s); const T = [L2, 2 * L2 + LT], inT = [[L2, L2 + LT], [2 * L2 + LT, LTOT]]; for (const [a, b] of inT) if (s >= a && s < b) return 0; let d = 1e9; for (const a of T) d = Math.min(d, wrap(a - s)); return d; };
+    const phaseOf = () => { const t = Date.now() % CYC; return t < T_GRID ? 'open' : t < T_GO ? 'count' : t < T_END ? 'race' : 'done'; };
+    const evtOf = () => Math.floor(Date.now() / CYC), tIn = () => Date.now() % CYC;
+    const RE = window.RACEEVT = { evt: -1, entered: false, setup: -1, ai: [], me: null, paid: false, grid: [], humans: [], hold: () => { const p = phaseOf(); return p === 'count' || p === 'race' || (p === 'done' && RE.ai.length > 0); } };
+    const kindOf = D => { const k = 'rm' + D.id; if (!VEH[k]) { try { rmType(D); } catch (e) { } let cache = null; VEH[k] = () => cache || (cache = rmVeh(D)); } return k; };
+    const designs = () => { const ok = /^(sedan|coupe|supercar|hatch|wagon|wedge|crossover)$/; let L = []; try { if (window.HOUSE && HOUSE.models.length) L = HOUSE.models.map(m => m.D); } catch (e) { } try { L = L.concat(((RM && RM.models) || []).map(m => m.D)); } catch (e) { } L = L.filter(D => D && D.id && ok.test(D.style || 'sedan')); if (!L.length && typeof RMDEMO !== 'undefined') L = [RMDEMO]; return L.sort(() => Math.random() - .5); };
+    const place = c => { const af = c.af != null ? c.af : c.fo * .62, ar = c.ar != null ? c.ar : -c.ro * .62, P = pos(c.rs, c.rt), F = pos(c.rs + af * P.k, c.rt), B = pos(c.rs + ar * P.k, c.rt), h = Math.atan2(F.y - B.y, F.x - B.x); c.h = h; c.x = B.x - Math.cos(h) * ar; c.y = B.y - Math.sin(h) * ar; c.s = 0; c.len = c.len || (c.fo + c.ro); };
+    const slotST = i => ({ s: SLINE - 9 - (i >> 1) * 11, t: (i & 1) ? 5.5 : -5.5 });
+    const myName = () => 'You';
+    function clearAI() { RE.ai.forEach(c => { const i = CARS.indexOf(c); if (i >= 0) CARS.splice(i, 1); }); RE.ai = []; }
+    function humansNow() { const out = []; try { (NET.peers || []).forEach(p => { const r = p.presence && p.presence.rc; if (!p.sameTab && r && r[0] === RE.evt) out.push({ id: p.peer, name: nmOf(p), p: +r[1] || 0, fin: +r[2] || 0, peer: p }); }); } catch (e) { } return out; }
+    function setupGrid() { RE.setup = RE.evt; RE.paid = false; RE.fin = 0; RE.myFin = 0; clearAI();
+      const E = WALK.on && !WALK.inBus ? WALK : DRV, near = Math.hypot(E.x - CX, E.y - CY) < 1300;
+      const myId = NET.me || 'me', hum = humansNow().map(h => h.id); if (RE.entered) hum.push(myId); hum.sort(); RE.myId = myId; const NH = hum.length, total = NAI + NH;
+      /* the humans start at the back, in order of their ids; the AI fill the front */
+      RE.slot = {}; hum.forEach((id, k) => { RE.slot[id] = total - 1 - k; });
+      if (RE.entered) { if (typeof driving === 'undefined' || !driving || WALK.on) { RE.entered = false; RE.dns = true; } else { const sl = slotST(RE.slot[myId]), P = pos(sl.s, sl.t); DRV.x = P.x; DRV.y = P.y; DRV.h = P.h; DRV.v = 0; RE.gs = sl.s; RE.p = sl.s - SLINE; RE.lastS = null; RE.gx = [P.x, P.y, P.h]; } }
+      if (near || RE.entered) { const ds = designs(), dummy = makePath([[CX, CY + R], [CX + 10, CY + R]], false), taken = new Set(Object.values(RE.slot));
+        let sl = 0; for (let i = 0; i < NAI; i++) { while (taken.has(sl)) sl++; const D = ds[i % ds.length], k = kindOf(D), c = makeCar(k, D.col || '#cc2222', dummy, 0, 1, 0), g = slotST(sl); sl++;
+          c.ghost = 1; c.race = 1; c.shm = 1; c.vf = 1; c.rmName = D.name; c.drv = NAMES[i] + ' #' + (10 + (i * 17) % 80); Object.assign(c, { rs: g.s, rsu: g.s, rt: g.t, rtT: g.t, rb: g.t, rv: 0, rvc: 40 + Math.random() * 7, rvm: 56 + Math.random() * 8, fin: 0, gs: g.s }); c.v = 0; CARS.push(c); RE.ai.push(c); place(c); } } }
+    const prizeFor = pl => PRIZE[Math.min(PRIZE.length - 1, pl - 1)];
+    /* ── the panel ── */
+    const box = document.createElement('div'); box.id = 'hrace'; box.style.cssText = 'position:fixed;right:12px;top:96px;width:236px;z-index:55;background:rgba(10,14,22,.92);color:#e8eef4;border:1px solid #e8b830;border-radius:12px;padding:9px 11px;font:12px/1.4 system-ui,sans-serif;display:none';
+    const big = document.createElement('div'); big.id = 'hrbig'; big.style.cssText = 'position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:56;font:900 96px system-ui,sans-serif;color:#fff;text-shadow:0 4px 18px #000,0 0 30px #e8b830;display:none;pointer-events:none';
+    document.body.appendChild(box); document.body.appendChild(big);
+    box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (b.dataset.a === 'enter') enter(); });
+    const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+    function enter() { if (RE.entered || phaseOf() !== 'open' || !window.RACEON || !driving || WALK.on) return; if (!spend(FEE, 'Heron 200 entry fee')) return; RE.entered = true; RE.evtE = evtOf(); say('🏁 You are in the Heron 200. Stay on the track — the crew rolls you to the grid when the countdown starts.'); }
+    const standings = () => { const L = []; RE.ai.forEach(c => L.push({ n: c.drv, p: c.rsu - SLINE, fin: c.fin, ai: 1 })); humansNow().forEach(h => L.push({ n: h.name, p: h.p, fin: h.fin, hum: 1 })); if (RE.entered && RE.p != null) L.push({ n: myName(), p: RE.p, fin: RE.myFin, me: 1 });
+      L.sort((a, b) => (a.fin && b.fin) ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.p - a.p); return L; };
+    function paintPanel() { const ph = phaseOf(), t = tIn(), inW = !!window.RACEON, near = RE.ai.length || RE.entered;
+      if (!(inW || RE.entered)) { box.style.display = 'none'; big.style.display = 'none'; return; }
+      let h = '';
+      if (ph === 'open') { big.style.display = 'none'; const left = T_GRID - t; h = `<b style="color:#ffd24a">🏁 HERON 200</b> · ${LAPS} laps · ${NAI} AI + friends<br>Prize pool <b>${money(PRIZE.reduce((a, b) => a + b, 0))}</b> · 1st <b>${money(PRIZE[0])}</b><br>Grid in <b>${fmt(left)}</b>` + (RE.entered ? '<br><span style="color:#7dff9a">✅ You are entered — stay on the track.</span>' : (driving && !WALK.on ? `<br><button data-a="enter" style="margin-top:5px;width:100%;padding:6px;border-radius:8px;border:0;background:#e8b830;color:#111;font-weight:800;cursor:pointer">Enter race · ${money(FEE)}</button>` : '<br><span style="color:#9aa8b8">Get in a car to enter.</span>')); }
+      else if (ph === 'count') { const left = Math.ceil((T_GO - t) / 1000); big.style.display = RE.entered || near ? 'block' : 'none'; big.textContent = left > 0 ? left : 'GO'; h = `<b style="color:#ffd24a">🏁 HERON 200</b> · on the grid<br>${RE.entered ? 'Hold her steady. Go on green.' : RE.dns ? 'You were not in a car at the grid.' : 'The field is on the grid — entries are closed.'}`; }
+      else if (ph === 'race') { big.style.display = t < T_GO + 1500 ? 'block' : 'none'; big.textContent = 'GO!'; const L = standings(), me = L.findIndex(q => q.me), laps = RE.entered ? Math.min(LAPS, Math.max(1, Math.floor(Math.max(0, RE.p) / LTOT) + 1)) : 0;
+        h = `<b style="color:#ffd24a">🏁 HERON 200</b>${RE.entered ? ` · LAP ${laps}/${LAPS} · <b>P${me + 1}</b>/${L.length}` : ''}<br>` + L.slice(0, 8).map((q, i) => `<div style="${q.me ? 'color:#7dff9a;font-weight:800' : ''}">${i + 1}. ${q.n}${q.fin ? ' 🏁' : ''}</div>`).join('') + (me >= 8 ? `<div style="color:#7dff9a;font-weight:800">${me + 1}. ${myName()}</div>` : ''); }
+      else { big.style.display = 'none'; h = `<b style="color:#ffd24a">🏁 HERON 200</b><br>Next race in <b>${fmt(CYC - t)}</b>` + (RE.result ? `<br>${RE.result}` : ''); }
+      box.innerHTML = h; box.style.display = 'block'; }
+    /* ── each frame ── */
+    let tPrev = performance.now(), ptick = 0;
+    function frame() { try { const now = performance.now(), dt = Math.min(.05, (now - tPrev) / 1000); tPrev = now; if (!dt || window.jlaPaused) return;
+        const ev = evtOf(); if (ev !== RE.evt) { RE.evt = ev; RE.entered = RE.evtE === ev && RE.entered; if (!RE.entered) { RE.dns = false; } if (RE.setup !== ev) { clearAI(); RE.result = ''; RE.p = null; RE.myFin = 0; RE.paid = false; if (RE.evtE !== ev) RE.entered = false; } }
+        const ph = phaseOf(); if ((ph === 'count' || ph === 'race') && RE.setup !== ev) setupGrid();
+        if (ph === 'open' && RE.ai.length) clearAI();
+        if (ph === 'done' && RE.ai.length && tIn() > T_END + 20000) clearAI();
+        if ((ptick -= dt) <= 0) { ptick = .25; paintPanel(); }
+        if (RE.setup !== ev) return;
+        if (ph === 'count') { if (RE.entered && RE.gx) { DRV.x = RE.gx[0]; DRV.y = RE.gx[1]; DRV.h = RE.gx[2]; DRV.v = 0; } return; }
+        if (ph === 'done' && RE.entered && !RE.myFin && !RE.paid) { RE.paid = true; if ((RE.p || 0) >= LAPS * LTOT * .5) { earn(250, 'Heron 200 — classified, not running at the flag'); RE.result = 'Classified, not running at the flag — $250'; } else RE.result = 'Did not finish.'; }
+        if (ph !== 'race' && ph !== 'done') return;
+        const E = WALK.on && !WALK.inBus ? WALK : DRV, meDrv = typeof driving !== 'undefined' && driving && !WALK.on;
+        /* me: how far round the course */
+        if (RE.entered && meDrv) { const q = sOf(DRV.x, DRV.y); if (RE.lastS != null) { const d = dwrap(q.s - RE.lastS); if (Math.abs(d) < 60) RE.p += d; } RE.lastS = q.s;
+          if (!RE.myFin && RE.p >= LAPS * LTOT) { RE.myFin = Date.now(); finishMe(); } }
+        /* everyone on the track, as obstacles for the AI */
+        const obs = []; RE.ai.forEach(c => obs.push({ o: c, s: c.rs, t: c.rt, v: c.rv, len: c.len || 4.6 }));
+        if (meDrv) { const q = sOf(DRV.x, DRV.y); if (Math.abs(q.t) < H + 4) obs.push({ s: q.s, t: q.t, v: Math.abs(DRV.v), len: BUS.L || 4.6 }); }
+        OTHERS.forEach(o => { if (o.kind !== 'peer') return; const q = sOf(o.x, o.y); if (Math.abs(q.t) < H + 4 && Math.hypot(o.x - CX, o.y - CY) < 700) obs.push({ s: q.s, t: q.t, v: Math.abs(o.v || 0), len: 4.8 }); });
+        const racing = ph === 'race';
+        RE.ai.forEach(c => { let gap = 1e9, ahead = null;
+          obs.forEach(q => { if (q.o === c) return; const ds = wrap(q.s - c.rs); if (ds > 0 && ds < 120 && Math.abs(q.t - c.rt) < 3.4) { const g = ds - (c.fo + q.len * .5); if (g < gap) { gap = g; ahead = { v: q.v }; } } });
+          const free = t2 => !obs.some(q => q.o !== c && Math.abs(dwrap(q.s - c.rs)) < 28 && Math.abs(q.t - t2) < 3.6);
+          if (ahead && gap < 40 + c.rv * .5) { if (!c.pass || now > c.passT) { const o1 = Math.max(-H + 3, Math.min(H - 3, c.rt + 5.5)), o2 = Math.max(-H + 3, Math.min(H - 3, c.rt - 5.5)), first = c.rt > 0 ? o2 : o1, second = c.rt > 0 ? o1 : o2; c.pass = 1; c.passT = now + 4000; c.rtT = free(first) ? first : free(second) ? second : c.rt; } } else if (c.pass && now > c.passT) { c.pass = 0; c.rtT = c.rb; }
+          c.rt += Math.max(-2.6 * dt, Math.min(2.6 * dt, c.rtT - c.rt));
+          const dT = turnAhead(c.rs), inTurn = dT === 0, vt = inTurn ? c.rvc : Math.min(c.rvm, Math.sqrt(c.rvc * c.rvc + 2 * 13 * Math.max(0, dT - 8)));
+          let want = racing ? vt : 0; if (c.fin) want = Math.min(want, 30); if (ahead && gap < 40 + c.rv * .5) want = Math.min(want, ahead.v + Math.max(-12, (gap - 8) * .6));
+          if (c.rv < want) c.rv = Math.min(want, c.rv + 9.5 * dt); else c.rv = Math.max(want, c.rv - 15 * dt);
+          const P = pos(c.rs, c.rt), step = c.rv * P.k * dt; c.rs = wrap(c.rs + step); c.rsu += step; c.v = c.rv; c.brk = c.rv > want + .5;
+          if (!c.fin && c.rsu - SLINE >= LAPS * LTOT) c.fin = Date.now();
+          place(c); });
+      } catch (e) { console.error('race', e); } }
+    function finishMe() { const L = standings(), pl = L.findIndex(q => q.me) + 1, pz = prizeFor(pl); RE.result = `You finished <b>P${pl}</b> of ${L.length}` + (pz ? ` — ${money(pz)}` : ''); if (!RE.paid) { RE.paid = true; if (pz) earn(pz, `Heron 200 — P${pl} of ${L.length}`); say(`🏁 CHEQUERED FLAG! You finish P${pl} of ${L.length}${pz ? ' and take ' + money(pz) : ''}.`); } }
+    const prev = window.JLA_FX; window.JLA_FX = function (E) { frame(); return prev ? prev.apply(this, arguments) : undefined; };
+    setInterval(paintPanel, 1000);
+    /* online: what lap you are on and whether you have finished ride with your presence */
+    const sp1 = socialPresence; socialPresence = function (pr) { try { pr.rc = RE.entered && RE.evt === evtOf() ? [RE.evt, Math.round((RE.p || 0) * 10) / 10, RE.myFin || 0] : null; } catch (e) { } return sp1(pr); };
+    window.HERON200 = { LAPS, NAI, standings, enter, setupGrid, PRIZE };
+  } catch (e) { try { console.error('[heron200]', e); } catch (_) { } }
+})();
+
 
 /* ── WESTLAND STADIUM, TIGHT MODE: step inside the bowl and, like the speedway, only the stadium is drawn (the town beyond is switched off) until you walk out. ── */
 (function () {
