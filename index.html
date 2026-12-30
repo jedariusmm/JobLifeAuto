@@ -39754,7 +39754,8 @@ const NYE = window.NYE = { st: 'day', prev: null, showT0: null, showDur: 75, rea
   try {
     if (typeof CARS === 'undefined' || typeof makeCar !== 'function' || typeof rmVeh !== 'function' || !window.SPEEDWAY) return;
     const CX = 1760, CY = 1060, A = 180, R = 165, H = 20, PI = Math.PI, L2 = 2 * A, LT = PI * R, LTOT = 2 * L2 + 2 * LT, LAPS = 8, NAI = 15, SLINE = A, FEE = 500;
-    const CYC = 600000, T_GRID = 90000, T_GO = 105000, T_END = 540000, PRIZE = [30000, 15000, 9000, 6000, 4000, 3000, 2500, 2000, 1500, 1200, 1000, 800, 700, 600, 500, 400];
+    const CYC = 600000, T_GRID = 90000, T_GO = 105000, T_END = 540000, PRIZE = [1000000, 500000, 300000, 200000, 130000, 100000, 80000, 65000, 50000, 40000, 33000, 27000, 22000, 18000, 15000, 12000];
+    const MULT = () => (RE.evt % 6 === 0 ? 10 : 1), CHAMP = () => RE.evt % 6 === 0;   /* every sixth race (once an hour) is the Championship: ten times the prizes */
     const NAMES = ['J. Calloway', 'M. Reyes', 'T. Okonkwo', 'D. Brandt', 'S. Lindqvist', 'R. Patel', 'C. Mbeki', 'A. Ferreira', 'K. Nakamura', 'B. Hollis', 'L. Moreau', 'E. Voss', 'H. Dahl', 'P. Quinn', 'G. Santos'];
     const wrap = s => ((s % LTOT) + LTOT) % LTOT, dwrap = d => ((d + LTOT / 2) % LTOT + LTOT) % LTOT - LTOT / 2;
     const pos = (s, t) => { s = wrap(s);
@@ -39779,18 +39780,31 @@ const NYE = window.NYE = { st: 'day', prev: null, showT0: null, showDur: 75, rea
     const place = c => { const af = c.af != null ? c.af : c.fo * .62, ar = c.ar != null ? c.ar : -c.ro * .62, P = pos(c.rs, c.rt), F = pos(c.rs + af * P.k, c.rt), B = pos(c.rs + ar * P.k, c.rt), h = Math.atan2(F.y - B.y, F.x - B.x); c.h = h; c.x = B.x - Math.cos(h) * ar; c.y = B.y - Math.sin(h) * ar; c.s = 0; c.len = c.len || (c.fo + c.ro); };
     const slotST = i => ({ s: SLINE - 9 - (i >> 1) * 11, t: (i & 1) ? 5.5 : -5.5 });
     const myName = () => 'You';
-    function clearAI() { RE.ai.forEach(c => { const i = CARS.indexOf(c); if (i >= 0) CARS.splice(i, 1); }); RE.ai = []; }
+    /* ── YOUR GHOST: your fastest finish is saved on this device; in your next race it runs beside you, so you can try to beat your old time ── */
+    const GK = 'jl_h200_ghost', LK = 'jl_h200_lap';
+    const gLoad = () => { try { const o = JSON.parse(localStorage.getItem(GK) || 'null'); return o && o.time && o.rp && o.rp.length > 4 ? o : null; } catch (e) { return null; } };
+    const lapLoad = () => { try { return +localStorage.getItem(LK) || 0; } catch (e) { return 0; } };
+    const tfmt = ms => { const s = ms / 1000, m = Math.floor(s / 60); return m + ':' + (s - m * 60).toFixed(2).padStart(5, '0'); };
+    const bestTxt = () => { const g = gLoad(), l = lapLoad(); return (g || l) ? `<br><span style="color:#9fe8ff">👻 Best race ${g ? tfmt(g.time) : '—'} · best lap ${l ? tfmt(l) : '—'}</span>` : ''; };
+    const gAt = (g, el) => { const k = el / 500, i = Math.max(0, Math.min(g.rp.length - 1, Math.floor(k))), j = Math.min(g.rp.length - 1, i + 1), f = Math.max(0, Math.min(1, k - i)); return { p: (g.rp[i] + (g.rp[j] - g.rp[i]) * f) / 2, t: (g.rt[i] + (g.rt[j] - g.rt[i]) * f) / 4 }; };
+    function makeGhost(slotS) { const g = gLoad(); if (!g) return; let D = null; try { D = (RM.models || []).map(m => m.D).find(d => d && d.id === g.did) || (window.HOUSE && HOUSE.models.map(m => m.D).find(d => d.id === g.did)) || designs()[0]; } catch (e) { } if (!D) return;
+      const dummy = makePath([[CX, CY + R], [CX + 10, CY + R]], false), k = kindOf(D), c = makeCar(k, '#8fe8ff', dummy, 0, 1, 0);
+      c.ghost = 1; c.race = 1; c.shm = 1; c.vf = 1; c.rmName = D.name; c.drv = '👻 Your best'; Object.assign(c, { rs: slotS, rsu: slotS, rt: 0, rtT: 0, rb: 0, rv: 0, gs: slotS, rate: 0, isGhost: 1 }); c.v = 0; CARS.push(c); RE.gh = { c, g, s0: slotS, p0: g.rp[0] / 2 }; place(c); }
+    function ghostStep(el) { const H2 = RE.gh; if (!H2) return; const c = H2.c, q = gAt(H2.g, Math.max(0, el)), u = H2.s0 + (q.p - H2.p0); c.rsu = u; c.rs = wrap(u); c.rt = q.t; c.rv = c.v = el > 0 ? 40 : 0; place(c);
+      if (RE.entered && RE.p != null && !RE.myFin) RE.ghD = (RE.p - (RE.p0 || 0)) - (q.p - H2.p0); }
+    function clearAI() { if (RE.gh) { const i = CARS.indexOf(RE.gh.c); if (i >= 0) CARS.splice(i, 1); RE.gh = null; } RE.ai.forEach(c => { const i = CARS.indexOf(c); if (i >= 0) CARS.splice(i, 1); }); RE.ai = []; }
     function humansNow() { const out = []; try { (NET.peers || []).forEach(p => { const r = p.presence && p.presence.rc; if (!p.sameTab && r && r[0] === RE.evt) out.push({ id: p.peer, name: nmOf(p), p: +r[1] || 0, fin: +r[2] || 0, peer: p }); }); } catch (e) { } return out; }
     function setupGrid() { RE.setup = RE.evt; RE.paid = false; RE.fin = 0; RE.myFin = 0; clearAI();
       const E = WALK.on && !WALK.inBus ? WALK : DRV, near = Math.hypot(E.x - CX, E.y - CY) < 1300;
       const myId = NET.me || 'me', hum = humansNow().map(h => h.id); if (RE.entered) hum.push(myId); hum.sort(); RE.myId = myId; const NH = hum.length, total = NAI + NH;
       /* the humans start at the back, in order of their ids; the AI fill the front */
       RE.slot = {}; hum.forEach((id, k) => { RE.slot[id] = total - 1 - k; });
-      if (RE.entered) { if (typeof driving === 'undefined' || !driving || WALK.on) { RE.entered = false; RE.dns = true; } else { const sl = slotST(RE.slot[myId]), P = pos(sl.s, sl.t); DRV.x = P.x; DRV.y = P.y; DRV.h = P.h; DRV.v = 0; RE.gs = sl.s; RE.p = sl.s - SLINE; RE.lastS = null; RE.gx = [P.x, P.y, P.h]; } }
+      if (RE.entered) { if (typeof driving === 'undefined' || !driving || WALK.on) { RE.entered = false; RE.dns = true; } else { const sl = slotST(RE.slot[myId]), P = pos(sl.s, sl.t); DRV.x = P.x; DRV.y = P.y; DRV.h = P.h; DRV.v = 0; RE.gs = sl.s; RE.p = sl.s - SLINE; RE.p0 = RE.p; RE.rp = []; RE.rt = []; RE.lapStart = 0; RE.lapI = 0; RE.bestLapRun = 0; RE.lastS = null; RE.gx = [P.x, P.y, P.h]; } }
+      if (RE.entered) makeGhost(slotST(total).s);
       if (near || RE.entered) { const ds = designs(), dummy = makePath([[CX, CY + R], [CX + 10, CY + R]], false), taken = new Set(Object.values(RE.slot));
         const rr = mulb(RE.evt * 104729 + 7); let sl = 0; for (let i = 0; i < NAI; i++) { while (taken.has(sl)) sl++; const D = ds[i % ds.length], k = kindOf(D), c = makeCar(k, D.col || '#cc2222', dummy, 0, 1, 0), g = slotST(sl); sl++;
           c.ghost = 1; c.race = 1; c.shm = 1; c.vf = 1; c.rmName = D.name; c.drv = NAMES[i] + ' #' + (10 + (i * 17) % 80); Object.assign(c, { rs: g.s, rsu: g.s, rt: g.t, rtT: g.t, rb: g.t, rv: 0, rvc: 40 + rr() * 7, rvm: 56 + rr() * 8, fin: 0, gs: g.s, rate: 0 }); c.v = 0; CARS.push(c); RE.ai.push(c); place(c); } } }
-    const prizeFor = pl => PRIZE[Math.min(PRIZE.length - 1, pl - 1)];
+    const prizeFor = pl => PRIZE[Math.min(PRIZE.length - 1, pl - 1)] * MULT();
     /* ── the panel ── */
     const box = document.createElement('div'); box.id = 'hrace'; box.style.cssText = 'position:fixed;right:12px;top:96px;width:236px;z-index:55;background:rgba(10,14,22,.92);color:#e8eef4;border:1px solid #e8b830;border-radius:12px;padding:9px 11px;font:12px/1.4 system-ui,sans-serif;display:none';
     const big = document.createElement('div'); big.id = 'hrbig'; big.style.cssText = 'position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:56;font:900 96px system-ui,sans-serif;color:#fff;text-shadow:0 4px 18px #000,0 0 30px #e8b830;display:none;pointer-events:none';
@@ -39803,10 +39817,10 @@ const NYE = window.NYE = { st: 'day', prev: null, showT0: null, showDur: 75, rea
     function paintPanel() { const ph = phaseOf(), t = tIn(), inW = !!window.RACEON, near = RE.ai.length || RE.entered;
       if (!(inW || RE.entered)) { box.style.display = 'none'; big.style.display = 'none'; return; }
       let h = '';
-      if (ph === 'open') { big.style.display = 'none'; const left = T_GRID - t; h = `<b style="color:#ffd24a">🏁 HERON 200</b> · ${LAPS} laps · ${NAI} AI + friends<br>Prize pool <b>${money(PRIZE.reduce((a, b) => a + b, 0))}</b> · 1st <b>${money(PRIZE[0])}</b><br>Grid in <b>${fmt(left)}</b>` + (RE.entered ? '<br><span style="color:#7dff9a">✅ You are entered — stay on the track.</span>' : (driving && !WALK.on ? `<br><button data-a="enter" style="margin-top:5px;width:100%;padding:6px;border-radius:8px;border:0;background:#e8b830;color:#111;font-weight:800;cursor:pointer">Enter race · ${money(FEE)}</button>` : '<br><span style="color:#9aa8b8">Get in a car to enter.</span>')); }
+      if (ph === 'open') { big.style.display = 'none'; const left = T_GRID - t; h = `<b style="color:#ffd24a">${CHAMP() ? '🏆 HERON CHAMPIONSHIP' : '🏁 HERON 200'}</b> · ${LAPS} laps · ${NAI} AI + friends<br>Prize pool <b>${money(PRIZE.reduce((a, b) => a + b, 0) * MULT())}</b> · 1st <b>${money(PRIZE[0] * MULT())}</b><br>Grid in <b>${fmt(left)}</b>` + bestTxt() + (RE.entered ? '<br><span style="color:#7dff9a">✅ You are entered — stay on the track.</span>' : (driving && !WALK.on ? `<br><button data-a="enter" style="margin-top:5px;width:100%;padding:6px;border-radius:8px;border:0;background:#e8b830;color:#111;font-weight:800;cursor:pointer">Enter race · ${money(FEE)}</button>` : '<br><span style="color:#9aa8b8">Get in a car to enter.</span>')); }
       else if (ph === 'count') { const left = Math.ceil((T_GO - t) / 1000); big.style.display = RE.entered || near ? 'block' : 'none'; big.textContent = left > 0 ? left : 'GO'; h = `<b style="color:#ffd24a">🏁 HERON 200</b> · on the grid<br>${RE.entered ? 'Hold her steady. Go on green.' : RE.dns ? 'You were not in a car at the grid.' : 'The field is on the grid — entries are closed.'}`; }
       else if (ph === 'race') { big.style.display = t < T_GO + 1500 ? 'block' : 'none'; big.textContent = 'GO!'; const L = standings(), me = L.findIndex(q => q.me), laps = RE.entered ? Math.min(LAPS, Math.max(1, Math.floor(Math.max(0, RE.p) / LTOT) + 1)) : 0;
-        h = `<b style="color:#ffd24a">🏁 HERON 200</b>${RE.entered ? ` · LAP ${laps}/${LAPS} · <b>P${me + 1}</b>/${L.length}` : ''}<br>` + L.slice(0, 8).map((q, i) => `<div style="${q.me ? 'color:#7dff9a;font-weight:800' : ''}">${i + 1}. ${q.n}${q.fin ? ' 🏁' : ''}</div>`).join('') + (me >= 8 ? `<div style="color:#7dff9a;font-weight:800">${me + 1}. ${myName()}</div>` : ''); }
+        h = `<b style="color:#ffd24a">🏁 HERON 200</b>${RE.entered ? ` · LAP ${laps}/${LAPS} · <b>P${me + 1}</b>/${L.length}` : ''}<br>` + L.slice(0, 8).map((q, i) => `<div style="${q.me ? 'color:#7dff9a;font-weight:800' : ''}">${i + 1}. ${q.n}${q.fin ? ' 🏁' : ''}</div>`).join('') + (me >= 8 ? `<div style="color:#7dff9a;font-weight:800">${me + 1}. ${myName()}</div>` : '') + (RE.entered && RE.gh && RE.ghD != null && !RE.myFin ? `<div style="color:#9fe8ff;margin-top:3px">👻 ${RE.ghD >= 0 ? '+' : '−'}${Math.abs(Math.round(RE.ghD))} m ${RE.ghD >= 0 ? 'ahead of' : 'behind'} your best</div>` : ''); }
       else { big.style.display = 'none'; h = `<b style="color:#ffd24a">🏁 HERON 200</b><br>Next race in <b>${fmt(CYC - t)}</b>` + (RE.result ? `<br>${RE.result}` : ''); }
       box.innerHTML = h; box.style.display = 'block'; }
     /* ── each frame ── */
@@ -39818,12 +39832,15 @@ const NYE = window.NYE = { st: 'day', prev: null, showT0: null, showDur: 75, rea
         if (ph === 'done' && RE.ai.length && tIn() > T_END + 20000) clearAI();
         if ((ptick -= dt) <= 0) { ptick = .25; paintPanel(); }
         if (RE.setup !== ev) return;
+        const el = Date.now() - (ev * CYC + T_GO); if (ph === 'race' || ph === 'done') ghostStep(el);
         if (ph === 'count') { if (RE.entered && RE.gx) { DRV.x = RE.gx[0]; DRV.y = RE.gx[1]; DRV.h = RE.gx[2]; DRV.v = 0; } return; }
-        if (ph === 'done' && RE.entered && !RE.myFin && !RE.paid) { RE.paid = true; if ((RE.p || 0) >= LAPS * LTOT * .5) { earn(250, 'Heron 200 — classified, not running at the flag'); RE.result = 'Classified, not running at the flag — $250'; } else RE.result = 'Did not finish.'; }
+        if (ph === 'done' && RE.entered && !RE.myFin && !RE.paid) { RE.paid = true; if ((RE.p || 0) >= LAPS * LTOT * .5) { earn(250 * MULT(), 'Heron 200 — classified, not running at the flag'); RE.result = 'Classified, not running at the flag — ' + money(250 * MULT()); } else RE.result = 'Did not finish.'; }
         if (ph !== 'race' && ph !== 'done') return;
         const E = WALK.on && !WALK.inBus ? WALK : DRV, meDrv = typeof driving !== 'undefined' && driving && !WALK.on;
         /* me: how far round the course */
         if (RE.entered && meDrv) { const q = sOf(DRV.x, DRV.y); if (RE.lastS != null) { const d = dwrap(q.s - RE.lastS); if (Math.abs(d) < 60) RE.p += d; } RE.lastS = q.s;
+          if (ph === 'race' && !RE.myFin && RE.rp) { const k = Math.floor(el / 500); while (RE.rp.length <= k) { RE.rp.push(Math.round(RE.p * 2)); RE.rt.push(Math.round(q.t * 4)); }
+            const li = Math.floor(Math.max(0, RE.p) / LTOT); if (li > RE.lapI) { const lt = el - RE.lapStart; RE.lapStart = el; RE.lapI = li; if (!RE.bestLapRun || lt < RE.bestLapRun) RE.bestLapRun = lt; } }
           if (!RE.myFin && RE.p >= LAPS * LTOT) { RE.myFin = Date.now(); finishMe(); } }
         /* everyone on the track, as obstacles for the AI */
         const obs = []; RE.ai.forEach(c => obs.push({ o: c, s: c.rs, t: c.rt, v: c.rv, len: c.len || 4.6 }));
@@ -39849,12 +39866,15 @@ const NYE = window.NYE = { st: 'day', prev: null, showT0: null, showDur: 75, rea
           if (!c.fin && c.rsu - SLINE >= LAPS * LTOT) c.fin = Date.now();
           place(c); });
       } catch (e) { console.error('race', e); } }
-    function finishMe() { const L = standings(), pl = L.findIndex(q => q.me) + 1, pz = prizeFor(pl); RE.result = `You finished <b>P${pl}</b> of ${L.length}` + (pz ? ` — ${money(pz)}` : ''); if (!RE.paid) { RE.paid = true; if (pz) earn(pz, `Heron 200 — P${pl} of ${L.length}`); say(`🏁 CHEQUERED FLAG! You finish P${pl} of ${L.length}${pz ? ' and take ' + money(pz) : ''}.`); } }
+    function saveBest() { try { const el = RE.myFin - (RE.evt * CYC + T_GO), notes = []; if (RE.rp && RE.rp.length > 4 && el > 20000) { const g = gLoad(); if (!g || el < g.time) { while (RE.rp.length * 500 < el) { RE.rp.push(Math.round(RE.p * 2)); RE.rt.push(RE.rt[RE.rt.length - 1] || 0); } localStorage.setItem(GK, JSON.stringify({ time: el, rp: RE.rp, rt: RE.rt, did: (BUS.rmd && BUS.rmd.id) || null, at: Date.now() })); notes.push(g ? `👻 NEW BEST RACE ${tfmt(el)} (was ${tfmt(g.time)})` : `👻 Best race saved: ${tfmt(el)} — it will race beside you next time`); } }
+        const bl = RE.bestLapRun, ol = lapLoad(); if (bl && bl > 8000 && (!ol || bl < ol)) { localStorage.setItem(LK, String(Math.round(bl))); notes.push(`⏱ ${ol ? 'NEW ' : ''}BEST LAP ${tfmt(bl)}` + (ol ? ` (was ${tfmt(ol)})` : '')); }
+        return notes; } catch (e) { return []; } }
+    function finishMe() { const notes = saveBest(), L = standings(), pl = L.findIndex(q => q.me) + 1, pz = prizeFor(pl); RE.result = (notes.length ? notes.join('<br>') + '<br>' : '') + `You finished <b>P${pl}</b> of ${L.length}` + (pz ? ` — ${money(pz)}` : ''); if (!RE.paid) { RE.paid = true; if (pz) earn(pz, `Heron 200 — P${pl} of ${L.length}`); say(`🏁 CHEQUERED FLAG! You finish P${pl} of ${L.length}${pz ? ' and take ' + money(pz) : ''}.`); notes.forEach(n => say(n)); } }
     const prev = window.JLA_FX; window.JLA_FX = function (E) { frame(); return prev ? prev.apply(this, arguments) : undefined; };
     setInterval(paintPanel, 1000);
     /* online: what lap you are on and whether you have finished ride with your presence */
     const sp1 = socialPresence; socialPresence = function (pr) { try { pr.rc = RE.entered && RE.evt === evtOf() ? [RE.evt, Math.round((RE.p || 0) * 10) / 10, RE.myFin || 0] : null; pr.ra = RE.pub && RE.evt === evtOf() && phaseOf() === 'race' ? [RE.evt].concat(...RE.ai.map(c => [Math.round(c.rsu * 5), Math.round(c.rt * 5), Math.round((c.rate || 0) * 5)])) : null; } catch (e) { } return sp1(pr); };
-    window.HERON200 = { LAPS, NAI, standings, enter, setupGrid, PRIZE };
+    window.HERON200 = { LAPS, NAI, standings, enter, setupGrid, PRIZE, gLoad };
   } catch (e) { try { console.error('[heron200]', e); } catch (_) { } }
 })();
 
