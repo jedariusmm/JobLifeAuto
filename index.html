@@ -503,7 +503,7 @@ function drawObj(O, ox, oy, a, cx, cy, tx, ty, fadeK, tilt) { a = a || 0; cx = c
     DC.font = `800 ${fs}px system-ui,sans-serif`; DC.textAlign = 'center'; DC.textBaseline = 'middle'; if (t.bg) { const w = DC.measureText(t.t).width + fs * .5; DC.fillStyle = t.bg; DC.fillRect(-w / 2, -fs * .65, w, fs * 1.3); } DC.fillStyle = t.col || '#ffd34a'; DC.fillText(t.t, 0, 0); DC.restore(); }); }
 /* a parked car that never moves: painted once into its own picture (per turn of the view, zoom and day or night), then stamped — it looks the same, and costs one draw instead of a thousand faces */
 const SPRITES = new Map(); let SPRID = 0;
-function drawSprite(O, ox, oy, a, cx, cy) { if (typeof G3 !== 'undefined' && (G3.cap || G3.skipObj)) { drawObj(O, ox, oy, a, cx, cy); return; } const k = K0 * vp.s, dpr = window.devicePixelRatio || 1, key = (O._sid || (O._sid = ++SPRID)) + ',' + Math.round(a * 1000) + ',' + k.toFixed(3) + ',' + LIGHT.key + (night ? 'n' : '') + ',' + dpr; let sp = SPRITES.get(key);
+function drawSprite(O, ox, oy, a, cx, cy) { if (typeof G3 !== 'undefined' && (G3.cap || G3.skipObj)) { drawObj(O, ox, oy, a, cx, cy); return; } const k = K0 * vp.s, dpr = Math.min(2, window.devicePixelRatio || 1), key = (O._sid || (O._sid = ++SPRID)) + ',' + Math.round(a * 1000) + ',' + k.toFixed(3) + ',' + LIGHT.key + (night ? 'n' : '') + ',' + dpr; let sp = SPRITES.get(key);
   if (!sp) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; prepFaces(O, a, cx, cy).forEach(({ P }) => P.forEach(p => { const sx = (p[1] - p[0]) * k, sy = (p[0] + p[1]) * k * .5 - p[2] * k; if (sx < x0) x0 = sx; if (sx > x1) x1 = sx; if (sy < y0) y0 = sy; if (sy > y1) y1 = sy; }));
     if (x0 > x1) return; const pad = 2 * k + 8, cv = document.createElement('canvas'), W = Math.ceil(x1 - x0 + 2 * pad), Hh = Math.ceil(y1 - y0 + 2 * pad); cv.width = Math.ceil(W * dpr); cv.height = Math.ceil(Hh * dpr); const c2 = cv.getContext('2d'); c2.setTransform(dpr, 0, 0, dpr, 0, 0);
     const sx = vp.x, sy = vp.y, sd = DC; DC = c2; vp.x = pad - x0; vp.y = pad - y0; try { drawObj(O, 0, 0, a, cx, cy, 0, 0, null, null); } finally { DC = sd; vp.x = sx; vp.y = sy; }
@@ -6854,7 +6854,7 @@ document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' && 
 document.addEventListener('keyup', e => { DRV.keys[e.key.toLowerCase()] = false; });
 /* ════════ drawing ════════ */
 function frame() {
-  const dpr = window.devicePixelRatio || 1, w = C.clientWidth, hh = C.clientHeight; if (C.width !== w * dpr || C.height !== hh * dpr) { C.width = w * dpr; C.height = hh * dpr; }
+  const dpr = Math.min(2, window.devicePixelRatio || 1), w = C.clientWidth, hh = C.clientHeight; if (C.width !== w * dpr || C.height !== hh * dpr) { C.width = w * dpr; C.height = hh * dpr; }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const now = performance.now(), dt = Math.min(.1, (now - (frame.last || now)) / 1000); frame.last = now; if (!window.jlaPaused) { sndUpdate(dt, now / 1000); skyStep(dt); } frame.dtv = (driving || WALK.on) && !window.jlaPaused ? dt * DRV.warp : 0; wheelStep(frame.dtv); const tt = now / 1000;
   if (driving && DRV.chase) view.want = -3 * Math.PI / 4 - DRV.h;
   view.rot += (view.want - view.rot) * Math.min(1, dt * (driving && DRV.chase ? 4 : 7)); if (Math.abs(view.want - view.rot) < .002) view.rot = view.want; const vr = Math.round(view.rot * 180 / Math.PI * 2) / 2 * Math.PI / 180;
@@ -12787,11 +12787,11 @@ const CUSTRIM = [['Chrome', '#e8eaec'], ['Gloss black', '#16171a'], ['Gold', '#c
 const CUSTTINT = [['light', 'Light'], ['dark', 'Dark'], ['limo', 'Limo']], CUSTCOST = { paint: 600, rim: 350, tint: 150, rimStyle: 1400, prof: 300, tyre: 250, liftCol: 150 }, CUSTRIMSTY = ['rrfine', 'rrangle', 'rrsilver', 'rrvent', 'rrdual', 'rrslot', 'rrdense', 'rrtwist', 'five', 'multi', 'mesh', 'dish', 'seven', 'mono', 'twin5', 'wire'];
 function custSet(k, v) { const t = DRV.type, C = CUSTOM[t] || (CUSTOM[t] = { v: 0 }); if ((C[k] || null) === (v || null)) return; if (v && !spend(k === 'liftH' ? RMLIFT[v].cost : CUSTCOST[k], `${window.EASTCUST_ON ? (window.SPEEDSHOP_ON ? 'Heron Pit Shop' : 'East Auto Repair') : 'Peach State Customs'} — ${k === 'paint' ? 'paint job' : k === 'rim' ? 'new rims' : k === 'rimStyle' ? 'new wheel design' : k === 'prof' ? 'new tyre profile' : k === 'liftH' ? 'custom lift kit' : k === 'liftCol' ? 'lift kit colour' : k === 'tyre' ? 'new tyre look' : /^(exh|turbo|sc|fan)$/.test(k) ? 'sound & performance mod' : 'window tint'}`)) return;
   if (v) C[k] = v; else delete C[k]; C.v = (C.v || 0) + 1; custSave(); BUSCACHE.clear(); WHEELCACHE.clear(); if (!v) say(`🎨 ${window.EASTCUST_ON ? (window.SPEEDSHOP_ON ? 'Heron Pit Shop' : 'East Auto Repair') : 'Peach State Customs'}: back to the way she left the factory — no charge.`); custPanel(); }
-function custPanel() { let el = document.getElementById('atlcust'); if (!ATLSHOP.panel && !window.EASTCUST_ON) { if (el) el.hidden = true; return; }
+function custPanel() { let el = document.getElementById('atlcust'); if (!ATLSHOP.panel && !window.EASTCUST_ON) { window.CUSTX = 0; if (el) el.hidden = true; return; } if (window.CUSTX) { if (el) el.hidden = true; return; }
   if (!el) { el = document.createElement('div'); el.id = 'atlcust'; Object.assign(el.style, { position: 'fixed', left: '12px', top: '120px', zIndex: 60, background: 'rgba(16,20,26,.94)', border: '1px solid #f28c5a', borderRadius: '12px', padding: '10px 12px', color: '#e8eef4', font: '13px/1.4 system-ui,sans-serif', maxWidth: '330px', maxHeight: '80vh', overflowY: 'auto' }); document.body.appendChild(el); }
   const C = CUSTOM[DRV.type] || {}, sw = (k, on, col, name, val) => `<button title="${name}" onclick="custSet('${k}', ${val === null ? 'null' : `'${val}'`})" style="margin:2px;width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid ${on ? '#ffd24a' : '#3a4a5a'};background:${col}"></button>`,
     tb = (on, txt, val) => `<button onclick="custSet('tint', ${val === null ? 'null' : `'${val}'`})" style="margin:2px;padding:3px 8px;border-radius:6px;cursor:pointer;border:1px solid ${on ? '#ffd24a' : '#3a4a5a'};background:${on ? '#3a3420' : '#1c2630'};color:#e8eef4">${txt}</button>`;
-  el.hidden = false; el.innerHTML = `<b style="color:#f28c5a">🎨 ${window.EASTCUST_ON ? (window.SPEEDSHOP_ON ? 'Heron Pit Shop' : 'East Auto Repair') : 'Peach State Customs'}</b> <span style="color:#9aa8b4">· wallet ${money(LIFE.cash)}</span>
+  el.hidden = false; el.innerHTML = `<button title="Close" onclick="window.CUSTX=1;custPanel()" style="float:right;margin:-2px -2px 4px 8px;padding:2px 9px;font-size:15px;border-radius:8px;cursor:pointer;border:1px solid #f28c5a;background:#2a1c14;color:#ffd9c4">✕ Close</button><b style="color:#f28c5a">🎨 ${window.EASTCUST_ON ? (window.SPEEDSHOP_ON ? 'Heron Pit Shop' : 'East Auto Repair') : 'Peach State Customs'}</b> <span style="color:#9aa8b4">· wallet ${money(LIFE.cash)}</span>
     <div style="margin-top:6px">Paint <small style="color:#9aa8b4">${money(CUSTCOST.paint)}</small><br>${sw('paint', !C.paint, 'repeating-linear-gradient(45deg,#888 0 4px,#555 4px 8px)', 'Factory paint', null)}${CUSTPAINT.map(([n, c]) => sw('paint', C.paint === c, c, n, c)).join('')}</div>
     <div style="margin-top:6px">Rims <small style="color:#9aa8b4">${money(CUSTCOST.rim)}</small><br>${sw('rim', !C.rim, 'repeating-linear-gradient(45deg,#888 0 4px,#555 4px 8px)', 'Factory rims', null)}${CUSTRIM.map(([n, c]) => sw('rim', C.rim === c, c, n, c)).join('')}</div>
     ${BUS.rmw && BUS.rmd ? `<div style="margin-top:6px">Wheel design <small style="color:#9aa8b4">${money(CUSTCOST.rimStyle)}</small> <small style="color:#9aa8b4">(your own RMW — customs only, no shape or part changes)</small><br><select onchange="custSet('rimStyle', this.value || null)" style="max-width:290px;background:#1c2630;color:#e8eef4;border:1px solid #3a4a5a;border-radius:6px;padding:3px"><option value="">Factory (as designed)</option>${Object.keys(RMOPT.rim).map(k => `<option value="${k}" ${C.rimStyle === k ? 'selected' : ''}>${RMOPT.rim[k].n}</option>`).join('')}</select></div>
@@ -33774,10 +33774,17 @@ window.JD_GAME_B64=window.__BIG[16];window.JD_GAME_DUR=247.78;
   function init() { const list = Array.isArray(window.RMW_HOUSE) ? window.RMW_HOUSE : []; if (HOUSE.models.length || !list.length) return;
     list.forEach((d, i) => { try { if (d.style === 'bus' || d.style === 'rv') return; const D = Object.assign({}, d, { id: 7000 + i }); rmType(D); HOUSE.models.push({ D, st: 'released', res: null, done: {}, cert: true, lot: 0, sold: 0, donated: 0, proto: null, house: 1, by: 'RMW' }); } catch (e) { console.error('house design', i, e); } }); }
   function tick() { try { if (typeof RM === 'undefined' || !RM.models || typeof rmLotFree !== 'function') return; init(); if (!HOUSE.models.length) return;
-    const L = lotCars(), H = L.filter(p => p.m.house).length, P = L.length - H; if (H >= Math.max(P, HOUSE.base)) return;
+    const L = lotCars(), H = L.filter(p => p.m.house).length, P = L.length - H;
+    /* once an hour the unsold house cars are swapped for the next hour's, one at a time, never one you are standing next to */
+    { const ep0 = Math.floor(Date.now() / 3600000), me0 = (typeof WALK !== 'undefined' && WALK.on) ? WALK : DRV, old = L.find(p => p.m.house && p.hep != null && p.hep !== ep0 && Math.hypot(p.x - me0.x, p.y - me0.y) > 60);
+      if (old) { const i = RMPARKED.indexOf(old); if (i >= 0) { RMPARKED.splice(i, 1); return; } } }
+    if (H >= Math.max(P, HOUSE.base)) return;
     const lots = RMLOTIDS.map(id => ({ id, f: rmLotFree(id), h: L.filter(p => p.lot === id && p.m.house).length })).filter(l => l.f.length); if (!lots.length) return;
-    const Lb = lots.reduce((a, b) => b.h < a.h ? b : a), m = HOUSE.models.slice().sort(() => Math.random() - .5).reduce((a, b) => (RMPARKED.filter(p => p.lot && p.m === b).length < RMPARKED.filter(p => p.lot && p.m === a).length) ? b : a), [x, y, h] = Lb.f[0];
-    RMPARKED.push({ x, y, h, type: 'RM' + m.D.id, m, lot: Lb.id }); } catch (e) { console.error('house stock', e); } }
+    const Lb = lots.reduce((a, b) => b.h < a.h ? b : a), [x, y, h] = Lb.f[0], ep = Math.floor(Date.now() / 3600000);
+    /* the same car in the same bay on every screen: the model is picked from where the bay is and the hour, not by chance */
+    const hs = (x0, y0, e0) => { let v = (Math.round(x0 * 10) * 73856093) ^ (Math.round(y0 * 10) * 19349663) ^ (e0 * 83492791); v = Math.imul(v ^ v >>> 13, 1274126177); v ^= v >>> 16; return (v >>> 0); };
+    const m = HOUSE.models[hs(x, y, ep) % HOUSE.models.length];
+    RMPARKED.push({ x, y, h, type: 'RM' + m.D.id, m, lot: Lb.id, hep: ep }); } catch (e) { console.error('house stock', e); } }
   setInterval(tick, 2500);
   /* the Car Lab: a button that writes your designs out as the file the dealerships read */
   const rp1 = rmPanel; rmPanel = function (open) { const r = rp1.apply(this, arguments); try { const el = RM.panel; if (el && !el.querySelector('#rmhouseexp')) { const d = document.createElement('div'); d.id = 'rmhouseexp'; d.style.cssText = 'margin:8px 0 2px;padding:8px;border:1px dashed #4a5f82;border-radius:10px;font-size:11.5px;color:#9aa8b8';
@@ -39764,7 +39771,11 @@ const NYE = window.NYE = { st: 'day', prev: null, showT0: null, showDur: 75, rea
     const evtOf = () => Math.floor(Date.now() / CYC), tIn = () => Date.now() % CYC;
     const RE = window.RACEEVT = { evt: -1, entered: false, setup: -1, ai: [], me: null, paid: false, grid: [], humans: [], hold: () => { const p = phaseOf(); return p === 'count' || p === 'race' || (p === 'done' && RE.ai.length > 0); } };
     const kindOf = D => { const k = 'rm' + D.id; if (!VEH[k]) { try { rmType(D); } catch (e) { } let cache = null; VEH[k] = () => cache || (cache = rmVeh(D)); } return k; };
-    const designs = () => { const ok = /^(sedan|coupe|supercar|hatch|wagon|wedge|crossover)$/; let L = []; try { if (window.HOUSE && HOUSE.models.length) L = HOUSE.models.map(m => m.D); } catch (e) { } try { L = L.concat(((RM && RM.models) || []).map(m => m.D)); } catch (e) { } L = L.filter(D => D && D.id && ok.test(D.style || 'sedan')); if (!L.length && typeof RMDEMO !== 'undefined') L = [RMDEMO]; return L.sort(() => Math.random() - .5); };
+    const designs = () => { const ok = /^(sedan|coupe|supercar|hatch|wagon|wedge|crossover)$/; let L = []; try { if (window.HOUSE && HOUSE.models.length) L = HOUSE.models.map(m => m.D); } catch (e) { } try { L = L.concat(((RM && RM.models) || []).map(m => m.D)); } catch (e) { } L = L.filter(D => D && D.id && ok.test(D.style || 'sedan')); if (!L.length && typeof RMDEMO !== 'undefined') L = [RMDEMO];
+      /* the same field on every screen: only the shared dealership lineup (the same file for everyone), shuffled with the race number as the seed */
+      let H2 = []; try { H2 = (window.HOUSE && HOUSE.models.length >= NAI ? HOUSE.models.map(m => m.D).filter(D => D && D.id && ok.test(D.style || 'sedan')) : []); } catch (e) { } if (H2.length >= NAI) L = H2;
+      const rnd = mulb(RE.evt * 7919 + 13); L = L.slice(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), t = L[i]; L[i] = L[j]; L[j] = t; } return L; };
+    function mulb(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
     const place = c => { const af = c.af != null ? c.af : c.fo * .62, ar = c.ar != null ? c.ar : -c.ro * .62, P = pos(c.rs, c.rt), F = pos(c.rs + af * P.k, c.rt), B = pos(c.rs + ar * P.k, c.rt), h = Math.atan2(F.y - B.y, F.x - B.x); c.h = h; c.x = B.x - Math.cos(h) * ar; c.y = B.y - Math.sin(h) * ar; c.s = 0; c.len = c.len || (c.fo + c.ro); };
     const slotST = i => ({ s: SLINE - 9 - (i >> 1) * 11, t: (i & 1) ? 5.5 : -5.5 });
     const myName = () => 'You';
@@ -39777,8 +39788,8 @@ const NYE = window.NYE = { st: 'day', prev: null, showT0: null, showDur: 75, rea
       RE.slot = {}; hum.forEach((id, k) => { RE.slot[id] = total - 1 - k; });
       if (RE.entered) { if (typeof driving === 'undefined' || !driving || WALK.on) { RE.entered = false; RE.dns = true; } else { const sl = slotST(RE.slot[myId]), P = pos(sl.s, sl.t); DRV.x = P.x; DRV.y = P.y; DRV.h = P.h; DRV.v = 0; RE.gs = sl.s; RE.p = sl.s - SLINE; RE.lastS = null; RE.gx = [P.x, P.y, P.h]; } }
       if (near || RE.entered) { const ds = designs(), dummy = makePath([[CX, CY + R], [CX + 10, CY + R]], false), taken = new Set(Object.values(RE.slot));
-        let sl = 0; for (let i = 0; i < NAI; i++) { while (taken.has(sl)) sl++; const D = ds[i % ds.length], k = kindOf(D), c = makeCar(k, D.col || '#cc2222', dummy, 0, 1, 0), g = slotST(sl); sl++;
-          c.ghost = 1; c.race = 1; c.shm = 1; c.vf = 1; c.rmName = D.name; c.drv = NAMES[i] + ' #' + (10 + (i * 17) % 80); Object.assign(c, { rs: g.s, rsu: g.s, rt: g.t, rtT: g.t, rb: g.t, rv: 0, rvc: 40 + Math.random() * 7, rvm: 56 + Math.random() * 8, fin: 0, gs: g.s }); c.v = 0; CARS.push(c); RE.ai.push(c); place(c); } } }
+        const rr = mulb(RE.evt * 104729 + 7); let sl = 0; for (let i = 0; i < NAI; i++) { while (taken.has(sl)) sl++; const D = ds[i % ds.length], k = kindOf(D), c = makeCar(k, D.col || '#cc2222', dummy, 0, 1, 0), g = slotST(sl); sl++;
+          c.ghost = 1; c.race = 1; c.shm = 1; c.vf = 1; c.rmName = D.name; c.drv = NAMES[i] + ' #' + (10 + (i * 17) % 80); Object.assign(c, { rs: g.s, rsu: g.s, rt: g.t, rtT: g.t, rb: g.t, rv: 0, rvc: 40 + rr() * 7, rvm: 56 + rr() * 8, fin: 0, gs: g.s, rate: 0 }); c.v = 0; CARS.push(c); RE.ai.push(c); place(c); } } }
     const prizeFor = pl => PRIZE[Math.min(PRIZE.length - 1, pl - 1)];
     /* ── the panel ── */
     const box = document.createElement('div'); box.id = 'hrace'; box.style.cssText = 'position:fixed;right:12px;top:96px;width:236px;z-index:55;background:rgba(10,14,22,.92);color:#e8eef4;border:1px solid #e8b830;border-radius:12px;padding:9px 11px;font:12px/1.4 system-ui,sans-serif;display:none';
@@ -39818,7 +39829,14 @@ const NYE = window.NYE = { st: 'day', prev: null, showT0: null, showDur: 75, rea
         const obs = []; RE.ai.forEach(c => obs.push({ o: c, s: c.rs, t: c.rt, v: c.rv, len: c.len || 4.6 }));
         if (meDrv) { const q = sOf(DRV.x, DRV.y); if (Math.abs(q.t) < H + 4) obs.push({ s: q.s, t: q.t, v: Math.abs(DRV.v), len: BUS.L || 4.6 }); }
         OTHERS.forEach(o => { if (o.kind !== 'peer') return; const q = sOf(o.x, o.y); if (Math.abs(q.t) < H + 4 && Math.hypot(o.x - CX, o.y - CY) < 700) obs.push({ s: q.s, t: q.t, v: Math.abs(o.v || 0), len: 4.8 }); });
-        const racing = ph === 'race';
+        const racing = ph === 'race', myId2 = NET.me || 'me', hs = humansNow(), amHost = RE.entered && hs.every(h => String(h.id) > String(myId2));
+        let snap = null; if (!amHost) { try { let bp = null; (NET.peers || []).forEach(p => { const ra = !p.sameTab && p.presence && p.presence.ra; if (ra && ra[0] === RE.evt && (!bp || String(p.peer) < String(bp.peer))) bp = p; }); if (bp) { const str = JSON.stringify(bp.presence.ra); if (str !== RE.raStr) { RE.raStr = str; RE.raAt = now; RE.raArr = bp.presence.ra; } if (now - RE.raAt < 2500) snap = RE.raArr; } } catch (e) { } }
+        RE.role = amHost ? 'host' : snap ? 'follow' : 'solo'; RE.pub = amHost && RE.ai.length > 0;
+        if (snap && racing) { const age = (now - RE.raAt) / 1000;
+          RE.ai.forEach((c, i) => { const u = snap[1 + i * 3] / 5, t = snap[2 + i * 3] / 5, rt2 = snap[3 + i * 3] / 5, tu = u + rt2 * age, e = tu - c.rsu;
+            c.rate = rt2; c.rsu = Math.abs(e) > 40 ? tu : c.rsu + rt2 * dt + e * Math.min(1, dt * 6); c.rt += (t - c.rt) * Math.min(1, dt * 6); c.rs = wrap(c.rsu); c.rv = c.v = rt2; c.rtT = t;
+            if (!c.fin && c.rsu - SLINE >= LAPS * LTOT) c.fin = Date.now(); place(c); });
+          return; }
         RE.ai.forEach(c => { let gap = 1e9, ahead = null;
           obs.forEach(q => { if (q.o === c) return; const ds = wrap(q.s - c.rs); if (ds > 0 && ds < 120 && Math.abs(q.t - c.rt) < 3.4) { const g = ds - (c.fo + q.len * .5); if (g < gap) { gap = g; ahead = { v: q.v }; } } });
           const free = t2 => !obs.some(q => q.o !== c && Math.abs(dwrap(q.s - c.rs)) < 28 && Math.abs(q.t - t2) < 3.6);
@@ -39827,7 +39845,7 @@ const NYE = window.NYE = { st: 'day', prev: null, showT0: null, showDur: 75, rea
           const dT = turnAhead(c.rs), inTurn = dT === 0, vt = inTurn ? c.rvc : Math.min(c.rvm, Math.sqrt(c.rvc * c.rvc + 2 * 13 * Math.max(0, dT - 8)));
           let want = racing ? vt : 0; if (c.fin) want = Math.min(want, 30); if (ahead && gap < 40 + c.rv * .5) want = Math.min(want, ahead.v + Math.max(-12, (gap - 8) * .6));
           if (c.rv < want) c.rv = Math.min(want, c.rv + 9.5 * dt); else c.rv = Math.max(want, c.rv - 15 * dt);
-          const P = pos(c.rs, c.rt), step = c.rv * P.k * dt; c.rs = wrap(c.rs + step); c.rsu += step; c.v = c.rv; c.brk = c.rv > want + .5;
+          const P = pos(c.rs, c.rt), step = c.rv * P.k * dt; c.rs = wrap(c.rs + step); c.rsu += step; c.rate = c.rv * P.k; c.v = c.rv; c.brk = c.rv > want + .5;
           if (!c.fin && c.rsu - SLINE >= LAPS * LTOT) c.fin = Date.now();
           place(c); });
       } catch (e) { console.error('race', e); } }
@@ -39835,7 +39853,7 @@ const NYE = window.NYE = { st: 'day', prev: null, showT0: null, showDur: 75, rea
     const prev = window.JLA_FX; window.JLA_FX = function (E) { frame(); return prev ? prev.apply(this, arguments) : undefined; };
     setInterval(paintPanel, 1000);
     /* online: what lap you are on and whether you have finished ride with your presence */
-    const sp1 = socialPresence; socialPresence = function (pr) { try { pr.rc = RE.entered && RE.evt === evtOf() ? [RE.evt, Math.round((RE.p || 0) * 10) / 10, RE.myFin || 0] : null; } catch (e) { } return sp1(pr); };
+    const sp1 = socialPresence; socialPresence = function (pr) { try { pr.rc = RE.entered && RE.evt === evtOf() ? [RE.evt, Math.round((RE.p || 0) * 10) / 10, RE.myFin || 0] : null; pr.ra = RE.pub && RE.evt === evtOf() && phaseOf() === 'race' ? [RE.evt].concat(...RE.ai.map(c => [Math.round(c.rsu * 5), Math.round(c.rt * 5), Math.round((c.rate || 0) * 5)])) : null; } catch (e) { } return sp1(pr); };
     window.HERON200 = { LAPS, NAI, standings, enter, setupGrid, PRIZE };
   } catch (e) { try { console.error('[heron200]', e); } catch (_) { } }
 })();
