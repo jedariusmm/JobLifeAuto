@@ -285,6 +285,7 @@ body.org-pad #org-pad{display:block}
 <body>
 <script src="jl_audio_1.js"></script>
 <script src="jl_audio_2.js"></script>
+<script src="rmw_house.js" onerror="void 0"></script>
 <script>
 /* ── online room for JobLifeAuto ──────────────────────────────────────────────
    The game was written to talk to a "room" (window.claude.use('room')) that Claude's own
@@ -7226,7 +7227,7 @@ function setWalk(on, where) { if (PILOT.on) return; if (on && driving) setDrive(
   if (on) { WALK.seat = null; if (where === 'driver') { const [sx, sy] = seatXY(); WALK.inBus = true; WALK.lx = sx - .13; WALK.ly = sy + (BUS.PIV.y - sy) * .75; WALK.z = BUS.FLOOR; } else { WALK.inBus = false; const car = BUS.car && !BUS.police, p = car ? busW(seatXY()[0] - .15, BUS.W + .55) : busW((BUS.DOOR[0] + BUS.DOOR[1]) / 2, -2.2); WALK.x = p[0]; WALK.y = p[1]; WALK.z = pgZ(p[0], p[1]) ?? cstHZ(p[0], p[1]); if (!car && !DRV.doorOpen && Math.abs(DRV.v) < .3) setDoor(true); mailStepOut(); }   /* out of a car by the driver's door, the others left shut */ vp.s = 16; vp.x = 0; vp.y = 0; walkHud(); }
   else { renderList(); focus(0); } }
 document.getElementById('walk').onclick = () => !WALK.on && driving && actDoors() ? getOut() : setWalk(!WALK.on);
-document.addEventListener('keydown', e => { if (!WALK.on) return; const k = e.key.toLowerCase(); if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) { WALK.keys[k] = true; e.preventDefault(); } if (k === 'e') { walkAct(); e.preventDefault(); } if (k === 'j') { CREWCAM.on = !CREWCAM.on; e.preventDefault(); } });
+document.addEventListener('keydown', e => { if (!WALK.on) return; const k = e.key.toLowerCase(); if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) { WALK.keys[k] = true; e.preventDefault(); } if (k === 'e' || k === 'f') { walkAct(); e.preventDefault(); } if (k === 'j') { CREWCAM.on = !CREWCAM.on; e.preventDefault(); } });
 document.addEventListener('keyup', e => { WALK.keys[e.key.toLowerCase()] = false; });
 let wtouch = null; C.addEventListener('pointerdown', e => { if (WALK.on && !FPV.on && !e.shiftKey && e.button === 0) wtouch = { x: e.clientX, y: e.clientY }; }, true);
 C.addEventListener('pointermove', e => { if (wtouch) { wtouch.x = e.clientX; wtouch.y = e.clientY; } }, true); C.addEventListener('pointerup', () => { wtouch = null; }, true);
@@ -7238,7 +7239,7 @@ function walkStep(dt, vr) { const K = WALK.keys; let ix = (K.d || K.arrowright ?
   if (WALK.ride || BLUE.ride) return;   // riding the Airport Express (or the Blue Line): sitting in your seat till your stop
   if (FPV.on) { const ar = (K.arrowright ? 1 : 0) - (K.arrowleft ? 1 : 0), kd = (K.d ? 1 : 0) - (K.a ? 1 : 0), analog = (J && Math.abs(J.x) > .15) || wtouch;
     let turn = ar, st = kd; if (analog) { if (footTP()) { st = ix; turn = 0; } else { turn = ix; st = 0; } }
-    FPV.look -= turn * 1.9 * dt; ix = st; }   // arrow keys turn the camera; A and D sidestep (third person: everything is relative to the camera)
+    if (turn) FPV.lookT = performance.now() / 1000; FPV.look -= turn * 1.9 * dt; ix = st; }   // arrow keys turn the camera; A and D sidestep (third person: everything is relative to the camera)
   if (WALK.stay) return; if (!ix && !iy) return; if (WALK.dance) WALK.dance = false; if (WALK.home) { homeUp(); return; } if (WALK.seat) { WALK.seat = null; WALK.z = BUS.FLOOR; }
   let vx = -ix - iy, vy = ix - iy; const l = Math.hypot(vx, vy); vx /= l; vy /= l; const c = Math.cos(-vr), s = Math.sin(-vr); let mx = vx * c - vy * s, my = vx * s + vy * c; let fcz = null; if (FPV.on) { const yaw = (WALK.inBus ? DRV.h : 0) + FPV.look, fy = Math.sign(iy), fx = Math.sign(ix) * Math.abs(ix) > 1 ? Math.sign(ix) : ix; mx = Math.cos(yaw) * fy + Math.sin(yaw) * fx; my = Math.sin(yaw) * fy - Math.cos(yaw) * fx; const ml = Math.hypot(mx, my) || 1; if (ml > 1) { mx /= ml; my /= ml; } fcz = yaw; } WALK.run = !!(K.shift || (J && Math.hypot(J.x, J.y) > .95)); const sp = (WALK.run ? 4.2 : 1.5) * dt; WALK.face = footTP() ? Math.atan2(my, mx) : fcz != null ? fcz : Math.atan2(my, mx);
   if (WALK.inBus) { const ch = Math.cos(-DRV.h), sh = Math.sin(-DRV.h), ux = (mx * ch - my * sh) * sp, uy = (mx * sh + my * ch) * sp, try1 = (x, y) => { if (insideOK(x, y)) { WALK.lx = x; WALK.ly = y; return true; } return false; };
@@ -7384,6 +7385,7 @@ function camOver(tx, ty, tz, cx, cy, cz) { let need = cz; const dx = cx - tx, dy
   return Math.min(need, cz + 2.5); }
 function fpvTP() { const S = DRV, now = performance.now() / 1000, dt = Math.min(.1, now - (FPV.ct || now)); FPV.ct = now; const foot = WALK.on, av = foot ? 0 : Math.abs(S.v);
   if (!foot && !fdrag && now - (FPV.lookT || 0) > 2.5 && av > 2) FPV.look *= Math.exp(-1.2 * dt);
+  if (foot && FPV.tp && !fdrag && (FPV.wmv || 0) > 0 && now - (FPV.lookT || 0) > 1.1) { const d = Math.atan2(Math.sin(WALK.face - FPV.look), Math.cos(WALK.face - FPV.look)), ad = Math.abs(d); if (ad < 1.75) FPV.look += d * (1 - Math.exp(-1.3 * dt)) * (1 - ad / 1.9); }   /* GTA-style: the camera swings round behind the way you are heading, unless you are steering it yourself or walking back at it */
   if (foot) { const K = WALK.keys || {}; if (!fdrag && FPV.orb && (K.w || K.s || K.arrowup || K.arrowdown) && now - (FPV.lookT || 0) > 2.5) FPV.orb *= Math.exp(-1.2 * dt); if (Math.abs(FPV.orb || 0) < .01 && !fdrag) FPV.orb = 0; } else FPV.orb = 0;
   const want = foot ? FPV.look + (FPV.orb || 0) : S.h + (S.v >= 0 ? 1 : 0) * Math.max(-.3, Math.min(.3, S.steer * Math.PI / 180 * .5 * Math.min(1, av / 6)));
   if (FPV.cy == null || Math.abs(Math.atan2(Math.sin(want - FPV.cy), Math.cos(want - FPV.cy))) > 2.6) FPV.cy = want; else FPV.cy += Math.atan2(Math.sin(want - FPV.cy), Math.cos(want - FPV.cy)) * (foot ? 1 : camEase(2.6 + av * .09, dt));
@@ -11522,7 +11524,7 @@ function hqWallDraw() { const w = document.getElementById('hqwall'); if (!w) ret
   lab.textContent = c.n + (camBusy(c) ? ' · ● in use' : ''); if (c.cv) g.drawImage(c.cv, 0, 0); }); }
 /* the staff at work: what you certify goes onto the lots, and they are kept stocked */
 function hqStep(dt) { if (!hqOn('logi') || (RM.hqT = (RM.hqT || 0) - dt) > 0) return; RM.hqT = 6;
-  for (let i = RM.models.length - 1; i >= 0; i--) { const m = RM.models[i]; if (!m.cert || m.st === 'building' || rmTesting(m)) continue; const D = m.D, have = RMPARKED.filter(p => p.lot && p.m === m).length; if (have >= +(D.relN || 8)) continue;
+  for (let i = RM.models.length - 1; i >= 0; i--) { const m = RM.models[i]; if (!m.cert || m.st === 'building' || rmTesting(m)) continue; const D = m.D, have = RMPARKED.filter(p => p.lot && p.m === m).length; if (have >= +(D.relN || 8)) continue; if (window.HOUSE && HOUSE.models.length && HOUSE.share() >= 0) continue;
     const lots = RMLOTIDS.map(id => ({ id, f: rmLotFree(id), n: rmLotBays(id).length, mine: RMPARKED.filter(p => p.lot === id && p.m === m).length })).filter(l => l.f.length); if (!lots.length) return;
     const tr = rmVar(D, have), TD = tr ? rmTrimD(D, tr) : D; if (tr) rmType(TD); const Lb = lots.reduce((a, b) => b.mine < a.mine || (b.mine === a.mine && b.f.length / b.n > a.f.length / a.n) ? b : a), [x, y, h] = Lb.f[0];   // onto the lot with fewest of this model, then the emptiest
     RMPARKED.push({ x, y, h, type: 'RM' + TD.id, m, lot: Lb.id, trim: tr || undefined });
@@ -11532,7 +11534,7 @@ function hqStep(dt) { if (!hqOn('logi') || (RM.hqT = (RM.hqT || 0) - dt) > 0) re
 function rmStep(dt) { RM.lines.forEach(L => { if (L && DRV.tSim - L.t0 > rmBuildT()) rmFinish(L); }); Object.values(RM.tests).forEach(J => { if (J && DRV.tSim - J.t0 > RMDUR[J.kind]) rmFinish(J); }); rmRoleStep(dt); rmQueue(); rmTeam(); hqStep(dt); if ((RM.rentT = (RM.rentT || 0) - dt) <= 0) { RM.rentT = 5; rentFleet(); }   // RMW Rent's row: your newest releases
   if (DRV.tSim > RM.nextSale) { RM.nextSale = DRV.tSim + 40; const L = RMPARKED.filter(p => p.lot && !p.cust); if (L.length) { const p = L[Math.floor(Math.random() * L.length)]; if (!custStart(p)) rmSell(p); } } }   // near the lot you see the customer come for it (bus_people); away from it, it simply sells
 /* a car off the lot: the money in; then it is driven away — at once into the traffic, or, when a customer bought it in front of you, by them off the lot */
-function rmSell(p, buyer) { const m = p.m, TD = p.trim ? rmTrimD(m.D, p.trim) : m.D; if (!buyer) RMPARKED.splice(RMPARKED.indexOf(p), 1); m.sold++; RM.sold++; const pr = Math.round(rmStats(TD).price * (m.D.priceMul || 1) / 100) * 100; RM.revenue += pr; m.rev = (m.rev || 0) + pr; { const Lp = RMPARKED.filter(q => q.lot); const pm = Lp.length ? Lp.reduce((t, q) => t + (q.m.D.priceMul || 1), 0) / Lp.length : 1; RM.nextSale = DRV.tSim + 40 * Math.pow(pm, 3) * (hqOn('mkt') ? .67 : 1); } if (!buyer) rmSpawn(m, 1, null, p.trim ? TD : null, p.trim);
+function rmSell(p, buyer) { const m = p.m, TD = p.trim ? rmTrimD(m.D, p.trim) : m.D; if (!buyer) RMPARKED.splice(RMPARKED.indexOf(p), 1); m.sold++; if (!m.house) RM.sold++; const pr = Math.round(rmStats(TD).price * (m.D.priceMul || 1) / 100) * 100; if (!m.house) RM.revenue += pr; m.rev = (m.rev || 0) + pr; { const Lp = RMPARKED.filter(q => q.lot); const pm = Lp.length ? Lp.reduce((t, q) => t + (q.m.D.priceMul || 1), 0) / Lp.length : 1; RM.nextSale = DRV.tSim + 40 * Math.pow(pm, 3) * (hqOn('mkt') ? .67 : 1); } if (!buyer) rmSpawn(m, 1, null, p.trim ? TD : null, p.trim);
       const near = (WALK.on ? Math.hypot(WALK.x - 2900, WALK.y - 800) : Math.hypot(DRV.x - 2900, DRV.y - 800)) < 400; if (near || RM.panel) say(buyer ? `🚗 Sold: an RMW ${TD.name} at $${pr.toLocaleString()} to ${buyer} — they take the keys and drive it off the lot.` : `🚗 Sold: an RMW ${TD.name} at $${pr.toLocaleString()} — the buyer drives her off into Riverton.`); if (RM.panel) rmPanel(); }
 /* ── a donated car put to work: in the city's paint, then where its job is — the police station's bays and the patrols, the cab rank at the airport, the roads ── */
 const RMBAYS = [14.75, 18.25, 21.75, 25.25, 28.75];   // the free bays at the police station, beside the two SUVs
@@ -23483,7 +23485,7 @@ night = false; document.getElementById("snd").onclick = sndToggle; renderList();
   const click = id => { const el = document.getElementById(id); if (el && !el.disabled && !el.hidden) el.click(); };
   const MAP = {
     drive: { 0: 'e', 1: 'h', 2: 'g', 3: () => click('bwalk'), 17: 'v', 4: 'z', 5: 'x', 8: 'k', 9: 'f', 10: 'l', 11: 'c', 12: 'i', 13: 'y', 14: 'n', 15: 'm' },
-    walk: { 0: 'e', 1: 'j', 2: 'e', 3: 'v', 17: 'v' },
+    walk: { 1: 'j', 2: ' ', 3: 'e', 8: 'v', 17: 'v' },   /* GTA layout: A sprint (held), X jump, Y get in / use, R3 camera behind you, Select camera view */
     train: { 0: ' ', 1: 'h', 3: 'v', 17: 'v', 12: 'w', 13: 's' },
     pilot: { 0: ' ', 2: 'g', 3: 'v', 17: 'v', 4: 'z', 5: 'x', 8: 'p', 9: 't', 11: 'm', 12: 'k', 13: 'o', 14: ',', 15: '.' },
     lab: { 0: () => click('drive'), 2: () => click('walk'), 3: () => click('all'), 4: () => click('zout'), 5: () => click('zin'), 14: () => click('rl'), 15: () => click('rr') }
@@ -23668,10 +23670,10 @@ night = false; document.getElementById("snd").onclick = sndToggle; renderList();
     const lx = dz(gp.axes[0], gp._wheel ? .03 : .18), ly = dz(gp.axes[1]), rx = dz(gp.axes[2]);
     const m = mode(); if (m !== P.mode) { releaseAll(); P.mode = m; }
     if (uiStep({ down, edge, val, lx, ly, rx, ry: dz(gp.axes[3]), dt, now })) { P.prev = Array.from(b, x => !!x.pressed); return; }
-    if (m === 'walk' && footTP()) { const ry = dz(gp.axes[3]); if (rx) { FPV.orb = (FPV.orb || 0) - rx * dt * 2.8; FPV.lookT = performance.now() / 1000; } if (ry) { FPV.pitch = Math.max(-1.1, Math.min(.6, FPV.pitch - ry * dt * 1.6)); FPV.lookT = performance.now() / 1000; } if (edge(11)) { FPV.orb = 0; FPV.pitch = -.08; } }   /* chase cam on foot: the right stick orbits the camera on its own, R3 puts it back behind you; the left stick turns and walks the body */
+    if (m === 'walk' && footTP()) { const ry = dz(gp.axes[3]); if (rx) { FPV.look -= rx * dt * 2.8; FPV.lookT = performance.now() / 1000; } if (ry) { FPV.pitch = Math.max(-1.1, Math.min(.6, FPV.pitch - ry * dt * 1.6)); FPV.lookT = performance.now() / 1000; } if (edge(11)) { FPV.orb = 0; FPV.look = WALK.face; FPV.pitch = -.08; } }   /* chase cam on foot: the right stick orbits the camera on its own, R3 puts it back behind you; the left stick turns and walks the body */
     else if (rx && m !== 'pilot') { if (FPV.on && (driving || WALK.on)) (FPV.look -= rx * dt * 2.5, FPV.lookT = performance.now() / 1000); else turnBy(rx * dt * 2.5); }
     if (m === 'drive') { if (gp._wheel && P.cal && P.cal.steer) { DRV.steer = -lx * 38; DRV.holdSteer = lx !== 0; } else axisKeys(lx, 'a', 'd'); hold('w', val(7) > .12); hold('s', val(6) > .12); }
-    else if (m === 'walk') { axisKeys(lx, 'a', 'd'); axisKeys(ly, 'w', 's'); hold('shift', down(4) || down(10)); if (edge(9)) click('wback'); }
+    else if (m === 'walk') { axisKeys(lx, 'a', 'd'); axisKeys(ly, 'w', 's'); hold('shift', down(0) || down(4) || down(10)); if (edge(9)) click('wback'); }
     else if (m === 'pilot') { axisKeys(lx, 'a', 'd'); axisKeys(ly, 'w', 's'); axisKeys(rx, 'q', 'e'); hold('r', val(7) > .12); hold('f', val(6) > .12); hold('b', down(1)); hold('c', down(10)); }
     else if (m === 'train') { if (Math.abs(ly) > .5 && now > P.rep) { tap(ly < 0 ? 'w' : 's'); P.rep = now + 280; } }
     else if (m === 'lab' && edge(9)) click('drive');
@@ -33722,6 +33724,25 @@ window.JD_TRACKS = [
 })();
 
 window.JD_GAME_B64=window.__BIG[16];window.JD_GAME_DUR=247.78;
+/* ── THE HOUSE LINEUP: half of every dealership's cars are RMW's own designs (rmw_house.js, exported from the Car Lab), the other half are whatever the players have made ── */
+(function () {
+  const HOUSE = window.HOUSE = { models: [], t: 0, base: 14 };
+  const lotCars = () => RMPARKED.filter(p => p.lot && p.m);
+  HOUSE.share = () => { const L = lotCars(), H = L.filter(p => p.m.house).length; return (L.length - H) - H; };   /* players' cars minus house cars: when it is >= 0 the players' side is already half */
+  function init() { const list = Array.isArray(window.RMW_HOUSE) ? window.RMW_HOUSE : []; if (HOUSE.models.length || !list.length) return;
+    list.forEach((d, i) => { try { const D = Object.assign({}, d, { id: 7000 + i }); rmType(D); HOUSE.models.push({ D, st: 'released', res: null, done: {}, cert: true, lot: 0, sold: 0, donated: 0, proto: null, house: 1, by: 'RMW' }); } catch (e) { console.error('house design', i, e); } }); }
+  function tick() { try { if (typeof RM === 'undefined' || !RM.models || typeof rmLotFree !== 'function') return; init(); if (!HOUSE.models.length) return;
+    const L = lotCars(), H = L.filter(p => p.m.house).length, P = L.length - H; if (H >= Math.max(P, HOUSE.base)) return;
+    const lots = RMLOTIDS.map(id => ({ id, f: rmLotFree(id), h: L.filter(p => p.lot === id && p.m.house).length })).filter(l => l.f.length); if (!lots.length) return;
+    const Lb = lots.reduce((a, b) => b.h < a.h ? b : a), m = HOUSE.models.reduce((a, b) => (RMPARKED.filter(p => p.lot && p.m === b).length < RMPARKED.filter(p => p.lot && p.m === a).length) ? b : a), [x, y, h] = Lb.f[0];
+    RMPARKED.push({ x, y, h, type: 'RM' + m.D.id, m, lot: Lb.id }); } catch (e) { console.error('house stock', e); } }
+  setInterval(tick, 2500);
+  /* the Car Lab: a button that writes your designs out as the file the dealerships read */
+  const rp1 = rmPanel; rmPanel = function (open) { const r = rp1.apply(this, arguments); try { const el = RM.panel; if (el && !el.querySelector('#rmhouseexp')) { const d = document.createElement('div'); d.id = 'rmhouseexp'; d.style.cssText = 'margin:8px 0 2px;padding:8px;border:1px dashed #4a5f82;border-radius:10px;font-size:11.5px;color:#9aa8b8';
+      d.innerHTML = `<b style="color:#ffd24a">📤 Dealership lineup</b><br>Half of every lot is RMW's own cars. This saves all ${RM.models.length} of your designs as <code>rmw_house.js</code> — put it next to <code>index.html</code> on the site.<br><button id="rmhouseb" style="margin-top:5px;padding:5px 9px;border-radius:8px;border:1px solid #4a5f82;background:#1e3a5a;color:#fff;cursor:pointer">Save rmw_house.js</button>`; el.appendChild(d);
+      d.querySelector('#rmhouseb').onclick = e => { e.stopPropagation(); const out = RM.models.filter(m => !m.house).map(m => { const D = Object.assign({}, m.D); delete D.id; return D; }); const blob = new Blob(['window.RMW_HOUSE=' + JSON.stringify(out) + ';\n'], { type: 'text/javascript' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'rmw_house.js'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); say(`📤 Saved ${out.length} designs to rmw_house.js — upload it beside index.html.`); }; } } catch (e) { } return r; };
+})();
+
 /* ── the Car Lab panel is rebuilt on every click: keep it where the player had scrolled to, instead of jumping back to the top ── */
 (function () { const rp0 = rmPanel; rmPanel = function (open) { const el = RM.panel, sc = el ? el.scrollTop : 0, shown = el && el.isConnected; const r = rp0.apply(this, arguments);
   if (shown && RM.panel === el) { el.scrollTop = sc; requestAnimationFrame(() => { if (RM.panel === el) el.scrollTop = sc; }); } return r; }; })();
