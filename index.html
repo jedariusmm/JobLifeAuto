@@ -39871,11 +39871,45 @@ const NYE = window.NYE = { st: 'day', prev: null, showT0: null, showDur: 75, rea
     function saveBest() { try { const el = RE.myFin - (RE.evt * CYC + T_GO), notes = []; if (RE.rp && RE.rp.length > 4 && el > 20000) { const g = gLoad(); if (!g || el < g.time) { while (RE.rp.length * 500 < el) { RE.rp.push(Math.round(RE.p * 2)); RE.rt.push(RE.rt[RE.rt.length - 1] || 0); } localStorage.setItem(GK, JSON.stringify({ time: el, rp: RE.rp, rt: RE.rt, did: (BUS.rmd && BUS.rmd.id) || null, at: Date.now() })); notes.push(g ? `👻 NEW BEST RACE ${tfmt(el)} (was ${tfmt(g.time)})` : `👻 Best race saved: ${tfmt(el)} — it will race beside you next time`); } }
         const bl = RE.bestLapRun, ol = lapLoad(); if (bl && bl > 8000 && (!ol || bl < ol)) { localStorage.setItem(LK, String(Math.round(bl))); notes.push(`⏱ ${ol ? 'NEW ' : ''}BEST LAP ${tfmt(bl)}` + (ol ? ` (was ${tfmt(ol)})` : '')); }
         return notes; } catch (e) { return []; } }
-    function finishMe() { const notes = saveBest(), L = standings(), pl = L.findIndex(q => q.me) + 1, pz = prizeFor(pl); RE.result = (notes.length ? notes.join('<br>') + '<br>' : '') + `You finished <b>P${pl}</b> of ${L.length}` + (pz ? ` — ${money(pz)}` : ''); if (!RE.paid) { RE.paid = true; if (pz) earn(pz, `Heron 200 — P${pl} of ${L.length}`); say(`🏁 CHEQUERED FLAG! You finish P${pl} of ${L.length}${pz ? ' and take ' + money(pz) : ''}.`); notes.forEach(n => say(n)); } }
+    function finishMe() { const notes = saveBest(), L = standings(), pl = L.findIndex(q => q.me) + 1, pz = prizeFor(pl); RE.result = (notes.length ? notes.join('<br>') + '<br>' : '') + `You finished <b>P${pl}</b> of ${L.length}` + (pz ? ` — ${money(pz)}` : ''); if (!RE.paid) { RE.paid = true; if (pz) earn(pz, `Heron 200 — P${pl} of ${L.length}`); say(`🏁 CHEQUERED FLAG! You finish P${pl} of ${L.length}${pz ? ' and take ' + money(pz) : ''}.`); notes.forEach(n => say(n)); if (pl === 1) { try { FAN.celebrate(pz); } catch (e) { console.error('celebrate', e); } } } }
     const prev = window.JLA_FX; window.JLA_FX = function (E) { frame(); return prev ? prev.apply(this, arguments) : undefined; };
     setInterval(paintPanel, 1000);
     /* online: what lap you are on and whether you have finished ride with your presence */
     const sp1 = socialPresence; socialPresence = function (pr) { try { pr.rc = RE.entered && RE.evt === evtOf() ? [RE.evt, Math.round((RE.p || 0) * 10) / 10, RE.myFin || 0] : null; pr.ra = RE.pub && RE.evt === evtOf() && phaseOf() === 'race' ? [RE.evt].concat(...RE.ai.map(c => [Math.round(c.rsu * 5), Math.round(c.rt * 5), Math.round((c.rate || 0) * 5)])) : null; } catch (e) { } return sp1(pr); };
+
+    /* ── THE CROWD AND THE CELEBRATION ──
+       Fans: one little box each (a shirt with a skin-coloured top), standing in the front and back grandstands, only the ones near you, bobbing; they jump while a race is on
+       and go wild for a win. Celebration for 1st: fireworks over the oval, confetti round your car, a banner, a fanfare. All drawn live with the same lights the New Year's show uses. */
+    const FAN = { cols: [], cel: null }, SHIRTS = ['#d83a2e', '#1f4fb0', '#f0b81c', '#1a8a52', '#7a2a9a', '#f2f2ee', '#ff7a2a', '#2ab6c8'], SKIN = ['#e8b894', '#c68c64', '#8d5a3a', '#f1c9a5', '#5e3a24'];
+    { const T0 = H + .5, T1 = H + 58, FRn = 7.0, RISEn = 30; let seed = 20261230; const rn = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+      for (const sd of [1, -1]) for (let x = CX - A + 4; x < CX + A - 3; x += 3.2) { const col = { x, sd, f: [] }; for (let r = 0; r < 4; r++) { const f = .16 + r * .2 + rn() * .04, t = T0 + (T1 - T0) * f; col.f.push({ dx: (rn() - .5) * 1.6, y: sd * (R + t), z: FRn + RISEn * f + .05, ph: rn() * 6.283, w: 5 + rn() * 4, sh: SHIRTS[Math.floor(rn() * SHIRTS.length)], sk: SKIN[Math.floor(rn() * SKIN.length)], hh: .8 + rn() * .2 }); } FAN.cols.push(col); } }
+    const CC = ['#ff3b30', '#ffd24a', '#3aa0ff', '#3ddc6a', '#ff7ad9', '#ffffff', '#b06aff', '#ff9a1a'];
+    FAN.celebrate = pz => { const now = performance.now(), me = DRV; FAN.cel = { t0: now, prize: pz, bursts: [], conf: [], nextB: 0, bx: me.x, by: me.y };
+      for (let i = 0; i < 120; i++) FAN.cel.conf.push({ x: (Math.random() - .5) * 60, y: (Math.random() - .5) * 60, z: 6 + Math.random() * 26, vz: 2.5 + Math.random() * 3, w: Math.random() * 6.28, col: CC[i % CC.length] });
+      const d = document.getElementById('hrwin') || (() => { const e = document.createElement('div'); e.id = 'hrwin'; e.style.cssText = 'position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:70;text-align:center;pointer-events:none;font:900 54px system-ui,sans-serif;color:#ffd24a;text-shadow:0 4px 16px #000,0 0 36px #ff9a1a;display:none'; document.body.appendChild(e); return e; })();
+      d.innerHTML = `🏆 YOU WON! 🏆<div style="font-size:30px;color:#fff;margin-top:6px">${pz ? '+' + money(pz) : ''}</div>`; d.style.display = 'block'; d.style.animation = 'none'; setTimeout(() => { d.style.display = 'none'; }, 11000);
+      try { if (SND.ctx && SND.on) [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, k) => setTimeout(() => { try { sndTone(SND.master, 'triangle', f, .32, .35); sndTone(SND.master, 'sine', f / 2, .4, .25); } catch (e) { } }, k * 190)); } catch (e) { } };
+    const addB = (c, now) => { const a = Math.random() * 6.28, rr = 40 + Math.random() * 110, bx = CX + Math.cos(a) * rr * .8, by = CY + Math.sin(a) * rr * .6, h = 60 + Math.random() * 50, col = CC[Math.floor(Math.random() * CC.length)], sp = [];
+      for (let k = 0; k < 28; k++) { const u = Math.random() * 2 - 1, th = Math.random() * 6.28, q = Math.sqrt(1 - u * u), v = 24 + Math.random() * 8; sp.push([Math.cos(th) * q * v, Math.sin(th) * q * v, u * v, Math.random() < .5 ? col : CC[Math.floor(Math.random() * CC.length)]]); }
+      c.bursts.push({ t: 0, rise: .9, sx: bx + (Math.random() - .5) * 20, sy: by, x: bx, y: by, h, sp, life: 2.4, boomed: 0 }); };
+    FAN.draw = function (L, E, B, tt) { if (!window.RACEON) return; const now = performance.now(), dEye = Math.hypot(E.x - CX, E.y - CY); if (dEye > 500) return;
+      const O = new Obj(), ph = phaseOf(), cel = FAN.cel, ct = cel ? (now - cel.t0) / 1000 : 0, wild = cel && ct < 14 ? 1 : 0, ex = ph === 'race' ? 1 : 0, sec = now / 1000;
+      let n = 0; for (const col of FAN.cols) { if (Math.abs(col.x - E.x) > 85) continue; const sy = CY + col.sd * (R + 40); if (Math.abs(sy - E.y) > 110) continue;
+        for (const f of col.f) { const px = col.x + f.dx, py = f.y, dd = Math.hypot(px - E.x, CY + py - E.y); if (dd > 95) continue;
+          const jump = wild ? Math.abs(Math.sin(sec * (f.w + 3) + f.ph)) * 1.0 : ex ? Math.abs(Math.sin(sec * f.w + f.ph)) * .22 : Math.abs(Math.sin(sec * 1.6 + f.ph)) * .05, hh = f.hh + (wild ? .55 : ex && Math.sin(sec * f.w + f.ph) > .6 ? .3 : 0), z = f.z + jump, x = px - CX, y = py;
+          O.box(x - .34, x + .34, y - .26, y + .26, z, z + hh * 1.15, f.sh, { top: f.sk }); n++; } }
+      if (cel) { if (ct > 16) FAN.cel = null; else { const dt2 = Math.min(.05, Math.max(0, (now - (cel.last || now)) / 1000)); cel.last = now;
+          if (ct < 12 && ct >= cel.nextB) { addB(cel, now); cel.nextB = ct + .35 + Math.random() * .45; }
+          cel.bursts.forEach(b => { b.t += dt2; const bx = b.x - CX, by = b.y - CY;
+            if (b.t < b.rise) { const f = b.t / b.rise, z = b.h * (1 - Math.pow(1 - f, 2)); for (let k = 0; k < 4; k++) { const ff = Math.max(0, f - k * .04), zz = b.h * (1 - Math.pow(1 - ff, 2)); O.glowDot((b.sx - CX) + (bx - (b.sx - CX)) * ff, (b.sy - CY) + (by - (b.sy - CY)) * ff, zz, .5 - k * .1, k ? '#ffb040' : '#ffffff'); } return; }
+            if (!b.boomed) { b.boomed = 1; try { if (SND.ctx && SND.on) { const d = Math.hypot(E.x - b.x, E.y - b.y), g = Math.max(.05, 1 - d / 700) * .6; sndNoise(SND.master, .5, 'lowpass', 300, 1, g, .005, .3); sndTone(SND.master, 'sine', 80, .4, g * .5, 40); } } catch (e) { } }
+            const t = b.t - b.rise, fade = Math.max(0, 1 - t / b.life); if (t < .12) O.glowDot(bx, by, b.h, 9 * (1 - t / .12) + 1, '#ffffff');
+            b.sp.forEach(q => { const k = 1 - Math.exp(-t), x = bx + q[0] * k, y = by + q[1] * k, z = b.h + q[2] * k - 2.3 * t * t, r = .3 + .9 * fade; if (r > .08 && z > 1) O.glowDot(x, y, z, r, q[3]); }); });
+          cel.bursts = cel.bursts.filter(b => b.t < b.rise + b.life);
+          const me = DRV; cel.conf.forEach(q => { q.z -= q.vz * dt2; q.w += dt2 * 3; q.x += Math.sin(q.w) * .6 * dt2 * 6; if (q.z < 0) { q.z = 24 + Math.random() * 10; } O.glowDot(me.x - CX + q.x, me.y - CY + q.y, q.z, .16, q.col); }); } }
+      if (n || FAN.cel) fpvAdd(L, O, q => [CX + q[0], CY + q[1], q[2]], 0, E, B); };
+    const hookT = setInterval(() => { try { if (window.NYE && typeof NYE.draw === 'function' && !NYE.__fan) { NYE.__fan = 1; const nd = NYE.draw; NYE.draw = function (L, E, B, tt) { try { FAN.draw(L, E, B, tt); } catch (e) { if (!window._fanErr) { window._fanErr = 1; console.warn('fans', e); } } return nd.apply(this, arguments); }; clearInterval(hookT); } } catch (e) { } }, 500);
+    window.RACEFX = FAN;
     window.HERON200 = { LAPS, NAI, standings, enter, setupGrid, PRIZE, gLoad };
   } catch (e) { try { console.error('[heron200]', e); } catch (_) { } }
 })();
